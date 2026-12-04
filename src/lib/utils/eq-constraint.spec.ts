@@ -132,6 +132,14 @@ describe('projectFilter', () => {
 		expect(out.q).toBe(1.4);
 	});
 
+	it('keeps a gainless band at 0 dB even where the slot allows no 0 dB gain', () => {
+		const boostOnly = parametricPreset('boost-only', {
+			types: ['PK', 'NO'],
+			gain: { min: 3, max: 6 }
+		}).profile;
+		expect(projectFilter({ ...pk(1000, 0), type: 'NO' }, boostOnly, 0).gain).toBe(0);
+	});
+
 	it('leaves unset fields unset', () => {
 		const out = projectFilter({ ...pk(50, 9), q: null }, PARAM, 0);
 		expect(out.q).toBeNull();
@@ -156,6 +164,12 @@ describe('conformFilters', () => {
 		const out = conformFilters([pk(50, 9), pk(1000, 1), pk(2000, 2), pk(4000, 3)], PARAM);
 		expect(out).toHaveLength(3);
 		expect(out[0]).toEqual(pk(100, 6));
+	});
+
+	it('never pads a short list up to the band cap', () => {
+		// Padding with flat bands at fixed frequencies once made a free parametric device look
+		// like a graphic EQ. The device push fills empty slots flat from the device's own preset.
+		expect(conformFilters([pk(1000, 1)], PARAM)).toEqual([pk(1000, 1)]);
 	});
 
 	it('does not trim when unlimited', () => {

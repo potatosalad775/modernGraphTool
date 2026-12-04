@@ -122,7 +122,7 @@
 					Hardware EQ — a device connected here, or the uniPEQ link. Loaded when
 					the section is first opened: it only renders open, and its UI and strings
 					are ~10 KB gzip most visitors never use. Not the initial-panel case
-					measured and rejected in AGENTS.md.
+					measured and rejected in scripts/bench-startup/AGENTS.md.
 				-->
 				<AccordionItem
 					value="device-peq"

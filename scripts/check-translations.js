@@ -1,8 +1,8 @@
 /**
  * Reports missing / stale keys in each messages/<locale>.json against the baseLocale (en).
  *
- * Missing keys are NOT a build error — Paraglide compiles them to a fallback on the baseLocale
- * (see the i18n section of AGENTS.md). This script is contributor visibility only and always
+ * Missing keys are NOT a build error — Paraglide compiles them to a fallback on the baseLocale.
+ * This script is contributor visibility only and always
  * exits 0.
  *
  * Usage:

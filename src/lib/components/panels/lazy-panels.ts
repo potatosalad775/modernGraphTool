@@ -6,7 +6,7 @@
  * switching to it. `AppShell` renders it through this loader, and asks for it once the
  * first curves are in and the browser is idle, so the first switch finds it loaded.
  *
- * This is not the lazy initial panel measured and rejected in the root AGENTS.md: the
+ * This is not the lazy initial panel measured and rejected in scripts/bench-startup/AGENTS.md: the
  * panel the page opens on stays in the boot chunk, and a deployment that opens on the
  * Equalizer starts this request from `initial-load.ts`, alongside the phone book.
  */

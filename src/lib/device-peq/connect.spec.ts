@@ -123,6 +123,22 @@ describe('connectHid', () => {
 		expect(await connectHid()).toEqual({ kind: 'cancelled' });
 	});
 
+	it('opens the chooser without the index rather than outwait the click’s user activation', async () => {
+		vi.useFakeTimers();
+		let arrive = (_: { profiles: IndexEntry[] }) => {};
+		client.loadIndex.mockReturnValue(new Promise((r) => (arrive = r)));
+		browser.requestHidDevice.mockResolvedValue(null);
+		try {
+			const result = connectHid();
+			await vi.advanceTimersByTimeAsync(1500);
+			expect(browser.requestHidDevice).toHaveBeenCalledExactlyOnceWith({ entries: [] });
+			expect(await result).toEqual({ kind: 'cancelled' });
+		} finally {
+			arrive({ profiles: [] });
+			vi.useRealTimers();
+		}
+	});
+
 	it('drives a matched device with its profile’s protocol and limits', async () => {
 		const e = entry('crinear-protocol-micro');
 		browser.requestHidDevice.mockResolvedValue(hid(0x3302, 0xc20f, 'Protocol Micro'));

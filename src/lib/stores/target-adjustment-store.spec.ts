@@ -4,6 +4,7 @@ import {
 	formatFilterGain,
 	type TargetFilterDef
 } from './target-adjustment-store.svelte.js';
+import { resolveFilterRange } from '../../../docs/src/utils/filterRange.js';
 
 const pk: TargetFilterDef = { id: 'ear', name: 'Ear', type: 'PK', freq: 2750, q: 1 };
 const tilt: TargetFilterDef = { id: 'tilt', name: 'Tilt', type: 'TILT', freq: 0, q: 0 };
@@ -105,6 +106,30 @@ describe('filterGainRange', () => {
 				problems: 1
 			});
 		});
+	});
+});
+
+describe('the docs generator', () => {
+	// docs/src/utils/filterRange.ts restates filterGainRange, since the docs site cannot import it.
+	it('gives every filter the range the app gives it, and flags the same keys', () => {
+		const limits = [undefined, -20, -3, -2.5, -1.25, -1, -0.3, -0.0005, 0, 0.3, 1, 2, 3, 6];
+		const steps = [undefined, 0, 0.0005, 0.005, 0.01, 0.1, 0.25, 0.3, 0.4, 0.5, 1, 10];
+		const apart: string[] = [];
+		for (const def of [pk, tilt])
+			for (const min of limits)
+				for (const max of limits)
+					for (const step of steps) {
+						const filter = { ...def, min, max, step };
+						const app = resolve(filter);
+						const docs = resolveFilterRange(filter);
+						const same =
+							app.range.min === docs.range.min &&
+							app.range.max === docs.range.max &&
+							app.range.step === docs.range.step &&
+							app.problems === docs.problems.length;
+						if (!same) apart.push(`${def.type} min ${min} max ${max} step ${step}`);
+					}
+		expect(apart).toEqual([]);
 	});
 });
 

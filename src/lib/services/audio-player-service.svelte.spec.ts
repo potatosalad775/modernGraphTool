@@ -704,6 +704,14 @@ describe('AudioPlayerService', () => {
 			expect(preampGain()).toBeCloseTo(FIXED, 6);
 		});
 
+		it('leaves the derived preamp, which is shown, exported and pushed, as it was', () => {
+			setFilters(FILTERS, -6.1);
+			settle();
+			audioPlayerService.play();
+			settle();
+			expect(eqStore.preamp).toBe(-6.1);
+		});
+
 		it('follows an EQ that needs more than the headroom', () => {
 			setFilters(FILTERS, -15);
 			settle();

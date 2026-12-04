@@ -2,8 +2,7 @@
  * Shared pieces of the startup benchmark: where its working files live, the local
  * HTTP/2 server, and the in-page probe that stamps the metric.
  *
- * Nothing here is part of the app or its build. See the Performance section of the root
- * AGENTS.md for how to run a comparison and how to read it.
+ * Nothing here is part of the app or its build. See AGENTS.md in this folder for how to run a comparison and how to read it.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';

@@ -814,6 +814,23 @@ describe('GraphEngine', () => {
 			expect(coords(curve.getAttribute('d')!)[0][1]).toBeCloseTo(y(4), 2);
 		});
 
+		it('moves a sample-set fill to a new y scale at once under reduced motion', () => {
+			motion.reduced = true;
+			const band = envelope(81, 77);
+			frStore.set(
+				's',
+				makePhone('s', { envelope: { L: band, R: band, AVG: band }, showFill: true })
+			);
+			graphEngine.drawFRCurve('s');
+			const before = paths('.fr-graph-sample-fill')[0].getAttribute('d');
+
+			graphEngine.updateYScale('30');
+
+			const fill = paths('.fr-graph-sample-fill')[0];
+			expect(tweening(fill)).toBe(false);
+			expect(fill.getAttribute('d')).not.toBe(before);
+		});
+
 		it('tweens a baseline change when motion is allowed', () => {
 			frStore.set('t', makeTarget('t'));
 			graphEngine.drawFRCurve('t');

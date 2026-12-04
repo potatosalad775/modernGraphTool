@@ -34,10 +34,9 @@ Most specs drive stores and services directly. Component specs mount with `rende
 `vitest-browser-svelte` and query through `page.getBy*` from `vitest/browser`.
 
 :::tip[Where the gotchas are documented]
-Layer-specific testing traps live next to the code, in per-directory `AGENTS.md` files — component
-and boot-test traps in `src/lib/components/`, d3/rAF traps in `src/lib/graph/`, and the connect-flow
-mocking pattern in `src/lib/device-peq/`. They are kept there rather than here so they stay accurate as
-the code moves.
+A testing trap that no check can hold lives next to the code, in that directory's `AGENTS.md` where
+it has one: `src/lib/graph/` explains how to drive a d3 drag from a spec. The rest are lint rules in
+`eslint.config.js` and tests in `src/repo-rules.spec.ts`, and each message names the fix.
 :::
 
 ## Property-based tests

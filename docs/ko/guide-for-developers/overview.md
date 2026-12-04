@@ -56,7 +56,7 @@ site-template/           # GitHub Pages 템플릿 저장소의 원본
 docs/                    # 이 문서 사이트 (Astro + Starlight)
 ```
 
-`src/lib/` 아래 대부분의 디렉터리에는 해당 영역의 규칙을 정리한 `AGENTS.md`가 있습니다. 그 영역의 코드를 바꾸기 전에 먼저 읽어 보세요.
+`src/lib/` 아래 일부 디렉터리에는 해당 영역의 결정 사항을 정리한 `AGENTS.md`가 있습니다. 그 영역의 코드를 바꾸기 전에 먼저 읽어 보세요. 기계가 검사할 수 있는 규칙은 `eslint.config.js`의 린트 규칙으로 들어가 있습니다.
 
 ## 빌드 명령
 

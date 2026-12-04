@@ -57,7 +57,7 @@ site-template/           # Sources for the GitHub Pages template repo
 docs/                    # This documentation site (Astro + Starlight)
 ```
 
-Most directories under `src/lib/` carry their own `AGENTS.md` with the invariants specific to that area — read it before changing code there.
+Some directories under `src/lib/` carry their own `AGENTS.md` with the decisions specific to that area — read it before changing code there. Rules a machine can check are lint rules in `eslint.config.js` instead.
 
 ## Build Commands
 

@@ -34,10 +34,10 @@ modernGraphTool은 **Vitest**와 **Playwright 브라우저 모드**를 사용합
 `render()`로 마운트하고 `vitest/browser`의 `page.getBy*`로 조회합니다.
 
 :::tip[함정은 어디에 문서화되어 있나요]
-계층별 테스트 함정은 코드 옆의 디렉터리별 `AGENTS.md` 파일에 있습니다. 컴포넌트와 부팅 테스트 관련
-함정은 `src/lib/components/`, d3/rAF 관련 함정은 `src/lib/graph/`, 연결 흐름 모킹 방식은
-`src/lib/device-peq/`에 있습니다. 코드가 옮겨져도 내용이 정확하게 유지되도록 이 문서가 아니라 해당
-위치에 두고 있습니다.
+검사로 잡을 수 없는 테스트 함정은 코드 옆, 해당 디렉터리의 `AGENTS.md`에 있습니다(파일이 있는
+경우). 예를 들어 `src/lib/graph/`는 스펙에서 d3 드래그를 구동하는 방법을 설명합니다. 나머지는
+`eslint.config.js`의 린트 규칙과 `src/repo-rules.spec.ts`의 테스트로 옮겨졌고, 각 메시지가 고치는
+방법을 알려 줍니다.
 :::
 
 ## 속성 기반 테스트 \{#property-based-tests\}

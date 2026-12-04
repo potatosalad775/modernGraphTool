@@ -93,7 +93,7 @@ The project uses **Svelte 5 runes**, enforced globally:
 | `$effect(() => { ... })`  | `afterUpdate`     |
 | `let { prop } = $props()` | `export let prop` |
 
-Stores are reactive class instances in `.svelte.ts` files, not plain `.ts`. Most directories under
+Stores are reactive class instances in `.svelte.ts` files, not plain `.ts`. Some directories under
 `src/lib/` have an `AGENTS.md` with the rules specific to that area; read it before changing code
 there.
 

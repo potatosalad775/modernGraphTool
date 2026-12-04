@@ -4,7 +4,8 @@ Users see it as **Hardware EQ**; the code, message keys and the docs slug `featu
 the old name, so translations and inbound links survive. Don't rename them to match.
 
 A protocol bug or a missing device is fixed in `../eqcaps` (GitHub `potatosalad775/eqcaps`), in a
-handler or a data file, not here.
+handler or a data file, not here. `peq-link` (`../uniPEQ_link`) is a git dependency pinned by
+semver tag, never a `file:` link, and a protocol change lands there first.
 
 `eqcaps-core` is in the boot bundle, because the constraint store needs it at boot. Keep it the
 only eqcaps package there.

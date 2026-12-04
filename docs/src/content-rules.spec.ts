@@ -26,13 +26,6 @@ for (const [page, text] of source) {
 }
 const proseMatching = (pattern: RegExp) => prose.filter((line) => pattern.test(line));
 
-// A Korean word is not a directive name, so these render as literal `:::` text.
-// Fix them to `:::note` / `:::caution`, then empty this list.
-const KNOWN_BROKEN_ASIDES = [
-	'ko/features/average-curves.mdx: :::안내[평균화 연산은 한 번만 수행됩니다]',
-	'ko/features/average-curves.mdx: :::주의[평균 그래프는 공유 링크에 저장되지 않습니다]'
-];
-
 describe('docs content', () => {
 	it('prefixes no file or folder with a number, which Starlight keeps in the URL', () => {
 		// Order pages with `sidebar: { order: N }` or in src/sidebar.ts instead.
@@ -43,7 +36,7 @@ describe('docs content', () => {
 		// note / tip / caution / danger. `:::info`, `:::warning` and `:::tip Title` render as text.
 		const asides = proseMatching(/: :::\S/);
 		const valid = /: :::(note|tip|caution|danger)(\[.*\])?$/;
-		expect(asides.filter((line) => !valid.test(line))).toEqual(KNOWN_BROKEN_ASIDES);
+		expect(asides.filter((line) => !valid.test(line))).toEqual([]);
 	});
 
 	it('writes no `--` in an explicit heading id, which smartypants turns into a dash', () => {

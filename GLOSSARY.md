@@ -40,6 +40,17 @@ A target's channels before the user's target adjustments; what the _without adju
 mode subtracts.
 _Avoid_: Original data, target original
 
+### Phone book
+
+**Variant**:
+One measurement of a phone, or one sample set, picked from its curve item's variant menu.
+
+**Suffix**:
+What addresses a variant within its phone: share links, the loader and the variant menu key on it.
+Unique per phone, so a repeated one carries a counter (`Foam 2`). The UI may show the suffix as
+authored instead, with the variant's description (`Foam (deep insertion)`).
+_Avoid_: Label (that is the authored suffix the UI shows)
+
 ### Equalizer
 
 **EQ source**:

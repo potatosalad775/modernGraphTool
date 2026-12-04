@@ -37,6 +37,9 @@ unequalized, not unscored.
 Nothing here names a wasm URL. The package's own `new URL(..., import.meta.url)` resolves against
 the worker chunk, which is what keeps the CDN build fetching the wasm from jsDelivr.
 
+An origin the worker imports from has to be in `worker-src`: see
+[scripts/AGENTS.md](../../../scripts/AGENTS.md) before adding one.
+
 Don't move the package from `optimizeDeps.exclude` to `include` (the reason is in `vite.config.ts`)
 without re-running the client project from an empty `node_modules/.vite`.
 

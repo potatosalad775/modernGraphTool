@@ -11,8 +11,7 @@ import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 // legacy-mode component hydrated by Astro's islands architecture crashes on
 // mount (`Cannot read properties of null (reading 'u')`, from the legacy
 // lifecycle's `context.l` never being populated) because the rest of the tree
-// is runes mode. Forcing it globally is what "enforced globally" in AGENTS.md
-// actually requires — a component simply cannot opt out by having no runes.
+// is runes mode. Forced globally, a component cannot opt out by having no runes.
 export default {
 	preprocess: vitePreprocess(),
 	compilerOptions: {

@@ -5,7 +5,8 @@ static SPA (SvelteKit, Svelte 5 runes, TypeScript, Tailwind 4, D3).
 
 `npm run lint`, `npm run check` and `npm run test` are what CI runs. `npm run format` fixes Prettier.
 The root lint needs `docs/`'s dependencies (`cd docs && npm ci`); without them every `.js` file under
-`docs/` fails to parse.
+`docs/` fails to parse. The docs site's own specs, its content rules included, run with
+`cd docs && npm test`.
 
 - **A rule a machine can check goes in [eslint.config.js](eslint.config.js), a test or a script,
   not in a guide.** Its message names the fix.

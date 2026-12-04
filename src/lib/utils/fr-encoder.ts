@@ -4,7 +4,7 @@ import {
 	type ChannelData,
 	type FRDataObject
 } from '#lib/types/data-types.js';
-import { curveBaseName } from './curve-name.js';
+import { curveName } from './curve-name.js';
 
 export interface DownloadPayload {
 	filename: string;
@@ -26,9 +26,15 @@ function safeFileName(name: string): string {
 	return name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_');
 }
 
+/**
+ * The longest name stem a download gets. A repeated suffix is named by its note, which is
+ * free text, and a file name over 255 bytes does not save.
+ */
+export const MAX_FILE_STEM = 120;
+
 /** "Name Suffix", the stem every file of `item` shares. */
 export function downloadBaseName(item: FRDataObject): string {
-	return safeFileName(curveBaseName(item).trim());
+	return safeFileName(curveName(item).trim()).slice(0, MAX_FILE_STEM).trim();
 }
 
 /**

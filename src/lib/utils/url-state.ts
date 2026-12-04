@@ -15,7 +15,7 @@ import type {
 	SampleDisplayKey
 } from '#lib/types/data-types.js';
 import { MAX_BANDS } from '#lib/workers/autoeq-request.js';
-import { curveBaseName } from './curve-name.js';
+import { curveAddress } from './curve-name.js';
 import { sanitizeChannel } from './eq-channel.js';
 import { isFiniteNumber, parseFilter } from './eq-filter-parse.js';
 import { isRecord } from './type-guards.js';
@@ -47,7 +47,7 @@ export interface URLState {
 
 /** How `state=` names a curve item: its identifier and variant, e.g. `Phone V2`. */
 export function shareKey(item: Pick<FRDataObject, 'identifier' | 'dispSuffix'>): string {
-	return curveBaseName(item).trim();
+	return curveAddress(item).trim();
 }
 
 /** Prefix marking a Base62-compressed `share=` value. */

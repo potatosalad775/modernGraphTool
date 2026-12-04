@@ -4,6 +4,7 @@ import type { FRDataObject } from '#lib/types/data-types.js';
 import {
 	BOOKMARK_CAP,
 	BOOKMARK_LS_KEY,
+	bookmarkDeviceName,
 	currentEqDevice,
 	eqBookmarkStore,
 	sortBookmarks,
@@ -11,6 +12,7 @@ import {
 } from './eq-bookmark-store.svelte.js';
 import { eqStore } from './eq-store.svelte.js';
 import { frStore } from './fr-store.svelte.js';
+import MetadataParser from '#lib/utils/metadata-parser.js';
 
 function pk(o: Partial<EQFilter> = {}): EQFilter {
 	return { enabled: true, type: 'PK', freq: 1000, q: 1, gain: 0, ...o };
@@ -209,5 +211,44 @@ describe('currentEqDevice', () => {
 
 	it('is null with no source picked', () => {
 		expect(currentEqDevice()).toBeNull();
+	});
+});
+
+describe('bookmarkDeviceName', () => {
+	afterEach(() => {
+		MetadataParser.phoneMetadata = null;
+	});
+
+	it('joins identifier and variant for a device the phone book does not list', () => {
+		expect(bookmarkDeviceName({ identifier: 'Upload', variant: 'Foam 2' })).toBe('Upload Foam 2');
+		expect(bookmarkDeviceName({ identifier: 'Upload' })).toBe('Upload');
+	});
+
+	it('names a repeated suffix as the rest of the UI does', () => {
+		MetadataParser.phoneMetadata = [
+			{
+				brand: 'Sennheiser',
+				phones: [
+					{
+						brand: 'Sennheiser',
+						name: 'HD 600',
+						identifier: 'Sennheiser HD 600',
+						files: [
+							{ suffix: 'Foam', fullName: 'Sennheiser HD 600 Foam', fileName: 'A' },
+							{
+								suffix: 'Foam 2',
+								label: 'Foam',
+								description: 'deep insertion',
+								fullName: 'Sennheiser HD 600 Foam 2',
+								fileName: 'B'
+							}
+						]
+					}
+				]
+			}
+		];
+		expect(bookmarkDeviceName({ identifier: 'Sennheiser HD 600', variant: 'Foam 2' })).toBe(
+			'Sennheiser HD 600 Foam (deep insertion)'
+		);
 	});
 });

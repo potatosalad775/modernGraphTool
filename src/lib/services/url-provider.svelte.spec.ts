@@ -316,6 +316,20 @@ describe('URLProvider', () => {
 			expect(document.title).toContain('Phone a, Phone b');
 		});
 
+		it('addresses a repeated suffix by its counter but titles it as the UI names it', () => {
+			const files = [
+				{ suffix: 'Foam', fullName: 'Phone a Foam', fileName: 'A' },
+				{ suffix: 'Foam 2', label: 'Foam', description: 'Deep', fullName: '', fileName: 'B' }
+			];
+			const meta = { brand: 'B', name: 'a', identifier: 'Phone a', files };
+			frStore.set('a', makeEntry('a', { dispSuffix: 'Foam 2', meta }));
+			urlProvider.updateURL(false);
+
+			const params = new URLSearchParams(new URL(urlProvider.getCurrentURL()).search);
+			expect(params.get('share')).toBe('Phone a Foam 2');
+			expect(document.title).toContain('Phone a Foam (Deep)');
+		});
+
 		it('leaves the title bare when nothing is loaded', () => {
 			urlProvider.updateURL(false);
 			expect(document.title).not.toContain(' - ');

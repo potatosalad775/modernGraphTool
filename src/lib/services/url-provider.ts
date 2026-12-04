@@ -3,6 +3,7 @@ import { frStore } from '#lib/stores/fr-store.svelte.js';
 import { graphStore } from '#lib/stores/graph-store.svelte.js';
 import { eqStore } from '#lib/stores/eq-store.svelte.js';
 import { getConfigValue } from '#lib/utils/config.js';
+import { curveName } from '#lib/utils/curve-name.js';
 import { sanitizeChannel } from '#lib/utils/eq-channel.js';
 import { baseline } from '#lib/graph/baseline.js';
 import { MAX_BANDS } from '#lib/workers/autoeq-request.js';
@@ -227,14 +228,18 @@ class URLProvider {
 	}
 
 	#buildURL(eq?: EQStateSnapshot): { url: string; title: string; namesCombined: string } {
+		// The link carries each curve's address; the title and description name it as the UI does.
 		const activeNames: string[] = [];
+		const shownNames: string[] = [];
 		for (const [, data] of frStore.entries) {
 			const name = shareKey(data);
-			if (name) activeNames.push(name);
+			if (!name) continue;
+			activeNames.push(name);
+			shownNames.push(curveName(data).trim());
 		}
 
 		let title = this.#baseTitle;
-		const namesCombined = activeNames.join(', ');
+		const namesCombined = shownNames.join(', ');
 
 		if (activeNames.length) title = title + ' - ' + namesCombined;
 

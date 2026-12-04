@@ -16,6 +16,7 @@ import type {
 	SampleDisplayMode
 } from '#lib/types/data-types.js';
 import { foldTargetManifest, getConfigValue } from './config.js';
+import { variantName, variantNote, wrapNote } from './curve-name.js';
 import { sanitizeUrl, stripHtml } from './html-sanitizer.js';
 import {
 	defaultSampleCount,
@@ -590,6 +591,11 @@ const MetadataParser = {
 	 * list without suffixes. A repeat used to crash the picker and was unloadable
 	 * anyway, so renaming it breaks nothing that worked: the first keeps its suffix,
 	 * later ones get a counter (`"2"`, `"Foam 2"`).
+	 *
+	 * The counter is the address, not always what the UI shows. A repeat whose note
+	 * (`variantNote`) tells it apart keeps its suffix as `label`, and reads as
+	 * "Foam (deep insertion)". It does only if no two variants then read alike, by
+	 * picker row (suffix over note) or by name. Otherwise the counter shows.
 	 */
 	_uniqueSuffixes(
 		brandName: string,
@@ -597,25 +603,51 @@ const MetadataParser = {
 		variants: PhoneFileVariant[]
 	): PhoneFileVariant[] {
 		const taken = new Set<string>();
+		// How each variant reads. The first holder of a suffix keeps it, so every
+		// authored suffix is already some variant's name.
+		const rows = new Set<string>();
+		const names = new Set(variants.map((v) => v.suffix));
+		// Notes are compared as a name prints them, so "deep" and "(deep)" are one note.
+		const row = (suffix: string, note?: string) =>
+			JSON.stringify([suffix, note ? wrapNote(note) : null]);
 		return variants.map((variant) => {
+			const note = variantNote(variant);
 			if (!taken.has(variant.suffix)) {
 				taken.add(variant.suffix);
+				rows.add(row(variant.suffix, note));
+				// With its fill shown, the graph names it by its suffix and set caption.
+				names.add(variantName({ suffix: variant.suffix, note: variant.sampleDescription }));
 				return variant;
 			}
-			let n = 2;
-			const suffixFor = (i: number) => (variant.suffix ? `${variant.suffix} ${i}` : String(i));
-			while (taken.has(suffixFor(n))) n++;
-			const suffix = suffixFor(n);
+			const suffix = this._counterSuffix(variant.suffix, taken);
 			taken.add(suffix);
-			console.warn(
-				`[modernGraphTool] phone_book.json: "${brandName} ${baseName}" repeats suffix "${variant.suffix}" — showing it as "${suffix}".`
-			);
-			return {
+			const renamed = {
 				...variant,
 				suffix,
 				fullName: (brandName + ' ' + baseName + ' ' + suffix).trim()
 			};
+			const where = `[modernGraphTool] phone_book.json: "${brandName} ${baseName}" repeats suffix "${variant.suffix}"`;
+			const asAuthored = row(variant.suffix, note);
+			const name = note ? variantName({ suffix: variant.suffix, note }) : null;
+			if (name && !rows.has(asAuthored) && !names.has(name)) {
+				rows.add(asAuthored);
+				names.add(name);
+				console.warn(`${where} — showing it as "${name}", addressed as "${suffix}".`);
+				return { ...renamed, label: variant.suffix };
+			}
+			rows.add(row(suffix, note));
+			names.add(suffix);
+			console.warn(`${where} — showing it as "${suffix}".`);
+			return renamed;
 		});
+	},
+
+	/** `suffix` with the lowest counter from 2 that `taken` has not used: "Foam 2", or "2" for "". */
+	_counterSuffix(suffix: string, taken: Set<string>): string {
+		const suffixFor = (i: number) => (suffix ? `${suffix} ${i}` : String(i));
+		let n = 2;
+		while (taken.has(suffixFor(n))) n++;
+		return suffixFor(n);
 	},
 
 	/**

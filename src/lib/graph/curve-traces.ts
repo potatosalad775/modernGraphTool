@@ -5,7 +5,7 @@ import {
 	type FRDataPoint,
 	type SampleEnvelope
 } from '#lib/types/data-types.js';
-import { curveBaseName } from '#lib/utils/curve-name.js';
+import { curveName } from '#lib/utils/curve-name.js';
 import { runShade } from '#lib/utils/curve-palette.js';
 import { eqSourceChannels, eqSourceRun, type EqSourceSample } from '#lib/utils/eq-source.js';
 import { sampleKey } from '#lib/utils/sample-key.js';
@@ -187,7 +187,7 @@ function fillTraces(obj: FRDataObject, ghost: boolean): FillTrace[] {
 			channel: null,
 			envelope,
 			color: obj.colors.AVG || FALLBACK_COLOR,
-			name: curveBaseName(obj),
+			name: curveName(obj),
 			ghost
 		}
 	];

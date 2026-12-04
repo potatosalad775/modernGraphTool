@@ -55,6 +55,11 @@ describe('downloadBaseName', () => {
 			'HD650_HD6XX a_b'
 		);
 	});
+
+	it('caps a long name', () => {
+		const stem = downloadBaseName(makeItem({ identifier: 'Foo', dispSuffix: 'x'.repeat(300) }));
+		expect(stem).toHaveLength(120);
+	});
 });
 
 describe('encodeFRDataForDownload', () => {

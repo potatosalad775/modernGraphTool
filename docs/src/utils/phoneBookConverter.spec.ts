@@ -476,6 +476,90 @@ describe('legacy suffixes', () => {
 		expect(phone.sampleSet!.variants.map((v) => v.suffix)).toEqual(['Tip', 'Tip 2']);
 	});
 
+	// The site shows such a repeat as authored, so renaming it would change what it shows.
+	it('keeps a repeated suffix that a description tells apart', () => {
+		const book = [
+			{
+				name: 'Moondrop',
+				phones: [
+					{
+						name: 'Chu 2',
+						file: 'A',
+						suffix: 'Foam',
+						variants: [
+							{ suffix: 'Foam', file: 'A' },
+							{
+								suffix: 'Foam',
+								samples: { files: ['B', 'C'], description: 'insertion depth variance' }
+							},
+							{ suffix: 'Foam', file: 'D' },
+							{ suffix: 'Foam', file: 'E', description: 'insertion depth variance' }
+						]
+					}
+				]
+			}
+		];
+		const { state, warnings } = parsePhoneBook(JSON.stringify(book));
+		// The third has no note and the fourth repeats the second's, so both take the
+		// counters the site addresses them by.
+		expect(state[0].phones[0].sampleSet!.variants.map((v) => v.suffix)).toEqual([
+			'Foam',
+			'Foam',
+			'Foam 3',
+			'Foam 4'
+		]);
+		expect(warnings).toHaveLength(2);
+		expectRoundTrip(state);
+	});
+
+	it('numbers a described repeat whose name another suffix already has', () => {
+		const { phone } = importPhone({
+			name: 'Chu 2',
+			file: 'A',
+			variants: [
+				{ suffix: 'Foam (Deep)', file: 'A' },
+				{ suffix: 'Foam', file: 'B' },
+				{ suffix: 'Foam', file: 'C', description: 'Deep' }
+			]
+		});
+		expect(phone.sampleSet!.variants.map((v) => v.suffix)).toEqual([
+			'Foam (Deep)',
+			'Foam',
+			'Foam 2'
+		]);
+	});
+
+	// The site reads `samples.description` only off a variant that has a set.
+	it('numbers a repeat whose only note is the caption of a set it does not have', () => {
+		const { phone, warnings } = importPhone({
+			name: 'Chu 2',
+			file: 'A',
+			variants: [
+				{ suffix: 'Foam', file: 'A' },
+				{ suffix: 'Foam', file: 'B', samples: { description: 'deep' } }
+			]
+		});
+		expect(phone.sampleSet!.variants.map((v) => v.suffix)).toEqual(['Foam', 'Foam 2']);
+		expect(warnings).toHaveLength(1);
+	});
+
+	it("numbers a described repeat named like the first holder's set caption", () => {
+		const { phone } = importPhone({
+			name: 'Chu 2',
+			file: 'A',
+			variants: [
+				{
+					suffix: 'Foam',
+					file: 'A',
+					description: 'Long text',
+					samples: { count: 3, description: '(deep)' }
+				},
+				{ suffix: 'Foam', file: 'B', description: 'deep' }
+			]
+		});
+		expect(phone.sampleSet!.variants.map((v) => v.suffix)).toEqual(['Foam', 'Foam 2']);
+	});
+
 	it('numbers repeated empty suffixes from 2', () => {
 		const { phone } = importPhone({ name: ['Chu 2'], file: ['A', 'B', 'C'] });
 		expect(phone.variations!.rows.map((r) => r.suffix)).toEqual(['', '2', '3']);

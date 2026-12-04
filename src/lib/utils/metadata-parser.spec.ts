@@ -1283,7 +1283,7 @@ describe('MetadataParser', () => {
 		const realFetch = globalThis.fetch;
 		let warnSpy: ReturnType<typeof vi.spyOn>;
 
-		const parseVariants = async (phone: unknown) => {
+		const parseBook = async (phone: unknown) => {
 			globalThis.fetch = vi.fn(
 				async () =>
 					new Response(JSON.stringify([{ name: 'Sennheiser', phones: [phone] }]), {
@@ -1291,9 +1291,10 @@ describe('MetadataParser', () => {
 						headers: { 'Content-Type': 'application/json' }
 					})
 			) as unknown as typeof fetch;
-			const result = await MetadataParser._fetchBookObject();
-			return result[0].phones[0].files.map((v) => [v.suffix, v.fullName, v.fileName]);
+			return MetadataParser._fetchBookObject();
 		};
+		const parseVariants = async (phone: unknown) =>
+			(await parseBook(phone))[0].phones[0].files.map((v) => [v.suffix, v.fullName, v.fileName]);
 
 		beforeEach(() => {
 			warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -1343,6 +1344,105 @@ describe('MetadataParser', () => {
 		it('leaves distinct suffixes untouched', async () => {
 			await parseVariants({ name: 'HD 600', file: ['A', 'B'], suffix: ['Stock', 'Modded'] });
 			expect(warnSpy).not.toHaveBeenCalled();
+		});
+
+		describe('a repeat told apart by its note', () => {
+			const book = (variants: unknown[]) => parseBook({ name: 'HD 600', file: 'A', variants });
+			const parsePhone = async (variants: unknown[]) => (await book(variants))[0].phones[0];
+			const shape = (files: { suffix: string; label?: string }[]) =>
+				files.map(({ suffix, label }) => ({ suffix, label }));
+
+			afterEach(() => {
+				MetadataParser.phoneMetadata = null;
+			});
+
+			it('keeps the counter as its address and the authored suffix as its label', async () => {
+				const phone = await parsePhone([
+					{ suffix: 'Foam', file: 'A' },
+					{ suffix: 'Foam', file: 'B', samples: { count: 3, description: 'insertion depth' } }
+				]);
+				expect(shape(phone.files)).toEqual([
+					{ suffix: 'Foam', label: undefined },
+					{ suffix: 'Foam 2', label: 'Foam' }
+				]);
+				expect(phone.files[1].fullName).toBe('Sennheiser HD 600 Foam 2');
+				expect(warnSpy).toHaveBeenCalledWith(
+					expect.stringContaining('showing it as "Foam (insertion depth)", addressed as "Foam 2"')
+				);
+			});
+
+			it('still resolves a share link to the counter', async () => {
+				MetadataParser.phoneMetadata = await book([
+					{ suffix: 'Foam', file: 'A' },
+					{ suffix: 'Foam', file: 'B', description: 'Deep insertion' }
+				]);
+				const found = MetadataParser.searchFRInfoWithFullName('Sennheiser HD 600 Foam 2');
+				expect(found.dispSuffix).toBe('Foam 2');
+			});
+
+			it('shows the counter for a repeat with no note', async () => {
+				const phone = await parsePhone([
+					{ suffix: 'Foam', file: 'A', description: 'Shallow' },
+					{ suffix: 'Foam', file: 'B' }
+				]);
+				expect(shape(phone.files)).toEqual([
+					{ suffix: 'Foam', label: undefined },
+					{ suffix: 'Foam 2', label: undefined }
+				]);
+				expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('showing it as "Foam 2".'));
+			});
+
+			it('shows the counter for a note another variant of the suffix already shows', async () => {
+				const phone = await parsePhone([
+					{ suffix: 'Foam', file: 'A', description: 'Deep' },
+					{ suffix: 'Foam', file: 'B', description: 'Deep' },
+					{ suffix: 'Foam', file: 'C', description: 'Shallow' },
+					{ suffix: 'Foam', file: 'D', description: 'Shallow' }
+				]);
+				expect(shape(phone.files)).toEqual([
+					{ suffix: 'Foam', label: undefined },
+					{ suffix: 'Foam 2', label: undefined },
+					{ suffix: 'Foam 3', label: 'Foam' },
+					{ suffix: 'Foam 4', label: undefined }
+				]);
+			});
+
+			it('shows the counter when the name it would show is already a suffix', async () => {
+				const phone = await parsePhone([
+					{ suffix: 'Foam', file: 'A' },
+					{ suffix: 'Foam', file: 'B', description: 'Deep' },
+					{ suffix: 'Foam (Deep)', file: 'C' }
+				]);
+				expect(shape(phone.files)).toEqual([
+					{ suffix: 'Foam', label: undefined },
+					{ suffix: 'Foam 2', label: undefined },
+					{ suffix: 'Foam (Deep)', label: undefined }
+				]);
+			});
+
+			it("shows the counter when the name is the first holder's suffix and set caption", async () => {
+				const phone = await parsePhone([
+					{
+						suffix: 'Foam',
+						file: 'A',
+						description: 'Long text',
+						samples: { count: 3, description: '(deep)' }
+					},
+					{ suffix: 'Foam', file: 'B', description: 'deep' }
+				]);
+				expect(shape(phone.files)).toEqual([
+					{ suffix: 'Foam', label: undefined },
+					{ suffix: 'Foam 2', label: undefined }
+				]);
+			});
+
+			it('reads a note with and without parentheses as the same note', async () => {
+				const phone = await parsePhone([
+					{ suffix: 'Foam', file: 'A', description: 'deep' },
+					{ suffix: 'Foam', file: 'B', description: '(deep)' }
+				]);
+				expect(shape(phone.files)[1]).toEqual({ suffix: 'Foam 2', label: undefined });
+			});
 		});
 	});
 });

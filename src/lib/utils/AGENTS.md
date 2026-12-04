@@ -34,8 +34,12 @@ line. Theme changes that come from the OS or another tab go straight through the
 
 ## `curve-name.ts`
 
-`curveBaseName` is the only composer of identifier + suffix; `shareKey`, the EQ source picker label and download
-file names (`downloadBaseName`) build on it, so don't join the two by hand.
+The only composers of identifier + suffix, so don't join the two by hand. Pick by purpose:
+`curveAddress` is identity (`shareKey`: share links, `state=` keys, the baseline restore) and
+`curveName` is what a person reads (graph labels, the selection list, the EQ pickers, download and
+EQ export file names, the page title). They differ only for a variant `_uniqueSuffixes` labelled
+(see Sample sets below): "Foam 2" against "Foam (deep insertion)". `curveVariant` resolves the
+item's variant from `meta.files` at read time, so nothing on the curve item copies the label.
 
 ## `preference-bound.ts`
 
@@ -302,6 +306,13 @@ for this, with parallel state, fetch, process and render paths; they are now one
   variant — `fr-parser` loads by it and `SelectionList` keys its picker rows on it — so a repeat
   (`file[]` with no `suffix`/`prefix` leaves every entry at `""`) crashed the picker. Later repeats
   get a counter; the first keeps its suffix, so `files[0]` and existing share links are unchanged.
+  The counter is the address, not necessarily what the UI shows: a repeat whose note
+  (`variantNote`: `description ?? sampleDescription`) tells it apart keeps the authored suffix as
+  `label` and reads as `Foam (deep insertion)` (`curveName`). It gets one only if no two variants
+  of the phone then read alike, by picker row (suffix over note, notes compared in parentheses) or
+  by name, the first holder's suffix-plus-set-caption included; a repeat with no note,
+  or the same note as another `Foam`, still shows its counter. Everything that addresses a variant
+  (`fr-parser`, picker keys, `dispSuffix`, `shareKey`, bookmarks, analytics) stays on `suffix`.
 - **The CrinGraph dialect stays readable permanently** — `file` / `suffix` / `prefix` arrays and the
   phone-level `samples: N`. Operators hand-author `phone_book.json`, and most existing databases
   predate `variants[]`; those files have to keep loading untouched. Cross-site search is _not_ the

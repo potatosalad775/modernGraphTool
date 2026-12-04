@@ -306,6 +306,12 @@ for this, with parallel state, fetch, process and render paths; they are now one
   variant — `fr-parser` loads by it and `SelectionList` keys its picker rows on it — so a repeat
   (`file[]` with no `suffix`/`prefix` leaves every entry at `""`) crashed the picker. Later repeats
   get a counter; the first keeps its suffix, so `files[0]` and existing share links are unchanged.
+  The counter is the address, not necessarily what the UI shows: a repeat whose note
+  (`variantNote`: `description ?? sampleDescription`) tells it apart keeps the authored suffix as
+  `label` and reads as `Foam (deep insertion)` (`curveName`). It gets one only if no two variants
+  of the phone then read alike, by picker row (suffix over note) or by name; a repeat with no note,
+  or the same note as another `Foam`, still shows its counter. Everything that addresses a variant
+  (`fr-parser`, picker keys, `dispSuffix`, `shareKey`, bookmarks, analytics) stays on `suffix`.
 - **The CrinGraph dialect stays readable permanently** — `file` / `suffix` / `prefix` arrays and the
   phone-level `samples: N`. Operators hand-author `phone_book.json`, and most existing databases
   predate `variants[]`; those files have to keep loading untouched. Cross-site search is _not_ the

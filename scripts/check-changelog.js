@@ -1,7 +1,7 @@
 // Fails when a change appends entries to a changelog section that has already shipped.
 // A section ships with the release that sets package.json to its version, so a heading at or below
 // the base's package.json version is closed. A release commit bumps the version and so may fill its
-// own section; an edit to an existing line (a typo fix) is allowed.
+// own section; an edit to an existing line (a typo fix) is allowed, but not a new line beside it.
 //
 // Usage: node scripts/check-changelog.js [base]
 // The base defaults to the merge base with origin/main, else HEAD. The working tree is compared,
@@ -39,17 +39,21 @@ for (const file of FILES) {
 		}
 		return null;
 	};
-	const diff = git('diff', '--unified=0', base, '--', file);
+	const diff = git('diff', '--no-color', '--no-ext-diff', '--unified=0', base, '--', file);
 	for (const hunk of diff.split('\n@@').slice(1)) {
 		const [header, ...body] = hunk.split('\n');
-		const removes = body.some((line) => line.startsWith('-'));
-		const added = body.filter((line) => line.startsWith('+') && line.trim() !== '+');
 		const start = Number(/\+(\d+)/.exec(header)[1]);
-		if (removes || added.length === 0 || added.some((line) => HEADING.test(line.slice(1))))
-			continue;
-		const section = sectionAt(start);
-		if (section && isReleased(section))
-			problems.push(`${file}:${start} adds to v${section.join('.')}, which has shipped`);
+		// Each removed line pays for one added line, as an edit. The lines past that are new,
+		// and a new heading is its own section, so one for a shipped version is caught too.
+		let edits = body.filter((line) => line.startsWith('-') && line.trim() !== '-').length;
+		const added = body.filter((line) => line.startsWith('+'));
+		for (const [offset, line] of added.entries()) {
+			if (line.trim() === '+' || edits-- > 0) continue;
+			const section = sectionAt(start + offset);
+			if (!section || !isReleased(section)) continue;
+			problems.push(`${file}:${start + offset} adds to v${section.join('.')}, which has shipped`);
+			break;
+		}
 	}
 }
 

@@ -36,6 +36,18 @@ const restrictedImports = {
 				'Use flyOrFade / slideOrFade from #lib/utils/motion.svelte.js: the reduced-motion CSS rule cannot reach a Svelte transition.'
 		},
 		{
+			name: 'svelte/transition',
+			importNames: ['scale', 'draw', 'crossfade'],
+			message:
+				'The reduced-motion CSS rule cannot reach a Svelte transition. Use fade, or add a wrapper beside flyOrFade in #lib/utils/motion.svelte.js.'
+		},
+		{
+			name: 'svelte/animate',
+			importNames: ['flip'],
+			message:
+				'The reduced-motion CSS rule cannot reach a Svelte animation. Add a wrapper beside flyOrFade in #lib/utils/motion.svelte.js that gives it no duration under reducedMotion().'
+		},
+		{
 			name: 'svelte-sonner',
 			importNames: ['toast'],
 			message:
@@ -67,6 +79,7 @@ const paletteMessage =
 
 const shareParam = String.raw`[?&]share=`;
 const scrimAlpha = String.raw`\b(bg|text|border|from|to|via)-scrim\/`;
+const scriptUrl = String.raw`^\s*javascript:`;
 
 // A store field with one writer. A write from anywhere else, a `bind:` included, is the bug.
 const soleWriter = (store, field, writer, message) => ({
@@ -168,7 +181,7 @@ const scopedSyntax = [
 		'audioPlaybackStore',
 		'isPlaying',
 		'src/lib/services/audio-player-service.svelte.ts',
-		'audio-player-service is the only writer of the playing flag.'
+		'audio-player-service is the only writer of the playing flag. Call audioPlayerService.play() / pause() / stop(), or add a method there.'
 	),
 	{
 		selector:
@@ -182,6 +195,17 @@ const scopedSyntax = [
 		message:
 			'Boot-bundle code reads this store. Keep it free of imports, or the audio engine follows it into the boot chunk.',
 		only: ['src/lib/stores/audio-playback-store.svelte.ts']
+	},
+	{
+		selector: effectCall,
+		message:
+			'A panel unmounts on every panel switch, and its effects stop with it. Put the reaction in a store, or in a service installed from AppShell.onMount.',
+		only: ['src/lib/components/panels/**/*.svelte']
+	},
+	{
+		selector: `:matches(Literal[value=/${scriptUrl}/i], SvelteLiteral[value=/${scriptUrl}/i], TemplateElement[value.cooked=/${scriptUrl}/i])`,
+		message:
+			'The CSP blocks a javascript: URL. Use a button with an onclick handler, or a real href.'
 	},
 	{
 		selector: `:matches(Literal[value=/${scrimAlpha}/], SvelteLiteral[value=/${scrimAlpha}/], TemplateElement[value.cooked=/${scrimAlpha}/])`,
@@ -205,13 +229,18 @@ const scopedSyntax = [
 
 const bare = ({ selector, message }) => ({ selector, message });
 const restrictedSyntax = scopedSyntax.filter((rule) => !rule.only).map(bare);
+// A file under two scopes takes the later block's list whole. So the globs come first, and the
+// list for a single file counts the `only` globs that cover it.
 const syntaxScopes = [
 	...new Set(scopedSyntax.flatMap((rule) => [...(rule.except ?? []), ...(rule.only ?? [])]))
-];
+].sort((a, b) => Number(b.includes('*')) - Number(a.includes('*')));
+const covers = (glob, scope) => glob === scope || path.matchesGlob(scope, glob);
 /** The syntax rules for one `except` or `only` scope. */
 const syntaxFor = (scope) =>
 	scopedSyntax
-		.filter((rule) => (rule.only ? rule.only.includes(scope) : !rule.except?.includes(scope)))
+		.filter((rule) =>
+			rule.only ? rule.only.some((glob) => covers(glob, scope)) : !rule.except?.includes(scope)
+		)
 		.map(bare);
 
 /**
@@ -243,6 +272,37 @@ const servicesImports = withoutLayers(
 	'Services sit below components. A component calls the service, or the service writes a store the component reads.',
 	String.raw`components/panels/lazy-panels\.js`
 );
+
+// Value imports that would pull a lazy package into the boot bundle. A type import is erased,
+// and import() is the way in.
+const bridgeMessage =
+	'Keeps the device bridge and the eqcaps client out of the boot bundle. Reach them through import().';
+const lazyImports = {
+	paths: [
+		{
+			name: '@potatosalad775/turboeq',
+			allowTypeImports: true,
+			message:
+				'Import only types from turboEQ outside the worker: a value import pulls TurboEQ.load() into the main build, and Vite emits both wasm files as orphans.'
+		}
+	],
+	patterns: [
+		{
+			regex: String.raw`workers/autoeq(-engine|\.worker)`,
+			message: 'Call runAutoEQInWorker from autoeq-client.js: the engine runs only in the worker.'
+		},
+		{
+			regex: String.raw`^(@potatosalad775/eqcaps-(device-bridge|client)(/.*)?|(#lib/|(\.\.?/)+)(.*/)?(device-peq/(connect|network)|services/eqcaps-client|eqcaps-client)\.js)$`,
+			allowTypeImports: true,
+			message: bridgeMessage
+		}
+	]
+};
+const lazyFiles = [
+	'src/lib/device-peq/connect.ts',
+	'src/lib/device-peq/network.ts',
+	'src/lib/services/eqcaps-client.ts'
+];
 
 /** A restricted-imports option without the named path: for the module that wraps it. */
 const exceptPath = (options, name) => ({
@@ -371,6 +431,8 @@ export default defineConfig(
 		rules: {
 			'no-restricted-imports': ['error', restrictedImports],
 			'no-restricted-syntax': ['error', ...restrictedSyntax],
+			// The shipped CSP has no 'unsafe-eval'.
+			'no-eval': 'error',
 			'no-restricted-properties': [
 				'error',
 				...['innerHTML', 'outerHTML', 'insertAdjacentHTML'].map((property) => ({
@@ -459,22 +521,6 @@ export default defineConfig(
 			'no-restricted-imports': ['error', servicesImports]
 		}
 	},
-	{
-		files: ['src/lib/components/panels/**/*.svelte'],
-		ignores: testFiles,
-		rules: {
-			'no-restricted-syntax': [
-				'error',
-				...restrictedSyntax,
-				{
-					selector:
-						":matches(CallExpression[callee.name='$effect'], CallExpression[callee.object.name='$effect'])",
-					message:
-						'A panel unmounts on every panel switch, and its effects stop with it. Put the reaction in a store, or in a service installed from AppShell.onMount.'
-				}
-			]
-		}
-	},
 	...syntaxScopes.map((scope) => ({
 		files: [scope],
 		ignores: testFiles,
@@ -489,39 +535,25 @@ export default defineConfig(
 		rules: { 'no-restricted-imports': ['error', exceptPath(servicesImports, 'svelte-sonner')] }
 	},
 	{
-		// Value imports that would pull a lazy package into the boot bundle. A type import is
-		// erased, and import() is the way in.
 		files: ['src/**/*.ts', 'src/**/*.svelte'],
-		ignores: [
-			...testFiles,
-			'src/lib/workers/**',
-			'src/lib/device-peq/connect.ts',
-			'src/lib/device-peq/network.ts',
-			'src/lib/services/eqcaps-client.ts'
-		],
+		ignores: [...testFiles, 'src/lib/workers/**', ...lazyFiles],
+		rules: { '@typescript-eslint/no-restricted-imports': ['error', lazyImports] }
+	},
+	{
+		// Inside the directory the two modules are a sibling path away.
+		files: ['src/lib/device-peq/**/*.ts'],
+		ignores: [...testFiles, ...lazyFiles],
 		rules: {
 			'@typescript-eslint/no-restricted-imports': [
 				'error',
 				{
-					paths: [
-						{
-							name: '@potatosalad775/turboeq',
-							allowTypeImports: true,
-							message:
-								'Import only types from turboEQ outside the worker: a value import pulls TurboEQ.load() into the main build, and Vite emits both wasm files as orphans.'
-						}
-					],
+					...lazyImports,
 					patterns: [
+						...lazyImports.patterns,
 						{
-							regex: String.raw`workers/autoeq(-engine|\.worker)`,
-							message:
-								'Call runAutoEQInWorker from autoeq-client.js: the engine runs only in the worker.'
-						},
-						{
-							regex: String.raw`^(@potatosalad775/eqcaps-(device-bridge|client)(/.*)?|(#lib/|(\.\.?/)+)(.*/)?(device-peq/(connect|network)|services/eqcaps-client|eqcaps-client)\.js)$`,
+							regex: String.raw`^\./(connect|network)\.js$`,
 							allowTypeImports: true,
-							message:
-								'Keeps the device bridge and the eqcaps client out of the boot bundle. Reach them through import().'
+							message: bridgeMessage
 						}
 					]
 				}

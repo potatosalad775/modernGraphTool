@@ -16,12 +16,17 @@ const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---/;
 const prose: string[] = [];
 const fenceInfo: string[] = [];
 for (const [page, text] of source) {
-	let fenced = false;
+	// The delimiter that opened the current fence. Only a bare run of the same character, at
+	// least as long, closes it: a four-backtick block can show a three-backtick one.
+	let open = '';
 	for (const line of text.replace(FRONTMATTER, '').split(/\r?\n/)) {
-		const fence = line.match(/^\s*(?:`{3,}|~{3,})\s*(\S*)/);
-		if (fence && !fenced && fence[1]) fenceInfo.push(`${page}: ${fence[1]}`);
-		if (fence) fenced = !fenced;
-		else if (!fenced) prose.push(`${page}: ${line.trim()}`);
+		const [, delimiter = '', info = ''] = line.match(/^\s*(`{3,}|~{3,})\s*(\S*)/) ?? [];
+		if (open) {
+			if (delimiter.startsWith(open) && !info) open = '';
+		} else if (delimiter) {
+			open = delimiter;
+			if (info) fenceInfo.push(`${page}: ${info}`);
+		} else prose.push(`${page}: ${line.trim()}`);
 	}
 }
 const proseMatching = (pattern: RegExp) => prose.filter((line) => pattern.test(line));
@@ -53,7 +58,10 @@ describe('docs content', () => {
 	});
 
 	it('gives <TabItem> a label only: it takes no value or default', () => {
-		expect(proseMatching(/<TabItem\b[^>]*\b(value|default)\b/)).toEqual([]);
+		// Attribute names only: `label="Default value"` is a fine label.
+		const named = (line: string) =>
+			/<TabItem\b[^>]*\s(value|default)\b/.test(line.replace(/"[^"]*"|'[^']*'/g, '""'));
+		expect(prose.filter(named)).toEqual([]);
 	});
 
 	it('carries the unmaintained banner on every frozen v1 page', () => {

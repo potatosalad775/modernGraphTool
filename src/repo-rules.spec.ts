@@ -36,7 +36,10 @@ describe('agent guides', () => {
 		const dead: string[] = [];
 		for (const file of agentText) {
 			const text = read(file).replace(/```[\s\S]*?```|`[^`\n]*`/g, '');
-			for (const [, target = ''] of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+			// `(path)`, `(<path>)`, and either with a title after it.
+			const link = /\]\(\s*(?:<([^>\n]*)>|([^)\s]+))(?:\s+(?:"[^"\n]*"|'[^'\n]*'))?\s*\)/g;
+			for (const [, angled = '', plain = ''] of text.matchAll(link)) {
+				const target = angled || plain;
 				if (/^([a-z]+:|#)/i.test(target)) continue;
 				const resolved = path.join(root, path.dirname(file), target.replace(/#.*$/, ''));
 				if (!existsSync(resolved)) dead.push(`${file} -> ${target}`);
@@ -72,15 +75,10 @@ describe('defaults/config.js', () => {
 
 describe('HTML shells', () => {
 	const inlineScripts = (file: string) =>
-		[...read(file).matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, body = '']) =>
-			body
-				.split('\n')
-				.map((line) => line.trim())
-				.filter(Boolean)
-				.join('\n')
-		);
+		[...read(file).matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, body = '']) => body);
 
-	// The CSP lists one hash per inline script, and the three shells share one policy.
+	// The CSP lists one hash per inline script, and the three shells share one policy. A hash
+	// covers the exact bytes, indentation included.
 	it.each(['cdn/cdn-index.html', 'site-template/index.html'])(
 		'%s carries every inline script of src/app.html unchanged',
 		(shell) => {

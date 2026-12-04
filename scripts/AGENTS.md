@@ -11,4 +11,3 @@ three engines with it switched on, Trusted Types included, against `dist/` only.
 - `worker-src` must list every origin a worker imports from. A miss reports no violation: the
   worker fails to load and AutoEQ returns nothing. Check the CDN build by hand after touching the
   worker or the policy.
-- No new `eval`.

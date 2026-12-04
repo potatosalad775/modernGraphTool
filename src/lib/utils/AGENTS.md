@@ -34,8 +34,12 @@ line. Theme changes that come from the OS or another tab go straight through the
 
 ## `curve-name.ts`
 
-`curveBaseName` is the only composer of identifier + suffix; `shareKey`, the EQ source picker label and download
-file names (`downloadBaseName`) build on it, so don't join the two by hand.
+The only composers of identifier + suffix, so don't join the two by hand. Pick by purpose:
+`curveAddress` is identity (`shareKey`: share links, `state=` keys, the baseline restore) and
+`curveName` is what a person reads (graph labels, the selection list, the EQ pickers, download and
+EQ export file names, the page title). They differ only for a variant `_uniqueSuffixes` labelled
+(see Sample sets below): "Foam 2" against "Foam (deep insertion)". `curveVariant` resolves the
+item's variant from `meta.files` at read time, so nothing on the curve item copies the label.
 
 ## `preference-bound.ts`
 

@@ -1,5 +1,5 @@
 import type { FRDataObject } from '#lib/types/data-types.js';
-import { curveBaseName } from '#lib/utils/curve-name.js';
+import { curveName } from '#lib/utils/curve-name.js';
 import { listedTraces, type CurveTrace } from './curve-traces.js';
 
 /** One line of the on-graph legend. `key` is the trace key (`'fill'` for the combined row). */
@@ -26,9 +26,7 @@ export function labelRows(obj: FRDataObject, traces: CurveTrace[]): LabelRow[] {
 				: channels.join('+');
 		const desc = obj.sampleDescription ? ` ${obj.sampleDescription}` : '';
 		const channelPart = channelStr ? ` (${channelStr})` : '';
-		return [
-			{ key: fill.key, text: `${curveBaseName(obj)}${desc}${channelPart}`, color: fill.color }
-		];
+		return [{ key: fill.key, text: `${curveName(obj)}${desc}${channelPart}`, color: fill.color }];
 	}
 
 	return listedTraces(traces).map((trace) => {

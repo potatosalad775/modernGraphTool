@@ -155,7 +155,12 @@ export interface PhoneFileReference {
 
 /** File variant for phones with multiple measurement variants */
 export interface PhoneFileVariant {
+	/** What addresses the variant: share links, the loader and the picker key on it. Unique per
+	 *  phone, so a repeated suffix carries a counter here ("Foam 2"). */
 	suffix: string;
+	/** The suffix as authored, present when `suffix` carries a counter the UI does not show: the
+	 *  variant's note (`description ?? sampleDescription`) tells it apart instead. */
+	label?: string;
 	fullName: string;
 	/** Main L/R pair. Absent on variants that are a sample set with no `file` of
 	 *  their own — the averaged runs are the main curve there. */

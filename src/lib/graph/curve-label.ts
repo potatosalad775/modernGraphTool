@@ -1,5 +1,5 @@
 import { isTargetType, type Channel, type FRDataObject } from '#lib/types/data-types.js';
-import { curveBaseName } from '#lib/utils/curve-name.js';
+import { curveName } from '#lib/utils/curve-name.js';
 import { parseSampleKey } from '#lib/utils/sample-key.js';
 
 /**
@@ -23,7 +23,7 @@ import { parseSampleKey } from '#lib/utils/sample-key.js';
  * curve was.
  */
 export function curveDisplayName(obj: FRDataObject, channel: string, sampleLabel?: string): string {
-	const base = curveBaseName(obj);
+	const base = curveName(obj);
 	if (isTargetType(obj)) {
 		return obj.adjustmentLabel ? `${base} ${obj.adjustmentLabel}` : base;
 	}

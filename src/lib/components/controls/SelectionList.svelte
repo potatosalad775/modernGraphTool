@@ -7,6 +7,7 @@
 	import { baseline } from '#lib/graph/baseline.js';
 	import type { BaselineMode } from '#lib/types/data-types.js';
 	import { getConfigValue } from '#lib/utils/config.js';
+	import { curveName } from '#lib/utils/curve-name.js';
 	import { isTargetType, type FRDataObject, type PhoneFileVariant } from '#lib/types/data-types.js';
 	import {
 		channelOptions,
@@ -108,11 +109,6 @@
 		if (mode === 'withAdjustment') return m.selection_list_baseline_with_adjustment();
 		if (mode === 'withoutAdjustment') return m.selection_list_baseline_without_adjustment();
 		return undefined;
-	}
-
-	/** What a screen reader calls a curve: the device, plus the variant when it has one. */
-	function curveName(item: FRDataObject): string {
-		return item.dispSuffix ? `${item.identifier} ${item.dispSuffix}` : item.identifier;
 	}
 
 	// ── Variant dropdown ────────────────────────────────────────────────────────

@@ -1,13 +1,13 @@
 import * as m from '#lib/paraglide/messages.js';
 import { frStore } from '#lib/stores/fr-store.svelte.js';
 import { isTargetType, type FRDataObject } from '#lib/types/data-types.js';
-import { curveBaseName } from '#lib/utils/curve-name.js';
+import { curveName } from '#lib/utils/curve-name.js';
 import { sampleRunLabel } from '#lib/utils/eq-source.js';
 import type { SelectMenuGroup, SelectMenuItem } from '../atoms/select-menu.js';
 
 const isDevice = (item: FRDataObject) => item.type === 'phone' || item.type === 'inserted-phone';
 
-const labelOf = (item: FRDataObject) => curveBaseName(item).trim();
+const labelOf = (item: FRDataObject) => curveName(item).trim();
 
 function itemsOf(match: (item: FRDataObject) => boolean): FRDataObject[] {
 	const items: FRDataObject[] = [];

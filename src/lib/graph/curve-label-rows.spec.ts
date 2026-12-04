@@ -1,7 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { labelRows } from './curve-label-rows.js';
 import { curveTraces } from './curve-traces.js';
-import type { ChannelData, FRDataObject, FRDataPoint } from '#lib/types/data-types.js';
+import type {
+	ChannelData,
+	FRDataObject,
+	FRDataPoint,
+	PhoneFileVariant
+} from '#lib/types/data-types.js';
 import { runShade } from '#lib/utils/curve-palette.js';
 
 /**
@@ -134,6 +139,40 @@ describe('labelRows', () => {
 				colors: { AVG: '#666666' }
 			});
 			expect(rows(obj)).toEqual([{ key: 'AVG', text: 'Harman', color: '#666666' }]);
+		});
+	});
+
+	describe('a variant whose repeated suffix shows as authored', () => {
+		// As `_uniqueSuffixes` leaves a second "Foam": addressed "Foam 2", named by its note.
+		const labelled = (note: Partial<PhoneFileVariant>, caption: string) =>
+			item({
+				dispSuffix: 'Foam 2',
+				sampleDescription: caption,
+				showFill: true,
+				meta: {
+					brand: 'Brand',
+					name: 'A',
+					identifier: 'Phone A',
+					files: [
+						{ suffix: 'Foam', fullName: 'Phone A Foam', fileName: 'A' },
+						{ suffix: 'Foam 2', label: 'Foam', fullName: '', fileName: 'B', ...note }
+					]
+				}
+			});
+		const byCaption = labelled({ sampleDescription: '(Insertion)' }, '(Insertion)');
+
+		it('names the fill row by its caption once', () => {
+			const obj = { ...byCaption, showAvg: false, dispChannel: ['L', 'R'] } as FRDataObject;
+			expect(rows(obj).map((r) => r.text)).toEqual(['Phone A Foam (Insertion) (L+R)']);
+		});
+
+		it('names the average line by its caption once', () => {
+			expect(rows(byCaption).map((r) => r.text)).toEqual(['Phone A Foam (Insertion) (AVG)']);
+		});
+
+		it('still appends a caption that differs from the note in the name', () => {
+			const obj = labelled({ description: 'Deep', sampleDescription: '(Fit)' }, '(Fit)');
+			expect(rows(obj).map((r) => r.text)).toEqual(['Phone A Foam (Deep) (AVG) (Fit)']);
 		});
 	});
 

@@ -1,5 +1,5 @@
 import type { FRDataObject } from '#lib/types/data-types.js';
-import { curveName } from '#lib/utils/curve-name.js';
+import { curveName, curveVariant } from '#lib/utils/curve-name.js';
 import { listedTraces, type CurveTrace } from './curve-traces.js';
 
 /** One line of the on-graph legend. `key` is the trace key (`'fill'` for the combined row). */
@@ -24,18 +24,21 @@ export function labelRows(obj: FRDataObject, traces: CurveTrace[]): LabelRow[] {
 			channels.length === 2 && channels.includes('L') && channels.includes('R')
 				? 'L+R'
 				: channels.join('+');
-		const desc = obj.sampleDescription ? ` ${obj.sampleDescription}` : '';
 		const channelPart = channelStr ? ` (${channelStr})` : '';
-		return [{ key: fill.key, text: `${curveName(obj)}${desc}${channelPart}`, color: fill.color }];
+		const text = `${curveName(obj)}${setCaption(obj)}${channelPart}`;
+		return [{ key: fill.key, text, color: fill.color }];
 	}
 
 	return listedTraces(traces).map((trace) => {
 		// The caption describes the set's deviation, so it rides on the average
 		// line, not on the EQ source run.
-		const caption =
-			trace.kind === 'main' && !trace.fromRun && obj.showFill && obj.sampleDescription
-				? ` ${obj.sampleDescription}`
-				: '';
+		const caption = trace.kind === 'main' && !trace.fromRun && obj.showFill ? setCaption(obj) : '';
 		return { key: trace.key, text: `${trace.name}${caption}`, color: trace.color };
 	});
+}
+
+/** The set caption to append, unless the name already carries it as the variant's note. */
+function setCaption(obj: FRDataObject): string {
+	const caption = obj.sampleDescription;
+	return caption && caption !== curveVariant(obj).note ? ` ${caption}` : '';
 }

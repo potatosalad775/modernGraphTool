@@ -483,17 +483,25 @@ function objectEntries(
  * Rename repeated suffixes the way `_uniqueSuffixes` in metadata-parser.ts does,
  * so each variant keeps the name the site shows it under: the first keeps its
  * suffix, later ones get a counter (`"2"`, `"Tip 2"`).
+ *
+ * A repeat the site shows as authored keeps its suffix: there the counter is only
+ * the variant's address, and its description tells it apart. That holds when no
+ * two variants then read alike, by picker row (suffix over note) or by name. The
+ * counter is still used up, so later repeats get the number they get on the site.
  */
-function uniqueSuffixes<T extends { suffix?: string }>(
-	entries: T[],
-	where: string,
-	warnings: string[]
-): T[] {
+function uniqueSuffixes<
+	T extends { suffix?: string; description?: string; sampleDescription?: string }
+>(entries: T[], where: string, warnings: string[]): T[] {
 	const taken = new Set<string>();
+	const rows = new Set<string>();
+	const names = new Set(entries.map((entry) => entry.suffix ?? ''));
+	const row = (suffix: string, note?: string) => JSON.stringify([suffix, note ?? null]);
 	return entries.map((entry) => {
 		const suffix = entry.suffix ?? '';
+		const note = entry.description?.trim() || entry.sampleDescription || undefined;
 		if (!taken.has(suffix)) {
 			taken.add(suffix);
+			rows.add(row(suffix, note));
 			return entry;
 		}
 		const suffixFor = (n: number) => (suffix ? `${suffix} ${n}` : String(n));
@@ -501,9 +509,23 @@ function uniqueSuffixes<T extends { suffix?: string }>(
 		while (taken.has(suffixFor(n))) n++;
 		const renamed = suffixFor(n);
 		taken.add(renamed);
+		const name = note ? shownName(suffix, note) : null;
+		if (name && !rows.has(row(suffix, note)) && !names.has(name)) {
+			rows.add(row(suffix, note));
+			names.add(name);
+			return entry;
+		}
+		rows.add(row(renamed, note));
+		names.add(renamed);
 		warnings.push(`Brand "${where}: repeated suffix "${suffix}" renamed to "${renamed}".`);
 		return { ...entry, suffix: renamed };
 	});
+}
+
+/** A suffix and its note on one line: `variantName` in modernGraphTool's curve-name.ts. */
+function shownName(suffix: string, note: string): string {
+	const wrapped = /^\(.*\)$/.test(note) ? note : `(${note})`;
+	return suffix ? `${suffix} ${wrapped}` : wrapped;
 }
 
 /** `file` without a `prefix` pattern; "" for an invalid one, as in modernGraphTool. */

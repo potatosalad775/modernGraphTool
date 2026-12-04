@@ -235,7 +235,7 @@ EQ 설정이나 이어팁에 따라 여러 버전의 측정값이 있다면, 이
   - `suffix` (문자열 배열, 필수) — 각 파일에 대응하는 접미사 배열. UI에는 `brand_name + name + suffix[i]` 형태로 표시됩니다.
   - 위 예시는 "BrandVariations Model V1 (Foam Tip)", "BrandVariations Model V1 (Silicone Tip)" 같은 항목으로 만들어집니다.
   - `file`과 `suffix` 배열 길이는 가급적 같아야 합니다. 다른 선택 키(`reviewLink`, `price` 등)를 추가하면 모든 Variation에 똑같이 적용됩니다.
-  - 접미사는 Variation마다 달라야 합니다. 같은 접미사가 겹치면(`suffix`나 `prefix` 없이 `file` 배열만 쓰면 모든 항목의 접미사가 빈 문자열이 됩니다) 첫 항목만 그대로 두고 나머지에는 번호가 붙습니다: `""`, `"2"`, `"3"` 또는 `"(Foam Tip)"`, `"(Foam Tip) 2"`. 어느 기기인지는 브라우저 콘솔에 표시됩니다.
+  - 접미사는 Variation마다 달라야 합니다. 같은 접미사가 겹치면(`suffix`나 `prefix` 없이 `file` 배열만 쓰면 모든 항목의 접미사가 빈 문자열이 됩니다) 첫 항목만 그대로 두고 나머지에는 번호가 붙습니다: `""`, `"2"`, `"3"` 또는 `"(Foam Tip)"`, `"(Foam Tip) 2"`. 어느 기기인지는 브라우저 콘솔에 표시됩니다. 설명이 있는 `variants` 항목은 겹친 suffix를 화면에 그대로 보여줄 수 있습니다. [샘플 세트](#sample-sets) 참고.
 
 ```json
 {
@@ -313,11 +313,19 @@ Variation 파일들이 같은 접두사를 공유하지만 뒷부분이 명확�
 `variants`의 각 항목이 받는 키:
 
 - `suffix` (문자열, 선택) — 기기 선택기 드롭다운에 표시되는 variant 라벨.
+  설명으로 구분된다면 두 variant가 같은 suffix를 써도 됩니다. 뒤의 variant도 작성한 suffix
+  그대로 표시되고, variant 선택기에서는 그 아래에, 그래프 라벨에서는 그 옆에 `description`
+  (없으면 `samples.description`)이 붙습니다(예: `HD 600 Foam (deep insertion)`). 공유 링크는
+  겹친 suffix가 원래 받는 번호 붙은 이름(`Foam 2`)을 그대로 쓰며, `INITIAL_PHONES` 항목이나
+  직접 작성한 링크에도 이 이름을 써야 합니다. 설명이 없거나, 다른 `Foam`과 설명이 같거나,
+  붙게 될 이름을 이미 다른 variant가 쓰고 있으면 번호가 표시됩니다. 다른 variant의 suffix가
+  `Foam (deep insertion)`이거나, 첫 번째 `Foam`의 `samples.description`이 그 문구인 경우입니다.
 - `file` (문자열, 선택) — 대표 L/R 쌍의 기본 파일 이름 — `{file} L.txt` / `{file} R.txt`.
   `samples.files`로 측정 파일을 직접 나열한다면 생략해도 됩니다.
 - `description` (문자열, 선택) — variant 자체에 대한 일반 텍스트 메모로, variant 선택기에서
   suffix 아래에 표시됩니다(예: `"Foam tips, deep insertion"`). variant를 설명하는 내용은
-  여기에 쓰세요. 그래프에는 나타나지 않으며, 샘플 세트가 없는 일반 variant에도 쓸 수 있습니다.
+  여기에 쓰세요. 그래프에는 suffix가 다른 variant와 겹치는 variant에서만 나타나며(위
+  `suffix` 참고), 샘플 세트가 없는 일반 variant에도 쓸 수 있습니다.
 - `samples` (숫자 또는 객체, 선택) — 샘플 세트. 숫자만 쓰면 `{ "count": n }`의 축약형입니다.
 
 `samples`를 객체로 쓸 때의 키:
@@ -339,8 +347,10 @@ Variation 파일들이 같은 접두사를 공유하지만 뒷부분이 명확�
 :::note[두 가지 description, 두 곳]
 variant의 `description`과 `samples.description`은 합쳐지지 않습니다. variant 선택기는
 variant의 `description`을 보여주고, 없으면 `samples.description`을 대신 보여줍니다. 기기
-행과 그래프 라벨에는 항상 `samples.description`만 나타납니다. 선택기에는 긴 설명을,
-그래프에는 짧은 태그를 원한다면 둘 다 지정하세요.
+행과 그래프 라벨에는 항상 `samples.description`만 나타납니다. 단, suffix가 다른 variant와
+겹치는 variant는 선택기에 보이는 설명으로 이름이 붙습니다. 선택기에는 긴 설명을,
+그래프에는 짧은 태그를 원한다면 둘 다 지정하세요. 이 구분은 suffix가 겹치지 않는 variant에
+해당합니다. suffix가 겹치는 variant는 `description`이 그래프에도 표시되므로 짧게 쓰세요.
 :::
 
 `count`와 `files`의 차이는 **파일 이름 규칙**일 뿐이며 기능 차이가 아닙니다. 라벨,

@@ -236,7 +236,7 @@ You can group multiple measurement versions (e.g., different eartips, EQ setting
   - `suffix` (Array of Strings, Required): An array of suffixes corresponding to each file. The display name will be brand_name + name + suffix[i] .
   - This will create entries like "BrandVariations Model V1 (Foam Tip)", "BrandVariations Model V1 (Silicone Tip)", etc.
   - The lengths of file and suffix arrays must be the same. Other optional keys like reviewLink , price , etc., can be added and will apply to all variations.
-  - Each suffix should be different. If two variations end up with the same one (a `file` array with no `suffix` or `prefix` gives every entry an empty suffix), the first keeps it and later ones get a number: `""`, `"2"`, `"3"`, or `"(Foam Tip)"`, `"(Foam Tip) 2"`. The browser console names the device.
+  - Each suffix should be different. If two variations end up with the same one (a `file` array with no `suffix` or `prefix` gives every entry an empty suffix), the first keeps it and later ones get a number: `""`, `"2"`, `"3"`, or `"(Foam Tip)"`, `"(Foam Tip) 2"`. The browser console names the device. A `variants` entry with a description can keep a repeated suffix on screen instead; see [Sample Sets](#sample-sets).
 
 ```json
 {
@@ -312,12 +312,22 @@ Sample sets are declared per variant, inside a `variants` array:
 Each entry of `variants` takes:
 
 - `suffix` (String, Optional): The variant label shown in the device selector dropdown.
+  Two variants may share one when a description tells them apart: the later one still
+  shows the suffix as written, with its `description` (or else `samples.description`)
+  under it in the variant picker and beside it on the graph label, e.g.
+  `HD 600 Foam (deep insertion)`. Its share link keeps the numbered name a repeat gets
+  otherwise (`Foam 2`), and an `INITIAL_PHONES` entry or a link written by hand has to
+  use that name too. The number shows instead when there is no description, when
+  another `Foam` has the same one, or when the name it would get is already taken:
+  another variant's suffix is `Foam (deep insertion)`, or the first `Foam` has that text
+  as its `samples.description`.
 - `file` (String, Optional): Base filename for the main L/R pair — `{file} L.txt` / `{file} R.txt`.
   Can be omitted when `samples.files` names the measurements instead.
 - `description` (String, Optional): A plain-text note about the variant, shown under its
   suffix in the variant picker, e.g. `"Foam tips, deep insertion"`. Use it for anything
-  that explains the variant; it never appears on the graph. Plain variants can have one
-  too, with no sample set.
+  that explains the variant. It appears on the graph only for a variant whose suffix
+  repeats another's (see `suffix` above). Plain variants can have one too, with no
+  sample set.
 - `samples` (Number or Object, Optional): The sample set. A bare number is shorthand
   for `{ "count": n }`.
 
@@ -342,8 +352,10 @@ And `samples`, in object form:
 A variant's own `description` and its `samples.description` don't merge. The variant
 picker shows the variant's `description`, falling back to `samples.description` when the
 variant has none. The device row and the graph label only ever show
-`samples.description`. Set both when you want a longer explanation in the picker
-and a short tag on the graph.
+`samples.description`, except for a variant whose suffix repeats another's: that one is
+named by the picker's note. Set both when you want a longer explanation in the picker
+and a short tag on the graph. That split works for a variant with a suffix of its own;
+on one whose suffix repeats, the `description` is on the graph as well, so keep it short.
 :::
 
 `count` versus `files` is only a **filename convention**, not a feature difference —

@@ -13,7 +13,7 @@ import SelectionList from './SelectionList.svelte';
 import { frStore } from '#lib/stores/fr-store.svelte.js';
 import { baseline } from '#lib/graph/baseline.js';
 import { dataProvider } from '#lib/services/data-provider.svelte.js';
-import type { FRDataObject } from '#lib/types/data-types.js';
+import type { FRDataObject, PhoneFileVariant, PhoneMetadata } from '#lib/types/data-types.js';
 
 function channel(db = 80) {
 	return { data: [[1000, db]] as [number, number][], metadata: { minFreq: 20, maxFreq: 20000 } };
@@ -100,5 +100,74 @@ describe('SelectionList', () => {
 		(plus.element() as HTMLElement).focus();
 		await userEvent.keyboard('{Enter}');
 		expect(updateYOffset).toHaveBeenCalledExactlyOnceWith('a', 1);
+	});
+
+	describe('a variant whose suffix repeats another', () => {
+		// As `_uniqueSuffixes` leaves a second "Foam" with a note: addressed as "Foam 2".
+		const NOTE = 'insertion depth variance';
+		const meta = (note: Partial<PhoneFileVariant>): PhoneMetadata => ({
+			brand: 'Gamma',
+			name: 'Three',
+			identifier: 'Gamma Three',
+			files: [
+				{ suffix: 'Foam', fullName: 'Gamma Three Foam', fileName: 'A' },
+				{ suffix: 'Foam 2', label: 'Foam', fullName: 'Gamma Three Foam 2', fileName: 'B', ...note }
+			]
+		});
+		const load = (uuid: string, dispSuffix: string, extra: Partial<FRDataObject> = {}) =>
+			frStore.set(
+				uuid,
+				makeItem(uuid, 'Gamma Three', { dispSuffix, meta: meta({ description: NOTE }), ...extra })
+			);
+
+		beforeEach(() => frStore.clear());
+
+		it('shows the suffix as authored, and the note on the row that needs it', async () => {
+			load('c', 'Foam 2');
+			load('d', 'Foam');
+			await render(SelectionList);
+			await expect
+				.element(page.getByRole('button', { name: `Remove Gamma Three Foam (${NOTE})` }))
+				.toBeVisible();
+			await expect
+				.element(page.getByRole('button', { name: 'Remove Gamma Three Foam', exact: true }))
+				.toBeVisible();
+			expect(page.getByText(NOTE, { exact: true }).all()).toHaveLength(1);
+			expect(page.getByText('Foam 2').all()).toHaveLength(0);
+		});
+
+		it('lists it as authored in the picker and still loads it by its address', async () => {
+			const updateVariant = vi.spyOn(dataProvider, 'updateVariant').mockResolvedValue();
+			const addFRData = vi.spyOn(dataProvider, 'addFRData').mockResolvedValue();
+			load('d', 'Foam');
+			await render(SelectionList);
+			await page.getByRole('button').filter({ hasText: 'Gamma Three' }).click();
+
+			const row = page.getByRole('button').filter({ hasText: NOTE });
+			await expect.element(row).toBeVisible();
+			expect(page.getByText('Foam 2').all()).toHaveLength(0);
+			await page.getByRole('button', { name: `Add variant Foam (${NOTE})` }).click();
+			expect(addFRData).toHaveBeenCalledExactlyOnceWith('phone', 'Gamma Three', {
+				dispSuffix: 'Foam 2'
+			});
+			await row.click();
+			expect(updateVariant).toHaveBeenCalledExactlyOnceWith('d', 'Foam 2');
+		});
+
+		it('prints a set caption that is also the note once', async () => {
+			const caption = '(Insertion Depth)';
+			const set = [{ label: 'Run 1', L: channel(80) }];
+			load('c', 'Foam 2', {
+				meta: meta({ sampleDescription: caption }),
+				samples: set,
+				sampleDescription: caption
+			});
+			load('d', 'Foam');
+			await render(SelectionList);
+			await expect
+				.element(page.getByRole('button', { name: `Remove Gamma Three Foam ${caption}` }))
+				.toBeVisible();
+			expect(page.getByText(caption, { exact: true }).all()).toHaveLength(1);
+		});
 	});
 });

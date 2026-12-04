@@ -7,7 +7,13 @@
 	import { baseline } from '#lib/graph/baseline.js';
 	import type { BaselineMode } from '#lib/types/data-types.js';
 	import { getConfigValue } from '#lib/utils/config.js';
-	import { curveName } from '#lib/utils/curve-name.js';
+	import {
+		curveName,
+		curveVariant,
+		variantName,
+		variantNote,
+		variantText
+	} from '#lib/utils/curve-name.js';
 	import { isTargetType, type FRDataObject, type PhoneFileVariant } from '#lib/types/data-types.js';
 	import {
 		channelOptions,
@@ -145,6 +151,12 @@
 				: (item.meta as { files?: PhoneFileVariant[] } | undefined)?.files) ?? []}
 		{@const hasVariants = variantFiles.length > 1}
 		{@const name = curveName(item)}
+		{@const shown = curveVariant(item)}
+		<!-- The caption describes the set, not the fill — a single-run set drawn as `avg` or
+			 `curves` still needs it. -->
+		{@const caption = item.samples?.length ? item.sampleDescription : undefined}
+		<!-- A repeated suffix shows as authored, so its note is what tells two rows apart. -->
+		{@const note = shown.note !== caption ? shown.note : undefined}
 
 		<div
 			class="flex flex-col gap-2 border-b border-base-content/8 p-3
@@ -182,25 +194,28 @@
 									<span class="flex flex-row items-start gap-0.5">
 										<span
 											class="line-clamp-2 text-xs wrap-break-word text-base-content/80"
-											title={item.dispSuffix || undefined}
+											title={shown.suffix || undefined}
 										>
-											{item.dispSuffix || m.selection_list_variant_default()}
+											{shown.suffix || m.selection_list_variant_default()}
 										</span>
 										<ChevronDown
 											class="mt-0.5 h-3 w-3 shrink-0 text-base-content/65 transition-transform
 											group-data-[state=open]:rotate-180"
 										/>
 									</span>
+									{#if note}
+										<span class="truncate text-xs text-base-content/80" title={note}>
+											{note}
+										</span>
+									{/if}
 									{#if item.adjustmentLabel}
 										<span class="truncate text-xs text-base-content/80">
 											{item.adjustmentLabel}
 										</span>
 									{/if}
-									<!-- The caption describes the set, not the fill — a single-run set
-										 drawn as `avg` or `curves` still needs it. -->
-									{#if item.samples?.length && item.sampleDescription}
+									{#if caption}
 										<span class="truncate text-xs text-base-content/80">
-											{item.sampleDescription}
+											{caption}
 										</span>
 									{/if}
 								</div>
@@ -211,9 +226,10 @@
 							{#each variantFiles as variant (variant.suffix)}
 								{@const isSelected = item.dispSuffix === variant.suffix}
 								{@const isLoaded = dataProvider.isFRDataLoaded(item.identifier, variant.suffix)}
-								<!-- The variant's own note wins; the set caption fills in for
-									 entries that only have one (e.g. legacy hptfs[]). -->
-								{@const description = variant.description ?? variant.sampleDescription}
+								<!-- Keyed and loaded by `suffix`, the address; shown as authored. -->
+								{@const text = variantText(variant)}
+								{@const description = variantNote(variant)}
+								{@const variantLabel = variantName(text) || m.selection_list_variant_default()}
 								<div
 									class="flex w-full items-start gap-1 rounded-md transition-colors
 										{isSelected ? 'bg-accent/10' : 'hover:bg-base-content/5'}"
@@ -231,7 +247,7 @@
 										/>
 										<span class="flex min-w-0 flex-col">
 											<span class="wrap-break-word">
-												{variant.suffix || m.selection_list_variant_default()}
+												{text.suffix || m.selection_list_variant_default()}
 											</span>
 											{#if description}
 												<span class="text-xs font-normal wrap-break-word text-base-content/80">
@@ -248,12 +264,8 @@
 											? m.selection_list_variant_already_loaded()
 											: m.selection_list_variant_add()}
 										aria-label={isLoaded
-											? m.selection_list_variant_already_loaded_named({
-													variant: variant.suffix || m.selection_list_variant_default()
-												})
-											: m.selection_list_variant_add_named({
-													variant: variant.suffix || m.selection_list_variant_default()
-												})}
+											? m.selection_list_variant_already_loaded_named({ variant: variantLabel })
+											: m.selection_list_variant_add_named({ variant: variantLabel })}
 										class="mt-0.5 mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded
 											text-base-content/60 transition-colors
 											hover:bg-base-content/10 hover:text-base-content
@@ -270,14 +282,14 @@
 						<span class="truncate text-sm font-medium text-base-content">
 							{item.identifier}
 						</span>
-						{#if item.dispSuffix}
-							<span class="truncate text-xs text-base-content/80">{item.dispSuffix}</span>
+						{#if shown.suffix}
+							<span class="truncate text-xs text-base-content/80">{shown.suffix}</span>
 						{/if}
 						{#if item.adjustmentLabel}
 							<span class="truncate text-xs text-base-content/80">{item.adjustmentLabel}</span>
 						{/if}
-						{#if item.samples?.length && item.sampleDescription}
-							<span class="truncate text-xs text-base-content/80">{item.sampleDescription}</span>
+						{#if caption}
+							<span class="truncate text-xs text-base-content/80">{caption}</span>
 						{/if}
 					</div>
 				{/if}

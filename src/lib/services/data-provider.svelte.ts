@@ -45,6 +45,7 @@ import {
 	UpdateSampleDisplayCommand
 } from './commands.js';
 import FRParser from '#lib/utils/fr-parser.js';
+import { curveVariant, variantName } from '#lib/utils/curve-name.js';
 import { sampleRunLabel } from '#lib/utils/eq-source.js';
 import { sampleKey } from '#lib/utils/sample-key.js';
 import type { FRParseResult } from '#lib/utils/fr-parser.js';
@@ -359,7 +360,8 @@ class DataProvider {
 		try {
 			rawData = await FRParser.getFRDataFromMetadata('phone', data.meta, dispSuffix);
 		} catch {
-			toast.error(m.selection_list_load_failed_variant({ label: dispSuffix || data.identifier }));
+			const label = variantName(curveVariant({ ...data, dispSuffix })) || data.identifier;
+			toast.error(m.selection_list_load_failed_variant({ label }));
 			return;
 		}
 		const variantRawCache = this.#buildRawCache(rawData);

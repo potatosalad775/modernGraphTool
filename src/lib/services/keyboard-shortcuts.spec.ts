@@ -517,6 +517,18 @@ describe('keyboard shortcuts', () => {
 				expect(eqStore.momentaryOverride).toBe('bypass');
 				expect(toast.info).not.toHaveBeenCalled();
 			});
+
+			// The device's switch is a hardware write that changes everything it plays, not just
+			// this page's audio.
+			it('never flips the device’s own EQ switch instead', () => {
+				eqStore.isEnabled = true;
+				connectDevice();
+
+				press('\\');
+				release('\\');
+
+				expect(devicePeqStore.connection?.device.setEnabled).not.toHaveBeenCalled();
+			});
 		});
 	});
 

@@ -28,6 +28,18 @@ const restrictedImports = {
 		{
 			name: 'svelte/store',
 			message: 'Use runes: $state in a .svelte.ts module replaces a writable store.'
+		},
+		{
+			name: 'svelte/transition',
+			importNames: ['fly', 'slide'],
+			message:
+				'Use flyOrFade / slideOrFade from #lib/utils/motion.svelte.js: the reduced-motion CSS rule cannot reach a Svelte transition.'
+		},
+		{
+			name: 'svelte-sonner',
+			importNames: ['toast'],
+			message:
+				'Import toast from #lib/services/toast.js: it keeps errors and warnings until dismissed and folds repeats.'
 		}
 	],
 	patterns: [
@@ -53,7 +65,21 @@ const paletteClass = String.raw`\b(bg|text|border|ring|fill|stroke|from|to|via|o
 const paletteMessage =
 	'Use a semantic token (bg-base-200, text-base-content/60, border-accent, …) so an operator theme still applies. Tokens are in defaults/theme.css.';
 
-const restrictedSyntax = [
+const shareParam = String.raw`[?&]share=`;
+const scrimAlpha = String.raw`\b(bg|text|border|from|to|via)-scrim\/`;
+
+// A store field with one writer. A write from anywhere else, a `bind:` included, is the bug.
+const soleWriter = (store, field, writer, message) => ({
+	selector:
+		`:matches(AssignmentExpression > MemberExpression.left, UpdateExpression > MemberExpression.argument, SvelteDirective[kind='Binding'] > MemberExpression.expression)[object.name='${store}']` +
+		(field ? `[property.name='${field}']` : ''),
+	message,
+	except: [writer]
+});
+
+// `except` names the files a rule skips, which is where the thing it bans is defined, and
+// `only` the files it is limited to. ESLint's schema takes neither key: see `syntaxFor`.
+const scopedSyntax = [
 	{
 		selector: `${effectCall} > ArrowFunctionExpression > ${mirrorWrite}`,
 		message: mirrorMessage
@@ -73,6 +99,94 @@ const restrictedSyntax = [
 		message:
 			'{@html} takes trustedHtml(...) from #lib/utils/trusted-types.js, around operator config or the output of sanitizeHtml.'
 	},
+	{
+		selector:
+			"AssignmentExpression[left.property.name='src'][left.object.name=/script/i]:not([right.callee.name='trustedScriptUrl'])",
+		message:
+			"A script's src takes trustedScriptUrl(...) from #lib/utils/trusted-types.js: a plain string throws under the Trusted Types policy."
+	},
+	{
+		selector: "CallExpression[callee.property.name='html'][arguments.length>0]",
+		message:
+			"d3's .html() is an HTML sink, which throws under the Trusted Types policy. Append nodes, or use .text()."
+	},
+	{
+		selector: `:matches(Literal[value=/${shareParam}/], TemplateElement[value.cooked=/${shareParam}/])`,
+		message:
+			'Build a share link with buildShareUrl (another site) or buildQueryString (this one): over a thousand device names contain +, & or non-ASCII characters, and a raw slug breaks on them.',
+		except: ['src/lib/services/aggregate-index-core.ts']
+	},
+	{
+		selector:
+			"CallExpression[callee.object.name='d3'][callee.property.name=/^select(All)?$/][arguments.0.value=/^#/]",
+		message:
+			'Pass the SVG element GraphContainer binds (bind:this) to graphEngine.init, never a d3 selector string for it.'
+	},
+	{
+		selector:
+			":matches(TemplateLiteral, BinaryExpression[operator='+']) > MemberExpression[property.name='dispSuffix']",
+		message:
+			'Use curveAddress (identity) or curveName (display) from #lib/utils/curve-name.js: they are the only composers of identifier + suffix.',
+		except: ['src/lib/utils/curve-name.ts']
+	},
+	{
+		selector:
+			"LogicalExpression[operator='||'][left.operator='=='][left.left.property.name='channel'][left.right.raw='null'][right.left.property.name='channel']",
+		message:
+			'This union is effectiveFilters(filters, ch), or indexedEffectiveFilters, from #lib/utils/eq-channel.js.',
+		except: ['src/lib/utils/eq-channel.ts']
+	},
+	{
+		selector: String.raw`:matches(TemplateLiteral[quasis.0.value.raw='sample'], Literal[regex.pattern=/sample\(\\d/])`,
+		message:
+			'Build and parse a run key with sampleKey / parseSampleKey from #lib/utils/sample-key.js.',
+		except: ['src/lib/utils/sample-key.ts']
+	},
+	{
+		selector: 'MemberExpression[property.name=/^baseline(UUID|Mode)$/]',
+		message:
+			'Read the effective baseline (baseline.uuid / mode / channelData / modeFor) and change it with baseline.cycle / restoreFromURL. The raw fields stay set while the item is removed, so that undoing the removal brings the baseline back.',
+		except: ['src/lib/graph/baseline.ts', 'src/lib/stores/graph-store.svelte.ts']
+	},
+	{
+		selector: String.raw`ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > CallExpression.init:matches([callee.name=/^\$(state|derived)$/], [callee.object.name=/^\$(state|derived)$/])`,
+		message: 'Export a class instance (export const x = new XStore()) with $state fields.'
+	},
+	soleWriter(
+		'eqStore',
+		'isEnabled',
+		'src/lib/stores/eq-store.svelte.ts',
+		'Call eqStore.setEnabled: a direct write made during a momentary hold is reverted on release.'
+	),
+	soleWriter(
+		'linkStore',
+		null,
+		'src/lib/services/link-service.svelte.ts',
+		'link-service is the only writer of linkStore. Add a method there.'
+	),
+	soleWriter(
+		'audioPlaybackStore',
+		'isPlaying',
+		'src/lib/services/audio-player-service.svelte.ts',
+		'audio-player-service is the only writer of the playing flag.'
+	),
+	{
+		selector:
+			'CallExpression[arguments.length=0][callee.property.name=/^(text|json|arrayBuffer|blob|formData)$/]',
+		message:
+			"A device's answer is read through readBoundedText, which caps it at 1 MB. Never response.text().",
+		only: ['src/lib/device-peq/**/*.ts']
+	},
+	{
+		selector: ':matches(ImportDeclaration, ImportExpression)',
+		message:
+			'Boot-bundle code reads this store. Keep it free of imports, or the audio engine follows it into the boot chunk.',
+		only: ['src/lib/stores/audio-playback-store.svelte.ts']
+	},
+	{
+		selector: `:matches(Literal[value=/${scrimAlpha}/], SvelteLiteral[value=/${scrimAlpha}/], TemplateElement[value.cooked=/${scrimAlpha}/])`,
+		message: '--color-scrim carries its own alpha, which an operator sets. Use bg-scrim as is.'
+	},
 	// The class can sit in a string, in a template string, or in a `class:name` directive, and
 	// each keeps its text in a different place.
 	{
@@ -88,6 +202,17 @@ const restrictedSyntax = [
 		message: paletteMessage
 	}
 ];
+
+const bare = ({ selector, message }) => ({ selector, message });
+const restrictedSyntax = scopedSyntax.filter((rule) => !rule.only).map(bare);
+const syntaxScopes = [
+	...new Set(scopedSyntax.flatMap((rule) => [...(rule.except ?? []), ...(rule.only ?? [])]))
+];
+/** The syntax rules for one `except` or `only` scope. */
+const syntaxFor = (scope) =>
+	scopedSyntax
+		.filter((rule) => (rule.only ? rule.only.includes(scope) : !rule.except?.includes(scope)))
+		.map(bare);
 
 /**
  * Bans imports from the named `src/lib` directories, by the `#lib/` alias or by a relative path.
@@ -107,6 +232,22 @@ const withoutLayers = (banned, message, allowed) => ({
 			message
 		}
 	]
+});
+
+const utilsImports = withoutLayers(
+	['stores', 'services', 'graph', 'components'],
+	'utils/ is the bottom layer: pure helpers that take their input as arguments. Code that reads a store is a service. A type both layers need lives in types/.'
+);
+const servicesImports = withoutLayers(
+	['components'],
+	'Services sit below components. A component calls the service, or the service writes a store the component reads.',
+	String.raw`components/panels/lazy-panels\.js`
+);
+
+/** A restricted-imports option without the named path: for the module that wraps it. */
+const exceptPath = (options, name) => ({
+	...options,
+	paths: options.paths.filter((entry) => entry.name !== name)
 });
 
 export default defineConfig(
@@ -291,13 +432,7 @@ export default defineConfig(
 		files: ['src/lib/utils/**/*.ts'],
 		ignores: testFiles,
 		rules: {
-			'no-restricted-imports': [
-				'error',
-				withoutLayers(
-					['stores', 'services', 'graph', 'components'],
-					'utils/ is the bottom layer: pure helpers that take their input as arguments. Code that reads a store is a service. A type both layers need lives in types/.'
-				)
-			]
+			'no-restricted-imports': ['error', utilsImports]
 		}
 	},
 	{
@@ -321,14 +456,7 @@ export default defineConfig(
 		files: ['src/lib/services/**/*.ts'],
 		ignores: testFiles,
 		rules: {
-			'no-restricted-imports': [
-				'error',
-				withoutLayers(
-					['components'],
-					'Services sit below components. A component calls the service, or the service writes a store the component reads.',
-					String.raw`components/panels/lazy-panels\.js`
-				)
-			]
+			'no-restricted-imports': ['error', servicesImports]
 		}
 	},
 	{
@@ -343,6 +471,59 @@ export default defineConfig(
 						":matches(CallExpression[callee.name='$effect'], CallExpression[callee.object.name='$effect'])",
 					message:
 						'A panel unmounts on every panel switch, and its effects stop with it. Put the reaction in a store, or in a service installed from AppShell.onMount.'
+				}
+			]
+		}
+	},
+	...syntaxScopes.map((scope) => ({
+		files: [scope],
+		ignores: testFiles,
+		rules: { 'no-restricted-syntax': ['error', ...syntaxFor(scope)] }
+	})),
+	{
+		files: ['src/lib/utils/motion.svelte.ts'],
+		rules: { 'no-restricted-imports': ['error', exceptPath(utilsImports, 'svelte/transition')] }
+	},
+	{
+		files: ['src/lib/services/toast.ts'],
+		rules: { 'no-restricted-imports': ['error', exceptPath(servicesImports, 'svelte-sonner')] }
+	},
+	{
+		// Value imports that would pull a lazy package into the boot bundle. A type import is
+		// erased, and import() is the way in.
+		files: ['src/**/*.ts', 'src/**/*.svelte'],
+		ignores: [
+			...testFiles,
+			'src/lib/workers/**',
+			'src/lib/device-peq/connect.ts',
+			'src/lib/device-peq/network.ts',
+			'src/lib/services/eqcaps-client.ts'
+		],
+		rules: {
+			'@typescript-eslint/no-restricted-imports': [
+				'error',
+				{
+					paths: [
+						{
+							name: '@potatosalad775/turboeq',
+							allowTypeImports: true,
+							message:
+								'Import only types from turboEQ outside the worker: a value import pulls TurboEQ.load() into the main build, and Vite emits both wasm files as orphans.'
+						}
+					],
+					patterns: [
+						{
+							regex: String.raw`workers/autoeq(-engine|\.worker)`,
+							message:
+								'Call runAutoEQInWorker from autoeq-client.js: the engine runs only in the worker.'
+						},
+						{
+							regex: String.raw`^(@potatosalad775/eqcaps-(device-bridge|client)(/.*)?|(#lib/|(\.\.?/)+)(.*/)?(device-peq/(connect|network)|services/eqcaps-client|eqcaps-client)\.js)$`,
+							allowTypeImports: true,
+							message:
+								'Keeps the device bridge and the eqcaps client out of the boot bundle. Reach them through import().'
+						}
+					]
 				}
 			]
 		}

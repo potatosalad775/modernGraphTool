@@ -126,6 +126,13 @@ describe('eqCommands', () => {
 			expect(eqStore.filters.map((f) => f.freq)).toEqual([100, 200]);
 			expect(eqStore.filters[1].gain).toBe(2);
 		});
+
+		// The sort button and other list rewrites go through here: `ensureEnabled()` belongs to the
+		// call sites that start something (import, AutoEQ, a device pull), never to this.
+		it('leaves the master toggle off', () => {
+			eqCommands.replaceFilters([makeFilter({ freq: 5000, gain: -3 })]);
+			expect(eqStore.isEnabled).toBe(false);
+		});
 	});
 
 	describe('importFilters', () => {

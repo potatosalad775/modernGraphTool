@@ -14,7 +14,12 @@ import {
 	type Profile
 } from '@potatosalad775/eqcaps-core';
 import { usesGain, type EQFilter } from './equalizer.js';
-import { countBandsPerOutput, hasPerChannelFilters, trimToBandsPerOutput } from './eq-channel.js';
+import {
+	countBandsPerOutput,
+	hasPerChannelFilters,
+	indexedEffectiveFilters,
+	trimToBandsPerOutput
+} from './eq-channel.js';
 
 /**
  * Pure helpers between the app's `EQFilter` list and an eqcaps `Profile`.
@@ -220,7 +225,7 @@ export function allowsType(profile: Profile, type: EQFilter['type']): boolean {
 function outputs(filters: EQFilter[]): number[][] {
 	if (!hasPerChannelFilters(filters)) return [filters.map((_, i) => i)];
 	return (['L', 'R'] as const).map((ch) =>
-		filters.flatMap((f, i) => (f.channel == null || f.channel === ch ? [i] : []))
+		indexedEffectiveFilters(filters, ch).map(({ index }) => index)
 	);
 }
 

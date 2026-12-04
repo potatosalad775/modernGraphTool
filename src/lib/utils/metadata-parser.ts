@@ -687,6 +687,7 @@ const MetadataParser = {
 			return variant;
 		};
 
+		// eslint-disable-next-line @typescript-eslint/no-deprecated -- the legacy read path
 		const hptfEntries = Array.isArray(phone.hptfs) ? phone.hptfs : [];
 
 		// An object phone with no `file` falls back to its own name, the same way a

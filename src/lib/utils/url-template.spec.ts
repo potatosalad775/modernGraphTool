@@ -40,6 +40,14 @@ describe('buildRankingUrl', () => {
 		);
 	});
 
+	it("uses the caller's slug for {slug} rather than deriving one", () => {
+		// A device matched to a ranking sheet passes the sheet's anchor, which the ranking page
+		// built its card id from.
+		expect(buildRankingUrl('/ranking/#{slug}', { ...ctx, slug: 'apple-airpods-max-2' })).toBe(
+			'/ranking/#apple-airpods-max-2'
+		);
+	});
+
 	it('leaves unknown placeholders as empty strings', () => {
 		expect(buildRankingUrl('/x/{unknown}/{slug}', ctx)).toBe('/x//apple-airpods-max-usb-c');
 	});

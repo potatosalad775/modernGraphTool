@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { settingsStore } from './settings-store.svelte.js';
+import appHtml from '../../app.html?raw';
 
 const KEY_THEME = 'gt-settings-theme';
 const KEY_LEGACY_THEME = 'gt-theme';
@@ -189,6 +190,40 @@ describe('SettingsStore', () => {
 
 			expect(settingsStore.followsSystem).toBe(false);
 			expect(settingsStore.theme).toBe('light');
+		});
+	});
+
+	describe('the dark-mode script in src/app.html', () => {
+		// It sets `.dark` before first paint, so it has to land where `hydrate` lands. The other two
+		// shells carry the same script (repo-rules.spec.ts).
+		const script = [...appHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+			.map(([, body = '']) => body)
+			.find((body) => body.includes('PREFERRED_DARK_MODE_THEME'));
+		const stored = [null, 'light', 'dark', 'blue'];
+
+		it('picks the theme hydrate picks, for every stored choice, operator default and OS', () => {
+			expect(script).toBeDefined();
+			const apart: string[] = [];
+			for (const current of stored)
+				for (const legacy of stored)
+					for (const cfg of [undefined, 'light', 'dark', 'system', 'blue'])
+						for (const dark of [false, true]) {
+							resetStore();
+							if (current !== null) localStorage.setItem(KEY_THEME, current);
+							if (legacy !== null) localStorage.setItem(KEY_LEGACY_THEME, legacy);
+							setConfig(cfg === undefined ? {} : { INTERFACE: { PREFERRED_DARK_MODE_THEME: cfg } });
+							mockSystem(dark);
+							new Function(script!)();
+							const painted = document.documentElement.classList.contains('dark')
+								? 'dark'
+								: 'light';
+							document.documentElement.classList.remove('dark');
+							settingsStore.hydrate();
+							if (settingsStore.theme !== painted) {
+								apart.push(`stored ${current}, legacy ${legacy}, config ${cfg}, OS dark ${dark}`);
+							}
+						}
+			expect(apart).toEqual([]);
 		});
 	});
 

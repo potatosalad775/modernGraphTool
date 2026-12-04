@@ -272,7 +272,10 @@ export interface RawPhoneData {
 	variants?: Unchecked<RawVariant>[];
 	/** Legacy: number of measurement samples (e.g. 3 for L1/L2/L3/R1/R2/R3 files) */
 	samples?: number;
-	/** Legacy: HpTF measurement sets. Each entry becomes its own variant in the selector. */
+	/**
+	 * Legacy: HpTF measurement sets. Each entry becomes its own variant in the selector.
+	 * @deprecated Read only by the legacy path in metadata-parser. Superseded by `variants[]`.
+	 */
 	hptfs?: Unchecked<RawHpTFEntry>[];
 }
 

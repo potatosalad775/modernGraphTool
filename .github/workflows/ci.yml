@@ -39,6 +39,10 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          # A pull request checks out its merge commit; the first parent is the base branch,
+          # which the changelog check compares against.
+          fetch-depth: 2
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
@@ -63,6 +67,10 @@ jobs:
 
       - name: Lint (Prettier + ESLint)
         run: npm run lint
+
+      - name: Changelog adds nothing to a shipped section
+        if: github.event_name == 'pull_request'
+        run: node scripts/check-changelog.js HEAD^1
 
       - name: Typecheck
         if: matrix.os == 'ubuntu-latest'

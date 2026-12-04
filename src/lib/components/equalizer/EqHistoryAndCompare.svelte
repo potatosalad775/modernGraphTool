@@ -21,11 +21,11 @@
 	} from '#lib/stores/eq-history-store.svelte.js';
 	import {
 		BOOKMARK_CAP,
+		bookmarkDeviceName,
 		currentEqDevice,
 		eqBookmarkStore,
 		sortBookmarks,
-		type EqBookmark,
-		type EqBookmarkDevice
+		type EqBookmark
 	} from '#lib/stores/eq-bookmark-store.svelte.js';
 	import { eqStore } from '#lib/stores/eq-store.svelte.js';
 	import { eqConstraintsStore } from '#lib/stores/eq-constraints-store.svelte.js';
@@ -66,10 +66,6 @@
 
 	function dateStr(ts: number): string {
 		return new Intl.DateTimeFormat(getLocale(), { month: 'short', day: 'numeric' }).format(ts);
-	}
-
-	function deviceLabel(device: EqBookmarkDevice): string {
-		return device.variant ? `${device.identifier} ${device.variant}` : device.identifier;
 	}
 
 	const aEntry = $derived(eqHistoryStore.aEntry);
@@ -425,7 +421,7 @@
 						{/if}
 						<span class="truncate text-2xs text-base-content/80">
 							{bookmark.device
-								? `${deviceLabel(bookmark.device)} · ${dateStr(bookmark.createdAt)}`
+								? `${bookmarkDeviceName(bookmark.device)} · ${dateStr(bookmark.createdAt)}`
 								: dateStr(bookmark.createdAt)}
 						</span>
 						{#if !fit}{@render notFit(bookmark.id)}{/if}

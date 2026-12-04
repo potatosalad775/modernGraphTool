@@ -309,7 +309,11 @@ Each entry of `variants` takes:
   shows the suffix as written, with its `description` (or else `samples.description`)
   under it in the variant picker and beside it on the graph label, e.g.
   `HD 600 Foam (deep insertion)`. Its share link keeps the numbered name a repeat gets
-  otherwise (`Foam 2`). Without a description, or with the same one, the number shows.
+  otherwise (`Foam 2`), and an `INITIAL_PHONES` entry or a link written by hand has to
+  use that name too. The number shows instead when there is no description, when
+  another `Foam` has the same one, or when the name it would get is already taken:
+  another variant's suffix is `Foam (deep insertion)`, or the first `Foam` has that text
+  as its `samples.description`.
 - `file` (String, Optional): Base filename for the main L/R pair — `{file} L.txt` / `{file} R.txt`.
   Can be omitted when `samples.files` names the measurements instead.
 - `description` (String, Optional): A plain-text note about the variant, shown under its
@@ -343,7 +347,8 @@ picker shows the variant's `description`, falling back to `samples.description` 
 variant has none. The device row and the graph label only ever show
 `samples.description`, except for a variant whose suffix repeats another's: that one is
 named by the picker's note. Set both when you want a longer explanation in the picker
-and a short tag on the graph.
+and a short tag on the graph. That split works for a variant with a suffix of its own;
+on one whose suffix repeats, the `description` is on the graph as well, so keep it short.
 :::
 
 `count` versus `files` is only a **filename convention**, not a feature difference —

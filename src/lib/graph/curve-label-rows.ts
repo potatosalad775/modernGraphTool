@@ -1,5 +1,5 @@
 import type { FRDataObject } from '#lib/types/data-types.js';
-import { curveName, curveVariant } from '#lib/utils/curve-name.js';
+import { curveName, curveVariant, wrapNote } from '#lib/utils/curve-name.js';
 import { listedTraces, type CurveTrace } from './curve-traces.js';
 
 /** One line of the on-graph legend. `key` is the trace key (`'fill'` for the combined row). */
@@ -40,5 +40,8 @@ export function labelRows(obj: FRDataObject, traces: CurveTrace[]): LabelRow[] {
 /** The set caption to append, unless the name already carries it as the variant's note. */
 function setCaption(obj: FRDataObject): string {
 	const caption = obj.sampleDescription;
-	return caption && caption !== curveVariant(obj).note ? ` ${caption}` : '';
+	if (!caption) return '';
+	// Compared as the name prints them: a note "Deep" already reads "(Deep)" there.
+	const { note } = curveVariant(obj);
+	return note && wrapNote(note) === wrapNote(caption) ? '' : ` ${caption}`;
 }

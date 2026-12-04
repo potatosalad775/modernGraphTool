@@ -2,6 +2,7 @@ import type { FRDataObject } from '#lib/types/data-types.js';
 import { curveName } from './curve-name.js';
 import { formatApoFilters, parseApoConfig } from './eq-apo.js';
 import { Equalizer, isPlayableBand, type EQFilter } from './equalizer.js';
+import { MAX_FILE_STEM } from './fr-encoder.js';
 
 /**
  * What an EQ file import or export decides, apart from doing it: which bands a file carries, what
@@ -29,7 +30,8 @@ export function eqFileLabel(
 ): string | null {
 	if (!source) return null;
 	const label = [curveName(source), runLabel].filter(Boolean).join(' ');
-	return label.replace(FORBIDDEN_FILENAME_CHARS, '').trim() || null;
+	const safe = label.replace(FORBIDDEN_FILENAME_CHARS, '').trim();
+	return safe.slice(0, MAX_FILE_STEM).trim() || null;
 }
 
 export interface EqFileExport {

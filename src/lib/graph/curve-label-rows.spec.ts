@@ -170,6 +170,11 @@ describe('labelRows', () => {
 			expect(rows(byCaption).map((r) => r.text)).toEqual(['Phone A Foam (Insertion) (AVG)']);
 		});
 
+		it('prints a caption once when it is the note in parentheses', () => {
+			const obj = labelled({ description: 'Deep', sampleDescription: '(Deep)' }, '(Deep)');
+			expect(rows(obj).map((r) => r.text)).toEqual(['Phone A Foam (Deep) (AVG)']);
+		});
+
 		it('still appends a caption that differs from the note in the name', () => {
 			const obj = labelled({ description: 'Deep', sampleDescription: '(Fit)' }, '(Fit)');
 			expect(rows(obj).map((r) => r.text)).toEqual(['Phone A Foam (Deep) (AVG) (Fit)']);

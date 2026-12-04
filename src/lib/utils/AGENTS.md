@@ -309,7 +309,8 @@ for this, with parallel state, fetch, process and render paths; they are now one
   The counter is the address, not necessarily what the UI shows: a repeat whose note
   (`variantNote`: `description ?? sampleDescription`) tells it apart keeps the authored suffix as
   `label` and reads as `Foam (deep insertion)` (`curveName`). It gets one only if no two variants
-  of the phone then read alike, by picker row (suffix over note) or by name; a repeat with no note,
+  of the phone then read alike, by picker row (suffix over note, notes compared in parentheses) or
+  by name, the first holder's suffix-plus-set-caption included; a repeat with no note,
   or the same note as another `Foam`, still shows its counter. Everything that addresses a variant
   (`fr-parser`, picker keys, `dispSuffix`, `shareKey`, bookmarks, analytics) stays on `suffix`.
 - **The CrinGraph dialect stays readable permanently** — `file` / `suffix` / `prefix` arrays and the

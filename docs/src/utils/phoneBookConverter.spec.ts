@@ -529,6 +529,37 @@ describe('legacy suffixes', () => {
 		]);
 	});
 
+	// The site reads `samples.description` only off a variant that has a set.
+	it('numbers a repeat whose only note is the caption of a set it does not have', () => {
+		const { phone, warnings } = importPhone({
+			name: 'Chu 2',
+			file: 'A',
+			variants: [
+				{ suffix: 'Foam', file: 'A' },
+				{ suffix: 'Foam', file: 'B', samples: { description: 'deep' } }
+			]
+		});
+		expect(phone.sampleSet!.variants.map((v) => v.suffix)).toEqual(['Foam', 'Foam 2']);
+		expect(warnings).toHaveLength(1);
+	});
+
+	it("numbers a described repeat named like the first holder's set caption", () => {
+		const { phone } = importPhone({
+			name: 'Chu 2',
+			file: 'A',
+			variants: [
+				{
+					suffix: 'Foam',
+					file: 'A',
+					description: 'Long text',
+					samples: { count: 3, description: '(deep)' }
+				},
+				{ suffix: 'Foam', file: 'B', description: 'deep' }
+			]
+		});
+		expect(phone.sampleSet!.variants.map((v) => v.suffix)).toEqual(['Foam', 'Foam 2']);
+	});
+
 	it('numbers repeated empty suffixes from 2', () => {
 		const { phone } = importPhone({ name: ['Chu 2'], file: ['A', 'B', 'C'] });
 		expect(phone.variations!.rows.map((r) => r.suffix)).toEqual(['', '2', '3']);

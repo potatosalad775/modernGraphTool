@@ -36,8 +36,23 @@ export function variantText(variant: PhoneFileVariant): VariantText {
 /** `VariantText` on one line. A note already in parentheses, as captions often are, keeps them. */
 export function variantName({ suffix, note }: VariantText): string {
 	if (!note) return suffix;
-	const wrapped = /^\(.*\)$/.test(note) ? note : `(${note})`;
+	const wrapped = wrapNote(note);
 	return suffix ? `${suffix} ${wrapped}` : wrapped;
+}
+
+/** `note` in parentheses, unless one pair already encloses all of it: "(L) and (R)" is wrapped. */
+export function wrapNote(note: string): string {
+	return isEnclosed(note) ? note : `(${note})`;
+}
+
+function isEnclosed(note: string): boolean {
+	if (!note.startsWith('(') || !note.endsWith(')')) return false;
+	let depth = 0;
+	for (const char of note.slice(0, -1)) {
+		if (char === '(') depth++;
+		else if (char === ')' && --depth === 0) return false;
+	}
+	return true;
 }
 
 /**

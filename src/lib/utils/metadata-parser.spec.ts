@@ -1419,6 +1419,30 @@ describe('MetadataParser', () => {
 					{ suffix: 'Foam (Deep)', label: undefined }
 				]);
 			});
+
+			it("shows the counter when the name is the first holder's suffix and set caption", async () => {
+				const phone = await parsePhone([
+					{
+						suffix: 'Foam',
+						file: 'A',
+						description: 'Long text',
+						samples: { count: 3, description: '(deep)' }
+					},
+					{ suffix: 'Foam', file: 'B', description: 'deep' }
+				]);
+				expect(shape(phone.files)).toEqual([
+					{ suffix: 'Foam', label: undefined },
+					{ suffix: 'Foam 2', label: undefined }
+				]);
+			});
+
+			it('reads a note with and without parentheses as the same note', async () => {
+				const phone = await parsePhone([
+					{ suffix: 'Foam', file: 'A', description: 'deep' },
+					{ suffix: 'Foam', file: 'B', description: '(deep)' }
+				]);
+				expect(shape(phone.files)[1]).toEqual({ suffix: 'Foam 2', label: undefined });
+			});
 		});
 	});
 });

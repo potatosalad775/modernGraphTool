@@ -16,7 +16,7 @@ import type {
 	SampleDisplayMode
 } from '#lib/types/data-types.js';
 import { foldTargetManifest, getConfigValue } from './config.js';
-import { variantName, variantNote } from './curve-name.js';
+import { variantName, variantNote, wrapNote } from './curve-name.js';
 import { sanitizeUrl, stripHtml } from './html-sanitizer.js';
 import {
 	defaultSampleCount,
@@ -607,12 +607,16 @@ const MetadataParser = {
 		// authored suffix is already some variant's name.
 		const rows = new Set<string>();
 		const names = new Set(variants.map((v) => v.suffix));
-		const row = (suffix: string, note?: string) => JSON.stringify([suffix, note ?? null]);
+		// Notes are compared as a name prints them, so "deep" and "(deep)" are one note.
+		const row = (suffix: string, note?: string) =>
+			JSON.stringify([suffix, note ? wrapNote(note) : null]);
 		return variants.map((variant) => {
 			const note = variantNote(variant);
 			if (!taken.has(variant.suffix)) {
 				taken.add(variant.suffix);
 				rows.add(row(variant.suffix, note));
+				// With its fill shown, the graph names it by its suffix and set caption.
+				names.add(variantName({ suffix: variant.suffix, note: variant.sampleDescription }));
 				return variant;
 			}
 			const suffix = this._counterSuffix(variant.suffix, taken);

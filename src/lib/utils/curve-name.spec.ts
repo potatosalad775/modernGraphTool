@@ -78,6 +78,16 @@ describe('a variant whose suffix repeats another', () => {
 		);
 	});
 
+	it('wraps a note whose first parenthesis closes before its end', () => {
+		const meta = phone(
+			variant('Foam'),
+			variant('Foam 2', { label: 'Foam', description: '(L) deep vs (R) shallow' })
+		);
+		expect(curveName(obj({ dispSuffix: 'Foam 2', meta }))).toBe(
+			'Phone A Foam ((L) deep vs (R) shallow)'
+		);
+	});
+
 	it('prefers the description to the set caption', () => {
 		const meta = phone(
 			variant('Foam'),

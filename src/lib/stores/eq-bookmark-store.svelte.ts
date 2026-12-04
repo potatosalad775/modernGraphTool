@@ -1,6 +1,9 @@
 import type { EQFilter } from '#lib/utils/equalizer.js';
 import { isFiniteNumber, parseFilter } from '#lib/utils/eq-filter-parse.js';
 import { isRecord } from '#lib/utils/type-guards.js';
+import { curveName } from '#lib/utils/curve-name.js';
+import MetadataParser from '#lib/utils/metadata-parser.js';
+import type { PhoneMetadata } from '#lib/types/data-types.js';
 import { eqStore } from './eq-store.svelte.js';
 import { frStore } from './fr-store.svelte.js';
 import { snapshotMatches } from '#lib/utils/eq-snapshot.js';
@@ -127,6 +130,20 @@ export function currentEqDevice(): EqBookmarkDevice | null {
 		identifier: data.identifier,
 		...(data.dispSuffix ? { variant: data.dispSuffix } : {})
 	};
+}
+
+/**
+ * `device` as the rest of the UI names it. The saved `variant` is the address (it is what
+ * `isSameDevice` matches), so a repeated suffix is looked up in the phone book for the name
+ * it shows; a device the book doesn't list reads as saved.
+ */
+export function bookmarkDeviceName(device: EqBookmarkDevice): string {
+	let meta: PhoneMetadata | undefined;
+	for (const brand of MetadataParser.phoneMetadata ?? []) {
+		meta = brand.phones.find((phone) => phone.identifier === device.identifier);
+		if (meta) break;
+	}
+	return curveName({ identifier: device.identifier, dispSuffix: device.variant ?? '', meta });
 }
 
 /** Whether a bookmark was made on `device`. Matched by name, since UUIDs don't survive a reload. */

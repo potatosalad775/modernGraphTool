@@ -5,7 +5,7 @@
 	import { logToLinear, linearToLog } from '#lib/utils/log-scale.js';
 	import { isImeComposing } from '#lib/utils/ime.js';
 	import { ChevronDown, X } from '@lucide/svelte';
-	import { slideOrFade } from '#lib/utils/motion.svelte.js';
+	import { MOTION_FAST, slideOrFade } from '#lib/utils/motion.svelte.js';
 	import * as m from '#lib/paraglide/messages.js';
 	import Switch from '../atoms/Switch.svelte';
 	import Button from '../atoms/Button.svelte';
@@ -474,7 +474,7 @@
 					class="text-subtle hover:text-accent"
 				>
 					<ChevronDown
-						class="h-4 w-4 shrink-0 transition-transform duration-150 {expanded
+						class="h-4 w-4 shrink-0 transition-transform duration-(--motion-fast) {expanded
 							? 'rotate-180'
 							: ''}"
 					/>
@@ -511,7 +511,7 @@
 	{#if expanded}
 		<div
 			id={panelId}
-			transition:slideOrFade={{ duration: 150 }}
+			transition:slideOrFade={{ duration: MOTION_FAST }}
 			class="flex flex-col gap-3 px-3 pt-0.5 pb-4"
 			class:opacity-70={!filter.enabled}
 		>

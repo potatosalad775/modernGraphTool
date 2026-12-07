@@ -129,7 +129,7 @@
 	onwheel={handleWheel}
 >
 	<div
-		class="flex items-center gap-3 transition-transform duration-300 ease-in-out"
+		class="flex items-center gap-3 transition-transform duration-(--motion-slow) ease-in-out"
 		style:transform="translateX({scrollX}px)"
 		style:transition={isDragging ? 'none' : undefined}
 	>

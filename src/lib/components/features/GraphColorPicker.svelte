@@ -189,7 +189,7 @@
 					aria-label={m.graph_color_picker_color_input()}
 					value={localHex}
 					oninput={onHexInput}
-					class="h-8 w-full cursor-pointer rounded-md border border-line-strong p-0.5"
+					class="h-8 w-full cursor-pointer rounded-md border border-line-control p-0.5"
 				/>
 			</div>
 

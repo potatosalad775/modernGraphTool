@@ -6,7 +6,7 @@
 
 /** Border, surface, focus ring and the disabled / invalid states. */
 export const fieldClass =
-	'rounded-md border border-line-strong bg-base-100 text-base-content transition-colors placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-[invalid=true]:border-error';
+	'rounded-md border border-line-control bg-base-100 text-base-content transition-colors placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-[invalid=true]:border-error';
 
 /** Height, side padding and text size. `xs` is for a number inside a dense row. */
 export const fieldSizeClass = {

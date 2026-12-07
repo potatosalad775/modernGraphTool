@@ -20,7 +20,7 @@ describe('Switch', () => {
 
 			const root = page.getByRole('switch', { name: 'Enable' }).element();
 			const thumb = root.querySelector('[data-switch-thumb]') as HTMLElement;
-			expect(root.className).toContain('data-[state=unchecked]:bg-base-content/60');
+			expect(root.className).toContain('data-[state=unchecked]:bg-subtle');
 			expect(thumb.className).toContain('data-[state=unchecked]:bg-base-100');
 			expect(thumb.className).not.toContain('bg-white');
 		}

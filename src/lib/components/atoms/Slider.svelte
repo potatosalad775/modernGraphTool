@@ -18,12 +18,12 @@
 	} = $props();
 </script>
 
-<!-- The track is base-content/50: about 3:1 against every surface (WCAG 1.4.11). -->
+<!-- The track is line-control: 3:1 against every surface (WCAG 1.4.11). -->
 <input
 	type="range"
 	{...restProps}
 	class={twMerge(
-		'h-1 min-w-0 cursor-pointer appearance-none rounded-full bg-base-content/50 accent-accent disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
+		'h-1 min-w-0 cursor-pointer appearance-none rounded-full bg-line-control accent-accent disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
 		className
 	)}
 />

@@ -21,6 +21,14 @@ import {
  * Only *spatial* motion is swapped out. An opacity fade is not vestibular motion, so a
  * plain `fade` stays as it is, and so does a colour transition.
  */
+/**
+ * The two durations of the interface, in ms. `MOTION_FAST` is for a change of state in place
+ * and for anything leaving; `MOTION_SLOW` for something that travels or arrives. The same
+ * numbers as `--motion-fast` and `--motion-slow` in `routes/layout.css`.
+ */
+export const MOTION_FAST = 150;
+export const MOTION_SLOW = 250;
+
 export function reducedMotion(): boolean {
 	return prefersReducedMotion.current;
 }

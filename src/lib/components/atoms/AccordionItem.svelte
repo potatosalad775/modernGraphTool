@@ -2,10 +2,11 @@
 	import { ChevronDown } from '@lucide/svelte';
 	import { Accordion, type WithChildren } from 'bits-ui';
 	import { fade } from 'svelte/transition';
+	import { MOTION_FAST } from '#lib/utils/motion.svelte.js';
 	import { followReveal } from '#lib/utils/scroll-anchor.js';
 
 	let {
-		duration = 200,
+		duration = MOTION_FAST,
 		revealOnOpen = false,
 		level = 3,
 		title,

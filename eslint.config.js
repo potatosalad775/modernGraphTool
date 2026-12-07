@@ -77,11 +77,14 @@ const paletteClass = String.raw`\b(bg|text|border|ring|fill|stroke|from|to|via|o
 const paletteMessage =
 	'Use a semantic token (bg-base-200, text-muted, border-line, border-accent, …) so an operator theme still applies. Tokens are in defaults/theme.css.';
 
-// A step of base-content that has a name. The other steps (the /50 of a slider track, say) are
-// one-offs and stay as they are.
-const namedStep = String.raw`\b(text-base-content\/(85|80|70|65|60)|(border|ring)-base-content\/(7|8|10|15|20)|bg-base-content\/(5|10|20))(?!\d)`;
+// Every step of base-content the UI is drawn with has a name, so a class never spells one out.
+const namedStep = String.raw`\b[a-z]+-base-content\/\d`;
 const namedStepMessage =
-	'This step of base-content has a name: text-muted (/85, /80, /70, /65), text-subtle (/60), border-line-subtle or ring-line-subtle (/7, /8, /10), border-line or ring-line (/15), border-line-strong, ring-line-strong or bg-line-strong (/20), bg-fill (/10), bg-fill-subtle (/5). They are defined in src/routes/layout.css.';
+	'Use the role token for this step of base-content: text-muted (/80), text-subtle (/60), line-subtle (/8), line (/15), line-strong (/20, a separator or a handle at rest), line-control (/50, the outline of a control, a slider track, a handle under the pointer), bg-fill (/10), bg-fill-subtle (/5). A new step gets a name in src/routes/layout.css first.';
+// `duration-(--motion-fast)` is not matched: that class has no digit after the dash.
+const rawDuration = String.raw`(^|\s)([a-z-]+:)*duration-\d`;
+const rawDurationMessage =
+	'Two durations: duration-(--motion-fast) for a change of state in place, duration-(--motion-slow) for something that travels or arrives. They are defined in src/routes/layout.css; a Svelte transition takes MOTION_FAST or MOTION_SLOW from #lib/utils/motion.svelte.js.';
 const bareRounded = String.raw`(^|\s)([a-z-]+:)*rounded(\s|$)`;
 const bareRoundedMessage =
 	'Pick the radius by what the element is: rounded-md for a control, rounded-lg for a floating surface or a card, rounded-xl for a dialog, rounded-full for a pill.';
@@ -249,6 +252,7 @@ const scopedSyntax = [
 		message: paletteMessage
 	},
 	...classRule(namedStep, namedStepMessage),
+	...classRule(rawDuration, rawDurationMessage),
 	...classRule(bareRounded, bareRoundedMessage),
 	...classRule(focusRing, focusRingMessage),
 	...classRule(pageLayer, pageLayerMessage, { except: [atoms] }),

@@ -89,7 +89,7 @@
 							target="_blank"
 							rel="external noopener noreferrer"
 							class="flex h-12 flex-1 items-center justify-center gap-2 rounded-lg border
-								border-line-strong px-4 py-2.5 text-center text-sm font-medium hover:bg-base-300"
+								border-line-control px-4 py-2.5 text-center text-sm font-medium hover:bg-base-300"
 						>
 							<ExternalLink class="h-4 w-4" />
 							{sponsor.cta2Text}
@@ -98,7 +98,7 @@
 				</div>
 
 				<Dialog.Close
-					class="mt-3 -mb-2 h-12 w-full cursor-pointer rounded-lg py-1 text-center text-sm text-muted transition-colors hover:bg-base-300 hover:text-base-content focus-visible:ring-2 focus-visible:ring-base-content/80 focus-visible:outline-hidden"
+					class="mt-3 -mb-2 h-12 w-full cursor-pointer rounded-lg py-1 text-center text-sm text-muted transition-colors hover:bg-base-300 hover:text-base-content focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden"
 				>
 					{m.sponsor_banner_dismiss()}
 				</Dialog.Close>

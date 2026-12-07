@@ -30,7 +30,7 @@
  * Graph:     graph-grid-text (for D3 SVG use)
  *
  * Roles:     text-muted, text-subtle, border-line-subtle, border-line, border-line-strong,
- *            bg-fill, bg-fill-subtle
+ *            border-line-control, bg-fill, bg-fill-subtle
  *            (steps of base-content, defined at the end of this block)
  *
  * `inline`: a utility reads `var(--color-x)` directly, where the variable is whatever the
@@ -94,7 +94,10 @@
 	 *
 	 * Text:   muted (secondary text, labels), subtle (placeholders, hints, quiet icons)
 	 * Lines:  line-subtle (rules between list rows), line (dividers, container borders),
-	 *         line-strong (control outlines, separators)
+	 *         line-strong (separators inside a toolbar or a panel, a handle at rest),
+	 *         line-control (the outline of a control, a slider track, a handle under the pointer:
+	 *         the lightest step that is 3:1 against base-100, -200 and -300 in both themes,
+	 *         WCAG 1.4.11)
 	 * Fills:  fill (hover and pressed backgrounds), fill-subtle (quiet boxes, row hover)
 	 */
 	--color-muted: color-mix(in oklab, var(--color-base-content) 80%, transparent);
@@ -102,6 +105,7 @@
 	--color-line-subtle: color-mix(in oklab, var(--color-base-content) 8%, transparent);
 	--color-line: color-mix(in oklab, var(--color-base-content) 15%, transparent);
 	--color-line-strong: color-mix(in oklab, var(--color-base-content) 20%, transparent);
+	--color-line-control: color-mix(in oklab, var(--color-base-content) 50%, transparent);
 	--color-fill: color-mix(in oklab, var(--color-base-content) 10%, transparent);
 	--color-fill-subtle: color-mix(in oklab, var(--color-base-content) 5%, transparent);
 }
@@ -191,6 +195,16 @@
 		 * thumb-sized 44px). A token only: components opt in with min-h-(--target-size).
 		 */
 		--target-size: 24px;
+
+		/*
+		 * Motion. Two durations: `fast` for a change of state in place (a colour, an opacity, a
+		 * chevron turning) and for anything leaving; `slow` for something that travels or arrives
+		 * (a drawer, a panel, the tour spotlight). Used as `duration-(--motion-slow)`. Svelte
+		 * transitions take the same numbers from MOTION_FAST and MOTION_SLOW in
+		 * utils/motion.svelte.ts; a test keeps the two in step.
+		 */
+		--motion-fast: 150ms;
+		--motion-slow: 250ms;
 	}
 
 	.dark {
@@ -255,10 +269,10 @@
 	select,
 	[role='button'] {
 		transition:
-			background-color 0.15s ease,
-			border-color 0.15s ease,
-			color 0.15s ease,
-			box-shadow 0.15s ease;
+			background-color var(--motion-fast) ease,
+			border-color var(--motion-fast) ease,
+			color var(--motion-fast) ease,
+			box-shadow var(--motion-fast) ease;
 	}
 
 	/* ─── Range slider thumb ──────────────────────────────────────────────────── */
@@ -449,7 +463,7 @@ html [data-sonner-toaster] [data-sonner-toast] [data-cancel] {
    transition on every element. Only the theme toggle starts one. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-	animation-duration: 0.3s;
+	animation-duration: var(--motion-slow);
 }
 
 /* ─── Forced colours (Windows High Contrast and similar) ─────────────────── */

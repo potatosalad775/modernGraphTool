@@ -130,8 +130,8 @@
 	tabindex="0"
 	data-tutorial-target="divider"
 	class="relative z-10 w-1.25 cursor-col-resize touch-none transition-colors before:absolute before:inset-0 before:content-[''] focus-visible:bg-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent pointer-coarse:before:-inset-x-2.5 {isDragging
-		? 'bg-base-content/35'
-		: 'bg-line-strong hover:bg-base-content/35'}"
+		? 'bg-line-control'
+		: 'bg-line-strong hover:bg-line-control'}"
 	onpointerdown={startDrag}
 	onpointermove={handlePointerMove}
 	onpointerup={stopDrag}

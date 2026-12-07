@@ -2,7 +2,7 @@
 	import { track } from '#lib/utils/track.js';
 	import { onMount, untrack } from 'svelte';
 	import { toast } from '#lib/services/toast.js';
-	import { flyOrFade } from '#lib/utils/motion.svelte.js';
+	import { flyOrFade, MOTION_FAST, MOTION_SLOW } from '#lib/utils/motion.svelte.js';
 	import { appStore } from '#lib/stores/app-store.svelte.js';
 	import { settingsStore } from '#lib/stores/settings-store.svelte.js';
 	import { squiglinkStore } from '#lib/stores/squiglink-store.svelte.js';
@@ -253,7 +253,7 @@
 	<a
 		href="#{id}"
 		onclick={(e: MouseEvent) => skipTo(e, id)}
-		class="sr-only rounded-md border border-base-content/40 bg-base-100 px-4 py-2 text-sm font-semibold text-base-content shadow-xl focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-100 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden"
+		class="sr-only rounded-md border border-line-control bg-base-100 px-4 py-2 text-sm font-semibold text-base-content shadow-xl focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-100 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden"
 	>
 		{label}
 	</a>
@@ -320,8 +320,8 @@
 					{#key menuStore.currentPanel}
 						<div
 							class="absolute inset-0 flex flex-col overflow-hidden"
-							in:flyOrFade={{ x: menuStore.slideDirection * 60, duration: 200, delay: 50 }}
-							out:flyOrFade={{ x: menuStore.slideDirection * -60, duration: 150 }}
+							in:flyOrFade={{ x: menuStore.slideDirection * 60, duration: MOTION_SLOW, delay: 50 }}
+							out:flyOrFade={{ x: menuStore.slideDirection * -60, duration: MOTION_FAST }}
 						>
 							{#if menuStore.currentPanel === 'device'}
 								<DevicePanel />
@@ -372,8 +372,8 @@
 					{#key menuStore.currentPanel}
 						<div
 							class="absolute inset-0"
-							in:flyOrFade={{ x: menuStore.slideDirection * 60, duration: 200, delay: 50 }}
-							out:flyOrFade={{ x: menuStore.slideDirection * -60, duration: 150 }}
+							in:flyOrFade={{ x: menuStore.slideDirection * 60, duration: MOTION_SLOW, delay: 50 }}
+							out:flyOrFade={{ x: menuStore.slideDirection * -60, duration: MOTION_FAST }}
 						>
 							{#if menuStore.currentPanel === 'device'}
 								<DevicePanel />

@@ -18,13 +18,13 @@
 {#snippet Scrollbar({ orientation }: { orientation: 'vertical' | 'horizontal' })}
 	<ScrollArea.Scrollbar
 		{orientation}
-		class="group data-[state=visible]:animate-in data-[state=hidden]:animate-out data-[state=hidden]:fade-out-0 data-[state=visible]:fade-in-0 flex touch-none p-0.5 transition-all duration-300 ease-out select-none {orientation ===
+		class="group data-[state=visible]:animate-in data-[state=hidden]:animate-out data-[state=hidden]:fade-out-0 data-[state=visible]:fade-in-0 flex touch-none p-0.5 transition-all duration-(--motion-slow) ease-out select-none {orientation ===
 		'vertical'
 			? 'w-2 hover:w-2.5'
 			: 'h-2 hover:h-2.5'}"
 	>
 		<ScrollArea.Thumb
-			class="relative flex-1 rounded-full bg-line-strong transition-colors duration-200 group-hover:bg-base-content/30"
+			class="relative flex-1 rounded-full bg-line-strong transition-colors duration-(--motion-fast) group-hover:bg-line-control"
 		/>
 	</ScrollArea.Scrollbar>
 {/snippet}

@@ -11,7 +11,7 @@
 	import { Dialog } from 'bits-ui';
 	import { ChevronDown, Menu, X } from '@lucide/svelte';
 	import { fade } from 'svelte/transition';
-	import { flyOrFade } from '#lib/utils/motion.svelte.js';
+	import { flyOrFade, MOTION_FAST, MOTION_SLOW } from '#lib/utils/motion.svelte.js';
 	import { cubicOut } from 'svelte/easing';
 
 	const titleType = $derived((getConfigValue('TOPBAR.TITLE.TYPE') as string | undefined) ?? 'TEXT');
@@ -186,7 +186,7 @@
 								<div
 									{...props}
 									class={dialogOverlayClass}
-									transition:fade={{ duration: 200 }}
+									transition:fade={{ duration: MOTION_FAST }}
 								></div>
 							{/if}
 						{/snippet}
@@ -210,7 +210,7 @@
 									{...props}
 									bind:this={drawerEl}
 									class="fixed top-0 right-0 {layerClass.floating} flex h-full w-64 flex-col bg-base-200 shadow-xl outline-hidden"
-									transition:flyOrFade={{ x: 256, duration: 250, easing: cubicOut }}
+									transition:flyOrFade={{ x: 256, duration: MOTION_SLOW, easing: cubicOut }}
 								>
 									<div
 										class="flex h-12 items-center justify-between border-b border-line bg-base-300 px-4 py-3"

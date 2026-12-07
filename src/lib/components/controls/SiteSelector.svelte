@@ -182,9 +182,7 @@
 </script>
 
 {#snippet unverifiedBadge()}
-	<span
-		class="shrink-0 rounded-md border border-base-content/30 px-1 text-xs font-normal text-muted"
-	>
+	<span class="shrink-0 rounded-md border border-line-strong px-1 text-xs font-normal text-muted">
 		{m.site_selector_unverified_badge()}
 	</span>
 {/snippet}
@@ -212,7 +210,7 @@
 				aria-label={triggerAriaLabel}
 				variant="ghost"
 				size="sm"
-				class="min-w-36 justify-between gap-1 rounded-md border border-line-strong bg-base-200 px-2
+				class="min-w-36 justify-between gap-1 rounded-md border border-line-control bg-base-200 px-2
 					py-1 text-sm font-normal hover:bg-base-300"
 			>
 				<ChevronDown class="h-3 w-3 shrink-0 text-subtle" aria-hidden="true" />

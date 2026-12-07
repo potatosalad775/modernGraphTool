@@ -398,7 +398,7 @@
 				<Play class="size-3.5" />
 			{/if}
 		</Button>
-		<div class="mx-1 h-5 w-px bg-base-content/30"></div>
+		<div class="mx-1 h-5 w-px bg-line-strong"></div>
 		<!-- Volume slider -->
 		<div class="flex flex-1 items-center gap-1">
 			{#if audioPlayerService.volume === 0}

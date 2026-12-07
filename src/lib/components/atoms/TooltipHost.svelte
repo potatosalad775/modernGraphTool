@@ -23,7 +23,7 @@
 					align="center"
 					sideOffset={6}
 					collisionPadding={8}
-					class="{layerClass.tooltip} max-w-64 rounded-md bg-neutral px-2 py-1 text-xs text-pretty text-neutral-content shadow-md ring-1 ring-line-subtle transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none"
+					class="{layerClass.tooltip} max-w-64 rounded-md bg-neutral px-2 py-1 text-xs text-pretty text-neutral-content shadow-md ring-1 ring-line-subtle transition-opacity duration-(--motion-fast) data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none"
 				>
 					<p class="font-medium">{payload?.text}</p>
 					{#if payload?.hint}

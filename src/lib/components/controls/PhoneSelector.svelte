@@ -418,7 +418,7 @@
 			<Button
 				label={m.phone_selector_clear_brands_btn()}
 				onclick={clearBrands}
-				variant="secondary"
+				variant="outline"
 				class="w-full gap-2"
 			>
 				{#snippet icon()}<X class="h-4 w-4" aria-hidden="true" />{/snippet}
@@ -493,7 +493,7 @@
 					     re-enabled on the anchors). -->
 					<div
 						class="relative transition-colors {isPinBoundary
-							? 'border-b-2 border-b-base-content/30'
+							? 'border-b-2 border-b-line-strong'
 							: 'border-b border-line-subtle'}
 							{isLoaded ? 'border-l-2 border-l-accent bg-accent/8' : 'hover:bg-base-300'}"
 					>

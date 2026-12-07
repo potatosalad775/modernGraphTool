@@ -58,7 +58,7 @@
 		title={selectedLabel
 			? [selectedLabel, selectedDetail].filter(Boolean).join(' · ')
 			: placeholder}
-		class="flex h-(--control-md) min-w-16 cursor-pointer items-center justify-between gap-1 rounded-md border border-line-strong bg-base-100 px-2 text-left text-sm transition-colors hover:bg-fill-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 {className}"
+		class="flex h-(--control-md) min-w-16 cursor-pointer items-center justify-between gap-1 rounded-md border border-line-control bg-base-100 px-2 text-left text-sm transition-colors hover:bg-fill-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 {className}"
 	>
 		<span id="{uid}-value" class="flex min-w-0 gap-1 {selectedLabel ? '' : 'text-subtle'}">
 			<span class="truncate">{selectedLabel || placeholder}</span>

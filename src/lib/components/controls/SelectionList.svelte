@@ -188,7 +188,7 @@
 									data-[state=open]:bg-fill-subtle"
 							>
 								<div class="flex min-w-0 flex-1 flex-col">
-									<span class="truncate text-sm font-medium text-base-content">
+									<span class="line-clamp-2 text-sm font-medium wrap-break-word text-base-content">
 										{item.identifier}
 									</span>
 									<!-- Suffixes can run long and either end may carry the meaning, so
@@ -281,7 +281,7 @@
 					</PopoverPanel>
 				{:else}
 					<div class="flex min-w-0 flex-1 flex-col">
-						<span class="truncate text-sm font-medium text-base-content">
+						<span class="line-clamp-2 text-sm font-medium wrap-break-word text-base-content">
 							{item.identifier}
 						</span>
 						{#if shown.suffix}
@@ -408,7 +408,7 @@
 							onpointercancel={stopYOffset}
 							onlostpointercapture={stopYOffset}
 							onclick={(e: MouseEvent) => handleYOffsetClick(e, uuid, 'dec')}
-							variant="secondary"
+							variant="muted"
 							size="icon-xs"
 							class="touch-none rounded-full"
 						>
@@ -433,7 +433,7 @@
 							onpointercancel={stopYOffset}
 							onlostpointercapture={stopYOffset}
 							onclick={(e: MouseEvent) => handleYOffsetClick(e, uuid, 'inc')}
-							variant="secondary"
+							variant="muted"
 							size="icon-xs"
 							class="touch-none rounded-full"
 						>

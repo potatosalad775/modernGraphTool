@@ -8,7 +8,15 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 const pref = vi.hoisted(() => ({ current: false }));
 vi.mock('svelte/motion', () => ({ prefersReducedMotion: pref }));
 
-import { flyOrFade, motionDuration, reducedMotion, slideOrFade } from './motion.svelte.js';
+import layoutCss from '../../routes/layout.css?raw';
+import {
+	flyOrFade,
+	MOTION_FAST,
+	MOTION_SLOW,
+	motionDuration,
+	reducedMotion,
+	slideOrFade
+} from './motion.svelte.js';
 
 let node: HTMLElement;
 
@@ -20,6 +28,13 @@ beforeEach(() => {
 
 afterEach(() => {
 	node.remove();
+});
+
+describe('the two durations', () => {
+	it('are the same numbers in layout.css as in the constants', () => {
+		expect(layoutCss).toContain(`--motion-fast: ${MOTION_FAST}ms;`);
+		expect(layoutCss).toContain(`--motion-slow: ${MOTION_SLOW}ms;`);
+	});
 });
 
 describe('reducedMotion / motionDuration', () => {

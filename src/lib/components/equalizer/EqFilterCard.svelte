@@ -1,4 +1,6 @@
 <script lang="ts">
+	import NumberField from '#lib/components/atoms/NumberField.svelte';
+	import Slider from '#lib/components/atoms/Slider.svelte';
 	import { usesGain, type EQFilter } from '#lib/utils/equalizer.js';
 	import { logToLinear, linearToLog } from '#lib/utils/log-scale.js';
 	import { isImeComposing } from '#lib/utils/ime.js';
@@ -220,9 +222,6 @@
 	// called onUpdate (unlike manual text entry, arrow keys commit immediately).
 	let focusSnapshot: number | null = null;
 
-	const inputBase =
-		'bg-transparent text-xs tabular-nums text-base-content text-right outline-hidden rounded-md px-1 py-0.5 ring-1 ring-base-content/30 hover:bg-fill-subtle focus:bg-base-200 focus:ring-accent/50 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
-
 	function clampField(field: 'freq' | 'gain' | 'q', val: number): number {
 		const widest =
 			field === 'freq'
@@ -357,8 +356,9 @@
 					{filter.freq ?? '—'}
 				</span>
 			{:else}
-				<input
-					type="number"
+				<NumberField
+					size="xs"
+					spinner={false}
 					value={filter.freq}
 					min={freqRange.min}
 					max={freqRange.max}
@@ -367,7 +367,7 @@
 					onblur={handleInputBlur}
 					onchange={(e) => commitNumberInput(e, 'freq')}
 					onkeydown={(e) => handleInputKeydown(e, 'freq')}
-					class="w-full {inputBase} {violation.freq ? 'ring-error!' : ''}"
+					class="w-full text-right"
 					title={fieldTitle('freq', 'Hz')}
 					aria-label={m.equalizer_filter_card_freq_field({ index: bandNumber })}
 					aria-invalid={violation.freq ? 'true' : undefined}
@@ -378,8 +378,7 @@
 		</label>
 
 		{#if graphicRow}
-			<input
-				type="range"
+			<Slider
 				min={Math.round(gainRange.min * 10)}
 				max={Math.round(gainRange.max * 10)}
 				step={Math.round(stepOf('gain') * 10)}
@@ -387,8 +386,7 @@
 				oninput={(e) => onUpdate({ gain: parseFloat(e.currentTarget.value) / 10 })}
 				aria-label="{filter.freq} Hz · {m.equalizer_filter_list_gain()}"
 				aria-valuetext={gainValueText}
-				class="h-1 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-base-content/50 accent-accent"
-				class:opacity-70={!filter.enabled}
+				class="flex-1 {filter.enabled ? '' : 'opacity-70'}"
 			/>
 		{/if}
 
@@ -410,8 +408,9 @@
 					{shown('gain', filter.gain) || '—'}
 				</span>
 			{:else}
-				<input
-					type="number"
+				<NumberField
+					size="xs"
+					spinner={false}
 					value={shown('gain', filter.gain)}
 					min={gainRange.min}
 					max={gainRange.max}
@@ -420,7 +419,7 @@
 					onblur={handleInputBlur}
 					onchange={(e) => commitNumberInput(e, 'gain')}
 					onkeydown={(e) => handleInputKeydown(e, 'gain')}
-					class="w-full {inputBase} {violation.gain ? 'ring-error!' : ''}"
+					class="w-full text-right"
 					title={fieldTitle('gain', 'dB')}
 					aria-label={m.equalizer_filter_card_gain_field({ index: bandNumber })}
 					aria-invalid={violation.gain ? 'true' : undefined}
@@ -442,8 +441,9 @@
 						{shown('q', filter.q) || '—'}
 					</span>
 				{:else}
-					<input
-						type="number"
+					<NumberField
+						size="xs"
+						spinner={false}
 						value={shown('q', filter.q)}
 						min={qRange.min}
 						max={qRange.max}
@@ -452,7 +452,7 @@
 						onblur={handleInputBlur}
 						onchange={(e) => commitNumberInput(e, 'q')}
 						onkeydown={(e) => handleInputKeydown(e, 'q')}
-						class="w-full {inputBase} {violation.q ? 'ring-error!' : ''}"
+						class="w-full text-right"
 						title={fieldTitle('q', '')}
 						aria-label={m.equalizer_filter_card_q_field({ index: bandNumber })}
 						aria-invalid={violation.q ? 'true' : undefined}
@@ -557,8 +557,9 @@
 							{m.equalizer_filter_list_freq()}
 						</span>
 						<label class="inline-flex items-baseline gap-1">
-							<input
-								type="number"
+							<NumberField
+								size="xs"
+								spinner={false}
 								value={filter.freq}
 								min={freqRange.min}
 								max={freqRange.max}
@@ -569,13 +570,12 @@
 								aria-describedby={violation.freq ? noteIds.freq : undefined}
 								onchange={(e) => commitNumberInput(e, 'freq')}
 								onkeydown={(e) => handleInputKeydown(e, 'freq')}
-								class="w-16 {inputBase} border border-transparent focus:border-line-strong"
+								class="w-16 text-right"
 							/>
 							<span class="text-2xs text-muted select-none">Hz</span>
 						</label>
 					</div>
-					<input
-						type="range"
+					<Slider
 						min="0"
 						max="1000"
 						step="1"
@@ -590,7 +590,7 @@
 							);
 							onUpdate({ freq: Math.round(hz) });
 						}}
-						class="h-1 w-full cursor-pointer appearance-none rounded-full bg-base-content/50 accent-accent"
+						class="w-full"
 					/>
 				</div>
 			{/if}
@@ -603,8 +603,9 @@
 							{m.equalizer_filter_list_gain()}
 						</span>
 						<label class="inline-flex items-baseline gap-1">
-							<input
-								type="number"
+							<NumberField
+								size="xs"
+								spinner={false}
 								value={shown('gain', filter.gain)}
 								min={gainRange.min}
 								max={gainRange.max}
@@ -615,13 +616,12 @@
 								aria-describedby={violation.gain ? noteIds.gain : undefined}
 								onchange={(e) => commitNumberInput(e, 'gain')}
 								onkeydown={(e) => handleInputKeydown(e, 'gain')}
-								class="w-14 {inputBase} border border-transparent focus:border-line-strong"
+								class="w-14 text-right"
 							/>
 							<span class="text-2xs text-muted select-none">dB</span>
 						</label>
 					</div>
-					<input
-						type="range"
+					<Slider
 						min={Math.round(gainRange.min * 10)}
 						max={Math.round(gainRange.max * 10)}
 						step="1"
@@ -631,7 +631,7 @@
 						oninput={(e) => {
 							onUpdate({ gain: parseFloat(e.currentTarget.value) / 10 });
 						}}
-						class="h-1 w-full cursor-pointer appearance-none rounded-full bg-base-content/50 accent-accent"
+						class="w-full"
 					/>
 				</div>
 			{/if}
@@ -645,8 +645,9 @@
 						</span>
 						<label class="inline-flex items-baseline gap-1">
 							<span class="text-2xs text-muted select-none">Q</span>
-							<input
-								type="number"
+							<NumberField
+								size="xs"
+								spinner={false}
 								value={shown('q', filter.q)}
 								min={qRange.min}
 								max={qRange.max}
@@ -657,12 +658,11 @@
 								aria-describedby={violation.q ? noteIds.q : undefined}
 								onchange={(e) => commitNumberInput(e, 'q')}
 								onkeydown={(e) => handleInputKeydown(e, 'q')}
-								class="w-14 {inputBase} border border-transparent focus:border-line-strong"
+								class="w-14 text-right"
 							/>
 						</label>
 					</div>
-					<input
-						type="range"
+					<Slider
 						min="0"
 						max="1000"
 						step="1"
@@ -673,7 +673,7 @@
 							const q = linearToLog(parseFloat(e.currentTarget.value), qRange.min, qRange.max);
 							onUpdate({ q: parseFloat(q.toFixed(2)) });
 						}}
-						class="h-1 w-full cursor-pointer appearance-none rounded-full bg-base-content/50 accent-accent"
+						class="w-full"
 					/>
 				</div>
 			{/if}

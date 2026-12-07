@@ -1,4 +1,5 @@
 <script lang="ts">
+	import NativeSelect from '#lib/components/atoms/NativeSelect.svelte';
 	import { devicePeqStore } from '#lib/stores/device-peq-store.svelte.js';
 	import { limitsSummaryOf } from '#lib/utils/eq-domain-hint.js';
 	import { needsConfirmation, type PushPlan } from '#lib/device-peq/push-plan.js';
@@ -12,12 +13,7 @@
 	import DevicePeqPushDialog from './DevicePeqPushDialog.svelte';
 	import DevicePresets from './DevicePresets.svelte';
 	import DeviceSettings from './DeviceSettings.svelte';
-	import {
-		deviceGridClass,
-		deviceRowClass,
-		deviceSelectClass,
-		deviceSpanClass
-	} from './device-rows.js';
+	import { deviceGridClass, deviceRowClass, deviceSpanClass } from './device-rows.js';
 	import { controlLabel } from '#lib/device-peq/control-labels.js';
 	import type { DeviceConnection } from '#lib/device-peq/types.js';
 	import InfoPopover from '../atoms/InfoPopover.svelte';
@@ -352,7 +348,7 @@
 									</p>
 								</InfoPopover>
 							</span>
-							<select
+							<NativeSelect
 								id="{uid}-eq"
 								value={eqValue}
 								aria-disabled={devicePeqStore.isBusy || undefined}
@@ -361,12 +357,12 @@
 									// A failed switch leaves the device as it was: show that again.
 									void chooseEq(select.value).then(() => (select.value = eqValue));
 								}}
-								class={deviceSelectClass}
+								class="w-full"
 							>
 								{#each eqOptions as option (option.value)}
 									<option value={option.value} disabled={option.disabled}>{option.label}</option>
 								{/each}
-							</select>
+							</NativeSelect>
 						</div>
 					{:else if hasOnOff}
 						<div class={deviceRowClass}>

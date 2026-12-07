@@ -1,4 +1,5 @@
 <script lang="ts">
+	import NumberField from '#lib/components/atoms/NumberField.svelte';
 	import { eqStore } from '#lib/stores/eq-store.svelte.js';
 	import { settingsStore } from '#lib/stores/settings-store.svelte.js';
 	import { linkStore } from '#lib/stores/link-store.svelte.js';
@@ -105,15 +106,15 @@
 {#snippet rangeInput(key: RangeKey)}
 	{@const f = RANGE_FIELDS[key]}
 	<!-- Named by its group's legend plus its own Min / Max label: "Frequency Range Min". -->
-	<input
-		type="number"
+	<NumberField
+		size="xs"
 		aria-labelledby="{uid}-{key.slice(0, -3)}-legend {uid}-{key}"
 		value={settingsStore.autoEqOptions[key]}
 		min={f.min}
 		max={f.max}
 		step={f.step}
 		onchange={(e) => commitRange(e, key)}
-		class="flex-1 rounded-md border border-line-strong bg-base-200 px-1 py-0.5 text-xs focus:ring-1 focus:ring-accent focus:outline-hidden"
+		class="flex-1"
 	/>
 {/snippet}
 

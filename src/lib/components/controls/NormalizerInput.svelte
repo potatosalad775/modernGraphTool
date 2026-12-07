@@ -1,4 +1,5 @@
 <script lang="ts">
+	import NumberField from '#lib/components/atoms/NumberField.svelte';
 	import * as m from '#lib/paraglide/messages.js';
 	import { graphStore } from '#lib/stores/graph-store.svelte.js';
 	import { dataProvider } from '#lib/services/data-provider.svelte.js';
@@ -60,8 +61,7 @@
 	</div>
 	<span class="h-5 w-px bg-line-strong"></span>
 	<!-- Frequency value input -->
-	<input
-		type="number"
+	<NumberField
 		min="20"
 		max="20000"
 		step="1"
@@ -69,6 +69,6 @@
 		aria-label={m.normalizer_input_hz_label()}
 		disabled={graphStore.normType === 'Avg'}
 		onchange={onHzValueChange}
-		class="h-full w-16 bg-transparent px-2 text-center tabular-nums focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-40"
+		class="h-full w-16 rounded-none border-0 bg-transparent text-center focus-visible:ring-0"
 	/>
 </div>

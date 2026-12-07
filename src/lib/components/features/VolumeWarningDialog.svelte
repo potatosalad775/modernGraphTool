@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Checkbox from '#lib/components/atoms/Checkbox.svelte';
 	import * as m from '#lib/paraglide/messages.js';
 	import Button from '../atoms/Button.svelte';
 	import Dialog from '../atoms/Dialog.svelte';
@@ -31,7 +32,7 @@
 	description={device === null ? m.volume_warning_body() : m.volume_warning_body_unipeq({ device })}
 >
 	<label class="flex items-center gap-2 text-sm text-muted">
-		<input type="checkbox" class="size-4 accent-primary" bind:checked={quiet} />
+		<Checkbox bind:checked={quiet} />
 		{m.volume_warning_quiet()}
 	</label>
 	{#snippet actions()}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Input from '#lib/components/atoms/Input.svelte';
 	import { eqConstraintsStore } from '#lib/stores/eq-constraints-store.svelte.js';
 	import { eqChannelConflict } from '#lib/services/eq-channel-conflict.svelte.js';
 	import * as m from '#lib/paraglide/messages.js';
@@ -149,8 +150,9 @@
 				</span>
 			</div>
 
-			<input
+			<Input
 				type="search"
+				size="sm"
 				bind:value={query}
 				placeholder={m.eq_constraint_search_placeholder()}
 				aria-label={m.eq_constraint_search_placeholder()}
@@ -159,7 +161,6 @@
 				autocapitalize="none"
 				spellcheck={false}
 				enterkeyhint="search"
-				class="w-full rounded-md border border-line-strong bg-base-100 px-2 py-1 text-xs outline-hidden placeholder:text-subtle focus:ring-1 focus:ring-accent"
 			/>
 		</div>
 

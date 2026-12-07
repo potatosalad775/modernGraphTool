@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+	import NativeSelect from '#lib/components/atoms/NativeSelect.svelte';
 	import { getConfigValue } from '#lib/utils/config.js';
 	import { trustedHtml } from '#lib/utils/trusted-types.js';
 	import { urlProvider } from '#lib/services/url-provider.js';
@@ -81,16 +82,17 @@
 			<div class="flex flex-1 items-center gap-2">
 				<div class="mx-1 h-8 w-px bg-line-strong"></div>
 				<Globe class="-ml-0.5 h-4 w-4 text-base-content/70" aria-hidden="true" />
-				<select
+				<NativeSelect
+					size="md"
 					value={getLocale()}
 					aria-label={m.misc_panel_language_label()}
 					onchange={handleLocaleChange}
-					class="h-8 flex-1 rounded-md border border-line-strong bg-base-100 pl-2 text-xs hover:cursor-pointer hover:bg-fill focus:ring-1 focus:ring-accent focus:outline-hidden"
+					class="flex-1"
 				>
 					{#each languages as lang (lang.value)}
 						<option value={lang.value}>{lang.label}</option>
 					{/each}
-				</select>
+				</NativeSelect>
 			</div>
 		{/if}
 	</div>

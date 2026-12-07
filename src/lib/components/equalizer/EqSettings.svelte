@@ -1,4 +1,5 @@
 <script lang="ts">
+	import NativeSelect from '#lib/components/atoms/NativeSelect.svelte';
 	import * as m from '#lib/paraglide/messages.js';
 	import { settingsStore } from '#lib/stores/settings-store.svelte.js';
 	import { dataProvider } from '#lib/services/data-provider.svelte.js';
@@ -25,15 +26,15 @@
 			{m.eq_settings_autoeq_persist_label()}
 		</span>
 		<div class="flex-1">
-			<select
+			<NativeSelect
 				aria-labelledby="{uid}-persist"
 				value={settingsStore.autoEqPersistMode}
 				onchange={handlePersistModeChange}
-				class="h-7 w-full rounded-md border border-line-strong bg-base-100 pl-2 text-xs hover:cursor-pointer hover:bg-fill focus:ring-1 focus:ring-accent focus:outline-hidden"
+				class="w-full"
 			>
 				<option value="session">{m.eq_settings_autoeq_persist_session()}</option>
 				<option value="local">{m.eq_settings_autoeq_persist_local()}</option>
-			</select>
+			</NativeSelect>
 		</div>
 	</div>
 

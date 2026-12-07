@@ -15,6 +15,3 @@ export const deviceRowClass =
 
 /** Something across both columns: a hint under a row, the rule between the EQ's rows and the device's. */
 export const deviceSpanClass = 'col-span-2';
-
-export const deviceSelectClass =
-	'w-full min-w-0 rounded-md border border-line-strong bg-base-200 py-1 pl-2 text-xs text-base-content disabled:opacity-60 aria-disabled:opacity-60';

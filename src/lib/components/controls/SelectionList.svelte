@@ -1,4 +1,6 @@
 <script lang="ts">
+	import NativeSelect from '#lib/components/atoms/NativeSelect.svelte';
+	import NumberField from '#lib/components/atoms/NumberField.svelte';
 	import { onDestroy } from 'svelte';
 	import * as m from '#lib/paraglide/messages.js';
 	import { frStore } from '#lib/stores/fr-store.svelte.js';
@@ -384,17 +386,15 @@
 						{#if item.samples?.length}
 							<SampleChannelSelector {uuid} {item} {name} />
 						{:else}
-							<select
+							<NativeSelect
 								value={currentChannelVal}
 								onchange={(e) => handleChannelChange(uuid, e.currentTarget.value)}
 								aria-label={m.selection_list_channel_named({ name })}
-								class="h-7 rounded-md border border-line-strong bg-base-200 pl-1 text-xs
-									focus:ring-1 focus:ring-accent focus:outline-hidden"
 							>
 								{#each channelOpts as opt (opt.value)}
 									<option value={opt.value}>{opt.label}</option>
 								{/each}
-							</select>
+							</NativeSelect>
 						{/if}
 					{/if}
 
@@ -415,16 +415,14 @@
 							<Minus class="h-4 w-4" aria-hidden="true" />
 						</Button>
 
-						<input
-							type="number"
+						<NumberField
 							step="any"
 							name="yOffset"
 							id="yOffset_{uuid}"
 							value={item.yOffset ?? 0}
 							onchange={(e) => handleYOffsetChange(uuid, e.currentTarget)}
 							aria-label={m.selection_list_y_offset_named({ name })}
-							class="h-7 w-12 rounded-md border border-line-strong bg-base-200 text-center text-xs
-									focus:ring-1 focus:ring-accent focus:outline-hidden"
+							class="w-12 text-center"
 						/>
 
 						<Button

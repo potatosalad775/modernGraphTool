@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Input from '#lib/components/atoms/Input.svelte';
+	import NativeSelect from '#lib/components/atoms/NativeSelect.svelte';
 	import { devicePeqStore } from '#lib/stores/device-peq-store.svelte.js';
 	import { devicePeqService, type DeviceKind } from '#lib/services/device-peq-service.svelte.js';
 	import { NETWORK_DEVICE_TYPES, type NetworkDeviceType } from '#lib/device-peq/network-types.js';
@@ -107,14 +109,11 @@
 			<div class="flex flex-col gap-1.5 rounded-md border border-line p-2">
 				<label class="flex flex-col gap-1 text-xs text-muted">
 					{m.equalizer_device_peq_choose_prompt()}
-					<select
-						bind:value={chosenId}
-						class="rounded-md border border-line-strong bg-base-200 py-1 pl-2 text-xs text-base-content"
-					>
+					<NativeSelect value={chosenId} onchange={(e) => (chosenId = e.currentTarget.value)}>
 						{#each choice.candidates as c (c.id)}
 							<option value={c.id}>{c.label}</option>
 						{/each}
-					</select>
+					</NativeSelect>
 				</label>
 				<div class="flex justify-end gap-1">
 					<Button
@@ -189,17 +188,17 @@
 			{#if showNetworkPanel}
 				<form class="flex flex-col gap-1" novalidate onsubmit={connectNetwork}>
 					<div class="flex gap-1">
-						<select
-							bind:value={networkDeviceType}
+						<NativeSelect
+							value={networkDeviceType}
+							onchange={(e) => (networkDeviceType = e.currentTarget.value as NetworkDeviceType)}
 							aria-label={m.equalizer_device_peq_network_type()}
-							class="rounded-md border border-line-strong bg-base-200 py-1 pl-2 text-xs"
 						>
 							{#each NETWORK_DEVICE_TYPES as t (t.id)}
 								<option value={t.id}>{t.label}</option>
 							{/each}
-						</select>
-						<input
-							type="text"
+						</NativeSelect>
+						<Input
+							size="sm"
 							autocomplete="off"
 							autocapitalize="none"
 							spellcheck={false}
@@ -210,9 +209,7 @@
 							aria-describedby="{networkFieldId}-{networkError ? 'error' : 'hint'}"
 							bind:value={networkIP}
 							oninput={() => (networkError = null)}
-							class="min-w-0 flex-1 rounded-md border bg-base-200 px-2 py-1 text-xs {networkError
-								? 'border-error'
-								: 'border-line-strong'}"
+							class="min-w-0 flex-1"
 						/>
 						<Button
 							type="submit"

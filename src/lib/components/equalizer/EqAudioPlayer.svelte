@@ -1,4 +1,7 @@
 <script lang="ts">
+	import NativeSelect from '#lib/components/atoms/NativeSelect.svelte';
+	import NumberField from '#lib/components/atoms/NumberField.svelte';
+	import Slider from '#lib/components/atoms/Slider.svelte';
 	import { audioSpectrumStore } from '#lib/stores/audio-spectrum-store.svelte.js';
 	import { audioRangeStore } from '#lib/stores/audio-range-store.svelte.js';
 	import { devicePeqStore } from '#lib/stores/device-peq-store.svelte.js';
@@ -171,8 +174,8 @@
 		<div class="flex items-center gap-2 text-xs text-muted">
 			<label class="flex items-baseline gap-1">
 				{m.equalizer_player_sweep_from_label()}
-				<input
-					type="number"
+				<NumberField
+					size="xs"
 					min="20"
 					max="20000"
 					step="1"
@@ -181,14 +184,14 @@
 						const v = parseInt((e.target as HTMLInputElement).value);
 						if (!isNaN(v)) audioRangeStore.setRange(v, audioRangeStore.toHz);
 					}}
-					class="w-16 rounded-md border border-line-strong bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
+					class="w-16 text-right"
 				/>
 				<span class="text-2xs">Hz</span>
 			</label>
 			<label class="flex items-baseline gap-1">
 				{m.equalizer_player_sweep_to_label()}
-				<input
-					type="number"
+				<NumberField
+					size="xs"
 					min="20"
 					max="20000"
 					step="1"
@@ -197,7 +200,7 @@
 						const v = parseInt((e.target as HTMLInputElement).value);
 						if (!isNaN(v)) audioRangeStore.setRange(audioRangeStore.fromHz, v);
 					}}
-					class="w-16 rounded-md border border-line-strong bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
+					class="w-16 text-right"
 				/>
 				<span class="text-2xs">Hz</span>
 			</label>
@@ -215,12 +218,13 @@
 	{/if}
 
 	<!-- Source select -->
-	<select
+	<NativeSelect
+		size="md"
 		aria-label={m.equalizer_player_source_label()}
 		value={audioPlayerService.audioSource}
 		onchange={(e) =>
 			audioPlayerService.setAudioSource((e.target as HTMLSelectElement).value as AudioSource)}
-		class="w-full rounded-md border border-line-strong bg-base-200 py-1 pl-2 text-sm"
+		class="w-full"
 	>
 		<option value="">{m.equalizer_player_option_init()}</option>
 		<option value="white">{m.equalizer_player_option_white()}</option>
@@ -228,7 +232,7 @@
 		<option value="tone">{m.equalizer_player_option_tone()}</option>
 		<option value="sweep">{m.equalizer_player_option_sweep()}</option>
 		<option value="file">{m.equalizer_player_option_file()}</option>
-	</select>
+	</NativeSelect>
 
 	<!-- Tone controls (only when tone selected) -->
 	{#if audioPlayerService.audioSource === 'tone'}
@@ -238,8 +242,7 @@
 					{toneHzText}
 				</span>
 			</span>
-			<input
-				type="range"
+			<Slider
 				min="0"
 				max="1000"
 				step="1"
@@ -250,7 +253,7 @@
 					audioPlayerService.setToneFreq(
 						toneSliderHz(parseFloat((e.target as HTMLInputElement).value), bandMinHz, bandMaxHz)
 					)}
-				class="w-full accent-accent"
+				class="w-full"
 			/>
 		</div>
 	{/if}
@@ -265,8 +268,8 @@
 				{#if !audioRangeStore.isFrequencySelectionMode}
 					<label class="flex items-baseline gap-1">
 						{m.equalizer_player_sweep_from_label()}
-						<input
-							type="number"
+						<NumberField
+							size="xs"
 							min="20"
 							max="20000"
 							step="1"
@@ -275,14 +278,14 @@
 								const v = parseInt((e.target as HTMLInputElement).value);
 								if (!isNaN(v)) audioPlayerService.setSweepFromHz(v);
 							}}
-							class="w-16 rounded-md border border-line-strong bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
+							class="w-16 text-right"
 						/>
 						<span class="text-2xs">Hz</span>
 					</label>
 					<label class="flex items-baseline gap-1">
 						{m.equalizer_player_sweep_to_label()}
-						<input
-							type="number"
+						<NumberField
+							size="xs"
 							min="20"
 							max="20000"
 							step="1"
@@ -291,15 +294,15 @@
 								const v = parseInt((e.target as HTMLInputElement).value);
 								if (!isNaN(v)) audioPlayerService.setSweepToHz(v);
 							}}
-							class="w-16 rounded-md border border-line-strong bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
+							class="w-16 text-right"
 						/>
 						<span class="text-2xs">Hz</span>
 					</label>
 				{/if}
 				<label class="flex items-baseline gap-1">
 					{m.equalizer_player_sweep_duration_label()}
-					<input
-						type="number"
+					<NumberField
+						size="xs"
 						min="0.5"
 						max="60"
 						step="0.5"
@@ -308,7 +311,7 @@
 							const v = parseFloat((e.target as HTMLInputElement).value);
 							if (!isNaN(v)) audioPlayerService.setSweepDurationSec(v);
 						}}
-						class="w-12 rounded-md border border-line-strong bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
+						class="w-12 text-right"
 					/>
 					<span class="text-2xs">s</span>
 				</label>
@@ -349,8 +352,7 @@
 		{#if audioPlayerService.fileLoaded}
 			<div class="flex items-center gap-2 text-xs text-muted">
 				<span class="tabular-nums">{formatTime(audioPlayerService.currentTime)}</span>
-				<input
-					type="range"
+				<Slider
 					min="0"
 					max={audioPlayerService.duration}
 					step="0.1"
@@ -362,7 +364,7 @@
 					value={audioPlayerService.currentTime}
 					oninput={(e) =>
 						audioPlayerService.seekTo(parseFloat((e.target as HTMLInputElement).value))}
-					class="flex-1 accent-accent"
+					class="flex-1"
 				/>
 				<span class="tabular-nums">{formatTime(audioPlayerService.duration)}</span>
 			</div>
@@ -402,8 +404,7 @@
 			{:else}
 				<Volume2 class="size-3.5" />
 			{/if}
-			<input
-				type="range"
+			<Slider
 				min="0"
 				max="1"
 				step="0.01"
@@ -412,7 +413,7 @@
 				value={audioPlayerService.volume}
 				oninput={(e) =>
 					audioPlayerService.setVolume(parseFloat((e.target as HTMLInputElement).value))}
-				class="w-full accent-accent"
+				class="w-full"
 			/>
 		</div>
 	</div>

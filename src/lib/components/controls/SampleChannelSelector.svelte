@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Checkbox from '#lib/components/atoms/Checkbox.svelte';
+	import Radio from '#lib/components/atoms/Radio.svelte';
 	import { untrack } from 'svelte';
 	import * as m from '#lib/paraglide/messages.js';
 	import { dataProvider } from '#lib/services/data-provider.svelte.js';
@@ -183,13 +185,12 @@
 							class="flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-xs
 								 hover:bg-base-300"
 						>
-							<input
-								type="radio"
+							<Radio
 								name="{uuid}-channel"
 								value={opt.value}
 								checked={currentChannelValue === opt.value}
 								onchange={() => handleChannelChange(opt.value)}
-								class="accent-accent"
+								class="size-3.5"
 							/>
 							{opt.label}
 						</label>
@@ -209,12 +210,7 @@
 						class="flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs
 							 hover:bg-base-300"
 					>
-						<input
-							type="checkbox"
-							checked={showAvg}
-							onchange={handleAvgToggle}
-							class="accent-accent"
-						/>
+						<Checkbox checked={showAvg} onchange={handleAvgToggle} class="size-3.5" />
 						{m.selection_list_samples_avg_toggle()}
 					</label>
 
@@ -224,12 +220,7 @@
 							class="flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs
 								 hover:bg-base-300"
 						>
-							<input
-								type="checkbox"
-								checked={showFill}
-								onchange={handleFillToggle}
-								class="accent-accent"
-							/>
+							<Checkbox checked={showFill} onchange={handleFillToggle} class="size-3.5" />
 							{m.selection_list_samples_fill_toggle()}
 						</label>
 					{/if}
@@ -275,12 +266,11 @@
 													class="flex cursor-pointer items-center gap-0.5 rounded-md px-1 text-xs
 												hover:bg-base-300"
 												>
-													<input
-														type="checkbox"
+													<Checkbox
 														aria-label="{row.label} {box.channel}"
 														checked={box.checked}
 														onchange={() => handleSampleToggle(box.key)}
-														class="accent-accent"
+														class="size-3.5"
 													/>
 													{box.channel}
 												</label>

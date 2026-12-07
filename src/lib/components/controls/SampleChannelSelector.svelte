@@ -157,7 +157,7 @@
 				size="sm"
 				class="h-7 min-w-14 justify-between gap-1 rounded-sm bg-base-200 px-2 hover:bg-fill"
 			>
-				<Ellipsis class="h-3 w-3 shrink-0 text-base-content/70" />
+				<Ellipsis class="h-3 w-3 shrink-0 text-muted" />
 			</Button>
 		{/snippet}
 	</Popover.Trigger>
@@ -201,7 +201,7 @@
 
 			<!-- Section 2: Sample set — one section for every kind of set -->
 			{#if sampleRows.length > 0}
-				<div class="mt-2 border-t border-base-content/8 pt-2">
+				<div class="mt-2 border-t border-line-subtle pt-2">
 					<p class="mb-1.5 px-1.5 text-xs font-medium text-muted">
 						{m.selection_list_samples_header()} ({sampleRows.length})
 					</p>

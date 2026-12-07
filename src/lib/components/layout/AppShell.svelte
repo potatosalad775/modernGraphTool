@@ -266,7 +266,7 @@
 		<!-- The chunk is gone (a deployment since this tab loaded) or the network is: only a
 			reload fetches the new hashed chunks, a second import() of a failed module is not retried. -->
 		<div role="alert" class="flex flex-col items-center gap-3 px-4 py-8 text-center">
-			<p class="text-sm text-base-content/70">{m.equalizer_panel_load_failed()}</p>
+			<p class="text-sm text-muted">{m.equalizer_panel_load_failed()}</p>
 			<Button label={m.equalizer_panel_reload()} onclick={() => location.reload()} />
 		</div>
 	{/await}

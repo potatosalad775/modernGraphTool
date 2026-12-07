@@ -79,7 +79,7 @@
 		{#if enableI18n}
 			<div class="flex flex-1 items-center gap-2">
 				<div class="mx-1 h-8 w-px bg-line-strong"></div>
-				<Globe class="-ml-0.5 h-4 w-4 text-base-content/70" aria-hidden="true" />
+				<Globe class="-ml-0.5 h-4 w-4 text-muted" aria-hidden="true" />
 				<NativeSelect
 					size="md"
 					value={getLocale()}

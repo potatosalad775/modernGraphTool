@@ -53,7 +53,7 @@
 
 	{#if hits.results.length > 0}
 		{#each [...groupedCrossSite] as [dbId, results] (dbId)}
-			<div class="flex items-center gap-1 border-b border-base-content/10 bg-base-300 px-3 py-1.5">
+			<div class="flex items-center gap-1 border-b border-line-subtle bg-base-300 px-3 py-1.5">
 				<span class="mr-1.5 text-xs font-medium text-base-content">
 					{results[0].siteName}
 				</span>
@@ -76,7 +76,7 @@
 					href={result.url}
 					target="_blank"
 					rel="external noopener noreferrer"
-					class="flex w-full cursor-pointer items-center gap-2 border-b border-base-content/10 px-3 py-1 text-left
+					class="flex w-full cursor-pointer items-center gap-2 border-b border-line-subtle px-3 py-1 text-left
 						text-sm no-underline transition-colors hover:bg-base-300"
 				>
 					<ArrowUpRight class="h-4 w-4 text-muted" aria-hidden="true" />

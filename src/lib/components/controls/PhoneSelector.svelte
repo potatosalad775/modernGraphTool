@@ -444,7 +444,7 @@
 						type="button"
 						onclick={() => toggleBrand(brand)}
 						aria-pressed={selectedBrands.has(brand)}
-						class="flex w-full cursor-pointer items-center border-b border-base-content/8 px-3 py-1.5 text-left text-sm transition-colors
+						class="flex w-full cursor-pointer items-center border-b border-line-subtle px-3 py-1.5 text-left text-sm transition-colors
 							{selectedBrands.has(brand)
 							? 'border-l-2 border-l-accent bg-accent/8 font-medium text-accent'
 							: 'hover:bg-base-300'}"
@@ -494,7 +494,7 @@
 					<div
 						class="relative transition-colors {isPinBoundary
 							? 'border-b-2 border-b-base-content/30'
-							: 'border-b border-base-content/8'}
+							: 'border-b border-line-subtle'}
 							{isLoaded ? 'border-l-2 border-l-accent bg-accent/8' : 'hover:bg-base-300'}"
 					>
 						<!-- `title` carries the flattened description as the row's tooltip: the

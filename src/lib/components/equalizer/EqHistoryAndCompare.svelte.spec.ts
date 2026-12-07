@@ -240,9 +240,9 @@ describe('EqHistoryAndCompare', () => {
 			await render(EqHistoryAndCompare);
 
 			await button(m.eq_history_set_a()).click();
-			// `aActive` swaps the variant from outline to primary — the only
+			// `aActive` turns the button on (the accent look) — the only
 			// user-visible signal that the live stack is the A snapshot.
-			await expect.element(button(m.eq_history_apply_a_title())).toHaveClass(/bg-primary/);
+			await expect.element(button(m.eq_history_apply_a_title())).toHaveClass(/bg-accent/);
 		});
 
 		it('drops the active marking once the live filters diverge', async () => {
@@ -255,7 +255,7 @@ describe('EqHistoryAndCompare', () => {
 			await button(m.eq_history_set_a()).click();
 			eqStore.preamp = snap.preamp - 1;
 
-			await expect.element(button(m.eq_history_apply_a_title())).not.toHaveClass(/bg-primary/);
+			await expect.element(button(m.eq_history_apply_a_title())).not.toHaveClass(/bg-accent/);
 		});
 	});
 

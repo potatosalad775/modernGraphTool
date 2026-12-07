@@ -179,7 +179,8 @@
 		}}
 		aria-disabled={!fit && !isA ? true : undefined}
 		aria-describedby={fit ? undefined : fitReasonId(id)}
-		variant={isA ? 'accent' : 'muted'}
+		variant="muted"
+		pressed={isA}
 		size="sm"
 		class={!fit && !isA ? blockedClass : ''}
 	>
@@ -193,7 +194,8 @@
 		}}
 		aria-disabled={!fit && !isB ? true : undefined}
 		aria-describedby={fit ? undefined : fitReasonId(id)}
-		variant={isB ? 'accent' : 'muted'}
+		variant="muted"
+		pressed={isB}
 		size="sm"
 		class={!fit && !isB ? blockedClass : ''}
 	>
@@ -262,7 +264,7 @@
 						? m.eq_history_apply_a_title()
 						: m.eq_history_pick_a_first()}
 				onclick={() => applySide('a')}
-				variant={aActive ? 'primary' : 'outline'}
+				variant={aActive ? 'accent' : 'outline'}
 				size="sm"
 				disabled={aEntry === null}
 				aria-disabled={aBlocked || undefined}
@@ -277,7 +279,7 @@
 						? m.eq_history_apply_b_title()
 						: m.eq_history_pick_b_first()}
 				onclick={() => applySide('b')}
-				variant={bActive ? 'primary' : 'outline'}
+				variant={bActive ? 'accent' : 'outline'}
 				size="sm"
 				disabled={bEntry === null}
 				aria-disabled={bBlocked || undefined}

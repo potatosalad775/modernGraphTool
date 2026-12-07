@@ -45,16 +45,16 @@
 		<Button
 			label={m.normalizer_input_avg_btn()}
 			hint={m.normalizer_input_avg_title()}
-			variant={graphStore.normType === 'Avg' ? 'primary' : 'ghost'}
-			aria-pressed={graphStore.normType === 'Avg'}
+			variant="ghost"
+			pressed={graphStore.normType === 'Avg'}
 			class="h-full rounded-sm px-2.5 text-xs"
 			onclick={() => onNormTypeChange('Avg')}
 		/>
 		<Button
 			label={m.normalizer_input_hz_btn()}
 			hint={m.normalizer_input_hz_title()}
-			variant={graphStore.normType === 'Hz' ? 'primary' : 'ghost'}
-			aria-pressed={graphStore.normType === 'Hz'}
+			variant="ghost"
+			pressed={graphStore.normType === 'Hz'}
 			class="h-full rounded-sm px-2.5 text-xs"
 			onclick={() => onNormTypeChange('Hz')}
 		/>

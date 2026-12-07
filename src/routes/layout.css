@@ -29,7 +29,8 @@
  *            + -content suffix for text-on-color (e.g. text-primary-content)
  * Graph:     graph-grid-text (for D3 SVG use)
  *
- * Roles:     text-muted, text-subtle, border-line, border-line-strong, bg-fill, bg-fill-subtle
+ * Roles:     text-muted, text-subtle, border-line-subtle, border-line, border-line-strong,
+ *            bg-fill, bg-fill-subtle
  *            (steps of base-content, defined at the end of this block)
  *
  * `inline`: a utility reads `var(--color-x)` directly, where the variable is whatever the
@@ -92,11 +93,13 @@
 	 * here, not in theme.css: an operator sets base-content and all of these follow.
 	 *
 	 * Text:   muted (secondary text, labels), subtle (placeholders, hints, quiet icons)
-	 * Lines:  line (dividers, container borders), line-strong (control outlines, separators)
+	 * Lines:  line-subtle (rules between list rows), line (dividers, container borders),
+	 *         line-strong (control outlines, separators)
 	 * Fills:  fill (hover and pressed backgrounds), fill-subtle (quiet boxes, row hover)
 	 */
 	--color-muted: color-mix(in oklab, var(--color-base-content) 80%, transparent);
 	--color-subtle: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+	--color-line-subtle: color-mix(in oklab, var(--color-base-content) 8%, transparent);
 	--color-line: color-mix(in oklab, var(--color-base-content) 15%, transparent);
 	--color-line-strong: color-mix(in oklab, var(--color-base-content) 20%, transparent);
 	--color-fill: color-mix(in oklab, var(--color-base-content) 10%, transparent);
@@ -230,9 +233,18 @@
 		color-scheme: dark;
 	}
 
+	/*
+	 * A finger is wider than a cursor. On a touch screen every control is one step (4px) taller
+	 * than on a desktop, which brings the default `sm` to 32px and `lg` to 44px. Not 44px for
+	 * all of them: the dense rows (a filter card, the icon buttons of a trace) would wrap.
+	 */
 	@media (pointer: coarse) {
 		:root {
 			--target-size: 44px;
+			--control-xs: calc(var(--spacing) * 7);
+			--control-sm: calc(var(--spacing) * 8);
+			--control-md: calc(var(--spacing) * 9);
+			--control-lg: calc(var(--spacing) * 11);
 		}
 	}
 

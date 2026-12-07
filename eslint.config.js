@@ -79,9 +79,9 @@ const paletteMessage =
 
 // A step of base-content that has a name. The other steps (the /50 of a slider track, say) are
 // one-offs and stay as they are.
-const namedStep = String.raw`\b(text-base-content\/(80|60)|(border|ring)-base-content\/(15|20)|bg-base-content\/(5|10|20))(?!\d)`;
+const namedStep = String.raw`\b(text-base-content\/(85|80|70|65|60)|(border|ring)-base-content\/(7|8|10|15|20)|bg-base-content\/(5|10|20))(?!\d)`;
 const namedStepMessage =
-	'This step of base-content has a name: text-muted (/80), text-subtle (/60), border-line (/15), border-line-strong or bg-line-strong (/20), bg-fill (/10), bg-fill-subtle (/5). They are defined in src/routes/layout.css.';
+	'This step of base-content has a name: text-muted (/80), text-subtle (/60), border-line-subtle (/8), border-line (/15), border-line-strong or bg-line-strong (/20), bg-fill (/10), bg-fill-subtle (/5). They are defined in src/routes/layout.css.';
 const bareRounded = String.raw`(^|\s)([a-z-]+:)*rounded(\s|$)`;
 const bareRoundedMessage =
 	'Pick the radius by what the element is: rounded-md for a control, rounded-lg for a floating surface or a card, rounded-xl for a dialog, rounded-full for a pill.';

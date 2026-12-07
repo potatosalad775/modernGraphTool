@@ -262,7 +262,7 @@
 				</div>
 
 				<div
-					class="flex items-center justify-between border-t border-base-content/10 {compact
+					class="flex items-center justify-between border-t border-line-subtle {compact
 						? 'px-4 py-2'
 						: 'px-6 py-3'}"
 				>

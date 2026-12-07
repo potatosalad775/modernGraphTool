@@ -26,6 +26,12 @@
 		 */
 		activeOnOpen?: boolean;
 		/**
+		 * A toggle: on (`true`) or off (`false`). Sets `aria-pressed`, and an on button takes the
+		 * accent look whatever its `variant`, the same colour a selected segment or tab has.
+		 * Leave it out for a button that only acts.
+		 */
+		pressed?: boolean;
+		/**
 		 * Unusable for a moment (an operation under way); `disabled` is for unusable here at all.
 		 * Sets `aria-disabled`, looks disabled and ignores a press, but keeps focus, which a
 		 * `disabled` button drops to the page.
@@ -56,6 +62,7 @@
 		size = 'md',
 		activeOnOpen = false,
 		blocked = false,
+		pressed,
 		label,
 		title,
 		icon,
@@ -109,7 +116,7 @@
 		twMerge(
 			base,
 			sizeClasses[size],
-			variantClasses[variant],
+			variantClasses[pressed ? 'accent' : variant],
 			activeOnOpen && activeOnOpenClasses,
 			blocked && 'cursor-not-allowed opacity-50',
 			// bits-ui types `class` as Svelte's `ClassValue`, which admits objects and
@@ -135,6 +142,7 @@
 			{...mergeTooltipProps(own, props)}
 			class={className}
 			aria-disabled={blocked || restProps['aria-disabled']}
+			aria-pressed={pressed ?? restProps['aria-pressed']}
 			aria-label={restProps['aria-label'] || title}
 			aria-describedby={hint ? hintId : restProps['aria-describedby']}
 		>

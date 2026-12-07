@@ -10,7 +10,7 @@
 <Button
 	label={m.freq_guide_btn_label()}
 	onclick={() => settingsStore.setFrequencyTutorialVisible(!settingsStore.frequencyTutorialVisible)}
-	variant={settingsStore.frequencyTutorialVisible ? 'primary' : 'outline'}
+	variant="outline"
+	pressed={settingsStore.frequencyTutorialVisible}
 	size="toolbar"
-	aria-pressed={settingsStore.frequencyTutorialVisible}
 />

@@ -161,7 +161,7 @@
 		{@const note = shown.note !== caption ? shown.note : undefined}
 
 		<div
-			class="flex flex-col gap-2 border-b border-base-content/8 p-3
+			class="flex flex-col gap-2 border-b border-line-subtle p-3
 				{item.hidden ? 'opacity-50' : ''}"
 		>
 			<!-- Row 1: color swatch + name + action buttons -->
@@ -201,7 +201,7 @@
 											{shown.suffix || m.selection_list_variant_default()}
 										</span>
 										<ChevronDown
-											class="mt-0.5 h-3 w-3 shrink-0 text-base-content/65 transition-transform
+											class="mt-0.5 h-3 w-3 shrink-0 text-muted transition-transform
 											group-data-[state=open]:rotate-180"
 										/>
 									</span>

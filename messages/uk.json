@@ -208,6 +208,8 @@
 	"equalizer_auto_eq_label": "AutoEQ",
 	"equalizer_player_label": "Відтворення",
 	"equalizer_device_peq_label": "Апаратний EQ",
+	"equalizer_tabs_label": "Розділи еквалайзера",
+	"equalizer_tab_device": "Пристрій",
 	"equalizer_player_option_init": "Виберіть джерело звуку",
 	"equalizer_player_option_white": "Білий шум",
 	"equalizer_player_option_pink": "Рожевий шум",

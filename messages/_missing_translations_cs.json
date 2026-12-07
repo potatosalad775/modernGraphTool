@@ -126,6 +126,8 @@
 	"equalizer_autoeq_select_source_and_target": "Please select both a source device and target curve.",
 	"equalizer_autoeq_data_not_found": "Source or target data not found.",
 	"equalizer_autoeq_no_response_data": "Could not retrieve frequency response data.",
+	"equalizer_tabs_label": "Equalizer sections",
+	"equalizer_tab_device": "Device",
 	"equalizer_player_option_sweep": "Sine Sweep",
 	"equalizer_player_sweep_from_label": "From",
 	"equalizer_player_sweep_to_label": "To",

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
 	import { eqStore } from '#lib/stores/eq-store.svelte.js';
 	import { frStore } from '#lib/stores/fr-store.svelte.js';
 	import {
@@ -20,8 +19,6 @@
 		importOutcome,
 		parametricExport
 	} from '#lib/utils/eq-file.js';
-	import { filtersMatch } from '#lib/utils/eq-snapshot.js';
-	import { eqHistoryStore } from '#lib/stores/eq-history-store.svelte.js';
 	import { eqCommands } from '#lib/services/eq-commands.js';
 	import { limitsSummaryOf } from '#lib/utils/eq-domain-hint.js';
 	import { derivePreamp } from '#lib/utils/eq-preamp.js';
@@ -49,10 +46,15 @@
 	import { downloadText } from '#lib/utils/download-text.js';
 	import { eqSourceRun, sampleRunLabel } from '#lib/utils/eq-source.js';
 
-	/** Quiet time after the last edit before the preamp toast may fire, ms. */
-	const PREAMP_TOAST_SETTLE_MS = 800;
-
-	let expandedIndex = $state<number | null>(null);
+	/** False where something above already says "Filters": the panel's Filters tab. */
+	/**
+	 * `expandedIndex` is bindable so the panel can hold it: the list remounts when the panel
+	 * crosses its wide breakpoint, and the open band should survive that.
+	 */
+	let {
+		titled = true,
+		expandedIndex = $bindable(null)
+	}: { titled?: boolean; expandedIndex?: number | null } = $props();
 
 	const scope = $derived(eqStore.channelScope);
 	/** Bands in the active bucket, still carrying their index in the flat array. */
@@ -88,50 +90,6 @@
 
 	function useAutoPreamp() {
 		void import('#lib/services/link-service.svelte.js').then((mod) => mod.linkService.autoPreamp());
-	}
-
-	/**
-	 * The preamp before the current burst of edits, or null when none is
-	 * pending. A slider drag or a held arrow key moves the preamp dozens of
-	 * times, so the toast waits for the edits to settle and compares where the
-	 * burst ended with where it began: one toast per burst, and none for a burst
-	 * that dipped and came back.
-	 */
-	let preampBeforeEdits: number | null = null;
-	let preampToastTimer: ReturnType<typeof setTimeout> | undefined;
-	/** The last value seen, so the first pass after mount starts no burst. */
-	let lastPreamp = untrack(() => eqStore.preamp);
-
-	$effect(() => {
-		const next = preamp;
-		if (next === lastPreamp) return;
-		preampBeforeEdits ??= lastPreamp;
-		lastPreamp = next;
-		clearTimeout(preampToastTimer);
-		preampToastTimer = setTimeout(announcePreamp, PREAMP_TOAST_SETTLE_MS);
-	});
-
-	// Not in the effect above: its cleanup would run on every re-run, including
-	// ones that change nothing, and drop a toast that is still owed.
-	$effect(() => () => clearTimeout(preampToastTimer));
-
-	function announcePreamp() {
-		const before = preampBeforeEdits;
-		preampBeforeEdits = null;
-		const now = eqStore.preamp;
-		if (before !== null && now < before - 0.05 && !preampFixed && !onCompareEntry()) {
-			toast.info(m.eq_preamp_auto_reduced({ value: now.toFixed(1) }));
-		}
-	}
-
-	/**
-	 * Whether the live bands are an A/B pick's. Switching sides restores a
-	 * finished EQ, preamp and all, so the drop is the profile's own, not a
-	 * correction to an edit. Filters only: the stored preamp may be stale.
-	 */
-	function onCompareEntry(): boolean {
-		const { aEntry, bEntry } = eqHistoryStore;
-		return [aEntry, bEntry].some((e) => e !== null && filtersMatch(e, eqStore.filters));
 	}
 
 	const atMaxBands = $derived.by(() => {
@@ -382,7 +340,9 @@
 
 <div class="flex flex-col gap-2">
 	<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-		<h2 class="text-sm font-semibold text-base-content">{m.equalizer_filters_title()}</h2>
+		{#if titled}
+			<h2 class="text-sm font-semibold text-base-content">{m.equalizer_filters_title()}</h2>
+		{/if}
 		<span class="ml-auto text-xs text-muted">
 			{m.equalizer_filter_list_preamp()}:
 			<span class="font-semibold text-base-content tabular-nums">{preamp.toFixed(1)} dB</span>

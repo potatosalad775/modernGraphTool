@@ -187,6 +187,8 @@
 	"equalizer_auto_eq_label": "AutoEQ",
 	"equalizer_player_label": "Audio Player",
 	"equalizer_device_peq_label": "Hardware EQ",
+	"equalizer_tabs_label": "Equalizer sections",
+	"equalizer_tab_device": "Device",
 	"equalizer_player_option_init": "Select Audio Source",
 	"equalizer_player_option_white": "White Noise",
 	"equalizer_player_option_pink": "Pink Noise",

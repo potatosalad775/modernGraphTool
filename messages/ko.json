@@ -142,6 +142,8 @@
 	"equalizer_auto_eq_label": "AutoEQ",
 	"equalizer_player_label": "오디오 플레이어",
 	"equalizer_device_peq_label": "하드웨어 EQ",
+	"equalizer_tabs_label": "이퀄라이저 섹션",
+	"equalizer_tab_device": "기기",
 	"equalizer_player_option_init": "음원 선택",
 	"equalizer_player_option_white": "화이트 노이즈",
 	"equalizer_player_option_pink": "핑크 노이즈",

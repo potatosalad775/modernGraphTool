@@ -16,6 +16,7 @@ import TutorialModal from './TutorialModal.svelte';
 import { appStore } from '#lib/stores/app-store.svelte.js';
 import { menuStore } from '#lib/stores/menu-store.svelte.js';
 import { tutorialStore } from '#lib/stores/tutorial-store.svelte.js';
+import { eqPanelStore } from '#lib/stores/eq-panel-store.svelte.js';
 import * as m from '#lib/paraglide/messages.js';
 
 /** The constraint tip's text up to its icon chip, which splits it across nodes. */
@@ -89,6 +90,7 @@ function reset() {
 	tutorialStore.isOpen = false;
 	tutorialStore.tour = 'welcome';
 	tutorialStore.step = 0;
+	eqPanelStore.tab = 'filters';
 }
 
 describe('TutorialModal', () => {
@@ -503,6 +505,45 @@ describe('TutorialModal', () => {
 
 			await expect.element(page.getByRole('dialog'), { timeout: OPEN_TIMEOUT }).toBeInTheDocument();
 			await expect.element(page.getByText(m.tutorial_eq_source_content())).toBeInTheDocument();
+		});
+
+		// A tab the step doesn't open renders nothing, so its target would not be there to spotlight.
+		it('opens the Equalizer tab each step points at', async () => {
+			localStorage.setItem(STORAGE_KEY, 'true');
+			menuStore.currentPanel = 'equalizer';
+			eqPanelStore.tab = 'device';
+			await openModal();
+
+			// The header every tab shares: the tab stays as the user left it.
+			await expect.element(page.getByText(m.tutorial_eq_source_content())).toBeInTheDocument();
+			expect(eqPanelStore.tab).toBe('device');
+
+			await click(button(m.tutorial_modal_btn_next()));
+			await expect.poll(() => eqPanelStore.tab).toBe('filters');
+			await click(button(m.tutorial_modal_btn_next()));
+			await expect.poll(() => eqPanelStore.tab).toBe('autoeq');
+			await click(button(m.tutorial_modal_btn_next()));
+			await expect.poll(() => eqPanelStore.tab).toBe('history');
+			await click(button(m.tutorial_modal_btn_next()));
+			await expect.poll(() => eqPanelStore.tab).toBe('device');
+
+			// Back again, and straight to a step from its dot.
+			await click(button(m.tutorial_modal_btn_prev()));
+			await expect.poll(() => eqPanelStore.tab).toBe('history');
+			await click(dots().nth(1));
+			await expect.poll(() => eqPanelStore.tab).toBe('filters');
+		});
+
+		it('puts back the tab it opened on when it closes', async () => {
+			localStorage.setItem(STORAGE_KEY, 'true');
+			menuStore.currentPanel = 'equalizer';
+			await openModal();
+			await goToLastStep();
+			await expect.poll(() => eqPanelStore.tab).toBe('device');
+
+			await click(button(m.tutorial_modal_btn_done()));
+
+			await expect.poll(() => eqPanelStore.tab).toBe('filters');
 		});
 
 		it('drops the backslash tip on mobile', async () => {

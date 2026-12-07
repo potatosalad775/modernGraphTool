@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { layerClass } from '#lib/components/atoms/surface.js';
-	import { onMount } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { Dialog } from 'bits-ui';
 	import { fade } from 'svelte/transition';
 	import { MOTION_FAST } from '#lib/utils/motion.svelte.js';
@@ -8,6 +8,7 @@
 	import { appStore } from '#lib/stores/app-store.svelte.js';
 	import { menuStore } from '#lib/stores/menu-store.svelte.js';
 	import { tutorialStore } from '#lib/stores/tutorial-store.svelte.js';
+	import { eqPanelStore } from '#lib/stores/eq-panel-store.svelte.js';
 	import Button from '../atoms/Button.svelte';
 	import { ExternalLink } from '@lucide/svelte';
 	import { tourSteps, type TutorialTarget } from './tutorial-steps.js';
@@ -77,9 +78,25 @@
 	const compact = $derived(innerHeight > 0 && innerHeight < 600);
 	const showTips = $derived(!(compact && hasSpotlight));
 
-	/** The bounding box of every element carrying the target, or null if none is laid out. */
-	function measure(elements: Element[]): DOMRect | null {
-		const rects = elements.map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0);
+	/** The part of `el` its scroller shows, or null when it is scrolled out of it altogether. */
+	function visibleRect(el: Element): DOMRect | null {
+		const rect = el.getBoundingClientRect();
+		const view = scrollParent(el)?.getBoundingClientRect();
+		if (!view) return rect;
+		const top = Math.max(rect.top, view.top);
+		const bottom = Math.min(rect.bottom, view.bottom);
+		return bottom > top ? new DOMRect(rect.left, top, rect.width, bottom - top) : null;
+	}
+
+	/**
+	 * The bounding box of every element carrying the target, or null if none is laid out.
+	 * `clip` keeps to what each element's scroller shows: a whole Equalizer tab can be taller
+	 * than the panel, and its full box would run on over the menu bar.
+	 */
+	function measure(elements: Element[], clip = false): DOMRect | null {
+		const rects = elements
+			.map((el) => (clip ? visibleRect(el) : el.getBoundingClientRect()))
+			.filter((r) => r !== null && r.width > 0) as DOMRect[];
 		if (rects.length === 0) return null;
 		const top = Math.min(...rects.map((r) => r.top));
 		const left = Math.min(...rects.map((r) => r.left));
@@ -92,6 +109,9 @@
 		// Closing: keep the last rect. Clearing it re-centres the dialog and darkens the
 		// overlay, and bits-ui keeps the content mounted until those transitions finish.
 		if (!tutorialStore.isOpen) return;
+		// A target `prepare` mounts (an Equalizer tab's content) lands on the next flush,
+		// where the frame loop below finds it.
+		step.prepare?.();
 		if (!currentTarget) {
 			targetRect = null;
 			return;
@@ -99,21 +119,37 @@
 
 		const target = currentTarget;
 		const query = () => Array.from(document.querySelectorAll(`[data-tutorial-target="${target}"]`));
+		// The targets themselves are observed, each as it turns up: one can mount after this
+		// runs and grow after the frame loop has stopped (Hardware EQ's lazy import), and
+		// `document.body` doesn't resize when it does.
+		const ro = new ResizeObserver(() => update());
+		const observed = new WeakSet<Element>();
 		const update = () => {
-			const rect = measure(query());
+			const elements = query();
+			for (const el of elements) {
+				if (observed.has(el)) continue;
+				observed.add(el);
+				ro.observe(el);
+			}
+			const rect = measure(elements, true);
 			targetRect = rect;
 			return rect;
 		};
 
-		// On a phone the Equalizer panel is one scrolling column, so a later section's
-		// header can start below the fold. Scroll once per step; the scroll listener
-		// below then follows it there. Every element the step frames, and against the
-		// scroller's own view: on a phone the menu bar sits below it, inside the window.
-		const elements = query();
-		const box = measure(elements);
-		const container = elements[0] && scrollParent(elements[0]);
-		// 6 px: the spotlight's padding, so its ring isn't clipped either.
-		if (box && container) revealBox(container, box, 6);
+		// A target already on screen can sit scrolled out of its scroller's view: an
+		// Equalizer tab the user had scrolled down. Scroll once per step; the scroll
+		// listener below then follows it there. Every element the step frames, and against
+		// the scroller's own view: on a phone the menu bar sits below it, inside the window.
+		// After a tick, so a tab `prepare` has just opened is mounted to be measured.
+		let live = true;
+		void tick().then(() => {
+			if (!live) return;
+			const elements = query();
+			const box = measure(elements);
+			const container = elements[0] && scrollParent(elements[0]);
+			// 6 px: the spotlight's padding, so its ring isn't clipped either.
+			if (box && container) revealBox(container, box, 6);
+		});
 
 		// Follow the target frame by frame until it has held still for a while: the
 		// graph handle is created after the SVG mounts, and the Equalizer tour opens
@@ -133,12 +169,12 @@
 		};
 		follow();
 
-		const ro = new ResizeObserver(update);
 		ro.observe(document.body);
 		window.addEventListener('resize', update);
 		window.addEventListener('scroll', update, true);
 
 		return () => {
+			live = false;
 			cancelAnimationFrame(frame);
 			ro.disconnect();
 			window.removeEventListener('resize', update);
@@ -159,6 +195,16 @@
 	$effect(() => {
 		if (menuStore.currentPanel !== 'equalizer' || tutorialStore.isOpen) return;
 		if (!tutorialStore.isDismissed('equalizer')) tutorialStore.open('equalizer');
+	});
+
+	// The Equalizer tour's steps switch that panel's tab. Closing puts back the one it
+	// opened on, so a first visit ends on Filters, not on the last step's Hardware EQ.
+	$effect(() => {
+		if (!tutorialStore.isOpen || tutorialStore.tour !== 'equalizer') return;
+		const tab = untrack(() => eqPanelStore.tab);
+		return () => {
+			eqPanelStore.tab = tab;
+		};
 	});
 
 	function next() {

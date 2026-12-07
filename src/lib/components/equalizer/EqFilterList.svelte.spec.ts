@@ -25,7 +25,6 @@ import {
 } from '#lib/stores/eq-constraints-store.svelte.js';
 import { commandHistory } from '#lib/services/command-history.svelte.js';
 import { eqCommands } from '#lib/services/eq-commands.js';
-import { eqHistoryStore } from '#lib/stores/eq-history-store.svelte.js';
 import { eqCurve } from '#lib/services/eq-curve.svelte.js';
 import { conformFilters } from '#lib/utils/eq-constraint.js';
 import { toast } from '#lib/services/toast.js';
@@ -60,7 +59,7 @@ async function menuItem(trigger: string, name: string) {
 
 describe('EqFilterList', () => {
 	// The preamp is derived by the page-lifetime sync AppShell installs, not by
-	// this component; the readout and the toast only follow it.
+	// this component; the readout only follows it.
 	beforeAll(() => eqCurve.installSync());
 
 	beforeEach(() => {
@@ -93,99 +92,7 @@ describe('EqFilterList', () => {
 			await vi.waitFor(() => expect(eqStore.preamp).toBe(-6));
 		});
 
-		/** Walks one band's gain through `gains` the way a slider drag would. */
-		async function drag(gains: number[]) {
-			for (const gain of gains) {
-				eqStore.filters = [makeFilter({ gain })];
-				await new Promise((resolve) => setTimeout(resolve, 30));
-			}
-		}
-
-		it('announces a reduction once, after the edits stop', async () => {
-			// Every step of a drag lowers the preamp; one toast should say where it
-			// ended, not one per step.
-			vi.mocked(toast.info).mockClear();
-			await render(EqFilterList);
-
-			await drag([1, 2, 3, 4, 5, 6]);
-
-			expect(eqStore.preamp).toBe(-6);
-			expect(toast.info).not.toHaveBeenCalled();
-			await vi.waitFor(() => expect(toast.info).toHaveBeenCalledOnce(), { timeout: 2000 });
-			expect(vi.mocked(toast.info).mock.calls[0][0]).toContain('-6.0');
-		});
-
-		it('stays quiet when a drag dips and comes back', async () => {
-			vi.mocked(toast.info).mockClear();
-			await render(EqFilterList);
-
-			await drag([3, 6, 3, 0]);
-			await new Promise((resolve) => setTimeout(resolve, 1200));
-
-			expect(toast.info).not.toHaveBeenCalled();
-		});
-
-		it('stays quiet when an A/B switch lowers it', async () => {
-			// Switching sides restores a finished EQ; its preamp is part of it.
-			const a = [makeFilter({ gain: 1 })];
-			const b = [makeFilter({ gain: 6 })];
-			eqHistoryStore.snapshots = [
-				{ id: 'h-a', timestamp: 1, filters: a, preamp: -1, summary: '' },
-				{ id: 'h-b', timestamp: 2, filters: b, preamp: -6, summary: '' }
-			];
-			eqHistoryStore.setA('h-a');
-			eqHistoryStore.setB('h-b');
-			eqStore.filters = a;
-			vi.mocked(toast.info).mockClear();
-			await render(EqFilterList);
-
-			eqCommands.applySnapshot(b, -6);
-			await vi.waitFor(() => expect(eqStore.preamp).toBe(-6));
-			await new Promise((resolve) => setTimeout(resolve, 1200));
-
-			expect(toast.info).not.toHaveBeenCalled();
-			eqHistoryStore.snapshots = [];
-			eqHistoryStore.setA(null);
-			eqHistoryStore.setB(null);
-		});
-
 		describe('while linked with uniPEQ', () => {
-			it('stays quiet when a fixed preamp lowers it', async () => {
-				fromUnipeq([makeFilter()], 0, true);
-				vi.mocked(toast.info).mockClear();
-				await render(EqFilterList);
-
-				fromUnipeq([makeFilter({ gain: 2 })], -3.5, false);
-				await vi.waitFor(() => expect(eqStore.preamp).toBe(-3.5));
-				await new Promise((resolve) => setTimeout(resolve, 1200));
-
-				expect(toast.info).not.toHaveBeenCalled();
-			});
-
-			it('announces Auto lowering it after a boost', async () => {
-				fromUnipeq([makeFilter()], 0, true);
-				vi.mocked(toast.info).mockClear();
-				await render(EqFilterList);
-
-				fromUnipeq([makeFilter({ gain: 3.5 })], -3.5, true);
-
-				await vi.waitFor(() => expect(toast.info).toHaveBeenCalledOnce(), { timeout: 2000 });
-				expect(vi.mocked(toast.info).mock.calls[0][0]).toContain('-3.5');
-			});
-
-			it('announces Auto replacing a fixed preamp with a lower one', async () => {
-				const bands = [makeFilter({ gain: 4.8 })];
-				fromUnipeq(bands, -3.5, false);
-				await vi.waitFor(() => expect(eqStore.preamp).toBe(-3.5));
-				vi.mocked(toast.info).mockClear();
-				await render(EqFilterList);
-
-				fromUnipeq(bands, -4.8, true);
-
-				await vi.waitFor(() => expect(toast.info).toHaveBeenCalledOnce(), { timeout: 2000 });
-				expect(vi.mocked(toast.info).mock.calls[0][0]).toContain('-4.8');
-			});
-
 			const clipWarning = () => page.getByText(/may clip/);
 
 			it('warns when a fixed preamp leaves less room than the bands boost by', async () => {

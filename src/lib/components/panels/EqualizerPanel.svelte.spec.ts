@@ -1,15 +1,19 @@
 /**
- * `EqualizerPanel` holds the master Equalizer switch. Its one rule worth a spec: a click made while
- * the `\` key is held is the user's decision about the EQ afterwards, so it has to survive the
- * release instead of being reverted by it.
+ * `EqualizerPanel` holds the master Equalizer switch and the tabs. The switch's rule: a click made
+ * while the `\` key is held is the user's decision about the EQ afterwards, so it has to survive
+ * the release instead of being reverted by it. The tabs' rules: a panel 720 px wide or more keeps
+ * the filter list in a column of its own instead of a tab, and the picked tab outlives the panel,
+ * which unmounts on every panel switch.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import EqualizerPanel from './EqualizerPanel.svelte';
 import { eqStore } from '#lib/stores/eq-store.svelte.js';
+import { eqPanelStore } from '#lib/stores/eq-panel-store.svelte.js';
 import { frStore } from '#lib/stores/fr-store.svelte.js';
 import type { FRDataObject } from '#lib/types/data-types.js';
+import * as m from '#lib/paraglide/messages.js';
 
 vi.mock('#lib/workers/autoeq-client.js', () => ({
 	prewarmAutoEQ: vi.fn(),
@@ -39,6 +43,31 @@ function reset() {
 	eqStore.momentaryOverride = null;
 	eqStore.momentaryRestore = null;
 	eqStore.sourcePhoneUUID = null;
+	eqPanelStore.tab = 'filters';
+}
+
+/** The panel's own tabs: the History tab holds a History / Bookmarks strip of its own. */
+function tabs() {
+	return page.getByRole('tablist', { name: m.equalizer_tabs_label() }).getByRole('tab');
+}
+
+function tab(name: string) {
+	return page
+		.getByRole('tablist', { name: m.equalizer_tabs_label() })
+		.getByRole('tab', { name, exact: true });
+}
+
+const tabNames = () =>
+	tabs()
+		.elements()
+		.map((el) => el.textContent.trim());
+
+function filterList() {
+	return page.getByRole('button', { name: m.equalizer_filter_list_add_band() });
+}
+
+function autoEq() {
+	return page.getByRole('button', { name: m.equalizer_autoeq_run_button() });
 }
 
 describe('EqualizerPanel master switch', () => {
@@ -100,5 +129,97 @@ describe('EqualizerPanel master switch', () => {
 		expect(eqStore.momentaryOverride).toBe('bypass');
 		eqStore.releaseMomentary();
 		expect(eqStore.isEnabled).toBe(true);
+	});
+});
+
+describe('EqualizerPanel tabs', () => {
+	beforeEach(reset);
+	afterEach(async () => {
+		reset();
+		// The default from vite.config.ts: 1280 px, a wide panel.
+		await page.viewport(1280, 800);
+	});
+
+	describe('in a narrow panel', () => {
+		beforeEach(() => page.viewport(480, 800));
+
+		it('opens on Filters, with a tab for each section', async () => {
+			await render(EqualizerPanel);
+
+			await expect
+				.element(tab(m.equalizer_filters_title()))
+				.toHaveAttribute('aria-selected', 'true');
+			expect(tabNames()).toEqual([
+				m.equalizer_filters_title(),
+				m.equalizer_auto_eq_label(),
+				m.eq_history_tab_history(),
+				m.equalizer_tab_device()
+			]);
+			await expect.element(filterList()).toBeVisible();
+		});
+
+		it('swaps the filter list for AutoEQ when its tab is picked', async () => {
+			await render(EqualizerPanel);
+
+			await tab(m.equalizer_auto_eq_label()).click();
+
+			await expect.element(autoEq()).toBeVisible();
+			await expect.element(filterList()).not.toBeInTheDocument();
+		});
+
+		it('is still on the picked tab after the panel unmounts', async () => {
+			const { unmount } = await render(EqualizerPanel);
+			await tab(m.eq_history_tab_history()).click();
+			await expect
+				.element(tab(m.eq_history_tab_history()))
+				.toHaveAttribute('aria-selected', 'true');
+
+			await unmount();
+			await render(EqualizerPanel);
+
+			await expect
+				.element(tab(m.eq_history_tab_history()))
+				.toHaveAttribute('aria-selected', 'true');
+			await expect.element(filterList()).not.toBeInTheDocument();
+		});
+	});
+
+	describe('in a wide panel', () => {
+		it('keeps the filter list beside the other three tabs, AutoEQ shown first', async () => {
+			await render(EqualizerPanel);
+
+			await expect
+				.element(tab(m.equalizer_auto_eq_label()))
+				.toHaveAttribute('aria-selected', 'true');
+			expect(tabNames()).toEqual([
+				m.equalizer_auto_eq_label(),
+				m.eq_history_tab_history(),
+				m.equalizer_tab_device()
+			]);
+			await expect.element(filterList()).toBeVisible();
+			await expect.element(autoEq()).toBeVisible();
+		});
+
+		it('goes back to Filters when the panel narrows again', async () => {
+			await render(EqualizerPanel);
+			await expect.poll(() => tabs().elements().length).toBe(3);
+
+			await page.viewport(480, 800);
+
+			await expect
+				.element(tab(m.equalizer_filters_title()))
+				.toHaveAttribute('aria-selected', 'true');
+			await expect.element(filterList()).toBeVisible();
+		});
+	});
+
+	it('opens the settings from the gear at the end of the tabs', async () => {
+		await render(EqualizerPanel);
+
+		await page.getByRole('button', { name: m.eq_settings_accordion_title(), exact: true }).click();
+
+		const settings = page.getByRole('dialog', { name: m.eq_settings_accordion_title() });
+		await expect.element(settings).toBeVisible();
+		await expect.element(settings.getByText(m.eq_settings_autoeq_persist_label())).toBeVisible();
 	});
 });

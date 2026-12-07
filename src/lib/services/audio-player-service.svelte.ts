@@ -165,6 +165,34 @@ class AudioPlayerService {
 		return this.#sweepCurrentHz;
 	}
 
+	/** A file source has nothing to play until a file is loaded. */
+	get canPlay(): boolean {
+		return this.#audioSource !== '' && (this.#audioSource !== 'file' || this.#fileLoaded);
+	}
+
+	/** Whether the listener hears the EQ: this player applies it, or a device downstream does. */
+	get eqAudible(): boolean {
+		return devicePeqStore.playsEq || this.#eqActive;
+	}
+
+	/** The source by name, as the OS now-playing surfaces show it. Empty with no source. */
+	get title(): string {
+		switch (this.#audioSource) {
+			case 'white':
+				return m.equalizer_player_option_white();
+			case 'pink':
+				return m.equalizer_player_option_pink();
+			case 'tone':
+				return `${m.equalizer_player_option_tone()} · ${formatHz(this.#toneFreq)}`;
+			case 'sweep':
+				return `${m.equalizer_player_option_sweep()} · ${formatHz(this.#sweepFromHz)}–${formatHz(this.#sweepToHz)}`;
+			case 'file':
+				return this.#fileName || m.equalizer_player_option_file();
+			default:
+				return '';
+		}
+	}
+
 	// --- Setters / commands ---
 	setAudioSource(src: AudioSource): void {
 		if (this.#isPlaying) this.stop();
@@ -700,13 +728,19 @@ class AudioPlayerService {
 			// overlay — retune the existing biquads rather than re-entering
 			// #updateFilters() and rebuilding every node in the chain.
 			$effect(() => {
-				this.#media.setTitle(this.#mediaTitle);
+				this.#media.setTitle(this.title);
 			});
 			$effect(() => {
 				this.#retuneRangeFilters(audioRangeStore.fromHz, audioRangeStore.toHz);
 			});
-			// Tone and sweep are gated by moving them rather than by filtering them, so
-			// both have to follow the band when the user redraws the range on the graph.
+		});
+	}
+
+	// Tone and sweep are gated by moving them rather than by filtering them, so both have to
+	// follow the band when the user redraws the range on the graph. From the start, not from the
+	// first play: the dock names the tone and the sweep's span before anything has played.
+	constructor() {
+		$effect.root(() => {
 			$effect(() => {
 				track(
 					audioRangeStore.fromHz,
@@ -893,23 +927,6 @@ class AudioPlayerService {
 	}
 
 	// --- Media session (OS now-playing surfaces) ---
-
-	get #mediaTitle(): string {
-		switch (this.#audioSource) {
-			case 'white':
-				return m.equalizer_player_option_white();
-			case 'pink':
-				return m.equalizer_player_option_pink();
-			case 'tone':
-				return `${m.equalizer_player_option_tone()} · ${formatHz(this.#toneFreq)}`;
-			case 'sweep':
-				return `${m.equalizer_player_option_sweep()} · ${formatHz(this.#sweepFromHz)}–${formatHz(this.#sweepToHz)}`;
-			case 'file':
-				return this.#fileName || m.equalizer_player_option_file();
-			default:
-				return '';
-		}
-	}
 
 	#syncMediaPosition(): void {
 		const buffer = this.#audioSource === 'file' ? this.#audioBuffer : null;

@@ -2,6 +2,7 @@
 	import NativeSelect from '#lib/components/atoms/NativeSelect.svelte';
 	import NumberField from '#lib/components/atoms/NumberField.svelte';
 	import Slider from '#lib/components/atoms/Slider.svelte';
+	import FieldGroup from '#lib/components/atoms/FieldGroup.svelte';
 	import { audioSpectrumStore } from '#lib/stores/audio-spectrum-store.svelte.js';
 	import { audioRangeStore } from '#lib/stores/audio-range-store.svelte.js';
 	import { devicePeqStore } from '#lib/stores/device-peq-store.svelte.js';
@@ -15,7 +16,7 @@
 	import * as m from '#lib/paraglide/messages.js';
 	import { toast } from '#lib/services/toast.js';
 	import Button from '#lib/components/atoms/Button.svelte';
-	import { FileUp, Pause, Play, Square, VolumeX, Volume2, Trash } from '@lucide/svelte';
+	import { FileUp, Square, VolumeX, Volume2, Trash } from '@lucide/svelte';
 	import Switch from '../atoms/Switch.svelte';
 	import InfoPopover from '../atoms/InfoPopover.svelte';
 
@@ -81,160 +82,43 @@
 	}
 </script>
 
-<div class="flex flex-col gap-3">
-	<!-- EQ toggle / spectrum toggle / range-mode toggle -->
-	<div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-		<Switch
-			title={onDevice
-				? m.equalizer_player_filter_toggle_on_device({ device: deviceName })
-				: eqStore.isEnabled
-					? undefined
-					: m.equalizer_player_filter_toggle_needs_eq()}
-			labelText={m.equalizer_player_filter_toggle()}
-			labelClass="text-xs"
-			size="sm"
-			disabled={onDevice || !eqStore.isEnabled}
-			checked={audioPlayerService.filtersEnabled && !onDevice}
-			onCheckedChange={(checked) => audioPlayerService.setFiltersEnabled(checked)}
-		/>
-		<!-- A device applying the EQ applies its own preamp too, so there is none here to fix. -->
-		<Switch
-			title={onDevice
-				? m.equalizer_player_filter_toggle_on_device({ device: deviceName })
-				: m.equalizer_player_headroom_title()}
-			labelText={m.equalizer_player_headroom_toggle()}
-			labelClass="text-xs"
-			size="sm"
-			disabled={onDevice}
-			checked={settingsStore.listeningHeadroom && !onDevice}
-			onCheckedChange={(checked) => settingsStore.setListeningHeadroom(checked)}
+<div class="@container flex flex-col gap-3">
+	<!-- Source select, and beside it the upload for the file source -->
+	<div class="flex items-center gap-2">
+		<NativeSelect
+			size="md"
+			aria-label={m.equalizer_player_source_label()}
+			value={audioPlayerService.audioSource}
+			onchange={(e) =>
+				audioPlayerService.setAudioSource((e.target as HTMLSelectElement).value as AudioSource)}
+			class="flex-1"
 		>
-			<InfoPopover
-				label={m.info_popover_about({ topic: m.equalizer_player_headroom_toggle() })}
-				class="-mr-1 ml-0.5"
-			>
-				<p>{m.equalizer_player_headroom_hint({ db: LISTENING_HEADROOM_DB })}</p>
-				<p>{m.equalizer_player_headroom_hint_limit({ db: LISTENING_HEADROOM_DB })}</p>
-				<p>{m.equalizer_player_headroom_hint_scope()}</p>
-			</InfoPopover>
-		</Switch>
-		<Switch
-			title={m.equalizer_player_spectrum_toggle_title()}
-			labelText={m.equalizer_player_spectrum_toggle()}
-			labelClass="text-xs"
-			size="sm"
-			bind:checked={audioSpectrumStore.isEnabled}
-		/>
-		<Switch
-			title={m.equalizer_player_freq_select_title()}
-			labelText={m.equalizer_player_freq_select_toggle()}
-			labelClass="text-xs"
-			size="sm"
-			bind:checked={audioRangeStore.isFrequencySelectionMode}
-		>
-			<InfoPopover
-				label={m.info_popover_about({ topic: m.equalizer_player_freq_select_toggle() })}
-				class="-mr-1 ml-0.5"
-			>
-				<p>{m.equalizer_player_freq_select_hint()}</p>
-			</InfoPopover>
-		</Switch>
-	</div>
-
-	<!-- Who applies the EQ while a hardware device is connected: it, or this player. Never both. -->
-	{#if devicePeqStore.isConnected}
-		{#if onDevice}
-			<p class="text-xs text-muted">
-				{m.equalizer_player_device_eq({ device: deviceName })}
-				{#if devicePeqStore.inSync === false}
-					{m.equalizer_player_device_eq_unwritten()}
-				{/if}
-				<Button
-					variant="link"
-					size="xs"
-					class="h-auto"
-					label={m.equalizer_player_device_eq_here()}
-					onclick={() => devicePeqStore.setAudioThroughDevice(false)}
-				/>
-			</p>
-		{:else if !devicePeqStore.audioThroughDevice}
-			<p class="text-xs text-muted">
-				{m.equalizer_player_device_ask({ device: deviceName })}
-				<Button
-					variant="link"
-					size="xs"
-					class="h-auto"
-					label={m.equalizer_player_device_eq_there()}
-					onclick={() => devicePeqStore.setAudioThroughDevice(true)}
-				/>
-			</p>
-		{/if}
-	{/if}
-
-	<!-- Range From/To inputs (only when frequency-selection mode is active) -->
-	{#if audioRangeStore.isFrequencySelectionMode}
-		<div class="flex items-center gap-2 text-xs text-muted">
-			<label class="flex items-baseline gap-1">
-				{m.equalizer_player_sweep_from_label()}
-				<NumberField
-					size="xs"
-					min="20"
-					max="20000"
-					step="1"
-					value={audioRangeStore.fromHz}
-					onchange={(e) => {
-						const v = parseInt((e.target as HTMLInputElement).value);
-						if (!isNaN(v)) audioRangeStore.setRange(v, audioRangeStore.toHz);
-					}}
-					class="w-16 text-right"
-				/>
-				<span class="text-2xs">Hz</span>
-			</label>
-			<label class="flex items-baseline gap-1">
-				{m.equalizer_player_sweep_to_label()}
-				<NumberField
-					size="xs"
-					min="20"
-					max="20000"
-					step="1"
-					value={audioRangeStore.toHz}
-					onchange={(e) => {
-						const v = parseInt((e.target as HTMLInputElement).value);
-						if (!isNaN(v)) audioRangeStore.setRange(audioRangeStore.fromHz, v);
-					}}
-					class="w-16 text-right"
-				/>
-				<span class="text-2xs">Hz</span>
-			</label>
-			<div class="h-px flex-1 bg-line-strong"></div>
+			<option value="">{m.equalizer_player_option_init()}</option>
+			<option value="white">{m.equalizer_player_option_white()}</option>
+			<option value="pink">{m.equalizer_player_option_pink()}</option>
+			<option value="tone">{m.equalizer_player_option_tone()}</option>
+			<option value="sweep">{m.equalizer_player_option_sweep()}</option>
+			<option value="file">{m.equalizer_player_option_file()}</option>
+		</NativeSelect>
+		{#if audioPlayerService.audioSource === 'file'}
 			<Button
-				title={m.equalizer_player_freq_select_reset()}
-				onclick={() => audioRangeStore.reset()}
-				variant="destructive"
-				size="icon-xs"
-				class="ml-0.5"
+				label={m.equalizer_player_file_upload()}
+				onclick={() => fileInputEl?.click()}
+				variant="outline"
+				size="md"
+				class="shrink-0 px-3"
 			>
-				<Trash class="size-3.5" />
+				{#snippet icon()}<FileUp class="mr-1.5 size-3.5" />{/snippet}
 			</Button>
-		</div>
-	{/if}
-
-	<!-- Source select -->
-	<NativeSelect
-		size="md"
-		aria-label={m.equalizer_player_source_label()}
-		value={audioPlayerService.audioSource}
-		onchange={(e) =>
-			audioPlayerService.setAudioSource((e.target as HTMLSelectElement).value as AudioSource)}
-		class="w-full"
-	>
-		<option value="">{m.equalizer_player_option_init()}</option>
-		<option value="white">{m.equalizer_player_option_white()}</option>
-		<option value="pink">{m.equalizer_player_option_pink()}</option>
-		<option value="tone">{m.equalizer_player_option_tone()}</option>
-		<option value="sweep">{m.equalizer_player_option_sweep()}</option>
-		<option value="file">{m.equalizer_player_option_file()}</option>
-	</NativeSelect>
+			<input
+				bind:this={fileInputEl}
+				type="file"
+				accept="audio/*,.mp3,.m4a,.aac,.flac,.wav,.aif,.aiff,.ogg,.opus,.caf"
+				class="hidden"
+				onchange={onFileChange}
+			/>
+		{/if}
+	</div>
 
 	<!-- Tone controls (only when tone selected) -->
 	{#if audioPlayerService.audioSource === 'tone'}
@@ -265,8 +149,8 @@
 		<div class="flex flex-col gap-2">
 			<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
 				<!-- In range mode the band *is* the sweep span, and the Range From/To pair
-				     above already edits it — a second pair here would carry the same labels
-				     and the same numbers. -->
+				     under the playback options already edits it — a second pair here would
+				     carry the same labels and the same numbers. -->
 				{#if !audioRangeStore.isFrequencySelectionMode}
 					<label class="flex items-baseline gap-1">
 						{m.equalizer_player_sweep_from_label()}
@@ -333,47 +217,28 @@
 		</div>
 	{/if}
 
-	<!-- File upload (only when file selected) -->
-	{#if audioPlayerService.audioSource === 'file'}
-		<Button
-			label={m.equalizer_player_file_upload()}
-			onclick={() => fileInputEl?.click()}
-			variant="outline"
-			size="sm"
-			class="w-full"
-		>
-			{#snippet icon()}<FileUp class="mr-1.5 size-3.5" />{/snippet}
-		</Button>
-		<input
-			bind:this={fileInputEl}
-			type="file"
-			accept="audio/*,.mp3,.m4a,.aac,.flac,.wav,.aif,.aiff,.ogg,.opus,.caf"
-			class="hidden"
-			onchange={onFileChange}
-		/>
-		{#if audioPlayerService.fileLoaded}
-			<div class="flex items-center gap-2 text-xs text-muted">
-				<span class="tabular-nums">{formatTime(audioPlayerService.currentTime)}</span>
-				<Slider
-					min="0"
-					max={audioPlayerService.duration}
-					step="0.1"
-					aria-label={m.equalizer_player_seek_label()}
-					aria-valuetext={m.equalizer_player_seek_valuetext({
-						current: formatTime(audioPlayerService.currentTime),
-						total: formatTime(audioPlayerService.duration)
-					})}
-					value={audioPlayerService.currentTime}
-					oninput={(e) =>
-						audioPlayerService.seekTo(parseFloat((e.target as HTMLInputElement).value))}
-					class="flex-1"
-				/>
-				<span class="tabular-nums">{formatTime(audioPlayerService.duration)}</span>
-			</div>
-		{/if}
+	<!-- Seek (only for a loaded file) -->
+	{#if audioPlayerService.audioSource === 'file' && audioPlayerService.fileLoaded}
+		<div class="flex items-center gap-2 text-xs text-muted">
+			<span class="tabular-nums">{formatTime(audioPlayerService.currentTime)}</span>
+			<Slider
+				min="0"
+				max={audioPlayerService.duration}
+				step="0.1"
+				aria-label={m.equalizer_player_seek_label()}
+				aria-valuetext={m.equalizer_player_seek_valuetext({
+					current: formatTime(audioPlayerService.currentTime),
+					total: formatTime(audioPlayerService.duration)
+				})}
+				value={audioPlayerService.currentTime}
+				oninput={(e) => audioPlayerService.seekTo(parseFloat((e.target as HTMLInputElement).value))}
+				class="flex-1"
+			/>
+			<span class="tabular-nums">{formatTime(audioPlayerService.duration)}</span>
+		</div>
 	{/if}
 
-	<!-- Playback controls -->
+	<!-- Play and pause live on the dock's bar, which stays in view below this sheet. -->
 	<div class="flex items-center gap-1.5">
 		<Button
 			title={m.equalizer_player_stop()}
@@ -384,22 +249,7 @@
 		>
 			<Square class="size-3.5" />
 		</Button>
-		<Button
-			title={audioPlayerService.isPlaying ? m.equalizer_player_pause() : m.equalizer_player_play()}
-			onclick={() => audioPlayerService.togglePlay()}
-			disabled={!audioPlayerService.audioSource ||
-				(audioPlayerService.audioSource === 'file' && !audioPlayerService.fileLoaded)}
-			variant="muted"
-			size="icon"
-		>
-			{#if audioPlayerService.isPlaying}
-				<Pause class="size-3.5" />
-			{:else}
-				<Play class="size-3.5" />
-			{/if}
-		</Button>
 		<div class="mx-1 h-5 w-px bg-line-strong"></div>
-		<!-- Volume slider -->
 		<div class="flex flex-1 items-center gap-1">
 			{#if audioPlayerService.volume === 0}
 				<VolumeX class="size-3.5 text-subtle" />
@@ -419,4 +269,143 @@
 			/>
 		</div>
 	</div>
+
+	<!-- Who applies the EQ while a hardware device is connected: it, or this player. Never both. -->
+	{#if devicePeqStore.isConnected}
+		{#if onDevice}
+			<p class="text-xs text-muted">
+				{m.equalizer_player_device_eq({ device: deviceName })}
+				{#if devicePeqStore.inSync === false}
+					{m.equalizer_player_device_eq_unwritten()}
+				{/if}
+				<Button
+					variant="link"
+					size="xs"
+					class="h-auto"
+					label={m.equalizer_player_device_eq_here()}
+					onclick={() => devicePeqStore.setAudioThroughDevice(false)}
+				/>
+			</p>
+		{:else if !devicePeqStore.audioThroughDevice}
+			<p class="text-xs text-muted">
+				{m.equalizer_player_device_ask({ device: deviceName })}
+				<Button
+					variant="link"
+					size="xs"
+					class="h-auto"
+					label={m.equalizer_player_device_eq_there()}
+					onclick={() => devicePeqStore.setAudioThroughDevice(true)}
+				/>
+			</p>
+		{/if}
+	{/if}
+
+	<FieldGroup
+		legend={m.equalizer_player_options_label()}
+		class="grid grid-cols-1 gap-x-4 gap-y-2 @sm:grid-cols-2"
+	>
+		<Switch
+			title={onDevice
+				? m.equalizer_player_filter_toggle_on_device({ device: deviceName })
+				: eqStore.isEnabled
+					? undefined
+					: m.equalizer_player_filter_toggle_needs_eq()}
+			labelText={m.equalizer_player_filter_toggle()}
+			labelClass="text-xs"
+			size="sm"
+			disabled={onDevice || !eqStore.isEnabled}
+			checked={audioPlayerService.filtersEnabled && !onDevice}
+			onCheckedChange={(checked) => audioPlayerService.setFiltersEnabled(checked)}
+		/>
+		<!-- A device applying the EQ applies its own preamp too, so there is none here to fix. -->
+		<Switch
+			title={onDevice
+				? m.equalizer_player_filter_toggle_on_device({ device: deviceName })
+				: m.equalizer_player_headroom_title()}
+			labelText={m.equalizer_player_headroom_toggle()}
+			labelClass="text-xs"
+			size="sm"
+			disabled={onDevice}
+			checked={settingsStore.listeningHeadroom && !onDevice}
+			onCheckedChange={(checked) => settingsStore.setListeningHeadroom(checked)}
+		>
+			<InfoPopover
+				label={m.info_popover_about({ topic: m.equalizer_player_headroom_toggle() })}
+				class="-mr-1 ml-0.5"
+			>
+				<p>{m.equalizer_player_headroom_hint({ db: LISTENING_HEADROOM_DB })}</p>
+				<p>{m.equalizer_player_headroom_hint_limit({ db: LISTENING_HEADROOM_DB })}</p>
+				<p>{m.equalizer_player_headroom_hint_scope()}</p>
+			</InfoPopover>
+		</Switch>
+		<Switch
+			title={m.equalizer_player_spectrum_toggle_title()}
+			labelText={m.equalizer_player_spectrum_toggle()}
+			labelClass="text-xs"
+			size="sm"
+			bind:checked={audioSpectrumStore.isEnabled}
+		/>
+		<Switch
+			title={m.equalizer_player_freq_select_title()}
+			labelText={m.equalizer_player_freq_select_toggle()}
+			labelClass="text-xs"
+			size="sm"
+			bind:checked={audioRangeStore.isFrequencySelectionMode}
+		>
+			<InfoPopover
+				label={m.info_popover_about({ topic: m.equalizer_player_freq_select_toggle() })}
+				class="-mr-1 ml-0.5"
+			>
+				<p>{m.equalizer_player_freq_select_hint()}</p>
+			</InfoPopover>
+		</Switch>
+
+		<!-- Range From/To inputs (only when frequency-selection mode is active) -->
+		{#if audioRangeStore.isFrequencySelectionMode}
+			<div class="col-span-full flex items-center gap-2 text-xs text-muted">
+				<label class="flex items-baseline gap-1">
+					{m.equalizer_player_sweep_from_label()}
+					<NumberField
+						size="xs"
+						min="20"
+						max="20000"
+						step="1"
+						value={audioRangeStore.fromHz}
+						onchange={(e) => {
+							const v = parseInt((e.target as HTMLInputElement).value);
+							if (!isNaN(v)) audioRangeStore.setRange(v, audioRangeStore.toHz);
+						}}
+						class="w-16 text-right"
+					/>
+					<span class="text-2xs">Hz</span>
+				</label>
+				<label class="flex items-baseline gap-1">
+					{m.equalizer_player_sweep_to_label()}
+					<NumberField
+						size="xs"
+						min="20"
+						max="20000"
+						step="1"
+						value={audioRangeStore.toHz}
+						onchange={(e) => {
+							const v = parseInt((e.target as HTMLInputElement).value);
+							if (!isNaN(v)) audioRangeStore.setRange(audioRangeStore.fromHz, v);
+						}}
+						class="w-16 text-right"
+					/>
+					<span class="text-2xs">Hz</span>
+				</label>
+				<div class="h-px flex-1 bg-line-strong"></div>
+				<Button
+					title={m.equalizer_player_freq_select_reset()}
+					onclick={() => audioRangeStore.reset()}
+					variant="destructive"
+					size="icon-xs"
+					class="ml-0.5"
+				>
+					<Trash class="size-3.5" />
+				</Button>
+			</div>
+		{/if}
+	</FieldGroup>
 </div>

@@ -329,6 +329,16 @@ describe('EqAudioPlayer', () => {
 	// ── Toggles ──────────────────────────────────────────────────────────────
 
 	describe('toggles', () => {
+		it('groups the four playback switches under "Playback options"', async () => {
+			await render(EqAudioPlayer);
+			const group = page.getByRole('group', { name: 'Playback options' });
+
+			for (const name of ['EQ Effect', 'Fixed Headroom', 'Spectrum', 'Frequency Range']) {
+				await expect.element(group.getByRole('switch', { name })).toBeInTheDocument();
+			}
+			expect(group.getByRole('switch').all()).toHaveLength(4);
+		});
+
 		it('disables the EQ Effect switch while the equalizer is globally off', async () => {
 			eqStore.isEnabled = false;
 			await render(EqAudioPlayer);
@@ -527,29 +537,26 @@ describe('EqAudioPlayer', () => {
 	// ── Transport ────────────────────────────────────────────────────────────
 
 	describe('transport', () => {
-		it('keeps play and stop disabled until a source is chosen', async () => {
+		it('keeps stop disabled until a source is chosen', async () => {
 			await render(EqAudioPlayer);
 
-			await expect.element(page.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
 			await expect.element(page.getByRole('button', { name: 'Stop', exact: true })).toBeDisabled();
 		});
 
-		it('keeps play disabled for the file source until a file is loaded', async () => {
+		it('enables stop for the file source before a file is loaded', async () => {
 			await render(EqAudioPlayer);
 			await sourceSelect().selectOptions('file');
 
-			await expect.element(page.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
-			// Stop only needs a source, so it comes back straight away.
 			await expect.element(page.getByRole('button', { name: 'Stop', exact: true })).toBeEnabled();
 		});
 
-		it('starts playback through the service', async () => {
-			const toggle = vi.spyOn(audioPlayerService, 'togglePlay').mockImplementation(() => {});
+		it('leaves play to the dock', async () => {
 			await render(EqAudioPlayer);
 			await sourceSelect().selectOptions('white');
 
-			await page.getByRole('button', { name: 'Play', exact: true }).click();
-			expect(toggle).toHaveBeenCalledTimes(1);
+			await expect
+				.element(page.getByRole('button', { name: 'Play', exact: true }))
+				.not.toBeInTheDocument();
 		});
 
 		it('stops playback through the service', async () => {

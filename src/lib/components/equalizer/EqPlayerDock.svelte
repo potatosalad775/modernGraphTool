@@ -1,0 +1,104 @@
+<script lang="ts">
+	import { ChevronUp, EighthNotes, Pause, Play } from '@lucide/svelte';
+	import * as m from '#lib/paraglide/messages.js';
+	import { audioPlayerService } from '#lib/services/audio-player-service.svelte.js';
+	import { eqPanelStore } from '#lib/stores/eq-panel-store.svelte.js';
+	import { MOTION_FAST, MOTION_SLOW, slideOrFade } from '#lib/utils/motion.svelte.js';
+	import Button from '#lib/components/atoms/Button.svelte';
+	import EqAudioPlayer from './EqAudioPlayer.svelte';
+
+	/** The tour step that frames the dock, where the panel wants it framed. */
+	let { tutorialTarget }: { tutorialTarget?: string } = $props();
+
+	const uid = $props.id();
+	const sheetId = `${uid}-sheet`;
+	const toggleId = `${uid}-toggle`;
+
+	let sheetEl = $state<HTMLElement>();
+
+	/**
+	 * Escape from inside the sheet closes it. Heard on the window, after bits-ui's Escape layer on
+	 * the document: an Escape that closed a tooltip arrives here already default-prevented.
+	 */
+	function onWindowKeydown(e: KeyboardEvent) {
+		if (e.key !== 'Escape' || e.defaultPrevented) return;
+		const target = e.target;
+		if (!(target instanceof Element) || !sheetEl?.contains(target)) return;
+		// A number field would commit its half-typed value on the blur below, and Firefox sends
+		// the Escape that dismisses an open select's list.
+		if (target.closest('input:not([type="range"]), select')) return;
+		e.preventDefault();
+		eqPanelStore.playerOpen = false;
+		// Focus was in the sheet, which is leaving: hand it to the control that brings it back.
+		document.getElementById(toggleId)?.focus();
+	}
+</script>
+
+<svelte:window onkeydown={onWindowKeydown} />
+
+<!--
+	The sheet opens upward in flow rather than over the tabs, so the bands stay editable while
+	it is open and nothing focusable hides under it. On a short panel the cap leaves 12rem for
+	the header, the tab strip and a couple of rows of tab content.
+-->
+<section
+	aria-label={m.equalizer_player_label()}
+	class="flex max-h-[min(70%,calc(100%_-_12rem))] shrink-0 flex-col"
+	data-tutorial-target={tutorialTarget}
+>
+	{#if eqPanelStore.playerOpen}
+		<div
+			bind:this={sheetEl}
+			id={sheetId}
+			class="min-h-0 overflow-y-auto border-t border-line-strong p-3"
+			in:slideOrFade={{ duration: MOTION_SLOW }}
+			out:slideOrFade={{ duration: MOTION_FAST }}
+		>
+			<EqAudioPlayer />
+		</div>
+	{/if}
+
+	<div class="flex shrink-0 items-center gap-2 border-t border-line-strong bg-base-200 px-3 py-2">
+		<div class="flex size-9 shrink-0 items-center justify-center rounded-md bg-base-300 text-muted">
+			<EighthNotes class="size-4" aria-hidden="true" />
+		</div>
+		<div class="flex min-w-0 flex-1 flex-col">
+			<span class="truncate text-xs font-medium">
+				{audioPlayerService.title || m.equalizer_player_option_init()}
+			</span>
+			<span class="text-2xs text-muted">
+				{audioPlayerService.eqAudible ? m.equalizer_player_eq_on() : m.equalizer_player_eq_off()}
+			</span>
+		</div>
+		<Button
+			title={audioPlayerService.isPlaying ? m.equalizer_player_pause() : m.equalizer_player_play()}
+			onclick={() => audioPlayerService.togglePlay()}
+			disabled={!audioPlayerService.canPlay}
+			variant="muted"
+			size="icon"
+		>
+			{#if audioPlayerService.isPlaying}
+				<Pause class="size-3.5" />
+			{:else}
+				<Play class="size-3.5" />
+			{/if}
+		</Button>
+		<Button
+			id={toggleId}
+			title={eqPanelStore.playerOpen ? m.equalizer_player_close() : m.equalizer_player_open()}
+			aria-expanded={eqPanelStore.playerOpen}
+			aria-controls={eqPanelStore.playerOpen ? sheetId : undefined}
+			onclick={() => (eqPanelStore.playerOpen = !eqPanelStore.playerOpen)}
+			variant="ghost"
+			size="icon-sm"
+			class="text-subtle"
+		>
+			<ChevronUp
+				class="size-4 transition-transform duration-(--motion-fast) {eqPanelStore.playerOpen
+					? 'rotate-180'
+					: ''}"
+				aria-hidden="true"
+			/>
+		</Button>
+	</div>
+</section>

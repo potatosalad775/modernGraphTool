@@ -11,15 +11,13 @@
 	import EqFilterList from '#lib/components/equalizer/EqFilterList.svelte';
 	import EqAutoEqSelect from '#lib/components/equalizer/EqAutoEqSelect.svelte';
 	import EqAutoEq from '#lib/components/equalizer/EqAutoEq.svelte';
-	import EqAudioPlayer from '#lib/components/equalizer/EqAudioPlayer.svelte';
+	import EqPlayerDock from '#lib/components/equalizer/EqPlayerDock.svelte';
 	import EqSettings from '#lib/components/equalizer/EqSettings.svelte';
 	import EqHistoryAndCompare from '#lib/components/equalizer/EqHistoryAndCompare.svelte';
 	import Button from '../atoms/Button.svelte';
 	import Switch from '../atoms/Switch.svelte';
 	import Tabs from '../atoms/Tabs.svelte';
 	import PopoverPanel from '../atoms/PopoverPanel.svelte';
-	import Accordion from '../atoms/Accordion.svelte';
-	import AccordionItem from '../atoms/AccordionItem.svelte';
 
 	// Load turboEQ while the user is still picking a source and target, so the
 	// first Run doesn't pay for the worker boot and wasm compile. Idempotent, so
@@ -152,17 +150,7 @@
 		the History tab only where it sits right under that tab: wide, the box around both would
 		take in the filter list's column too.
 	-->
-	<Accordion
-		type="single"
-		class="max-h-1/2 overflow-y-auto border-t border-line-strong px-1"
-		data-tutorial-target={wide ? undefined : 'eq_listen'}
-	>
-		<AccordionItem value="audio-player" title={m.equalizer_player_label()}>
-			<div class="p-2 pt-1">
-				<EqAudioPlayer />
-			</div>
-		</AccordionItem>
-	</Accordion>
+	<EqPlayerDock tutorialTarget={wide ? undefined : 'eq_listen'} />
 </div>
 
 {#snippet filterList()}

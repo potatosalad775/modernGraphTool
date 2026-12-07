@@ -13,7 +13,7 @@ export function isFiniteNumber(v: unknown): v is number {
 /** The band, or `null` when any field is missing, mistyped or out of vocabulary. */
 export function parseFilter(v: unknown): EQFilter | null {
 	if (!isRecord(v)) return null;
-	const { enabled, type, freq, q, gain, channel } = v;
+	const { enabled, type, freq, q, gain, channel, siteFilter } = v;
 	if (typeof enabled !== 'boolean') return null;
 	if (!(EQ_FILTER_TYPES as readonly unknown[]).includes(type)) return null;
 	if (![freq, q, gain].every((n) => n === null || isFiniteNumber(n))) return null;
@@ -24,6 +24,8 @@ export function parseFilter(v: unknown): EQFilter | null {
 		freq: freq as number | null,
 		q: q as number | null,
 		gain: gain as number | null,
-		...(channel ? { channel } : {})
+		...(channel ? { channel } : {}),
+		// A malformed one only costs the band its name, not the band.
+		...(typeof siteFilter === 'string' && siteFilter ? { siteFilter } : {})
 	};
 }

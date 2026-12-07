@@ -359,6 +359,10 @@ export function projectFilter(filter: EQFilter, profile: Profile, slot: number):
 		}
 		out[field] = project(value, slotOf(profile, slot, out)[field], field);
 	}
+	// A site filter moved off its type, frequency or Q is no longer the site's filter.
+	if (out.type !== filter.type || out.freq !== filter.freq || out.q !== filter.q) {
+		delete out.siteFilter;
+	}
 	return out;
 }
 
@@ -368,12 +372,21 @@ export function projectFilter(filter: EQFilter, profile: Profile, slot: number):
  * result is always one row per band, in band order, each taking the gain of the nearest source
  * band within an octave. That keeps the 1:1 row-to-band mapping the UI relies on, and flattens
  * per-channel bands into shared ones, since a graphic EQ has no per-ear structure to keep.
+ *
+ * A band of `fixed` (by identity) takes only the projected gain: its type, frequency and Q stay.
  */
-export function conformFilters(filters: EQFilter[], profile: Profile): EQFilter[] {
+export function conformFilters(
+	filters: EQFilter[],
+	profile: Profile,
+	fixed?: ReadonlySet<EQFilter>
+): EQFilter[] {
 	if (isGraphicProfile(profile)) return foldOntoGraphicBands(filters, profile);
 	const kept = trimToBandsPerOutput(filters, maxBandsOf(profile));
 	const slots = assignSlots(kept, profile);
-	return kept.map((f, i) => projectFilter(f, profile, slots[i]));
+	return kept.map((f, i) => {
+		const projected = projectFilter(f, profile, slots[i]);
+		return fixed?.has(f) ? { ...f, gain: projected.gain } : projected;
+	});
 }
 
 const GRAPHIC_FOLD_LOG_THRESHOLD = Math.log(2); // ±1 octave

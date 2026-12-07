@@ -395,6 +395,23 @@ describe('AudioPlayerService', () => {
 			expect(biquads).toHaveLength(1);
 			expect(biquads[0].frequency.value).toBe(2000);
 		});
+
+		it('plays a site filter as one more band', () => {
+			setFilters([
+				...FILTERS,
+				{ enabled: true, type: 'LSQ', freq: 105, q: 0.707, gain: 4, siteFilter: 'bass' }
+			] as typeof FILTERS);
+			settle();
+			audioPlayerService.play();
+			settle();
+
+			const biquads = downstreamOfMatch().filter((n) => n.kind === 'biquad');
+			expect(biquads).toHaveLength(4);
+			expect(biquads[3].type).toBe('lowshelf');
+			expect(biquads[3].frequency.value).toBe(105);
+			expect(biquads[3].Q.value).toBe(0.707);
+			expect(biquads[3].gain.value).toBe(4);
+		});
 	});
 
 	// ── A device applying the EQ ─────────────────────────────────────────────

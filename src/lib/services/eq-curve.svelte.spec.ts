@@ -136,6 +136,16 @@ describe('eqCurve', () => {
 			expect(eqDbAt1k('R')).toBeGreaterThan(2);
 		});
 
+		it('gives both ears a site filter, whichever ear has bands of its own', () => {
+			seedEqSource();
+			eqStore.filters = [band(3, 'L'), { ...band(3), siteFilter: 'ear' }];
+
+			eqCurve.rebuild();
+
+			expect(eqDbAt1k('L')).toBeGreaterThan(eqDbAt1k('R') + 2);
+			expect(eqDbAt1k('R')).toBeGreaterThan(2);
+		});
+
 		// Without this the average silently ignores every single-ear correction,
 		// so a user watching AVG sees no effect from half their EQ.
 		it('recomputes AVG as the mean of the EQd channels when a band is pinned', () => {

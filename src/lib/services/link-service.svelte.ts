@@ -29,6 +29,7 @@ import { eqStore } from '#lib/stores/eq-store.svelte.js';
 import { eqConstraintsStore } from '#lib/stores/eq-constraints-store.svelte.js';
 import { devicePeqStore } from '#lib/stores/device-peq-store.svelte.js';
 import type { EQFilter } from '#lib/utils/equalizer.js';
+import { carrySiteFilters, siteFilterDefs } from './eq-site-filter.js';
 import { track } from '#lib/utils/track.js';
 import type { DeviceConnection } from '#lib/device-peq/types.js';
 import {
@@ -185,7 +186,9 @@ class LinkService {
 		// them, every band in the slot uniPEQ will hold it in.
 		const ears = this.#allowed(link) && carriesEars(eqStore.filters);
 		const sent = toLinkLists(eqStore.filters, ears);
-		eqCommands.replaceFilters(fromLinkLists(sent));
+		eqCommands.replaceFilters(
+			carrySiteFilters(eqStore.filters, fromLinkLists(sent), siteFilterDefs())
+		);
 		// Without `right` the list lands on both of uniPEQ's channels, and they stay apart if they were.
 		const apart = this.#remote?.right !== undefined;
 		this.#join(sent.right || !apart ? sent : { left: sent.left, right: sent.left });

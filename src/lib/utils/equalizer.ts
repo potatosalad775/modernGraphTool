@@ -48,6 +48,13 @@ export interface EQFilter {
 	 * `effectiveFilters()` in `eq-channel.ts`.
 	 */
 	channel?: 'L' | 'R';
+	/**
+	 * The id of the site filter (`EQUALIZER.FILTERS`) this band was added as. While `siteFiltersIn`
+	 * (`services/eq-site-filter.ts`) counts it as that filter, only its switch and gain take edits
+	 * (`siteFilterEdit`); otherwise it is an ordinary band. Absent on every other band, so their
+	 * payloads are unchanged, and a build without site filters reads it as an ordinary band.
+	 */
+	siteFilter?: string;
 }
 
 /** A band with every value filled in: a playable band, and every band AutoEQ builds. */
@@ -60,7 +67,8 @@ type Candidate = Omit<CompleteBand, 'enabled' | 'channel'>;
  * Full field-wise equality. `channel` has to be in here — retargeting a band
  * from shared to one ear changes nothing else about it, so leaving the field
  * out makes the coalescer read the edit as a no-op burst and drop it.
- * Normalized because absent and `undefined` are the same bucket.
+ * Normalized because absent and `undefined` are the same bucket. `siteFilter` is left out: it
+ * names the band and changes nothing that is heard or written to a device.
  */
 export function eqFiltersEqual(a: EQFilter, b: EQFilter): boolean {
 	return (

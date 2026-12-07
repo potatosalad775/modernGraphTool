@@ -10,7 +10,15 @@ import {
 import { graphicPreset, parametricPreset } from '#lib/utils/__fixtures__/eq-profiles.js';
 import { eqCommands } from './eq-commands.js';
 import { eqChannelConflict } from './eq-channel-conflict.svelte.js';
+import { BASS_FILTER, EAR_FILTER } from './eq-site-filter.fixtures.js';
 import { flushSync } from 'svelte';
+
+// No config.js runs in node: `EQUALIZER.FILTERS` is handed to `getConfigValue` here.
+const siteFilters = vi.hoisted(() => ({ value: undefined as unknown }));
+vi.mock('#lib/utils/config.js', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/utils/config.js')>()),
+	getConfigValue: (path: string) => (path === 'EQUALIZER.FILTERS' ? siteFilters.value : undefined)
+}));
 
 function makeFilter(overrides: Partial<EQFilter> = {}): EQFilter {
 	return { enabled: true, type: 'PK', freq: 1000, q: 1.0, gain: 0, ...overrides };
@@ -613,6 +621,141 @@ describe('eqCommands', () => {
 				commandHistory.undo(frStore);
 				expect(eqStore.filters.map((f) => f.freq)).toEqual([100, 900, 300, 5000]);
 			});
+		});
+	});
+
+	describe('site filters', () => {
+		const bass: EQFilter = {
+			enabled: true,
+			type: 'LSQ',
+			freq: 105,
+			q: 0.707,
+			gain: 0,
+			siteFilter: 'bass'
+		};
+
+		beforeEach(() => {
+			siteFilters.value = [BASS_FILTER, EAR_FILTER];
+		});
+
+		afterEach(() => {
+			siteFilters.value = undefined;
+			eqStore.channelScope = 'BOTH';
+			eqConstraintsStore.presets = [...BUILTIN_PRESETS];
+			eqConstraintsStore.activeId = DEFAULT_CONSTRAINT_ID;
+		});
+
+		it('adds one at its own type, frequency and Q, flat, for both ears, and only once', () => {
+			eqStore.channelScope = 'L';
+
+			expect(eqCommands.addSiteFilter(BASS_FILTER)).toBe(true);
+			expect(eqCommands.addSiteFilter(BASS_FILTER)).toBe(false);
+
+			expect(eqStore.filters).toEqual([bass]);
+		});
+
+		it('is undone and redone like a band', () => {
+			eqCommands.addSiteFilter(BASS_FILTER);
+			eqCommands.updateBand(0, { gain: 4 });
+			eqCommands.flushBand(0);
+
+			commandHistory.undo(frStore);
+			expect(eqStore.filters).toEqual([bass]);
+			commandHistory.undo(frStore);
+			expect(eqStore.filters).toEqual([]);
+			commandHistory.redo(frStore);
+			commandHistory.redo(frStore);
+			expect(eqStore.filters).toEqual([{ ...bass, gain: 4 }]);
+		});
+
+		// A drag on the graph sends a frequency with the gain: only the gain lands.
+		it('takes only a gain, on its own step and inside its own range', () => {
+			eqStore.filters = [bass];
+
+			eqCommands.updateBand(0, { type: 'PK', freq: 500, q: 3, gain: 3.3 });
+			eqCommands.flushBand(0);
+			expect(eqStore.filters).toEqual([{ ...bass, gain: 3.5 }]);
+
+			eqCommands.updateBand(0, { gain: 50 });
+			eqCommands.flushBand(0);
+			expect(eqStore.filters[0].gain).toBe(20);
+		});
+
+		describe('under a constraint', () => {
+			const strict = parametricPreset('strict', {
+				maxBands: 2,
+				types: ['PK'],
+				gain: { min: -6, max: 6 }
+			});
+
+			beforeEach(() => {
+				eqConstraintsStore.presets = [strict];
+				eqConstraintsStore.activeId = strict.id;
+			});
+
+			it('take a band of the cap, and a full cap refuses one', () => {
+				eqStore.filters = [makeFilter({ freq: 500 }), makeFilter({ freq: 600 })];
+				expect(eqCommands.addSiteFilter(EAR_FILTER)).toBe(false);
+				expect(eqStore.filters).toHaveLength(2);
+			});
+
+			it('keep their gain inside the constraint as well as their own range', () => {
+				eqStore.filters = [{ ...bass, type: 'PK', freq: 2750, q: 1, siteFilter: 'ear' }];
+				eqCommands.updateBand(0, { gain: 10 });
+				eqCommands.flushBand(0);
+				expect(eqStore.filters[0].gain).toBe(6);
+			});
+
+			// At 0 dB a band does nothing, and eqcaps checks none that does nothing.
+			it('are added as the site defines them, flagged once turned up, and Fit makes one an ordinary band', () => {
+				expect(eqCommands.addSiteFilter(BASS_FILTER)).toBe(true);
+				expect(eqStore.filters).toEqual([bass]);
+				eqCommands.updateBand(0, { gain: 4 });
+				eqCommands.flushBand(0);
+				expect(eqStore.filters).toEqual([{ ...bass, gain: 4 }]);
+				expect(eqConstraintsStore.violations[0].type).toBe(true);
+
+				eqCommands.reclampToActiveConstraint();
+
+				expect(eqStore.filters[0].type).toBe('PK');
+				expect(eqStore.filters[0].siteFilter).toBeUndefined();
+			});
+
+			// Only Fit moves one: a run or a sort that folded it would make it an ordinary band.
+			it('stay as the site defines them through a run and a sort, their gain inside the constraint', () => {
+				eqStore.filters = [makeFilter({ freq: 900 }), { ...bass, gain: 10 }];
+
+				eqCommands.replaceFiltersInScope([makeFilter({ freq: 500 })], 'BOTH');
+				expect(eqStore.filters).toEqual([makeFilter({ freq: 500 }), { ...bass, gain: 6 }]);
+
+				eqCommands.replaceFilters([...eqStore.filters].reverse());
+				expect(eqStore.filters).toEqual([{ ...bass, gain: 6 }, makeFilter({ freq: 500 })]);
+			});
+		});
+
+		it('stay through a run that replaces the shared bands, after them', () => {
+			const left = makeFilter({ freq: 200, channel: 'L' });
+			eqStore.filters = [makeFilter({ freq: 100 }), bass, left];
+
+			eqCommands.replaceFiltersInScope([makeFilter({ freq: 900 })], 'BOTH');
+
+			expect(eqStore.filters).toEqual([makeFilter({ freq: 900 }), bass, left]);
+		});
+
+		it('come back from History as ordinary bands once the site no longer has them', () => {
+			eqCommands.applySnapshot([{ ...bass, siteFilter: 'gone' }, bass], 0);
+
+			expect(eqStore.filters[0]).not.toHaveProperty('siteFilter');
+			expect(eqStore.filters[1]).toEqual(bass);
+		});
+
+		it('come back from History as site filters over the same band held as an ordinary one', () => {
+			const { siteFilter: _siteFilter, ...plain } = bass;
+			eqStore.filters = [plain];
+
+			eqCommands.applySnapshot([bass], eqStore.preamp);
+
+			expect(eqStore.filters).toEqual([bass]);
 		});
 	});
 });

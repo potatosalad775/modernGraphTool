@@ -27,6 +27,7 @@ import type { FRDataObject } from '#lib/types/data-types.js';
 import type { EQFilter } from '#lib/utils/equalizer.js';
 import * as m from '#lib/paraglide/messages.js';
 import { parametricPreset } from '#lib/utils/__fixtures__/eq-profiles.js';
+import { BASS_FILTER, setSiteFilters } from './eq-site-filter.fixtures.js';
 import {
 	DEFAULT_OPTS,
 	OUTCOME,
@@ -46,6 +47,16 @@ vi.mock('#lib/services/toast.js', () => ({
 }));
 
 const runInWorker = vi.mocked(runAutoEQInWorker);
+
+/** `BASS_FILTER` in the list, turned up. */
+const BASS: EQFilter = {
+	enabled: true,
+	type: 'LSQ',
+	freq: 105,
+	q: 0.707,
+	gain: 6,
+	siteFilter: 'bass'
+};
 
 describe('autoEqService', () => {
 	let replaceFilters: ReturnType<typeof vi.spyOn>;
@@ -368,6 +379,37 @@ describe('autoEqService', () => {
 			expect(source[0][1]).toBeLessThan(6 - 20);
 			expect(source[source.length - 1][1]).toBeCloseTo(6, 1);
 			expect(replaceFilters.mock.calls[0][0]).toEqual([hp, ...RESULT]);
+		});
+
+		// A site filter is the listener's taste on top of the correction: the fit
+		// leaves it out, but it still takes one of the device's bands.
+		it('fits without the site filters, in the bands they leave under a cap', async () => {
+			setSiteFilters([BASS_FILTER]);
+			eqConstraintsStore.presets = [
+				...BUILTIN_PRESETS,
+				parametricPreset('five-band', { maxBands: 5, gain: { min: -20, max: 20 } })
+			];
+			eqConstraintsStore.activeId = 'five-band';
+			eqStore.filters = [BASS];
+			seedPair();
+
+			autoEqService.run();
+
+			await vi.waitFor(() => expect(runInWorker).toHaveBeenCalledOnce());
+			expect(runInWorker.mock.calls[0][2]).toMatchObject({ peaking: 2, shelves: true });
+			const source = runInWorker.mock.calls[0][0];
+			expect(source[0][1]).toBeCloseTo(6, 1);
+		});
+
+		it('keeps the site filters, after the bands it fitted', async () => {
+			setSiteFilters([BASS_FILTER]);
+			replaceFilters.mockRestore();
+			eqStore.filters = [{ ...RESULT[0], freq: 3000 }, BASS];
+			seedPair();
+
+			autoEqService.run();
+
+			await vi.waitFor(() => expect(eqStore.filters).toEqual([...RESULT, BASS]));
 		});
 
 		// Generating 8 and letting `replaceFilters` trim to 5 fits worse than

@@ -10,7 +10,8 @@
 		compareByChannelThenFreq,
 		countBandsPerOutput,
 		countSharedFilters,
-		indexedFiltersInScope
+		indexedFiltersInScope,
+		type EqChannel
 	} from '#lib/utils/eq-channel.js';
 	import {
 		eqFileLabel,
@@ -20,11 +21,18 @@
 		parametricExport
 	} from '#lib/utils/eq-file.js';
 	import { eqCommands } from '#lib/services/eq-commands.js';
+	import { allowsType } from '#lib/utils/eq-constraint.js';
+	import {
+		siteFilterDefs,
+		siteFiltersIn,
+		type EqSiteFilterDef
+	} from '#lib/services/eq-site-filter.js';
 	import { limitsSummaryOf } from '#lib/utils/eq-domain-hint.js';
 	import { derivePreamp } from '#lib/utils/eq-preamp.js';
 	import { toast } from '#lib/services/toast.js';
 	import * as m from '#lib/paraglide/messages.js';
 	import EqFilterCard from './EqFilterCard.svelte';
+	import EqSiteFilterRow from './EqSiteFilterRow.svelte';
 	import EqChannelSelect from './EqChannelSelect.svelte';
 	import { linkStore } from '#lib/stores/link-store.svelte.js';
 	import EqConstraintPicker from './EqConstraintPicker.svelte';
@@ -41,7 +49,7 @@
 		X
 	} from '@lucide/svelte';
 	import Button from '../atoms/Button.svelte';
-	import Menu, { type MenuItem } from '../atoms/Menu.svelte';
+	import Menu, { type MenuGroup, type MenuItem } from '../atoms/Menu.svelte';
 	import Dialog from '../atoms/Dialog.svelte';
 	import { downloadText } from '#lib/utils/download-text.js';
 	import { eqSourceRun, sampleRunLabel } from '#lib/utils/eq-source.js';
@@ -56,12 +64,25 @@
 		expandedIndex = $bindable(null)
 	}: { titled?: boolean; expandedIndex?: number | null } = $props();
 
+	const uid = $props.id();
+
 	const scope = $derived(eqStore.channelScope);
-	/** Bands in the active bucket, still carrying their index in the flat array. */
-	const visibleBands = $derived(indexedFiltersInScope(eqStore.filters, scope));
+	/** The admin's filters the Add menu offers. Config, so fixed for the page. */
+	const siteDefs = siteFilterDefs();
+	/** Which bands are site filters, by flat index. They reach both ears, so every scope lists them. */
+	const sites = $derived(siteFiltersIn(eqStore.filters, siteDefs));
+	const siteRows = $derived(
+		[...sites].map(([index, def]) => ({ index, def, filter: eqStore.filters[index] }))
+	);
+	/** The other bands of the active bucket, still carrying their index in the flat array. */
+	const visibleBands = $derived(
+		indexedFiltersInScope(eqStore.filters, scope).filter(({ index }) => !sites.has(index))
+	);
 	/** Shared bands stack on top of whichever ear is being edited — say so. */
 	const sharedBandCount = $derived(
-		scope === 'BOTH' ? 0 : countSharedFilters(eqStore.filters.filter((f) => f.enabled))
+		scope === 'BOTH'
+			? 0
+			: countSharedFilters(eqStore.filters.filter((f, i) => f.enabled && !sites.has(i)))
 	);
 
 	/** Whether the Graphic EQ export has a band to write (see `eq-file.ts`). */
@@ -92,43 +113,59 @@
 		void import('#lib/services/link-service.svelte.js').then((mod) => mod.linkService.autoPreamp());
 	}
 
-	const atMaxBands = $derived.by(() => {
+	/**
+	 * Whether one more band for `channel`, or for both ears without one, passes the cap. It costs
+	 * a slot on one ear or on both, so the cap is measured against the busiest output.
+	 */
+	function overCap(channel?: EqChannel): boolean {
 		const max = eqConstraintsStore.maxBands;
 		if (max <= 0) return false;
-		// A band added to the active bucket costs a slot on one ear (or both, in
-		// the shared bucket), so the cap is measured against the busiest output.
-		const probe: EQFilter = {
-			enabled: true,
-			type: 'PK',
-			freq: null,
-			q: null,
-			gain: null,
-			...(scope === 'BOTH' ? {} : { channel: scope })
-		};
+		const probe: EQFilter = { enabled: true, type: 'PK', freq: null, q: null, gain: null, channel };
 		return countBandsPerOutput([...eqStore.filters, probe]) > max;
-	});
+	}
+	const atMaxBands = $derived(overCap(scope === 'BOTH' ? undefined : scope));
+	/** Site filters reach both ears, whichever one is in view. */
+	const sitesFull = $derived(overCap());
 
 	/** Graphic mode: the band list is fixed, so add/remove/sort/import are no-ops. */
 	const isGraphic = $derived(eqConstraintsStore.isGraphic);
+
+	const addDisabled = $derived(atMaxBands || isGraphic || linkStore.readOnly);
+	const addHint = $derived(
+		isGraphic
+			? m.equalizer_filter_list_graphic_fixed()
+			: atMaxBands
+				? m.equalizer_filter_list_band_limit()
+				: undefined
+	);
 
 	const limitsSummary = $derived(
 		eqConstraintsStore.isLimiting ? limitsSummaryOf(eqConstraintsStore.profile) : ''
 	);
 
-	function addBand() {
-		const wasEmpty = eqStore.filters.length === 0;
+	function addBand(type: EQFilter['type'] = 'PK') {
 		// A new band joins the bucket the user is looking at.
-		const ok = eqCommands.addBand({
-			enabled: true,
-			type: 'PK',
-			freq: null,
-			q: null,
-			gain: null,
-			...(scope === 'BOTH' ? {} : { channel: scope })
-		});
+		added(
+			eqCommands.addBand({
+				enabled: true,
+				type,
+				freq: null,
+				q: null,
+				gain: null,
+				...(scope === 'BOTH' ? {} : { channel: scope })
+			})
+		);
+	}
+
+	function addSiteFilter(def: EqSiteFilterDef) {
+		added(eqCommands.addSiteFilter(def));
+	}
+
+	/** After an add: switch the EQ on for the first band, or say the cap refused it. */
+	function added(ok: boolean) {
 		// Only the first band flips the master toggle. Adding a band to a stack
 		// the user has deliberately bypassed is an edit, not a fresh start.
-		if (ok && wasEmpty) eqCommands.ensureEnabled();
+		if (ok && eqStore.filters.length === 1) eqCommands.ensureEnabled();
 		if (!ok && eqConstraintsStore.maxBands > 0) {
 			toast.warning(
 				m.eq_constraint_max_bands_reached({
@@ -138,6 +175,45 @@
 			);
 		}
 	}
+
+	const BAND_TYPES: [EQFilter['type'], () => string][] = [
+		['PK', m.equalizer_filter_list_peak],
+		['LSQ', m.equalizer_filter_list_lowshelf],
+		['HSQ', m.equalizer_filter_list_highshelf]
+	];
+
+	/** With site filters, Add is a menu: a band of each type, then the site's filters. */
+	const addItems: MenuGroup[] = $derived.by(() => {
+		const label = eqConstraintsStore.active.label;
+		const added = new Set([...sites.values()].map((def) => def.id));
+		return [
+			{
+				heading: m.equalizer_filter_list_bands(),
+				items: BAND_TYPES.map(([type, name]): MenuItem => {
+					const accepted = allowsType(eqConstraintsStore.profile, type);
+					return {
+						label: name(),
+						hint: accepted ? undefined : m.equalizer_filter_list_type_unsupported({ label }),
+						disabled: !accepted,
+						onSelect: () => addBand(type)
+					};
+				})
+			},
+			{
+				heading: m.equalizer_site_filters_title(),
+				items: siteDefs.map((def): MenuItem => ({
+					label: def.name,
+					hint: added.has(def.id)
+						? m.equalizer_site_filter_added()
+						: sitesFull
+							? m.equalizer_filter_list_band_limit()
+							: undefined,
+					disabled: added.has(def.id) || sitesFull,
+					onSelect: () => addSiteFilter(def)
+				}))
+			}
+		];
+	});
 
 	/** Fold every band onto the active constraint, as one undo entry. */
 	function fitToConstraint() {
@@ -239,6 +315,13 @@
 		deleteAllOpen = false;
 		expandedIndex = null;
 		eqCommands.replaceFilters([]);
+	}
+
+	/** Remove the band at `index`, keeping the open band open when it moves up a row. */
+	function removeBand(index: number) {
+		if (expandedIndex === index) expandedIndex = null;
+		else if (expandedIndex !== null && expandedIndex > index) expandedIndex--;
+		eqCommands.removeBand(index);
 	}
 
 	function updateFilter(index: number, partial: Partial<EQFilter>) {
@@ -359,21 +442,36 @@
 				</button>
 			{/if}
 		</span>
-		<Button
-			label={m.equalizer_filter_list_add()}
-			aria-label={m.equalizer_filter_list_add_band()}
-			hint={isGraphic
-				? m.equalizer_filter_list_graphic_fixed()
-				: atMaxBands
-					? m.equalizer_filter_list_band_limit()
-					: undefined}
-			variant="outline"
-			size="sm"
-			disabled={atMaxBands || isGraphic || linkStore.readOnly}
-			onclick={addBand}
-		>
-			{#snippet icon()}<Plus class="mr-1 size-3.5" aria-hidden="true" />{/snippet}
-		</Button>
+		{#if siteDefs.length > 0}
+			<Menu items={addItems}>
+				{#snippet trigger({ props })}
+					<Button
+						{...props}
+						label={m.equalizer_filter_list_add()}
+						aria-label={m.equalizer_filter_list_add_menu()}
+						hint={addHint}
+						variant="outline"
+						size="sm"
+						disabled={addDisabled}
+						activeOnOpen
+					>
+						{#snippet icon()}<Plus class="mr-1 size-3.5" aria-hidden="true" />{/snippet}
+					</Button>
+				{/snippet}
+			</Menu>
+		{:else}
+			<Button
+				label={m.equalizer_filter_list_add()}
+				aria-label={m.equalizer_filter_list_add_band()}
+				hint={addHint}
+				variant="outline"
+				size="sm"
+				disabled={addDisabled}
+				onclick={() => addBand()}
+			>
+				{#snippet icon()}<Plus class="mr-1 size-3.5" aria-hidden="true" />{/snippet}
+			</Button>
+		{/if}
 		<Menu items={moreItems} onCloseAutoFocus={openQueuedDialog}>
 			{#snippet trigger({ props })}
 				<Button
@@ -451,17 +549,53 @@
 	{/if}
 
 	<!--
+		The site filters: the admin's, by name, above the user's own bands and apart from them.
+		The band count covers both lists, so it sits on whichever comes first.
+	-->
+	{#if siteRows.length > 0}
+		<div class="flex items-baseline justify-between">
+			<span id="{uid}-sites" class="text-xs font-medium text-muted">
+				{m.equalizer_site_filters_title()}
+			</span>
+			{#if bandCount}
+				<span class="text-xs text-muted tabular-nums">
+					{m.equalizer_filter_list_band_count(bandCount)}
+				</span>
+			{/if}
+		</div>
+		<fieldset
+			class="m-0 min-w-0 border-0 p-0"
+			disabled={linkStore.readOnly}
+			aria-labelledby="{uid}-sites"
+		>
+			<div
+				class="@container divide-y divide-line-subtle overflow-hidden rounded-lg border border-line"
+			>
+				{#each siteRows as { index, def, filter } (def.id)}
+					<EqSiteFilterRow
+						{filter}
+						{index}
+						{def}
+						onUpdate={(partial) => updateFilter(index, partial)}
+						onRemove={() => removeBand(index)}
+					/>
+				{/each}
+			</div>
+		</fieldset>
+	{/if}
+
+	<!--
 		The bands — only the active bucket's. `index` stays the band's position in the
 		flat `eqStore.filters` array, which is what every command addresses; narrowing
 		the view must never renumber it.
 
 		A fieldset, so one `disabled` stops every row while linked uniPEQ takes no edits.
 	-->
-	{#if visibleBands.length > 0 || bandCount}
+	{#if visibleBands.length > 0 || (bandCount && siteRows.length === 0)}
 		<!-- With a band cap, shown over an empty bucket too: the other buckets' bands count against it. -->
 		<div class="flex items-baseline justify-between">
 			<span class="text-xs font-medium text-muted">{m.equalizer_filter_list_bands()}</span>
-			{#if bandCount}
+			{#if bandCount && siteRows.length === 0}
 				<span class="text-xs text-muted tabular-nums">
 					{m.equalizer_filter_list_band_count(bandCount)}
 				</span>
@@ -498,11 +632,7 @@
 						expanded={expandedIndex === index}
 						onToggle={() => (expandedIndex = expandedIndex === index ? null : index)}
 						onUpdate={(partial) => updateFilter(index, partial)}
-						onRemove={() => {
-							if (expandedIndex === index) expandedIndex = null;
-							else if (expandedIndex !== null && expandedIndex > index) expandedIndex--;
-							eqCommands.removeBand(index);
-						}}
+						onRemove={() => removeBand(index)}
 					/>
 				{/each}
 			</div>

@@ -931,6 +931,58 @@ EQUALIZER: {
 
 - `AUTOEQ_DEFAULT_BAND_COUNT` — 필터 목록이 비어 있을 때 **AutoEQ 실행**이 생성할 필터 밴드 수입니다. 기본값은 `8`입니다. 목록에 밴드가 하나라도 있으면 그 개수가 우선하므로, 사용자는 실행 전에 밴드를 추가하거나 제거해 원하는 개수를 직접 정할 수 있습니다. `1` 미만의 값은 무시되며, 활성화된 EQ 제약 조건의 밴드 상한도 그대로 적용됩니다. 5밴드 기기가 연결되어 있다면 5개가 생성됩니다.
 - `EQCAPS_URL` — [하드웨어 EQ](../features/device-peq.mdx)와 [EQ 제약 조건](../features/equalizer.mdx#eq-constraints) 선택 창이 기기·앱의 EQ 제약 조건을 읽어오는 곳으로, [eqcaps](https://github.com/potatosalad775/eqcaps) `/v1/` 채널의 사본입니다. 기본값은 GitHub Pages의 공식 채널이며, 미러나 직접 호스팅한 사본을 쓸 때 지정합니다. 이 URL은 CORS와 함께 `index.json`과 `profiles/`를 제공해야 합니다. 접근할 수 없어도 Built-in 제약 조건은 동작하고, 알려진 제조사의 기기도 연결됩니다.
+- `FILTERS` — 사이트 필터. 아래에서 설명합니다. 기본값은 없습니다.
+
+#### `FILTERS`
+
+```javascript
+EQUALIZER: {
+  FILTERS: [
+    { id: "bass", name: "Bass", type: "LSQ", freq: 105, q: 0.707,
+      description: "105 Hz 로우 쉘프.", min: -6, max: 12 },
+    { id: "ear", name: "Ear gain", type: "PK", freq: 2750, q: 1, min: -6, max: 6, step: 0.1 },
+  ],
+},
+```
+
+사이트 필터는 방문자가 자신의 EQ에 넣을 수 있도록 관리자가 이름을 붙여 정의하는 필터입니다. `FILTERS`를 설정하면 이퀄라이저의 **추가** 버튼이 메뉴를 엽니다. 메뉴에서는 **피크**, **로우쉘프**, **하이쉘프** 밴드를 고르거나, 그 아래 **사이트 필터**에서 관리자가 정한 필터를 고릅니다. 기본값처럼 설정하지 않으면 **추가** 는 메뉴 없이 바로 피크 밴드를 추가합니다.
+
+사이트 필터는 `type`, `freq`, `q` 그대로 양쪽 귀에 적용되는 밴드로, 0 dB에서 시작합니다. 방문자의 다른 밴드 위에 이름으로 표시되며, 게인만 바꿀 수 있습니다. 그 밖의 모든 곳에서는 다른 밴드와 같습니다. 그래프, 오디오 플레이어, 내보내기, 기록, 공유 링크, 하드웨어 EQ가 그렇고, 하드웨어 EQ에서는 기기의 밴드 수 제한에도 포함됩니다.
+
+각 항목은 타겟 커스터마이저 필터와 같은 필드를 가집니다.
+
+- `id` — 필터 고유 식별자. 공유 링크에 함께 담기며, 링크를 만든 뒤 `id`, `type`, `freq`, `q`가 바뀐 필터는 그 링크를 열면 일반 밴드로 들어옵니다.
+- `name` — 방문자에게 보이는 이름. 적은 그대로 표시됩니다.
+- `type` — `LSQ`(Low Shelf), `HSQ`(High Shelf), `PK`(Peaking) 중 하나. `TILT`는 곡선 전체의 기울기이지 밴드가 아니므로 받지 않습니다.
+- `freq` — 중심·코너 주파수 (Hz). 0보다 커야 합니다.
+- `q` — Q값. 0보다 커야 합니다.
+- `description` — 선택 사항. 이름 옆 정보 버튼을 누르면 표시되는 설명
+- `min`, `max`, `step` — 선택 사항. 게인의 최솟값·최댓값·간격 (dB). 기본값과 규칙은 [타겟 커스터마이저 필터](#target_customizer)와 같습니다: -20 ~ 20, 0.5 간격이며, 범위는 0을 포함해야 하고 `step`은 양 끝을 나누어떨어지게 해야 합니다.
+
+`type`이 다르거나, `freq`나 `q`가 0보다 큰 숫자가 아니거나, `id`가 이미 쓰인 항목은 건너뜁니다. 규칙에 어긋나는 `min`, `max`, `step`은 기본값으로 돌아갑니다. 두 경우 모두 브라우저 콘솔에 필터의 `id`와 함께 한 번 경고가 표시됩니다.
+
+:::tip[하나의 목록을 두 곳에서]
+`config.js`는 일반 JavaScript이므로, 타겟 커스터마이저에도 같은 필터를 제공하려면 `const CONFIG` 위에 목록을 한 번 선언하고 두 곳에서 쓰면 됩니다. `TILT`는 공유 목록에서 빼고 타겟 커스터마이저의 목록에만 넣으세요.
+
+```javascript
+const SITE_FILTERS = [
+  { id: "bass", name: "Bass", type: "LSQ", freq: 105, q: 0.707 },
+  { id: "ear", name: "Ear gain", type: "PK", freq: 2750, q: 1 },
+];
+
+const CONFIG = {
+  // ...
+  TARGET_CUSTOMIZER: {
+    CUSTOMIZABLE_TARGETS: ["KEMAR DF (KB006x) Target"],
+    FILTERS: [{ id: "tilt", name: "Tilt", type: "TILT", freq: 0, q: 0 }, ...SITE_FILTERS],
+  },
+  EQUALIZER: {
+    FILTERS: SITE_FILTERS,
+  },
+  // ...
+};
+```
+:::
 
 ### `UNIPEQ_LINK`
 

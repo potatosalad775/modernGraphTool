@@ -3,6 +3,7 @@ import { frStore } from '#lib/stores/fr-store.svelte.js';
 import { graphStore } from '#lib/stores/graph-store.svelte.js';
 import { eqStore } from '#lib/stores/eq-store.svelte.js';
 import { getConfigValue } from '#lib/utils/config.js';
+import { resolveSiteFilters, siteFilterDefs } from './eq-site-filter.js';
 import { curveName } from '#lib/utils/curve-name.js';
 import { sanitizeChannel } from '#lib/utils/eq-channel.js';
 import { baseline } from '#lib/graph/baseline.js';
@@ -219,10 +220,12 @@ class URLProvider {
 		// `parseStateParam` has already read each band with `parseFilter` and
 		// narrowed `channel` (an unknown value would make a band belong to no ear
 		// and quietly vanish from every scoped view); only the cap is repeated.
-		eqStore.filters = eq.filters.slice(0, MAX_BANDS).map((f) => {
+		const filters = eq.filters.slice(0, MAX_BANDS).map((f) => {
 			const channel = sanitizeChannel(f.channel);
 			return channel ? { ...f, channel } : { ...f, channel: undefined };
 		});
+		// A site filter this site doesn't have opens as an ordinary band.
+		eqStore.filters = resolveSiteFilters(filters, siteFilterDefs());
 		eqStore.preamp = Number.isFinite(eq.preamp) ? eq.preamp : 0;
 		eqStore.setEnabled(true);
 	}

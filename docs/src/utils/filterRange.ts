@@ -3,7 +3,7 @@ import type { FilterForm } from './configDefaults';
 /**
  * What the app does with a Target Customizer filter's `min` / `max` / `step`, restated for the
  * generator so it can say so before the config ships. The rules are `filterGainRange`'s, in
- * `src/lib/stores/target-adjustment-store.svelte.ts`: keep the two in step.
+ * `src/lib/utils/filter-range.ts`: keep the two in step.
  */
 
 const FINEST_STEP = 0.001;

@@ -12,6 +12,15 @@ import { eqFiltersEqual, type EQFilter } from '#lib/utils/equalizer.js';
 import { assignSlots, conformFilters, projectFilter } from '#lib/utils/eq-constraint.js';
 import { countBandsPerOutput } from '#lib/utils/eq-channel.js';
 import type { EqChannelScope } from '#lib/utils/eq-channel.js';
+import {
+	carrySiteFilters,
+	resolveSiteFilters,
+	siteFilterBand,
+	siteFilterDefs,
+	siteFilterEdit,
+	siteFiltersIn,
+	type EqSiteFilterDef
+} from './eq-site-filter.js';
 
 /**
  * EQ-store commands — add/remove/update filter bands and bulk-replace the
@@ -31,6 +40,21 @@ export const EQ_COMMAND_UUID = '__eq__';
 /** The band at `index`, or nothing when it is out of range. Not `.at()`: -1 must miss too. */
 function filterAt(index: number): EQFilter | undefined {
 	return eqStore.filters[index];
+}
+
+/** Which bands of the live list are site filters, by flat index (`siteFiltersIn`). */
+function liveSiteFilters(): Map<number, EqSiteFilterDef> {
+	return siteFiltersIn(eqStore.filters, siteFilterDefs());
+}
+
+/**
+ * `filters` folded onto the active constraint, as a bulk replace lands it. Its site filters take
+ * only the gain projection, as in `updateBand`: they stay the admin's, flagged until Fit.
+ */
+function conformReplacement(filters: EQFilter[]): EQFilter[] {
+	const sites = siteFiltersIn(filters, siteFilterDefs());
+	const fixed = new Set(filters.filter((_, i) => sites.has(i)));
+	return conformFilters(filters, eqConstraintsStore.profile, fixed);
 }
 
 // ─── Update a single filter ──────────────────────────────────────────────────
@@ -321,16 +345,22 @@ export const eqCommands = {
 	 * before application — out-of-range entries get pinned to the bound (or
 	 * the nearest grid step / listed value) rather than silently letting the
 	 * store hold a value the target can't take.
+	 *
+	 * A site filter takes only its switch and its gain, on the admin's grid, and only the gain is
+	 * projected: its type, frequency and Q stay the admin's, flagged until Fit moves them.
 	 */
 	updateBand(index: number, partial: Partial<EQFilter>): void {
 		const cur = filterAt(index);
 		if (!cur) return;
-		const merged: EQFilter = { ...cur, ...partial };
-		const clamped = projectInPlace(eqStore.filters, index, merged);
+		const site = liveSiteFilters().get(index);
+		const edit = site ? siteFilterEdit(site, partial) : partial;
+		const merged: EQFilter = { ...cur, ...edit };
+		const projected = projectInPlace(eqStore.filters, index, merged);
+		const clamped = site ? { ...merged, gain: projected.gain } : projected;
 		// Translate the clamped result back into a partial diff so the coalescer
 		// only commits what actually changed.
 		const diff: Partial<EQFilter> = {};
-		(Object.keys(partial) as (keyof EQFilter)[]).forEach((k) => {
+		(Object.keys(edit) as (keyof EQFilter)[]).forEach((k) => {
 			if (clamped[k] !== cur[k]) (diff[k] as unknown) = clamped[k];
 		});
 		// Also include any field that projection moved beyond the original partial
@@ -413,6 +443,21 @@ export const eqCommands = {
 		return true;
 	},
 
+	/**
+	 * Append site filter `def` at 0 dB, for both ears, whatever channel is in view. Unlike `addBand`
+	 * it is not projected: under a constraint it is flagged like any band, and Fit moves it. Returns
+	 * whether it was added: not when the list holds it already, or when it would pass the band cap.
+	 */
+	addSiteFilter(def: EqSiteFilterDef): boolean {
+		coalescer.flushAll();
+		if ([...liveSiteFilters().values()].some((d) => d.id === def.id)) return false;
+		const band = siteFilterBand(def);
+		const max = eqConstraintsStore.maxBands;
+		if (max > 0 && countBandsPerOutput([...eqStore.filters, band]) > max) return false;
+		commandHistory.execute(new AddEqFilterCommand(band), frStore);
+		return true;
+	},
+
 	/** Remove the band at `index`. Pushes immediately to history. */
 	removeBand(index: number): void {
 		coalescer.flushAll();
@@ -430,7 +475,7 @@ export const eqCommands = {
 	 */
 	replaceFilters(filters: EQFilter[]): void {
 		coalescer.clear();
-		const clamped = conformFilters(filters, eqConstraintsStore.profile);
+		const clamped = conformReplacement(filters);
 		commandHistory.execute(new ReplaceEqFiltersCommand(clamped), frStore);
 	},
 
@@ -446,6 +491,9 @@ export const eqCommands = {
 	 * Still one command, so it is one undo entry. In `BOTH` scope with no
 	 * per-channel bands present it is exactly `replaceFilters`.
 	 *
+	 * Site filters stay too, after the shared bands: AutoEQ fits without them,
+	 * and they go on top of what it fits.
+	 *
 	 * `amend` folds the result into an earlier replace instead of pushing a new
 	 * entry, as long as that one is still the latest in history. AutoEQ's
 	 * auto-apply re-runs on every tilt nudge, and an undo entry per nudge would
@@ -458,18 +506,20 @@ export const eqCommands = {
 	): ReplaceEqFiltersCommand {
 		const channel = scope === 'BOTH' ? undefined : scope;
 		const stamped = filters.map((f) => ({ ...f, channel }));
-		const others = eqStore.filters.filter((f) =>
-			scope === 'BOTH' ? f.channel != null : f.channel !== scope
+		const sites = liveSiteFilters();
+		const others = eqStore.filters.filter((f, i) =>
+			scope === 'BOTH' ? f.channel != null || sites.has(i) : f.channel !== scope
 		);
+		const shared = others.filter((f) => f.channel == null);
 		// Rebuilt in bucket order (shared, then L, then R) so the flat array's
 		// order keeps matching what the scoped list shows.
 		const next = [
-			...(scope === 'BOTH' ? stamped : others.filter((f) => f.channel == null)),
+			...(scope === 'BOTH' ? [...stamped, ...shared] : shared),
 			...(scope === 'L' ? stamped : others.filter((f) => f.channel === 'L')),
 			...(scope === 'R' ? stamped : others.filter((f) => f.channel === 'R'))
 		];
 		coalescer.clear();
-		const clamped = conformFilters(next, eqConstraintsStore.profile);
+		const clamped = conformReplacement(next);
 		if (amend && commandHistory.isLatest(amend)) {
 			amend.amend(clamped);
 			return amend;
@@ -488,11 +538,14 @@ export const eqCommands = {
 	 * is still the latest entry. A `fresh` list (uniPEQ read its device, or switched preset) is an
 	 * undo barrier, so history is cleared: undoing past it would hand the device another device's
 	 * or preset's bands.
+	 *
+	 * The link carries plain bands, so a site filter that is still the same band stays one.
 	 */
 	adoptLinked(
-		filters: EQFilter[],
+		linked: EQFilter[],
 		{ amend, fresh = false }: { amend?: ReplaceEqFiltersCommand | null; fresh?: boolean } = {}
 	): ReplaceEqFiltersCommand | null {
+		const filters = carrySiteFilters(eqStore.filters, linked, siteFilterDefs());
 		coalescer.clear();
 		if (fresh) {
 			eqStore.filters = filters.map((f) => ({ ...f }));
@@ -511,14 +564,21 @@ export const eqCommands = {
 	/**
 	 * Apply a history snapshot's filters + preamp as one undoable command.
 	 * Used by the History & Compare UI's A/B switch. Skips when the live
-	 * state already matches the snapshot byte-for-byte.
+	 * bands, which of them are site filters, and the preamp already match
+	 * the snapshot. A bookmark can outlive the site filters it was saved with: those
+	 * bands come back as ordinary ones.
 	 */
-	applySnapshot(filters: EQFilter[], preamp: number): void {
+	applySnapshot(saved: EQFilter[], preamp: number): void {
+		const filters = resolveSiteFilters(saved, siteFilterDefs());
 		coalescer.flushAll();
+		const sites = liveSiteFilters();
 		const sameLength = eqStore.filters.length === filters.length;
 		const samePreamp = eqStore.preamp === preamp;
 		const sameContent =
-			sameLength && filters.every((f, i) => eqFiltersEqual(eqStore.filters[i], f));
+			sameLength &&
+			filters.every(
+				(f, i) => eqFiltersEqual(eqStore.filters[i], f) && sites.get(i)?.id === f.siteFilter
+			);
 		if (samePreamp && sameContent) return;
 		eqHistoryStore.suppressNext();
 		commandHistory.execute(new ApplyEqSnapshotCommand(filters, preamp), frStore);

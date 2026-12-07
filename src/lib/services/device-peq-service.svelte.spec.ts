@@ -18,6 +18,7 @@ import { hardwareProfile } from '#lib/utils/__fixtures__/eq-profiles.js';
 import { AUTO_WRITE_DELAY_MS, devicePeqService } from './device-peq-service.svelte.js';
 import { volumeWarning } from './volume-warning.svelte.js';
 import { eqCurve } from './eq-curve.svelte.js';
+import { setSiteFilters } from './eq-site-filter.fixtures.js';
 
 const connectModule = vi.hoisted(() => ({
 	connectHid: vi.fn(),
@@ -338,6 +339,27 @@ describe('devicePeqService on a device that can be on no preset', () => {
 		expect(device.pull).toHaveBeenCalledWith({});
 		expect(devicePeqStore.selection).toBe('unsaved');
 		expect(devicePeqStore.writeTarget).toEqual({});
+	});
+
+	// The device returns plain bands, and the Ear filter is one its profile takes as it is.
+	it('keeps a site filter the device reads back unchanged, and no other band', async () => {
+		setSiteFilters();
+		try {
+			const device = await connectOn(101, true, {});
+			eqStore.filters = [{ ...band(2750, 4), siteFilter: 'ear' }, band(400, 1)];
+			device.pull.mockResolvedValue({
+				filters: [
+					{ type: 'PK', freq: 2750, q: 1, gain: 4 },
+					{ type: 'PK', freq: 400, q: 1, gain: 1 }
+				]
+			});
+
+			await devicePeqService.read();
+
+			expect(eqStore.filters).toEqual([{ ...band(2750, 4), siteFilter: 'ear' }, band(400, 1)]);
+		} finally {
+			delete window.GRAPHTOOL_CONFIG;
+		}
 	});
 
 	it('asks no other device where it is before a Read', async () => {

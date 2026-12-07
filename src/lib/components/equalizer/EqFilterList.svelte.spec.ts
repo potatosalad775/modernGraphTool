@@ -29,6 +29,8 @@ import { eqCurve } from '#lib/services/eq-curve.svelte.js';
 import { conformFilters } from '#lib/utils/eq-constraint.js';
 import { toast } from '#lib/services/toast.js';
 import { downloadText } from '#lib/utils/download-text.js';
+import { parametricPreset } from '#lib/utils/__fixtures__/eq-profiles.js';
+import { BASS_FILTER, setSiteFilters } from '#lib/services/eq-site-filter.fixtures.js';
 
 vi.mock('#lib/services/toast.js', () => ({
 	toast: { info: vi.fn(), success: vi.fn(), error: vi.fn(), warning: vi.fn() }
@@ -80,6 +82,7 @@ describe('EqFilterList', () => {
 		eqStore.linkedPreamp = null;
 		eqStore.isEnabled = false;
 		eqStore.channelScope = 'BOTH';
+		delete window.GRAPHTOOL_CONFIG;
 	});
 
 	describe('the preamp', () => {
@@ -642,6 +645,174 @@ describe('EqFilterList', () => {
 
 			await vi.waitFor(() => expect(eqStore.filters[1].freq).toBe(250));
 			expect(eqStore.filters[0].freq).toBe(100);
+		});
+	});
+
+	describe('site filters', () => {
+		const bass: EQFilter = {
+			enabled: true,
+			type: 'LSQ',
+			freq: 105,
+			q: 0.707,
+			gain: 0,
+			siteFilter: 'bass'
+		};
+		const addMenu = () => page.getByRole('button', { name: 'Add a band or a site filter' });
+		const siteGroup = () => page.getByRole('group', { name: 'Site filters' });
+		const gainBox = () => page.getByRole('spinbutton', { name: 'Bass (dB) gain, dB' });
+
+		beforeEach(() => setSiteFilters());
+
+		// The target customizer's filters are not the Equalizer's, whatever their ids.
+		it('offers none without EQUALIZER.FILTERS: Add adds a band, and a named band stays a band', async () => {
+			window.GRAPHTOOL_CONFIG = { TARGET_CUSTOMIZER: { FILTERS: [BASS_FILTER] } };
+			eqStore.filters = [{ ...bass, gain: 3 }];
+			await render(EqFilterList);
+
+			await vi.waitFor(() =>
+				expect(document.querySelectorAll('input[type="number"]')).toHaveLength(3)
+			);
+			expect(siteGroup().query()).toBeNull();
+			expect(addMenu().query()).toBeNull();
+
+			await addButton().click();
+			await vi.waitFor(() => expect(eqStore.filters).toHaveLength(2));
+			expect(eqStore.filters[1].type).toBe('PK');
+			expect(page.getByRole('menu').query()).toBeNull();
+		});
+
+		/** Type `value` into the Bass gain box and leave it, as a user would. */
+		async function typeGain(value: string) {
+			const box = gainBox().element() as HTMLInputElement;
+			box.focus();
+			await gainBox().fill(value);
+			box.blur();
+		}
+
+		it('adds one from the Add menu, for both ears, and offers it only once', async () => {
+			eqStore.channelScope = 'L';
+			await render(EqFilterList);
+
+			await addMenu().click();
+			await page.getByRole('menuitem', { name: 'Bass (dB)', exact: true }).click();
+
+			await vi.waitFor(() => expect(eqStore.filters).toEqual([bass]));
+			expect(eqStore.isEnabled).toBe(true);
+			await expect.element(siteGroup().getByText('Bass (dB)')).toBeVisible();
+			expect((gainBox().element() as HTMLInputElement).value).toBe('0.0');
+
+			await addMenu().click();
+			await expect
+				.element(page.getByRole('menuitem', { name: 'Bass (dB)', exact: true }))
+				.toHaveAttribute('data-disabled');
+		});
+
+		it('keeps a typed gain on the site’s step and inside its range', async () => {
+			eqStore.filters = [bass];
+			await render(EqFilterList);
+
+			await typeGain('3.3');
+			await vi.waitFor(() => expect(eqStore.filters[0].gain).toBe(3.5));
+			expect((gainBox().element() as HTMLInputElement).value).toBe('3.5');
+
+			await typeGain('50');
+			await vi.waitFor(() => expect(eqStore.filters[0].gain).toBe(20));
+			expect((gainBox().element() as HTMLInputElement).value).toBe('20.0');
+		});
+
+		// A share link or uniPEQ can leave a gain off the site's grid: the box shows what plays.
+		it('shows the gain the band holds, off the site’s grid or not', async () => {
+			eqStore.filters = [{ ...bass, gain: 25.3 }];
+			await render(EqFilterList);
+
+			await expect.element(gainBox()).toHaveValue(25.3);
+		});
+
+		it('lists them apart from the bands, in every channel view', async () => {
+			eqStore.filters = [makeFilter({ freq: 100 }), bass, makeFilter({ freq: 200, channel: 'R' })];
+			eqStore.channelScope = 'R';
+			await render(EqFilterList);
+
+			await expect.element(siteGroup().getByText('Bass (dB)')).toBeVisible();
+			// The R band alone among the bands; the shared one is counted below them.
+			await expect.element(page.getByText(/1 shared band/)).toBeVisible();
+			expect(document.querySelectorAll('input[type="number"]')).toHaveLength(1 + 3);
+		});
+
+		it('removes one with its own X, and Undo brings it back', async () => {
+			eqStore.filters = [bass];
+			await render(EqFilterList);
+
+			await page.getByRole('button', { name: 'Remove Bass (dB)' }).click();
+			await vi.waitFor(() => expect(eqStore.filters).toEqual([]));
+			await expect.element(siteGroup()).not.toBeInTheDocument();
+
+			commandHistory.undo(frStore);
+			await expect.element(siteGroup().getByText('Bass (dB)')).toBeVisible();
+		});
+
+		it('shows a band named for a filter the site does not have as an ordinary band', async () => {
+			eqStore.filters = [{ ...bass, siteFilter: 'gone' }];
+			await render(EqFilterList);
+
+			await vi.waitFor(() =>
+				expect(document.querySelectorAll('input[type="number"]')).toHaveLength(3)
+			);
+			expect(siteGroup().query()).toBeNull();
+		});
+
+		describe('under a constraint', () => {
+			const strict = parametricPreset('strict', {
+				label: 'Strict 2-band',
+				maxBands: 2,
+				types: ['PK']
+			});
+
+			beforeEach(() => {
+				eqConstraintsStore.presets = [...BUILTIN_PRESETS, strict];
+				eqConstraintsStore.activeId = strict.id;
+			});
+
+			it('count toward the band limit', async () => {
+				eqStore.filters = [makeFilter({ freq: 1000 })];
+				await render(EqFilterList);
+
+				await addMenu().click();
+				await page.getByRole('menuitem', { name: 'Ear (dB)', exact: true }).click();
+
+				await expect.element(page.getByText('2 of 2')).toBeVisible();
+				await expect.element(addMenu()).toBeDisabled();
+			});
+
+			// The store does not change, so nothing re-renders the box: it is written from the store.
+			it('show the gain the constraint left when it refuses a typed one', async () => {
+				eqConstraintsStore.presets = [
+					...BUILTIN_PRESETS,
+					parametricPreset('strict', { label: 'Strict 2-band', gain: { min: -3, max: 3 } })
+				];
+				eqStore.filters = [{ ...bass, gain: 3 }];
+				await render(EqFilterList);
+
+				await typeGain('5');
+
+				expect(eqStore.filters[0].gain).toBe(3);
+				expect((gainBox().element() as HTMLInputElement).value).toBe('3.0');
+			});
+
+			it('are flagged like a band, and Fit makes one an ordinary band it accepts', async () => {
+				eqStore.filters = [{ ...bass, gain: 4 }];
+				await render(EqFilterList);
+
+				await expect
+					.element(page.getByText(/Strict 2-band doesn't accept this filter's type/))
+					.toBeInTheDocument();
+				await page.getByRole('button', { name: 'Fit 1 band' }).click();
+
+				await vi.waitFor(() => expect(eqStore.filters[0].type).toBe('PK'));
+				expect(eqStore.filters[0].siteFilter).toBeUndefined();
+				await expect.element(siteGroup()).not.toBeInTheDocument();
+				expect(document.querySelectorAll('input[type="number"]')).toHaveLength(3);
+			});
 		});
 	});
 

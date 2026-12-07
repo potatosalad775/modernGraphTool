@@ -17,9 +17,10 @@
 <Button
 	label={m.inspection_toggle_label()}
 	onclick={handleClick}
-	variant={enabled ? 'primary' : 'outline'}
+	variant="outline"
+	pressed={enabled}
 	size="toolbar"
 >
-	<span class="h-5 w-px {enabled ? 'bg-accent-content/30' : 'bg-base-content/20'}"></span>
+	<span class="h-5 w-px {enabled ? 'bg-accent-content/30' : 'bg-line-strong'}"></span>
 	<span class="font-semibold">{enabled ? 'ON' : 'OFF'}</span>
 </Button>

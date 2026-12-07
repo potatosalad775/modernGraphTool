@@ -24,7 +24,7 @@
 			: 'h-2 hover:h-2.5'}"
 	>
 		<ScrollArea.Thumb
-			class="relative flex-1 rounded-full bg-base-content/20 transition-colors duration-200 group-hover:bg-base-content/30"
+			class="relative flex-1 rounded-full bg-line-strong transition-colors duration-200 group-hover:bg-base-content/30"
 		/>
 	</ScrollArea.Scrollbar>
 {/snippet}

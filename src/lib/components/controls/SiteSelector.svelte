@@ -183,7 +183,7 @@
 
 {#snippet unverifiedBadge()}
 	<span
-		class="shrink-0 rounded border border-base-content/30 px-1 text-xs font-normal text-base-content/80"
+		class="shrink-0 rounded-md border border-base-content/30 px-1 text-xs font-normal text-muted"
 	>
 		{m.site_selector_unverified_badge()}
 	</span>
@@ -212,10 +212,10 @@
 				aria-label={triggerAriaLabel}
 				variant="ghost"
 				size="sm"
-				class="min-w-36 justify-between gap-1 rounded border border-base-content/20 bg-base-200 px-2
+				class="min-w-36 justify-between gap-1 rounded-md border border-line-strong bg-base-200 px-2
 					py-1 text-sm font-normal hover:bg-base-300"
 			>
-				<ChevronDown class="h-3 w-3 shrink-0 text-base-content/60" aria-hidden="true" />
+				<ChevronDown class="h-3 w-3 shrink-0 text-subtle" aria-hidden="true" />
 			</Button>
 		{/snippet}
 
@@ -223,7 +223,7 @@
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div bind:this={rootEl} {onkeydown} class="flex min-h-0 flex-col">
 			{#if showFilter}
-				<div class="shrink-0 border-b border-base-content/15 p-1.5">
+				<div class="shrink-0 border-b border-line p-1.5">
 					<Input
 						type="search"
 						bind:value={query}
@@ -250,7 +250,7 @@
 						<h3
 							id="{uid}-{group.type}"
 							class="sticky top-0 z-10 bg-base-200 p-2 text-xs font-semibold tracking-wider
-								text-base-content/80 uppercase"
+								text-muted uppercase"
 						>
 							{dbTypeLabel(group.type)}
 						</h3>
@@ -266,7 +266,7 @@
 										aria-describedby={entry.verified ? undefined : noteId}
 										onclick={() => (open = false)}
 										{@attach current ? revealCurrent : undefined}
-										class="flex cursor-pointer items-center justify-between gap-2 rounded px-2 py-1
+										class="flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1
 											text-sm text-base-content no-underline hover:bg-base-300
 											focus-visible:bg-base-300 focus-visible:ring-1 focus-visible:ring-accent
 											focus-visible:outline-hidden
@@ -282,7 +282,7 @@
 						</ul>
 					</section>
 				{:else}
-					<p class="px-2 py-2 text-center text-sm text-base-content/80">
+					<p class="px-2 py-2 text-center text-sm text-muted">
 						{m.site_selector_no_results()}
 					</p>
 				{/each}
@@ -294,7 +294,7 @@
 				`aria-describedby`, so a screen reader reads it on focus.
 			-->
 			{#if hasUnverified}
-				<p class="shrink-0 border-t border-base-content/15 px-3 py-2 text-xs text-base-content/80">
+				<p class="shrink-0 border-t border-line px-3 py-2 text-xs text-muted">
 					{@render unverifiedBadge()}
 					<span id={noteId}>{m.site_selector_unverified()}</span>
 				</p>

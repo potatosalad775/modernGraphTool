@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+	import NativeSelect from '#lib/components/atoms/NativeSelect.svelte';
 	import { getConfigValue } from '#lib/utils/config.js';
 	import { trustedHtml } from '#lib/utils/trusted-types.js';
 	import { urlProvider } from '#lib/services/url-provider.js';
@@ -19,11 +20,9 @@
 	import Accordion from '../atoms/Accordion.svelte';
 	import AccordionItem from '../atoms/AccordionItem.svelte';
 	import InfoPopover from '../atoms/InfoPopover.svelte';
+	import Field from '../atoms/Field.svelte';
 
 	const appVersion = __APP_VERSION__;
-	const uid = $props.id();
-	const shortcutsLabelId = `${uid}-shortcuts`;
-	const analyticsLabelId = `${uid}-analytics`;
 
 	interface DescriptionItem {
 		TYPE: string;
@@ -57,7 +56,7 @@
 
 <div class="flex h-full flex-col overflow-y-auto">
 	<!-- Theme + Language row -->
-	<div class="flex items-center gap-2 border-b border-base-content/15 bg-base-200 px-3 py-2">
+	<div class="flex items-center gap-2 border-b border-line bg-base-200 px-3 py-2">
 		<Button
 			onclick={() => crossFade(() => settingsStore.toggleTheme())}
 			title={settingsStore.theme === 'dark'
@@ -68,7 +67,6 @@
 				: settingsStore.toggleResumesSystem
 					? m.misc_panel_theme_hint_resume()
 					: undefined}
-			class="h-8 w-8"
 			variant="outline"
 			size="icon"
 		>
@@ -80,18 +78,19 @@
 		</Button>
 		{#if enableI18n}
 			<div class="flex flex-1 items-center gap-2">
-				<div class="mx-1 h-8 w-px bg-base-content/20"></div>
-				<Globe class="-ml-0.5 h-4 w-4 text-base-content/70" aria-hidden="true" />
-				<select
+				<div class="mx-1 h-8 w-px bg-line-strong"></div>
+				<Globe class="-ml-0.5 h-4 w-4 text-muted" aria-hidden="true" />
+				<NativeSelect
+					size="md"
 					value={getLocale()}
 					aria-label={m.misc_panel_language_label()}
 					onchange={handleLocaleChange}
-					class="h-8 flex-1 rounded-md border border-base-content/20 bg-base-100 pl-2 text-xs hover:cursor-pointer hover:bg-base-content/10 focus:ring-1 focus:ring-accent focus:outline-hidden"
+					class="flex-1"
 				>
 					{#each languages as lang (lang.value)}
 						<option value={lang.value}>{lang.label}</option>
 					{/each}
-				</select>
+				</NativeSelect>
 			</div>
 		{/if}
 	</div>
@@ -105,56 +104,50 @@
 			class="px-1"
 			revealOnOpen
 		>
-			<div class="flex items-center justify-between p-2 pt-1">
-				<div class="flex items-center">
-					<span id={shortcutsLabelId} class="flex-1 text-xs font-medium text-base-content/80">
-						{m.misc_panel_single_key_shortcuts()}
-					</span>
-					<InfoPopover
-						label={m.info_popover_about({ topic: m.misc_panel_single_key_shortcuts() })}
-						class="ml-0.5"
-					>
+			<Field label={m.misc_panel_single_key_shortcuts()} class="p-2 pt-1">
+				{#snippet info()}
+					<InfoPopover label={m.info_popover_about({ topic: m.misc_panel_single_key_shortcuts() })}>
 						<p>{m.misc_panel_single_key_shortcuts_key_hint()}</p>
 						<p>{m.misc_panel_single_key_shortcuts_off_hint()}</p>
 						<p>{m.misc_panel_single_key_shortcuts_mod_hint()}</p>
 					</InfoPopover>
-				</div>
-				<Switch
-					aria-labelledby={shortcutsLabelId}
-					labelClass="text-xs font-normal"
-					size="sm"
-					bind:checked={
-						() => settingsStore.singleKeyShortcuts, (on) => settingsStore.setSingleKeyShortcuts(on)
-					}
-				/>
-			</div>
-			<!-- Only where this deployment has analytics for this visitor (squig.link hosts) -->
-			{#if analyticsService.available}
-				<div class="flex items-center justify-between p-2 pt-1">
-					<div class="flex items-center">
-						<span id={analyticsLabelId} class="flex-1 text-xs font-medium text-base-content/80">
-							{m.misc_panel_analytics()}
-						</span>
-						<InfoPopover
-							label={m.info_popover_about({ topic: m.misc_panel_analytics() })}
-							class="ml-0.5"
-						>
-							<p>{m.misc_panel_analytics_what_hint()}</p>
-							<p>{m.misc_panel_analytics_off_hint()}</p>
-						</InfoPopover>
-					</div>
+				{/snippet}
+				{#snippet children({ labelId })}
 					<Switch
-						aria-labelledby={analyticsLabelId}
+						aria-labelledby={labelId}
 						labelClass="text-xs font-normal"
 						size="sm"
 						bind:checked={
-							() => analyticsService.consent === 'granted', (on) => analyticsService.setConsent(on)
+							() => settingsStore.singleKeyShortcuts,
+							(on) => settingsStore.setSingleKeyShortcuts(on)
 						}
 					/>
-				</div>
+				{/snippet}
+			</Field>
+			<!-- Only where this deployment has analytics for this visitor (squig.link hosts) -->
+			{#if analyticsService.available}
+				<Field label={m.misc_panel_analytics()} class="p-2 pt-1">
+					{#snippet info()}
+						<InfoPopover label={m.info_popover_about({ topic: m.misc_panel_analytics() })}>
+							<p>{m.misc_panel_analytics_what_hint()}</p>
+							<p>{m.misc_panel_analytics_off_hint()}</p>
+						</InfoPopover>
+					{/snippet}
+					{#snippet children({ labelId })}
+						<Switch
+							aria-labelledby={labelId}
+							labelClass="text-xs font-normal"
+							size="sm"
+							bind:checked={
+								() => analyticsService.consent === 'granted',
+								(on) => analyticsService.setConsent(on)
+							}
+						/>
+					{/snippet}
+				</Field>
 			{/if}
 		</AccordionItem>
-		<div class="mt-1 h-px w-full bg-base-content/20"></div>
+		<div class="mt-1 h-px w-full bg-line-strong"></div>
 	</Accordion>
 
 	<!-- Description (conditional) -->
@@ -165,7 +158,7 @@
 				{#if item.TYPE.toUpperCase() === 'TEXT'}
 					<p>{item.CONTENT}</p>
 				{:else if item.TYPE.toUpperCase() === 'IMAGE'}
-					<img src={item.CONTENT} alt="" class="max-w-full rounded" />
+					<img src={item.CONTENT} alt="" class="max-w-full rounded-md" />
 				{:else if item.TYPE.toUpperCase() === 'HTML'}
 					<!-- operator-supplied config content — trusted by definition -->
 					{@html trustedHtml(item.CONTENT)}
@@ -182,7 +175,7 @@
 		<div class="flex items-baseline gap-2">
 			<h3 class="text-base font-bold text-base-content">modernGraphTool v2</h3>
 		</div>
-		<p class="-mt-1 text-xs text-base-content/80">v{appVersion}</p>
+		<p class="-mt-1 text-xs text-muted">v{appVersion}</p>
 		<div class="flex gap-2 pt-0.5">
 			<!-- GitHub button -->
 			<Button
@@ -192,7 +185,7 @@
 				title="GitHub"
 				variant="ghost"
 				size="icon-sm"
-				class="text-base-content/60 hover:bg-base-300"
+				class="text-subtle hover:bg-base-300"
 			>
 				<svg
 					xmlns="http://www.w3.org/2000/svg"
@@ -219,7 +212,7 @@
 				title={m.misc_panel_docs()}
 				variant="ghost"
 				size="icon-sm"
-				class="text-base-content/60 hover:bg-base-300"
+				class="text-subtle hover:bg-base-300"
 			>
 				<BookOpen class="h-4 w-4" aria-hidden="true" />
 			</Button>
@@ -232,7 +225,7 @@
 				title={m.version_update_toast_changelog()}
 				variant="ghost"
 				size="icon-sm"
-				class="text-base-content/60 hover:bg-base-300"
+				class="text-subtle hover:bg-base-300"
 			>
 				<ScrollText class="h-4 w-4" aria-hidden="true" />
 			</Button>
@@ -242,7 +235,7 @@
 				title={m.tutorial_modal_replay_btn()}
 				variant="ghost"
 				size="icon-xs"
-				class="text-base-content/60 hover:bg-base-300"
+				class="text-subtle hover:bg-base-300"
 				onclick={() => tutorialStore.open('welcome')}
 			>
 				<GraduationCap class="size-4.5" aria-hidden="true" />
@@ -257,7 +250,7 @@
 					title={m.misc_panel_donate()}
 					variant="ghost"
 					size="icon-sm"
-					class="text-base-content/60 hover:bg-base-300"
+					class="text-subtle hover:bg-base-300"
 				>
 					<Heart class="h-4 w-4" aria-hidden="true" />
 				</Button>

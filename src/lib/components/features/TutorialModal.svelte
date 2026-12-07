@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { layerClass } from '#lib/components/atoms/surface.js';
 	import { onMount } from 'svelte';
 	import { Dialog } from 'bits-ui';
 	import { fade } from 'svelte/transition';
@@ -181,7 +182,7 @@
 >
 	<Dialog.Portal>
 		<Dialog.Overlay
-			class="fixed inset-0 z-40 transition-colors duration-300 {hasSpotlight
+			class="fixed inset-0 {layerClass.overlay} transition-colors duration-300 {hasSpotlight
 				? ''
 				: 'bg-scrim backdrop-blur-sm'}"
 		/>
@@ -193,7 +194,7 @@
 			<div
 				aria-hidden="true"
 				out:fade={{ duration: 150 }}
-				class="pointer-events-none fixed z-40 rounded-lg border-2 border-accent transition-all duration-300 ease-out"
+				class="pointer-events-none fixed {layerClass.overlay} rounded-lg border-2 border-accent transition-all duration-300 ease-out"
 				style={spotlightStyle}
 			></div>
 		{/if}
@@ -203,7 +204,7 @@
 		-->
 		<Dialog.Content
 			interactOutsideBehavior="ignore"
-			class="fixed z-50 w-[calc(100%-2rem)] max-w-sm rounded-xl bg-base-200 shadow-2xl transition-[top,bottom,left,transform] duration-300 ease-out"
+			class="fixed {layerClass.floating} w-[calc(100%-2rem)] max-w-sm rounded-xl bg-base-200 shadow-2xl transition-[top,bottom,left,transform] duration-300 ease-out"
 			style={dialogStyle}
 		>
 			<!-- Measured for placement: whether the dialog fits beside its target. -->
@@ -235,12 +236,12 @@
 						</Dialog.Title>
 					{/if}
 
-					<Dialog.Description class="mt-1 text-sm leading-relaxed text-pretty text-base-content/80">
+					<Dialog.Description class="mt-1 text-sm leading-relaxed text-pretty text-muted">
 						<TutorialText text={step.content()} />
 					</Dialog.Description>
 
 					{#if step.tips && showTips}
-						<div class="mt-3 space-y-1.5 text-xs leading-5 text-pretty text-base-content/80">
+						<div class="mt-3 space-y-1.5 text-xs leading-5 text-pretty text-muted">
 							{#each step.tips as tip, i (i)}
 								<p><TutorialText text={tip()} /></p>
 							{/each}
@@ -261,7 +262,7 @@
 				</div>
 
 				<div
-					class="flex items-center justify-between border-t border-base-content/10 {compact
+					class="flex items-center justify-between border-t border-line-subtle {compact
 						? 'px-4 py-2'
 						: 'px-6 py-3'}"
 				>
@@ -277,7 +278,7 @@
 								class="relative h-1.5 rounded-full transition-all after:absolute after:top-1/2 after:left-1/2 after:size-6 after:-translate-x-1/2 after:-translate-y-1/2 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-base-200 focus-visible:outline-hidden {i ===
 								currentStep
 									? 'w-4 bg-accent'
-									: 'w-1.5 bg-base-content/20 hover:bg-base-content/35'}"
+									: 'w-1.5 bg-line-strong hover:bg-base-content/35'}"
 								onclick={() => (tutorialStore.step = i)}
 								aria-label={m.tutorial_modal_go_to_step({ step: i + 1 })}
 								aria-current={i === currentStep ? 'step' : undefined}
@@ -291,7 +292,7 @@
 								label={m.tutorial_modal_btn_skip()}
 								variant="ghost"
 								size="sm"
-								class="text-base-content/80 hover:text-base-content"
+								class="text-muted hover:text-base-content"
 								onclick={() => tutorialStore.dismiss()}
 							/>
 						{/if}

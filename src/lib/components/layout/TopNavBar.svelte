@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { layerClass } from '#lib/components/atoms/surface.js';
 	import { trustedHtml } from '#lib/utils/trusted-types.js';
 	import * as m from '#lib/paraglide/messages.js';
 	import { getConfigValue } from '#lib/utils/config.js';
@@ -37,7 +38,7 @@
 	// row is never re-measured while it changes; `bind:offsetWidth` is a ResizeObserver,
 	// which also catches the Pretendard swap that resizes every label after boot.
 	const LINK_GAP = 4; // gap-1
-	const linkClass = 'shrink-0 rounded px-2 py-1.5 text-sm whitespace-nowrap';
+	const linkClass = 'shrink-0 rounded-md px-2 py-1.5 text-sm whitespace-nowrap';
 	const moreClass = 'shrink-0 gap-1 px-2 text-sm font-normal';
 	let linkWidths = $state<number[]>([]);
 	let moreWidth = $state(0);
@@ -68,7 +69,7 @@
 	}
 </script>
 
-<header class="flex h-12 items-center border-b border-base-content/15 bg-base-300 px-4 select-none">
+<header class="flex h-12 items-center border-b border-line bg-base-300 px-4 select-none">
 	<nav aria-label={m.top_nav_bar_nav_label()} class="flex w-full items-center justify-between">
 		<!-- Leading: title -->
 		<div class="flex shrink-0 items-center gap-4">
@@ -80,7 +81,7 @@
 			<!-- eslint-disable svelte/no-navigation-without-resolve -->
 			<a
 				href="."
-				class="-ml-2 flex items-center rounded px-2 py-1.5 text-base-content no-underline hover:bg-base-content/10"
+				class="-ml-2 flex items-center rounded-md px-2 py-1.5 text-base-content no-underline hover:bg-fill"
 			>
 				{#if titleType === 'HTML'}
 					{@html trustedHtml(titleContent)}
@@ -113,7 +114,7 @@
 						href={link.URL}
 						target="_blank"
 						rel="external noopener noreferrer"
-						class="{linkClass} hover:bg-base-content/10"
+						class="{linkClass} hover:bg-fill"
 					>
 						{link.TITLE}
 					</a>
@@ -144,7 +145,7 @@
 								target="_blank"
 								rel="external noopener noreferrer"
 								onclick={() => (moreOpen = false)}
-								class="{linkClass} hover:bg-base-content/10"
+								class="{linkClass} hover:bg-fill"
 							>
 								{link.TITLE}
 							</a>
@@ -208,11 +209,11 @@
 								<div
 									{...props}
 									bind:this={drawerEl}
-									class="fixed top-0 right-0 z-50 flex h-full w-64 flex-col bg-base-200 shadow-xl outline-hidden"
+									class="fixed top-0 right-0 {layerClass.floating} flex h-full w-64 flex-col bg-base-200 shadow-xl outline-hidden"
 									transition:flyOrFade={{ x: 256, duration: 250, easing: cubicOut }}
 								>
 									<div
-										class="flex h-12 items-center justify-between border-b border-base-content/15 bg-base-300 px-4 py-3"
+										class="flex h-12 items-center justify-between border-b border-line bg-base-300 px-4 py-3"
 									>
 										<Dialog.Title class="text-sm font-semibold">
 											{m.top_nav_bar_sidebar_link_title()}
@@ -242,7 +243,7 @@
 											</a>
 										{/each}
 									</nav>
-									<div class="mt-auto border-t border-base-content/15 p-4">
+									<div class="mt-auto border-t border-line p-4">
 										<SiteSelector />
 									</div>
 								</div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Input from '#lib/components/atoms/Input.svelte';
 	import { eqConstraintsStore } from '#lib/stores/eq-constraints-store.svelte.js';
 	import { eqChannelConflict } from '#lib/services/eq-channel-conflict.svelte.js';
 	import * as m from '#lib/paraglide/messages.js';
@@ -121,7 +122,7 @@
 	}
 
 	const rowClass =
-		'flex w-full cursor-pointer items-center justify-between gap-2 rounded px-2 py-1 text-left text-xs text-base-content hover:bg-base-300 focus-visible:ring-1 focus-visible:ring-accent focus-visible:outline-hidden';
+		'flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-xs text-base-content hover:bg-base-300 focus-visible:ring-1 focus-visible:ring-accent focus-visible:outline-hidden';
 </script>
 
 <PopoverPanel bind:open label={m.eq_constraint_button()} contentClass="flex w-72 flex-col p-0!">
@@ -131,26 +132,27 @@
 			title={m.eq_constraint_button()}
 			hint={m.eq_constraint_button_hint()}
 			variant="outline"
-			size="icon"
-			class="size-6 p-px {eqConstraintsStore.isLimiting ? 'border-accent text-accent' : ''}"
+			size="icon-xs"
+			class={eqConstraintsStore.isLimiting ? 'border-accent text-accent' : ''}
 		>
 			<Settings2 class="size-3.25" />
 		</Button>
 	{/snippet}
 
 	<div class="flex min-h-0 flex-col">
-		<div class="flex shrink-0 flex-col gap-2 border-b border-base-content/15 p-2">
+		<div class="flex shrink-0 flex-col gap-2 border-b border-line p-2">
 			<div class="flex flex-col">
-				<span class="text-xs font-medium text-base-content/80">
+				<span class="text-xs font-medium text-muted">
 					{m.eq_constraint_select_label()}
 				</span>
-				<span class="truncate text-xs text-base-content/80">
+				<span class="truncate text-xs text-muted">
 					{eqConstraintsStore.active.label}
 				</span>
 			</div>
 
-			<input
+			<Input
 				type="search"
+				size="sm"
 				bind:value={query}
 				placeholder={m.eq_constraint_search_placeholder()}
 				aria-label={m.eq_constraint_search_placeholder()}
@@ -159,7 +161,6 @@
 				autocapitalize="none"
 				spellcheck={false}
 				enterkeyhint="search"
-				class="w-full rounded border border-base-content/20 bg-base-100 px-2 py-1 text-xs outline-hidden placeholder:text-base-content/60 focus:ring-1 focus:ring-accent"
 			/>
 		</div>
 
@@ -169,7 +170,7 @@
 					<div role="group" aria-labelledby="{group.id}-heading">
 						<div
 							id="{group.id}-heading"
-							class="px-2 py-1 text-2xs font-semibold tracking-wider text-base-content/80 uppercase"
+							class="px-2 py-1 text-2xs font-semibold tracking-wider text-muted uppercase"
 						>
 							{group.heading}
 						</div>
@@ -198,12 +199,12 @@
 								>
 									<span class="truncate">{entryLabel(row.entry)}</span>
 									{#if pendingId === row.entry.id}
-										<span class="shrink-0 text-2xs text-base-content/80">
+										<span class="shrink-0 text-2xs text-muted">
 											{m.eq_constraint_loading()}
 										</span>
 									{:else if row.entry.status === 'draft'}
 										<span
-											class="shrink-0 rounded border border-base-content/20 px-1 text-2xs text-base-content/80"
+											class="shrink-0 rounded-md border border-line-strong px-1 text-2xs text-muted"
 											title={m.eq_constraint_draft_title()}
 										>
 											{m.eq_constraint_draft()}
@@ -216,15 +217,15 @@
 				{/if}
 			{/each}
 			{#if catalogState === 'loading'}
-				<div class="px-2 py-2 text-center text-xs text-base-content/80">
+				<div class="px-2 py-2 text-center text-xs text-muted">
 					{m.eq_constraint_catalog_loading()}
 				</div>
 			{:else if catalogState === 'failed'}
-				<div class="px-2 py-2 text-center text-xs text-base-content/80">
+				<div class="px-2 py-2 text-center text-xs text-muted">
 					{m.eq_constraint_catalog_failed()}
 				</div>
 			{:else if isEmpty}
-				<div class="px-2 py-2 text-center text-xs text-base-content/80">
+				<div class="px-2 py-2 text-center text-xs text-muted">
 					{m.eq_constraint_no_results()}
 				</div>
 			{/if}

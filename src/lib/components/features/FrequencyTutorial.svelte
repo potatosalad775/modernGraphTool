@@ -86,9 +86,10 @@
 				<Button
 					label={getRangeName(key)}
 					onclick={() => toggleRange(key)}
-					variant={activeKey === key ? 'primary' : 'outline'}
+					variant="outline"
+					pressed={activeKey === key}
 					size="sm"
-					class="line-clamp-1 whitespace-nowrap"
+					class="whitespace-nowrap"
 				/>
 			{/each}
 		</div>

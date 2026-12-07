@@ -37,14 +37,14 @@
 <Tabs.Root
 	bind:value={() => value, (next) => (value = next as T)}
 	class="flex flex-col {framed
-		? 'overflow-hidden rounded border border-base-content/20'
+		? 'overflow-hidden rounded-md border border-line-strong'
 		: ''} {className}"
 >
-	<Tabs.List aria-label={label} class="flex border-b border-base-content/20">
+	<Tabs.List aria-label={label} class="flex border-b border-line-strong">
 		{#each items as item (item.value)}
 			<Tabs.Trigger
 				value={item.value}
-				class="-mb-px cursor-pointer border-b-2 border-transparent px-3 py-1.5 text-xs font-medium text-base-content/80 transition-colors hover:text-base-content focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden focus-visible:ring-inset data-[state=active]:border-accent data-[state=active]:text-base-content {expandTrigger
+				class="-mb-px cursor-pointer border-b-2 border-transparent px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:text-base-content focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden focus-visible:ring-inset data-[state=active]:border-accent data-[state=active]:text-base-content {expandTrigger
 					? 'flex-1'
 					: ''}"
 			>
@@ -57,7 +57,7 @@
 			value={item.value}
 			class="{framed
 				? ''
-				: 'mt-2 rounded'} focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden focus-visible:ring-inset"
+				: 'mt-2 rounded-md'} focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden focus-visible:ring-inset"
 		>
 			<!-- bits-ui only hides an inactive panel; skip rendering it outright. -->
 			{#if value === item.value}

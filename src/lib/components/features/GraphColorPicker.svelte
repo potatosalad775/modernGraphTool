@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { floatingSurfaceClass } from '#lib/components/atoms/surface.js';
+	import { fieldClass, fieldSizeClass } from '#lib/components/atoms/field.js';
 	import * as m from '#lib/paraglide/messages.js';
 	import { dataProvider } from '#lib/services/data-provider.svelte.js';
 	import { isTargetType, type FRDataObject, type FRColors } from '#lib/types/data-types.js';
@@ -102,7 +104,9 @@
 		}
 	}
 
-	// The number fields commit on `input` for a live preview, and `bind:value` hands back `null` for
+	// The number fields are raw inputs in the shared field classes, not `NumberField`: they need
+	// `bind:value`, which the atom leaves out on purpose.
+	// They commit on `input` for a live preview, and `bind:value` hands back `null` for
 	// an emptied box (or a lone `-`). Never write that on: clamp to the field's range, and when any
 	// field is not a number yet, leave the curve as it was and wait for the next keystroke.
 	function bounded(value: unknown, min: number, max: number): number | null {
@@ -175,7 +179,7 @@
 		<Popover.Content
 			sideOffset={6}
 			collisionPadding={8}
-			class="z-50 max-h-(--bits-popover-content-available-height) w-56 overflow-y-auto rounded-lg border border-base-content/15 bg-base-200 p-3 shadow-xl"
+			class="{floatingSurfaceClass} max-h-(--bits-popover-content-available-height) w-56 overflow-y-auto p-3"
 		>
 			<!-- Hex color input -->
 			<div class="mb-3">
@@ -185,57 +189,57 @@
 					aria-label={m.graph_color_picker_color_input()}
 					value={localHex}
 					oninput={onHexInput}
-					class="h-8 w-full cursor-pointer rounded border border-base-content/20 p-0.5"
+					class="h-8 w-full cursor-pointer rounded-md border border-line-strong p-0.5"
 				/>
 			</div>
 
 			<!-- OKLCH inputs -->
 			<div class="mb-3 flex items-center gap-2">
 				<div class="flex flex-col items-center gap-0.5">
-					<label for="{uuid}-lch-l" class="text-xs text-base-content/80">
+					<label for="{uuid}-lch-l" class="text-xs text-muted">
 						{m.graph_color_picker_label_lightness()}
 					</label>
 					<input
-						id="{uuid}-lch-l"
 						type="number"
+						id="{uuid}-lch-l"
 						min="0"
 						max="1"
 						step="0.01"
 						bind:value={localL}
 						oninput={onLchInput}
 						onchange={onLchCommit}
-						class="w-14 rounded border border-base-content/20 px-1 py-0.5 text-xs focus:ring-1 focus:ring-accent focus:outline-hidden"
+						class="w-14 tabular-nums {fieldClass} {fieldSizeClass.xs}"
 					/>
 				</div>
 				<div class="flex flex-col items-center gap-0.5">
-					<label for="{uuid}-lch-c" class="text-xs text-base-content/80">
+					<label for="{uuid}-lch-c" class="text-xs text-muted">
 						{m.graph_color_picker_label_chroma()}
 					</label>
 					<input
-						id="{uuid}-lch-c"
 						type="number"
+						id="{uuid}-lch-c"
 						min="0"
 						max="0.4"
 						step="0.01"
 						bind:value={localC}
 						oninput={onLchInput}
 						onchange={onLchCommit}
-						class="w-14 rounded border border-base-content/20 px-1 py-0.5 text-xs focus:ring-1 focus:ring-accent focus:outline-hidden"
+						class="w-14 tabular-nums {fieldClass} {fieldSizeClass.xs}"
 					/>
 				</div>
 				<div class="flex flex-col items-center gap-0.5">
-					<label for="{uuid}-lch-h" class="text-xs text-base-content/80">
+					<label for="{uuid}-lch-h" class="text-xs text-muted">
 						{m.graph_color_picker_label_hue()}
 					</label>
 					<input
-						id="{uuid}-lch-h"
 						type="number"
+						id="{uuid}-lch-h"
 						min="0"
 						max="360"
 						bind:value={localH}
 						oninput={onLchInput}
 						onchange={onLchCommit}
-						class="w-14 rounded border border-base-content/20 px-1 py-0.5 text-xs focus:ring-1 focus:ring-accent focus:outline-hidden"
+						class="w-14 tabular-nums {fieldClass} {fieldSizeClass.xs}"
 					/>
 				</div>
 			</div>
@@ -243,33 +247,33 @@
 			<!-- Dash inputs -->
 			<div class="mb-3 flex items-center gap-2">
 				<div class="flex flex-col items-center gap-0.5">
-					<label for="{uuid}-dash-tick" class="text-xs text-base-content/80">
+					<label for="{uuid}-dash-tick" class="text-xs text-muted">
 						{m.graph_color_picker_label_tick()}
 					</label>
 					<input
-						id="{uuid}-dash-tick"
 						type="number"
+						id="{uuid}-dash-tick"
 						min="0"
 						step="0.5"
 						bind:value={localTick}
 						oninput={onDashInput}
 						onchange={onDashCommit}
-						class="w-14 rounded border border-base-content/20 px-1 py-0.5 text-xs focus:ring-1 focus:ring-accent focus:outline-hidden"
+						class="w-14 tabular-nums {fieldClass} {fieldSizeClass.xs}"
 					/>
 				</div>
 				<div class="flex flex-col items-center gap-0.5">
-					<label for="{uuid}-dash-space" class="text-xs text-base-content/80">
+					<label for="{uuid}-dash-space" class="text-xs text-muted">
 						{m.graph_color_picker_label_space()}
 					</label>
 					<input
-						id="{uuid}-dash-space"
 						type="number"
+						id="{uuid}-dash-space"
 						min="0"
 						step="0.5"
 						bind:value={localSpace}
 						oninput={onDashInput}
 						onchange={onDashCommit}
-						class="w-14 rounded border border-base-content/20 px-1 py-0.5 text-xs focus:ring-1 focus:ring-accent focus:outline-hidden"
+						class="w-14 tabular-nums {fieldClass} {fieldSizeClass.xs}"
 					/>
 				</div>
 			</div>

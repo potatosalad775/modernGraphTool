@@ -274,7 +274,7 @@
 		<!-- Operator-supplied scale colors, so they can't come from the token
 		     palette; a scale step with no color falls back to one that can. -->
 		<span
-			class="rounded px-1.5 py-0.5 text-xs leading-none font-semibold
+			class="rounded-md px-1.5 py-0.5 text-xs leading-none font-semibold
 			{display.color ? '' : 'bg-base-300 text-base-content'}"
 			style={display.color
 				? `background-color:${display.color};color:${display.textColor ?? '#ffffff'}`
@@ -306,9 +306,7 @@
 
 <div class="flex h-full flex-col overflow-hidden" style="container-type: inline-size;">
 	<!-- Header -->
-	<div
-		class="flex shrink-0 items-center gap-1.5 border-b border-base-content/15 bg-base-200 px-1.5 py-1.5"
-	>
+	<div class="flex shrink-0 items-center gap-1.5 border-b border-line bg-base-200 px-1.5 py-1.5">
 		<!-- Brands toggle (shown when container is narrow) -->
 		{#if showPhonePane}
 			<div class="ps-nav-btn">
@@ -334,7 +332,7 @@
 			class="flex-1 bg-base-100"
 		>
 			{#snippet icon()}
-				<Search class="h-4 w-4 text-base-content/60" aria-hidden="true" />
+				<Search class="h-4 w-4 text-subtle" aria-hidden="true" />
 			{/snippet}
 		</Input>
 
@@ -364,38 +362,38 @@
 						sample here breaks those tests, so update the spec in the same change.
 					-->
 					<code class="ps-help-code">hd 6</code>
-					<span class="text-xs leading-snug text-base-content/80">
+					<span class="text-xs leading-snug text-muted">
 						{m.phone_selector_search_help_substring()}
 					</span>
-					<span class="text-xs leading-snug text-base-content/80">
+					<span class="text-xs leading-snug text-muted">
 						{m.phone_selector_search_help_brands()}
 					</span>
 					{#if crossSiteEnabled}
-						<span class="text-xs leading-snug text-base-content/80">
+						<span class="text-xs leading-snug text-muted">
 							{m.phone_selector_search_help_brands_cross_site()}
 						</span>
 					{/if}
 				</li>
 				<li class="flex flex-col gap-1">
 					<code class="ps-help-code">hd 600, u12t</code>
-					<span class="text-xs leading-snug text-base-content/80">
+					<span class="text-xs leading-snug text-muted">
 						{m.phone_selector_search_help_commas()}
 					</span>
 					{#if crossSiteEnabled}
-						<span class="text-xs leading-snug text-base-content/80">
+						<span class="text-xs leading-snug text-muted">
 							{m.phone_selector_search_help_cross_site()}
 						</span>
 					{/if}
 				</li>
 				<li class="flex flex-col gap-1">
 					<code class="ps-help-code">lyro // lyrö</code>
-					<span class="text-xs leading-snug text-base-content/80">
+					<span class="text-xs leading-snug text-muted">
 						{m.phone_selector_search_help_alternatives()}
 					</span>
 				</li>
 				<li class="flex flex-col gap-1">
 					<code class="ps-help-code">earphones -pro -max</code>
-					<span class="text-xs leading-snug text-base-content/80">
+					<span class="text-xs leading-snug text-muted">
 						{m.phone_selector_search_help_exclude()}
 					</span>
 				</li>
@@ -438,7 +436,7 @@
 		<div class="flex h-full flex-row">
 			<!-- Brand list -->
 			<div
-				class="ps-brand-pane flex flex-col overflow-y-auto border-r border-base-content/15"
+				class="ps-brand-pane flex flex-col overflow-y-auto border-r border-line"
 				class:ps-brand-hidden={showPhonePane}
 			>
 				{#each brandListData as brand (brand)}
@@ -446,7 +444,7 @@
 						type="button"
 						onclick={() => toggleBrand(brand)}
 						aria-pressed={selectedBrands.has(brand)}
-						class="flex w-full cursor-pointer items-center border-b border-base-content/8 px-3 py-1.5 text-left text-sm transition-colors
+						class="flex w-full cursor-pointer items-center border-b border-line-subtle px-3 py-1.5 text-left text-sm transition-colors
 							{selectedBrands.has(brand)
 							? 'border-l-2 border-l-accent bg-accent/8 font-medium text-accent'
 							: 'hover:bg-base-300'}"
@@ -463,7 +461,7 @@
 			>
 				<!-- Empty state -->
 				{#if displayPhones.length === 0 && crossSiteHits.results.length === 0 && !crossSiteIsLoading}
-					<p class="px-3 py-6 text-center text-xs text-base-content/80">
+					<p class="px-3 py-6 text-center text-xs text-muted">
 						{listQuery.trim() ? m.phone_selector_no_results() : m.phone_selector_no_devices()}
 					</p>
 				{/if}
@@ -496,7 +494,7 @@
 					<div
 						class="relative transition-colors {isPinBoundary
 							? 'border-b-2 border-b-base-content/30'
-							: 'border-b border-base-content/8'}
+							: 'border-b border-line-subtle'}
 							{isLoaded ? 'border-l-2 border-l-accent bg-accent/8' : 'hover:bg-base-300'}"
 					>
 						<!-- `title` carries the flattened description as the row's tooltip: the
@@ -530,7 +528,7 @@
 									{isLoading ? 'opacity-50' : ''}"
 							>
 								<div
-									class="ps-description min-w-0 text-xs leading-snug text-base-content/80
+									class="ps-description min-w-0 text-xs leading-snug text-muted
 									{isLoaded ? 'line-clamp-3' : 'line-clamp-1 truncate'}"
 								>
 									{@html trustedHtml(phone.descHtml)}
@@ -565,7 +563,7 @@
 								{/if}
 
 								{#if phone.price}
-									<span class="text-xs text-base-content/80">{phone.price}</span>
+									<span class="text-xs text-muted">{phone.price}</span>
 								{/if}
 
 								{#if phone.reviewLink}
@@ -616,7 +614,7 @@
 
 				<!-- Divider between cross-site and local results -->
 				{#if crossSiteHits.results.length > 0 && displayPhones.length > 0}
-					<div class="mx-3 my-1 border-t border-base-content/15"></div>
+					<div class="mx-3 my-1 border-t border-line"></div>
 				{/if}
 			</div>
 		</div>

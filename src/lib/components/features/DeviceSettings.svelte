@@ -11,6 +11,8 @@
 	same in both.
 -->
 <script lang="ts">
+	import Slider from '#lib/components/atoms/Slider.svelte';
+	import NativeSelect from '#lib/components/atoms/NativeSelect.svelte';
 	import type { Control } from '@potatosalad775/eqcaps-core';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { balanceLabel, controlLabel, controlValueLabel } from '#lib/device-peq/control-labels.js';
@@ -27,7 +29,7 @@
 	import Dialog from '../atoms/Dialog.svelte';
 	import SegmentedControl from '../atoms/SegmentedControl.svelte';
 	import Switch from '../atoms/Switch.svelte';
-	import { deviceRowClass, deviceSelectClass, deviceSpanClass } from './device-rows.js';
+	import { deviceRowClass, deviceSpanClass } from './device-rows.js';
 
 	let {
 		controls,
@@ -89,8 +91,6 @@
 	}
 
 	const uid = $props.id();
-	const sliderClass =
-		'h-1 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-base-content/50 accent-accent disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:opacity-60';
 </script>
 
 {#snippet slider(
@@ -106,8 +106,7 @@
 	<label class={deviceRowClass}>
 		<span class={dim}>{label}</span>
 		<span class="flex min-w-0 items-center gap-2">
-			<input
-				type="range"
+			<Slider
 				min={range.min}
 				max={range.max}
 				step={range.step}
@@ -126,7 +125,7 @@
 					moving.delete(id);
 					if (next !== undefined) write(next);
 				}}
-				class={sliderClass}
+				class="flex-1"
 			/>
 			<span class="{readout} shrink-0 text-right whitespace-nowrap text-base-content tabular-nums">
 				{text(value)}
@@ -173,7 +172,7 @@
 	{:else if control.kind === 'choice'}
 		<label class={deviceRowClass}>
 			<span class={dim}>{label}</span>
-			<select
+			<NativeSelect
 				value={String(current(control))}
 				{disabled}
 				aria-disabled={busy || undefined}
@@ -184,12 +183,12 @@
 						() => (select.value = String(current(control)))
 					);
 				}}
-				class={deviceSelectClass}
+				class="w-full"
 			>
 				{#each control.values ?? [] as option (option.value)}
 					<option value={String(option.value)}>{option.name}</option>
 				{/each}
-			</select>
+			</NativeSelect>
 		</label>
 	{:else if choices}
 		<div class={deviceRowClass}>
@@ -221,7 +220,7 @@
 		)}
 	{/if}
 	{#if note}
-		<p class="{deviceSpanClass} -mt-1 text-xs text-base-content/80">{note}</p>
+		<p class="{deviceSpanClass} -mt-1 text-xs text-muted">{note}</p>
 	{/if}
 {/each}
 

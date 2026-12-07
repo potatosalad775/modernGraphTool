@@ -118,7 +118,7 @@
 	bind:clientWidth={containerWidth}
 	aria-label={m.menu_carousel_nav_label()}
 	data-tutorial-target="menu"
-	class="relative flex h-12 touch-pan-y items-center overflow-hidden border-base-content/15 bg-base-300 select-none {appStore.isMobile
+	class="relative flex h-12 touch-pan-y items-center overflow-hidden border-line bg-base-300 select-none {appStore.isMobile
 		? 'border-t'
 		: 'border-b'}"
 	onpointerdown={handlePointerDown}
@@ -140,9 +140,9 @@
 				title={labelWidths[i] > MAX_W ? panel.label() : undefined}
 				style:width="{BUTTON_W}px"
 				class="relative shrink-0 rounded-md px-2 py-1.5 text-sm font-semibold
-					tracking-wide transition-all hover:cursor-pointer hover:bg-base-content/5
+					tracking-wide transition-all hover:cursor-pointer hover:bg-fill-subtle
 					focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden
-					{menuStore.currentPanel === panel.id ? 'text-accent' : 'text-base-content/80'}"
+					{menuStore.currentPanel === panel.id ? 'text-accent' : 'text-muted'}"
 				onclick={() => handleButtonClick(i)}
 			>
 				<span class="block overflow-hidden text-center text-ellipsis whitespace-nowrap">

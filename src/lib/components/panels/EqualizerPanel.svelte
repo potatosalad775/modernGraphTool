@@ -33,7 +33,7 @@
 
 <div class="@container/eq flex h-full flex-col">
 	<div
-		class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-base-content/20 bg-base-200 px-3 py-2"
+		class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-strong bg-base-200 px-3 py-2"
 		data-tutorial-target="eq_source"
 	>
 		<!-- EQ Enable toggle -->
@@ -44,18 +44,18 @@
 			bind:checked={() => eqStore.isEnabled, (on) => eqStore.setEnabled(on)}
 		/>
 		{#if eqStore.momentaryOverride}
-			<span class="rounded bg-warning px-1.5 py-0.5 text-xs font-medium text-warning-content">
+			<span class="rounded-md bg-warning px-1.5 py-0.5 text-xs font-medium text-warning-content">
 				{eqStore.momentaryOverride === 'bypass' ? m.eq_bypassed_label() : m.eq_auditioned_label()}
 			</span>
 		{/if}
-		<div class="h-7 w-px bg-base-content/20"></div>
+		<div class="h-7 w-px bg-line-strong"></div>
 		<!-- Phone / Target select -->
 		<EqPhoneSelect />
 		<Button
 			title={m.tutorial_eq_replay_btn()}
 			variant="ghost"
 			size="icon-sm"
-			class="-mx-2 text-base-content/60"
+			class="-mx-2 text-subtle"
 			onclick={() => tutorialStore.open('equalizer')}
 		>
 			<CircleQuestionMark class="h-4 w-4" aria-hidden="true" />
@@ -69,7 +69,7 @@
 	>
 		<!-- Filter band editor — left column when wide -->
 		<div
-			class="border-b border-base-content/20 p-3 pb-4 @[720px]/eq:min-w-0 @[720px]/eq:flex-1 @[720px]/eq:overflow-y-auto @[720px]/eq:border-r @[720px]/eq:border-b-0"
+			class="border-b border-line-strong p-3 pb-4 @[720px]/eq:min-w-0 @[720px]/eq:flex-1 @[720px]/eq:overflow-y-auto @[720px]/eq:border-r @[720px]/eq:border-b-0"
 			data-tutorial-target="eq_filters"
 		>
 			<EqFilterList />
@@ -91,7 +91,7 @@
 						<EqAutoEq />
 					</div>
 				</AccordionItem>
-				<div class="my-1 h-px w-full bg-base-content/20"></div>
+				<div class="my-1 h-px w-full bg-line-strong"></div>
 				<!-- Audio Player — collapsible -->
 				<AccordionItem
 					value="audio-player"
@@ -104,7 +104,7 @@
 						<EqAudioPlayer />
 					</div>
 				</AccordionItem>
-				<div class="my-1 h-px w-full bg-base-content/20"></div>
+				<div class="my-1 h-px w-full bg-line-strong"></div>
 				<!-- History & Compare — snapshot list + A/B switcher -->
 				<AccordionItem
 					value="history-compare"
@@ -117,7 +117,7 @@
 						<EqHistoryAndCompare />
 					</div>
 				</AccordionItem>
-				<div class="my-1 h-px w-full bg-base-content/20"></div>
+				<div class="my-1 h-px w-full bg-line-strong"></div>
 				<!--
 					Hardware EQ — a device connected here, or the uniPEQ link. Loaded when
 					the section is first opened: it only renders open, and its UI and strings
@@ -137,7 +137,7 @@
 						{/await}
 					</div>
 				</AccordionItem>
-				<div class="my-1 h-px w-full bg-base-content/20"></div>
+				<div class="my-1 h-px w-full bg-line-strong"></div>
 				<!-- EQ Settings — AutoEQ persist + Link-EQ-normalization -->
 				<AccordionItem
 					value="eq-settings"
@@ -149,7 +149,7 @@
 						<EqSettings />
 					</div>
 				</AccordionItem>
-				<div class="mt-1 h-px w-full bg-base-content/20"></div>
+				<div class="mt-1 h-px w-full bg-line-strong"></div>
 			</Accordion>
 		</div>
 	</div>

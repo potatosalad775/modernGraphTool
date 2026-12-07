@@ -1,4 +1,5 @@
 <script lang="ts">
+	import NumberField from '#lib/components/atoms/NumberField.svelte';
 	import * as m from '#lib/paraglide/messages.js';
 	import { graphStore } from '#lib/stores/graph-store.svelte.js';
 	import { dataProvider } from '#lib/services/data-provider.svelte.js';
@@ -27,9 +28,9 @@
 	}
 </script>
 
-<!-- Height/type match the `toolbar` Button size — see --toolbar-height in layout.css -->
+<!-- Height/type match the `toolbar` Button size — see the control scale in layout.css -->
 <div
-	class="flex h-(--toolbar-height) items-center rounded-md text-xs font-medium ring ring-base-content/20 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-accent"
+	class="flex h-(--control-md) items-center rounded-md text-xs font-medium ring ring-line-strong has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-accent"
 >
 	<!--
 		Segmented Hz/Avg toggle. Kept as two Buttons with aria-pressed rather than the
@@ -44,24 +45,23 @@
 		<Button
 			label={m.normalizer_input_avg_btn()}
 			hint={m.normalizer_input_avg_title()}
-			variant={graphStore.normType === 'Avg' ? 'primary' : 'ghost'}
-			aria-pressed={graphStore.normType === 'Avg'}
+			variant="ghost"
+			pressed={graphStore.normType === 'Avg'}
 			class="h-full rounded-sm px-2.5 text-xs"
 			onclick={() => onNormTypeChange('Avg')}
 		/>
 		<Button
 			label={m.normalizer_input_hz_btn()}
 			hint={m.normalizer_input_hz_title()}
-			variant={graphStore.normType === 'Hz' ? 'primary' : 'ghost'}
-			aria-pressed={graphStore.normType === 'Hz'}
+			variant="ghost"
+			pressed={graphStore.normType === 'Hz'}
 			class="h-full rounded-sm px-2.5 text-xs"
 			onclick={() => onNormTypeChange('Hz')}
 		/>
 	</div>
-	<span class="h-5 w-px bg-base-content/20"></span>
+	<span class="h-5 w-px bg-line-strong"></span>
 	<!-- Frequency value input -->
-	<input
-		type="number"
+	<NumberField
 		min="20"
 		max="20000"
 		step="1"
@@ -69,6 +69,6 @@
 		aria-label={m.normalizer_input_hz_label()}
 		disabled={graphStore.normType === 'Avg'}
 		onchange={onHzValueChange}
-		class="h-full w-16 bg-transparent px-2 text-center tabular-nums focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-40"
+		class="h-full w-16 rounded-none border-0 bg-transparent text-center focus-visible:ring-0"
 	/>
 </div>

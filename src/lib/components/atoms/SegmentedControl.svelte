@@ -50,7 +50,7 @@
 	}
 	{disabled}
 	aria-label={label}
-	class="flex rounded-md border border-base-content/20 {className}"
+	class="flex min-h-(--control-sm) rounded-md border border-line-strong {className}"
 >
 	{#each options as option (option.value)}
 		<ToggleGroup.Item
@@ -58,7 +58,7 @@
 			title={option.title}
 			disabled={option.disabled}
 			aria-disabled={blocked || undefined}
-			class="relative flex-1 border-base-content/20 bg-base-100 px-2 py-1 text-xs font-medium text-base-content/80 transition-colors not-first:border-l first:rounded-l-md last:rounded-r-md hover:bg-base-content/5 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 data-[state=on]:bg-accent data-[state=on]:text-accent-content"
+			class="relative flex-1 border-line-strong bg-base-100 px-2 py-1 text-xs font-medium text-muted transition-colors not-first:border-l first:rounded-l-md last:rounded-r-md hover:bg-fill-subtle focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 data-[state=on]:bg-accent data-[state=on]:text-accent-content"
 		>
 			{option.label}
 		</ToggleGroup.Item>

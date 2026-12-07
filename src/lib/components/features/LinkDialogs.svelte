@@ -84,7 +84,7 @@
 	description={m.link_start_body({ count: choice?.theirs ?? 0 })}
 >
 	{#if choice && (choice.flattened > 0 || choice.dropped > 0)}
-		<ul class="list-disc space-y-1 pl-5 text-sm text-base-content/80">
+		<ul class="list-disc space-y-1 pl-5 text-sm text-muted">
 			{#if choice.flattened > 0}
 				<li>{m.link_start_flattened({ count: choice.flattened })}</li>
 			{/if}

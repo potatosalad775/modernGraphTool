@@ -1,4 +1,6 @@
 <script lang="ts">
+	import FieldGroup from '#lib/components/atoms/FieldGroup.svelte';
+	import NumberField from '#lib/components/atoms/NumberField.svelte';
 	import { eqStore } from '#lib/stores/eq-store.svelte.js';
 	import { settingsStore } from '#lib/stores/settings-store.svelte.js';
 	import { linkStore } from '#lib/stores/link-store.svelte.js';
@@ -96,7 +98,7 @@
 </script>
 
 {#snippet rangeBound(key: RangeKey)}
-	<span id="{uid}-{key}" class="text-xs text-base-content/80">
+	<span id="{uid}-{key}" class="text-xs text-muted">
 		{key.endsWith('Min') ? m.equalizer_autoeq_min() : m.equalizer_autoeq_max()}
 	</span>
 	{@render rangeInput(key)}
@@ -105,31 +107,28 @@
 {#snippet rangeInput(key: RangeKey)}
 	{@const f = RANGE_FIELDS[key]}
 	<!-- Named by its group's legend plus its own Min / Max label: "Frequency Range Min". -->
-	<input
-		type="number"
+	<NumberField
+		size="xs"
 		aria-labelledby="{uid}-{key.slice(0, -3)}-legend {uid}-{key}"
 		value={settingsStore.autoEqOptions[key]}
 		min={f.min}
 		max={f.max}
 		step={f.step}
 		onchange={(e) => commitRange(e, key)}
-		class="flex-1 rounded border border-base-content/20 bg-base-200 px-1 py-0.5 text-xs focus:ring-1 focus:ring-accent focus:outline-hidden"
+		class="flex-1"
 	/>
 {/snippet}
 
 <div class="flex flex-col gap-2 text-sm">
 	{#if isGraphicMode}
-		<p class="text-xs text-base-content/80">
+		<p class="text-xs text-muted">
 			{m.equalizer_autoeq_graphic_note({ count: graphicBands.length })}
 		</p>
 	{/if}
 
 	<!-- Filter settings fieldset -->
 	{#if showFitMode || !isGraphicMode}
-		<fieldset class="flex flex-col gap-1.5 rounded border border-base-content/15 px-3 py-2">
-			<legend class="px-1 text-xs text-base-content/80">
-				{m.equalizer_autoeq_filter_setting()}
-			</legend>
+		<FieldGroup legend={m.equalizer_autoeq_filter_setting()} class="flex flex-col gap-1.5">
 			{#if showFitMode}
 				<div class="-mr-1.25 flex items-center gap-1">
 					<SegmentedControl
@@ -167,45 +166,36 @@
 					bind:checked={settingsStore.autoEqOptions.useShelfFilter}
 				/>
 			{/if}
-		</fieldset>
+		</FieldGroup>
 	{/if}
 
 	{#if !isGraphicMode}
 		<!-- Frequency Range -->
-		<fieldset class="rounded border border-base-content/15 px-3 py-2">
-			<legend id="{uid}-freq-legend" class="px-1 text-xs text-base-content/80">
-				{m.equalizer_autoeq_freq_range()}
-			</legend>
+		<FieldGroup legend={m.equalizer_autoeq_freq_range()} legendId="{uid}-freq-legend">
 			<div class="flex items-center gap-2">
 				{@render rangeBound('freqMin')}
 				{@render rangeBound('freqMax')}
 			</div>
-		</fieldset>
+		</FieldGroup>
 
 		<!-- Gain Range -->
-		<fieldset class="rounded border border-base-content/15 px-3 py-2">
-			<legend id="{uid}-gain-legend" class="px-1 text-xs text-base-content/80">
-				{m.equalizer_autoeq_gain_range()}
-			</legend>
+		<FieldGroup legend={m.equalizer_autoeq_gain_range()} legendId="{uid}-gain-legend">
 			<div class="flex items-center gap-2">
 				{@render rangeBound('gainMin')}
 				{@render rangeBound('gainMax')}
 			</div>
-		</fieldset>
+		</FieldGroup>
 
 		<!-- Q Range -->
-		<fieldset class="rounded border border-base-content/15 px-3 py-2">
-			<legend id="{uid}-q-legend" class="px-1 text-xs text-base-content/80">
-				{m.equalizer_autoeq_q_range()}
-			</legend>
+		<FieldGroup legend={m.equalizer_autoeq_q_range()} legendId="{uid}-q-legend">
 			<div class="flex items-center gap-2">
 				{@render rangeBound('qMin')}
 				{@render rangeBound('qMax')}
 			</div>
-		</fieldset>
+		</FieldGroup>
 	{/if}
 
-	<p class="text-xs text-base-content/80">{m.equalizer_autoeq_description()}</p>
+	<p class="text-xs text-muted">{m.equalizer_autoeq_description()}</p>
 
 	<!--
 		One button element throughout, relabelled rather than swapped out, so
@@ -232,11 +222,7 @@
 		/>
 	</div>
 
-	<p
-		role="status"
-		aria-busy={autoEqService.isRunning}
-		class="text-xs text-base-content/80 empty:hidden"
-	>
+	<p role="status" aria-busy={autoEqService.isRunning} class="text-xs text-muted empty:hidden">
 		{statusText}
 	</p>
 </div>

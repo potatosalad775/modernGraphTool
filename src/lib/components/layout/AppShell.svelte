@@ -253,7 +253,7 @@
 	<a
 		href="#{id}"
 		onclick={(e: MouseEvent) => skipTo(e, id)}
-		class="sr-only rounded-md border border-base-content/40 bg-base-100 px-4 py-2 text-sm font-semibold text-base-content shadow-xl focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-100 focus:ring-2 focus:ring-accent focus:outline-hidden"
+		class="sr-only rounded-md border border-base-content/40 bg-base-100 px-4 py-2 text-sm font-semibold text-base-content shadow-xl focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-100 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden"
 	>
 		{label}
 	</a>
@@ -266,7 +266,7 @@
 		<!-- The chunk is gone (a deployment since this tab loaded) or the network is: only a
 			reload fetches the new hashed chunks, a second import() of a failed module is not retried. -->
 		<div role="alert" class="flex flex-col items-center gap-3 px-4 py-8 text-center">
-			<p class="text-sm text-base-content/70">{m.equalizer_panel_load_failed()}</p>
+			<p class="text-sm text-muted">{m.equalizer_panel_load_failed()}</p>
 			<Button label={m.equalizer_panel_reload()} onclick={() => location.reload()} />
 		</div>
 	{/await}
@@ -299,11 +299,11 @@
 				aria-label={m.app_shell_graph_label()}
 				class="flex flex-col overflow-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden focus-visible:ring-inset"
 			>
-				<div class="min-h-0 overflow-hidden border-b border-base-content/15">
+				<div class="min-h-0 overflow-hidden border-b border-line">
 					<GraphContainer />
 				</div>
 				{#if settingsStore.frequencyTutorialVisible}
-					<div class="border-b border-base-content/15 bg-base-200">
+					<div class="border-b border-line bg-base-200">
 						<FrequencyTutorial />
 					</div>
 				{/if}
@@ -313,7 +313,7 @@
 				id={CONTROLS_REGION_ID}
 				tabindex="-1"
 				aria-label={m.app_shell_controls_label()}
-				class="flex min-h-0 flex-1 flex-col overflow-hidden border-base-content/15 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden focus-visible:ring-inset"
+				class="flex min-h-0 flex-1 flex-col overflow-hidden border-line focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden focus-visible:ring-inset"
 			>
 				{@render panelHeading()}
 				<div class="relative min-h-0 flex-1 overflow-hidden">
@@ -347,11 +347,11 @@
 				aria-label={m.app_shell_graph_label()}
 				class="flex flex-col overflow-hidden bg-base-100 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden focus-visible:ring-inset"
 			>
-				<div class="min-h-0 overflow-hidden border-b border-base-content/15">
+				<div class="min-h-0 overflow-hidden border-b border-line">
 					<GraphContainer />
 				</div>
 				{#if settingsStore.frequencyTutorialVisible}
-					<div class="border-b border-base-content/15 bg-base-200">
+					<div class="border-b border-line bg-base-200">
 						<FrequencyTutorial />
 					</div>
 				{/if}

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLInputAttributes } from 'svelte/elements';
+	import { twMerge } from 'tailwind-merge';
+	import { fieldClass, fieldSizeClass } from './field.js';
 
 	let {
 		icon,
@@ -9,6 +11,7 @@
 		value = $bindable(),
 		class: className = '',
 		type = 'text',
+		size = 'md',
 		...restProps
 	}: {
 		icon?: Snippet;
@@ -16,9 +19,11 @@
 		placeholder?: string;
 		value: string;
 		type?: string;
+		/** Height on the control scale in layout.css, the same steps as a Button's. */
+		size?: 'sm' | 'md' | 'lg';
 		class?: string;
 		// Everything else lands on the <input>: aria-label, handlers, attachments.
-	} & Omit<HTMLInputAttributes, 'value' | 'type' | 'class' | 'placeholder'> = $props();
+	} & Omit<HTMLInputAttributes, 'value' | 'type' | 'class' | 'placeholder' | 'size'> = $props();
 </script>
 
 <label class="flex w-full gap-1 text-sm font-medium text-base-content {className}">
@@ -35,9 +40,7 @@
 			{type}
 			bind:value
 			{placeholder}
-			class="block w-full rounded-md border border-base-content/20 px-3 py-2 placeholder:text-base-content/60 focus:ring-1 focus:ring-accent focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 {icon
-				? 'pl-9'
-				: ''}"
+			class={twMerge('block w-full', fieldClass, fieldSizeClass[size], icon && 'pl-9')}
 			{...restProps}
 		/>
 	</div>

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import NativeSelect from '#lib/components/atoms/NativeSelect.svelte';
+	import NumberField from '#lib/components/atoms/NumberField.svelte';
 	import { onDestroy } from 'svelte';
 	import * as m from '#lib/paraglide/messages.js';
 	import { frStore } from '#lib/stores/fr-store.svelte.js';
@@ -138,7 +140,7 @@
 
 <div class="flex flex-1 flex-col gap-0 overflow-y-auto pb-2">
 	{#if sortedEntries.length === 0}
-		<p class="px-3 py-6 text-center text-xs text-base-content/80">{m.selection_list_empty()}</p>
+		<p class="px-3 py-6 text-center text-xs text-muted">{m.selection_list_empty()}</p>
 	{/if}
 
 	{#each sortedEntries as [uuid, item] (uuid)}
@@ -159,7 +161,7 @@
 		{@const note = shown.note !== caption ? shown.note : undefined}
 
 		<div
-			class="flex flex-col gap-2 border-b border-base-content/8 p-3
+			class="flex flex-col gap-2 border-b border-line-subtle p-3
 				{item.hidden ? 'opacity-50' : ''}"
 		>
 			<!-- Row 1: color swatch + name + action buttons -->
@@ -182,8 +184,8 @@
 							<button
 								{...props}
 								class="group -mt-0.5 -ml-1.5 flex min-w-0 flex-1 items-center gap-1 rounded-md px-1.5 py-0.5
-									text-left transition-colors hover:bg-base-content/5
-									data-[state=open]:bg-base-content/5"
+									text-left transition-colors hover:bg-fill-subtle
+									data-[state=open]:bg-fill-subtle"
 							>
 								<div class="flex min-w-0 flex-1 flex-col">
 									<span class="truncate text-sm font-medium text-base-content">
@@ -193,28 +195,28 @@
 										 clamp to two lines rather than cutting one end off. -->
 									<span class="flex flex-row items-start gap-0.5">
 										<span
-											class="line-clamp-2 text-xs wrap-break-word text-base-content/80"
+											class="line-clamp-2 text-xs wrap-break-word text-muted"
 											title={shown.suffix || undefined}
 										>
 											{shown.suffix || m.selection_list_variant_default()}
 										</span>
 										<ChevronDown
-											class="mt-0.5 h-3 w-3 shrink-0 text-base-content/65 transition-transform
+											class="mt-0.5 h-3 w-3 shrink-0 text-muted transition-transform
 											group-data-[state=open]:rotate-180"
 										/>
 									</span>
 									{#if note}
-										<span class="truncate text-xs text-base-content/80" title={note}>
+										<span class="truncate text-xs text-muted" title={note}>
 											{note}
 										</span>
 									{/if}
 									{#if item.adjustmentLabel}
-										<span class="truncate text-xs text-base-content/80">
+										<span class="truncate text-xs text-muted">
 											{item.adjustmentLabel}
 										</span>
 									{/if}
 									{#if caption}
-										<span class="truncate text-xs text-base-content/80">
+										<span class="truncate text-xs text-muted">
 											{caption}
 										</span>
 									{/if}
@@ -232,7 +234,7 @@
 								{@const variantLabel = variantName(text) || m.selection_list_variant_default()}
 								<div
 									class="flex w-full items-start gap-1 rounded-md transition-colors
-										{isSelected ? 'bg-accent/10' : 'hover:bg-base-content/5'}"
+										{isSelected ? 'bg-accent/10' : 'hover:bg-fill-subtle'}"
 								>
 									<button
 										type="button"
@@ -250,7 +252,7 @@
 												{text.suffix || m.selection_list_variant_default()}
 											</span>
 											{#if description}
-												<span class="text-xs font-normal wrap-break-word text-base-content/80">
+												<span class="text-xs font-normal wrap-break-word text-muted">
 													{description}
 												</span>
 											{/if}
@@ -266,10 +268,10 @@
 										aria-label={isLoaded
 											? m.selection_list_variant_already_loaded_named({ variant: variantLabel })
 											: m.selection_list_variant_add_named({ variant: variantLabel })}
-										class="mt-0.5 mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded
-											text-base-content/60 transition-colors
-											hover:bg-base-content/10 hover:text-base-content
-											disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-base-content/60"
+										class="mt-0.5 mr-1 flex size-(--control-sm) shrink-0 items-center justify-center rounded-md
+											text-subtle transition-colors
+											hover:bg-fill hover:text-base-content
+											disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-subtle"
 									>
 										<Plus class="h-4 w-4" aria-hidden="true" />
 									</button>
@@ -283,13 +285,13 @@
 							{item.identifier}
 						</span>
 						{#if shown.suffix}
-							<span class="truncate text-xs text-base-content/80">{shown.suffix}</span>
+							<span class="truncate text-xs text-muted">{shown.suffix}</span>
 						{/if}
 						{#if item.adjustmentLabel}
-							<span class="truncate text-xs text-base-content/80">{item.adjustmentLabel}</span>
+							<span class="truncate text-xs text-muted">{item.adjustmentLabel}</span>
 						{/if}
 						{#if caption}
-							<span class="truncate text-xs text-base-content/80">{caption}</span>
+							<span class="truncate text-xs text-muted">{caption}</span>
 						{/if}
 					</div>
 				{/if}
@@ -384,17 +386,15 @@
 						{#if item.samples?.length}
 							<SampleChannelSelector {uuid} {item} {name} />
 						{:else}
-							<select
+							<NativeSelect
 								value={currentChannelVal}
 								onchange={(e) => handleChannelChange(uuid, e.currentTarget.value)}
 								aria-label={m.selection_list_channel_named({ name })}
-								class="h-7 rounded border border-base-content/20 bg-base-200 pl-1 text-xs
-									focus:ring-1 focus:ring-accent focus:outline-hidden"
 							>
 								{#each channelOpts as opt (opt.value)}
 									<option value={opt.value}>{opt.label}</option>
 								{/each}
-							</select>
+							</NativeSelect>
 						{/if}
 					{/if}
 
@@ -415,16 +415,14 @@
 							<Minus class="h-4 w-4" aria-hidden="true" />
 						</Button>
 
-						<input
-							type="number"
+						<NumberField
 							step="any"
 							name="yOffset"
 							id="yOffset_{uuid}"
 							value={item.yOffset ?? 0}
 							onchange={(e) => handleYOffsetChange(uuid, e.currentTarget)}
 							aria-label={m.selection_list_y_offset_named({ name })}
-							class="h-7 w-12 rounded border border-base-content/20 bg-base-200 text-center text-xs
-									focus:ring-1 focus:ring-accent focus:outline-hidden"
+							class="w-12 px-0.5 text-center"
 						/>
 
 						<Button

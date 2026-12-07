@@ -1,4 +1,6 @@
 <script lang="ts">
+	import NativeSelect from '#lib/components/atoms/NativeSelect.svelte';
+	import Slider from '#lib/components/atoms/Slider.svelte';
 	import { track } from '#lib/utils/track.js';
 	import { untrack, onDestroy } from 'svelte';
 	import { frStore } from '#lib/stores/fr-store.svelte.js';
@@ -112,7 +114,7 @@
 
 		<!-- Active filters -->
 		{#if activeFilters.length === 0}
-			<p class="text-center text-xs text-base-content/80">
+			<p class="text-center text-xs text-muted">
 				{m.target_customizer_no_filters()}
 			</p>
 		{/if}
@@ -121,9 +123,7 @@
 			{#each activeFilters as def (def.id)}
 				{@const range = filterGainRange(def)}
 				{@const value = adjustment.values[def.id] ?? 0}
-				<div
-					class="flex items-center gap-1.5 rounded border border-base-content/15 bg-base-100 p-1.5 pb-2"
-				>
+				<div class="flex items-center gap-1.5 rounded-md border border-line bg-base-100 p-1.5 pb-2">
 					<div class="flex flex-1 flex-col gap-0.25">
 						<div class="flex items-center justify-between">
 							<div class="flex items-center">
@@ -141,16 +141,15 @@
 							</span>
 						</div>
 						<div>
-							<input
+							<Slider
 								id="{uuid}-{def.id}"
-								type="range"
 								min={range.min}
 								max={range.max}
 								step={range.step}
 								{value}
 								oninput={(e) =>
 									targetAdjustmentStore.setValue(uuid, def.id, parseFloat(e.currentTarget.value))}
-								class="h-1 w-full min-w-0 cursor-pointer appearance-none rounded-full bg-base-content/50 accent-accent"
+								class="w-full"
 							/>
 						</div>
 					</div>
@@ -172,32 +171,30 @@
 		<!-- Add filter + Preset + Reset row -->
 		<div class="mt-2 flex flex-wrap items-center gap-1.5">
 			{#if inactiveFilters.length > 0}
-				<select
+				<NativeSelect
 					aria-label={m.target_customizer_add_filter()}
 					onchange={handleAddFilterChange}
-					class="flex-1 rounded border border-base-content/20 bg-base-100 py-1 pl-1.5
-						text-sm hover:cursor-pointer hover:bg-base-content/5 focus:ring-1 focus:ring-accent focus:outline-hidden"
+					class="flex-1"
 				>
 					<option value="">{m.target_customizer_add_filter()}</option>
 					{#each inactiveFilters as def (def.id)}
 						<option value={def.id}>{def.name}</option>
 					{/each}
-				</select>
+				</NativeSelect>
 			{/if}
 
 			{#if filterPresets.length > 0}
-				<select
+				<NativeSelect
 					aria-label={m.target_customizer_preset()}
 					value={adjustment.preset}
 					onchange={handlePresetChange}
-					class="flex-1 rounded border border-base-content/20 bg-base-100 py-1 pl-1.5
-						text-sm hover:cursor-pointer hover:bg-base-content/5 focus:ring-1 focus:ring-accent focus:outline-hidden"
+					class="flex-1"
 				>
 					<option value="">{m.target_customizer_preset()}</option>
 					{#each filterPresets as preset (preset.name)}
 						<option value={preset.name}>{preset.name}</option>
 					{/each}
-				</select>
+				</NativeSelect>
 			{/if}
 
 			<div class="ml-auto">

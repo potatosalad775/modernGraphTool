@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { floatingSurfaceClass } from '#lib/components/atoms/surface.js';
+	import Checkbox from '#lib/components/atoms/Checkbox.svelte';
+	import Radio from '#lib/components/atoms/Radio.svelte';
 	import { untrack } from 'svelte';
 	import * as m from '#lib/paraglide/messages.js';
 	import { dataProvider } from '#lib/services/data-provider.svelte.js';
@@ -152,9 +155,9 @@
 				aria-label={triggerName}
 				variant="outline"
 				size="sm"
-				class="h-7 min-w-14 justify-between gap-1 rounded-sm bg-base-200 px-2 hover:bg-base-content/10"
+				class="min-w-14 justify-between gap-1 rounded-sm bg-base-200 px-2 hover:bg-fill"
 			>
-				<Ellipsis class="h-3 w-3 shrink-0 text-base-content/70" />
+				<Ellipsis class="h-3 w-3 shrink-0 text-muted" />
 			</Button>
 		{/snippet}
 	</Popover.Trigger>
@@ -163,7 +166,7 @@
 		<Popover.Content
 			sideOffset={6}
 			align="end"
-			class="z-50 max-w-72 min-w-60 rounded-lg border border-base-content/15 bg-base-200 p-2 shadow-xl"
+			class="{floatingSurfaceClass} max-w-72 min-w-60 p-2"
 		>
 			<!--
 				Section 1: Channel display.
@@ -174,22 +177,21 @@
 				the hover readout and the EQ overlay.
 			-->
 			<fieldset class="mb-0">
-				<legend class="mb-1 px-1.5 text-xs font-medium text-base-content/80">
+				<legend class="mb-1 px-1.5 text-xs font-medium text-muted">
 					{m.selection_list_channel_header()}
 				</legend>
 				<div class="flex flex-wrap gap-x-1">
 					{#each options as opt (opt.value)}
 						<label
-							class="flex cursor-pointer items-center gap-1 rounded px-1.5 py-1 text-xs
+							class="flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-xs
 								 hover:bg-base-300"
 						>
-							<input
-								type="radio"
+							<Radio
 								name="{uuid}-channel"
 								value={opt.value}
 								checked={currentChannelValue === opt.value}
 								onchange={() => handleChannelChange(opt.value)}
-								class="accent-accent"
+								class="size-3.5"
 							/>
 							{opt.label}
 						</label>
@@ -199,37 +201,27 @@
 
 			<!-- Section 2: Sample set — one section for every kind of set -->
 			{#if sampleRows.length > 0}
-				<div class="mt-2 border-t border-base-content/8 pt-2">
-					<p class="mb-1.5 px-1.5 text-xs font-medium text-base-content/80">
+				<div class="mt-2 border-t border-line-subtle pt-2">
+					<p class="mb-1.5 px-1.5 text-xs font-medium text-muted">
 						{m.selection_list_samples_header()} ({sampleRows.length})
 					</p>
 
 					<!-- Averaged curve -->
 					<label
-						class="flex cursor-pointer items-center gap-1.5 rounded px-1.5 py-0.5 text-xs
+						class="flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs
 							 hover:bg-base-300"
 					>
-						<input
-							type="checkbox"
-							checked={showAvg}
-							onchange={handleAvgToggle}
-							class="accent-accent"
-						/>
+						<Checkbox checked={showAvg} onchange={handleAvgToggle} class="size-3.5" />
 						{m.selection_list_samples_avg_toggle()}
 					</label>
 
 					<!-- Deviation fill. A single run has no spread, so the toggle is hidden. -->
 					{#if sampleRows.length > 1}
 						<label
-							class="flex cursor-pointer items-center gap-1.5 rounded px-1.5 py-0.5 text-xs
+							class="flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs
 								 hover:bg-base-300"
 						>
-							<input
-								type="checkbox"
-								checked={showFill}
-								onchange={handleFillToggle}
-								class="accent-accent"
-							/>
+							<Checkbox checked={showFill} onchange={handleFillToggle} class="size-3.5" />
 							{m.selection_list_samples_fill_toggle()}
 						</label>
 					{/if}
@@ -245,7 +237,7 @@
 						aria-controls="{uuid}-sample-runs"
 						variant="muted"
 						size="sm"
-						class="mt-1 w-full justify-start gap-1 rounded px-1.5 py-1 font-normal
+						class="mt-1 w-full justify-start gap-1 rounded-md px-1.5 py-1 font-normal
 							 hover:bg-base-300"
 					>
 						{#snippet icon()}
@@ -254,7 +246,7 @@
 							/>
 						{/snippet}
 						{#if selectedRunCount > 0}
-							<span class="ml-auto shrink-0 text-base-content/80">{selectedRunCount}</span>
+							<span class="ml-auto shrink-0 text-muted">{selectedRunCount}</span>
 						{/if}
 					</Button>
 
@@ -268,19 +260,18 @@
 							<div class="mt-1 flex max-h-40 flex-col gap-0.5 overflow-y-auto">
 								{#each sampleRows as row (row.index)}
 									<div class="flex items-center justify-between gap-2 px-1.5">
-										<span class="truncate text-xs text-base-content/80">{row.label}</span>
+										<span class="truncate text-xs text-muted">{row.label}</span>
 										<div class="flex shrink-0 gap-1.5">
 											{#each row.boxes as box (box.key)}
 												<label
-													class="flex cursor-pointer items-center gap-0.5 rounded px-1 text-xs
+													class="flex cursor-pointer items-center gap-0.5 rounded-md px-1 text-xs
 												hover:bg-base-300"
 												>
-													<input
-														type="checkbox"
+													<Checkbox
 														aria-label="{row.label} {box.channel}"
 														checked={box.checked}
 														onchange={() => handleSampleToggle(box.key)}
-														class="accent-accent"
+														class="size-3.5"
 													/>
 													{box.channel}
 												</label>

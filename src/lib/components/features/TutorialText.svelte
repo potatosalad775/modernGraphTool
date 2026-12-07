@@ -17,7 +17,7 @@
 		{part}
 	{:else}
 		<span
-			class="-my-1 inline-flex size-4.5 items-center justify-center rounded-md align-middle text-base-content/80 ring ring-base-content/20"
+			class="-my-1 inline-flex size-4.5 items-center justify-center rounded-md align-middle text-muted ring ring-line-strong"
 		>
 			<part.icon class="size-3" aria-hidden="true" />
 		</span><span class="sr-only">

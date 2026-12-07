@@ -2,7 +2,7 @@ import type { Component } from 'svelte';
 import * as m from '#lib/paraglide/messages.js';
 import type { TourId } from '#lib/stores/tutorial-store.svelte.js';
 import { withIcons, type InlineIcon, type StepText } from './tutorial-text.js';
-import { BookOpen, Settings2 } from '@lucide/svelte';
+import { BookOpen, Ellipsis } from '@lucide/svelte';
 
 /**
  * A `data-tutorial-target` value. Every element carrying it is spotlit together,
@@ -67,8 +67,8 @@ function welcomeSteps(isMobile: boolean): TutorialStep[] {
 	return steps;
 }
 
-/** `EqOptionButton`'s trigger, which shows only its icon. */
-const constraintButton: InlineIcon = { icon: Settings2, label: m.eq_constraint_select_label };
+/** The More menu, where the constraint picker is: its trigger shows only an icon. */
+const moreMenuIcon: InlineIcon = { icon: Ellipsis, label: m.equalizer_filter_list_more };
 
 /**
  * Points at the section headers, not their contents — the sections start collapsed.
@@ -83,7 +83,7 @@ function equalizerSteps(isMobile: boolean): TutorialStep[] {
 		},
 		{
 			content: m.tutorial_eq_filters_content,
-			tips: [() => withIcons(m.tutorial_eq_constraint_hint, { icon: constraintButton })],
+			tips: [() => withIcons(m.tutorial_eq_constraint_hint, { icon: moreMenuIcon })],
 			target: 'eq_filters'
 		},
 		{ content: m.tutorial_eq_autoeq_content, target: 'eq_autoeq' },

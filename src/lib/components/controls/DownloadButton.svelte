@@ -3,7 +3,7 @@
 	import { dataProvider } from '#lib/services/data-provider.svelte.js';
 	import type { FRDataObject } from '#lib/types/data-types.js';
 	import { Download } from '@lucide/svelte';
-	import PopoverPanel from '#lib/components/atoms/PopoverPanel.svelte';
+	import Menu, { type MenuItem } from '#lib/components/atoms/Menu.svelte';
 	import Button from '../atoms/Button.svelte';
 
 	// `name` is what a screen reader calls the curve; set inside a list of rows, it keeps the
@@ -16,29 +16,26 @@
 	// asks whether to take the runs too: `channels` holds only their average,
 	// and that average was all this button used to export.
 	let hasRuns = $derived((item.samples?.length ?? 0) > 0);
-	let open = $state(false);
-
-	const options = [
+	const items: MenuItem[] = [
 		{
-			runs: false,
 			label: m.selection_list_download_average(),
-			hint: m.selection_list_download_average_hint()
+			hint: m.selection_list_download_average_hint(),
+			onSelect: () => download(false)
 		},
 		{
-			runs: true,
 			label: m.selection_list_download_all(),
-			hint: m.selection_list_download_all_hint()
+			hint: m.selection_list_download_all_hint(),
+			onSelect: () => download(true)
 		}
 	];
 
 	function download(runs: boolean): void {
-		open = false;
 		void dataProvider.downloadFRDataWithUUID(uuid, { runs });
 	}
 </script>
 
 {#if hasRuns}
-	<PopoverPanel bind:open align="end" contentClass="flex w-60 flex-col gap-0.5">
+	<Menu {items} contentClass="w-60 text-sm">
 		{#snippet trigger({ props })}
 			<Button
 				{...props}
@@ -51,24 +48,7 @@
 				<Download class="h-4 w-4" aria-hidden="true" />
 			</Button>
 		{/snippet}
-
-		{#each options as option (option.runs)}
-			<!-- Named by the label alone; the line under it rides on aria-describedby -->
-			<Button
-				label={option.label}
-				aria-label={option.label}
-				onclick={() => download(option.runs)}
-				aria-describedby="{uuid}-download-{option.runs ? 'all' : 'average'}"
-				variant="ghost"
-				size="sm"
-				class="h-auto flex-col items-start gap-0 px-2 py-1.5 text-left text-sm font-normal"
-			>
-				<span id="{uuid}-download-{option.runs ? 'all' : 'average'}" class="text-xs text-muted">
-					{option.hint}
-				</span>
-			</Button>
-		{/each}
-	</PopoverPanel>
+	</Menu>
 {:else}
 	<Button
 		title={m.selection_list_download()}

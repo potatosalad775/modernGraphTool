@@ -426,7 +426,7 @@ describe('TutorialModal', () => {
 			await expect.element(page.getByText(constraintHint())).toBeInTheDocument();
 		});
 
-		it('draws the constraint button in its tip, named for screen readers', async () => {
+		it('draws the More menu icon in the constraint tip, named for screen readers', async () => {
 			localStorage.setItem(STORAGE_KEY, 'true');
 			plantTarget('eq_filters');
 			menuStore.currentPanel = 'equalizer';
@@ -437,10 +437,10 @@ describe('TutorialModal', () => {
 			await expect.element(tip).toBeInTheDocument();
 			const p = tip.element();
 			expect(p.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
-			expect(p.querySelector('.sr-only')?.textContent).toBe(m.eq_constraint_select_label());
+			expect(p.querySelector('.sr-only')?.textContent).toBe(m.equalizer_filter_list_more());
 			// The sentence reads whole, with no stray markers or whitespace around the chip.
 			expect(p.textContent).toBe(
-				m.tutorial_eq_constraint_hint({ icon: m.eq_constraint_select_label() })
+				m.tutorial_eq_constraint_hint({ icon: m.equalizer_filter_list_more() })
 			);
 		});
 

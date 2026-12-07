@@ -1,5 +1,5 @@
 /**
- * `EqOptionButton` is the constraint picker: a popover with a search box over
+ * `EqConstraintPicker` is the constraint picker: a dialog with a search box over
  * the built-ins baked into the binary, the connected device's profile, recent
  * picks, and the eqcaps database's software and hardware profiles.
  *
@@ -11,7 +11,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
-import EqOptionButton from './EqOptionButton.svelte';
+import EqConstraintPicker from './EqConstraintPicker.svelte';
 import {
 	eqConstraintsStore,
 	BUILTIN_PRESETS,
@@ -44,9 +44,9 @@ const client = vi.hoisted(() => ({ loadIndex: vi.fn(), loadProfile: vi.fn() }));
 vi.mock('#lib/services/eqcaps-client.js', () => ({ eqcapsClient: () => client }));
 
 async function open() {
-	await render(EqOptionButton);
-	await page.getByRole('button', { name: m.eq_constraint_button() }).click();
+	const screen = await render(EqConstraintPicker, { open: true });
 	await expect.element(page.getByLabelText(m.eq_constraint_search_placeholder())).toBeVisible();
+	return screen;
 }
 
 function search() {
@@ -57,7 +57,7 @@ function presetOption(label: string) {
 	return page.getByRole('button', { name: label, exact: true });
 }
 
-describe('EqOptionButton', () => {
+describe('EqConstraintPicker', () => {
 	let setActive: ReturnType<typeof vi.spyOn>;
 	let reclamp: ReturnType<typeof vi.spyOn>;
 
@@ -97,13 +97,13 @@ describe('EqOptionButton', () => {
 
 	// ── Panel contents ───────────────────────────────────────────────────────
 
-	it('keeps the panel closed until the trigger is pressed', async () => {
-		await render(EqOptionButton);
+	it('renders nothing while closed', async () => {
+		await render(EqConstraintPicker);
 
 		expect(page.getByLabelText(m.eq_constraint_search_placeholder()).elements()).toHaveLength(0);
 	});
 
-	it('names the panel and switches off text correction on the search box', async () => {
+	it('names the dialog and switches off text correction on the search box', async () => {
 		await open();
 
 		await expect
@@ -121,8 +121,8 @@ describe('EqOptionButton', () => {
 		eqConstraintsStore.activeId = DEVICE_PRESET.id;
 		await open();
 
-		// The label appears twice while the panel is open — once in the header,
-		// once as its own row. The header is the first in document order.
+		// The label appears twice while the dialog is open — once above the search box,
+		// once as its own row. The first in document order is the one above the box.
 		await expect.element(page.getByText(DEVICE_PRESET.label).first()).toBeInTheDocument();
 	});
 
@@ -240,15 +240,14 @@ describe('EqOptionButton', () => {
 		});
 
 		it('starts from the full list again on the next open', async () => {
-			await open();
+			const screen = await open();
 			await search().fill('FiiO');
 			await expect.element(presetOption(DEVICE_PRESET.label)).toBeInTheDocument();
 
-			// Escape closes the popover; the query is reset on close so the next
-			// open isn't silently still filtered.
-			page.getByLabelText(m.eq_constraint_search_placeholder()).element().blur();
-			await page.getByRole('button', { name: m.eq_constraint_button() }).click();
-			await page.getByRole('button', { name: m.eq_constraint_button() }).click();
+			// The query is reset on close so the next open isn't silently still filtered.
+			await page.getByRole('button', { name: m.eq_constraint_close() }).click();
+			await vi.waitFor(() => expect(search().elements()).toHaveLength(0));
+			await screen.rerender({ open: true });
 
 			await expect.element(presetOption(BUILTIN_PRESETS[0].label)).toBeInTheDocument();
 		});

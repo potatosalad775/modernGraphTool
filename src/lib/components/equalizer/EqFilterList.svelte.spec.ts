@@ -1,6 +1,6 @@
 /**
- * `EqFilterList` is the band editor: preamp readout, add/remove/sort controls,
- * the filter cards, and import/export.
+ * `EqFilterList` is the band editor: the preamp readout, Add and the More menu
+ * (sort, constraint, delete all), the band list, and import/export.
  *
  * Covered here is the master-toggle rule the component owns, which the store
  * and command layer cannot express on their own: **the first** band added to an
@@ -49,7 +49,14 @@ function fromUnipeq(filters: EQFilter[], preamp: number, auto: boolean) {
 }
 
 const addButton = () => page.getByRole('button', { name: 'Add band' });
-const removeButton = () => page.getByRole('button', { name: 'Remove band' });
+/** The X on a band's own row; `band` is its 1-based number in the flat array. */
+const removeButton = (band = 1) => page.getByRole('button', { name: `Remove filter ${band}` });
+
+/** Open the menu behind `trigger` and hand back the item called `name`. */
+async function menuItem(trigger: string, name: string) {
+	await page.getByRole('button', { name: trigger, exact: true }).click();
+	return page.getByRole('menuitem', { name, exact: true });
+}
 
 describe('EqFilterList', () => {
 	// The preamp is derived by the page-lifetime sync AppShell installs, not by
@@ -287,7 +294,7 @@ describe('EqFilterList', () => {
 	// ── Channel scoping ──────────────────────────────────────────────────────
 
 	describe('the Graphic EQ export', () => {
-		const exportButton = () => page.getByRole('button', { name: 'Export as Graphic EQ (Wavelet)' });
+		const exportItem = () => menuItem('Export EQ', 'Export as Graphic EQ (Wavelet)');
 
 		/** The `<freq> <gain>` pairs of the one file written. */
 		function exportedCurve(): [number, number][] {
@@ -317,7 +324,7 @@ describe('EqFilterList', () => {
 				makeFilter({ freq: 100, gain: -12, enabled: false })
 			];
 			await render(EqFilterList);
-			await exportButton().click();
+			await (await exportItem()).click();
 
 			const curve = exportedCurve();
 			// Only the +6 dB peak remains: well short of the 18 dB a −12 dB
@@ -330,10 +337,11 @@ describe('EqFilterList', () => {
 		it('is unavailable while no shared band is on', async () => {
 			eqStore.filters = [makeFilter({ gain: 6, enabled: false })];
 			await render(EqFilterList);
-			await expect.element(exportButton()).toBeDisabled();
+			const item = await exportItem();
+			await expect.element(item).toHaveAttribute('data-disabled');
 
 			eqStore.filters = [makeFilter({ gain: 6, enabled: false }), makeFilter({ gain: 3 })];
-			await expect.element(exportButton()).toBeEnabled();
+			await expect.element(item).not.toHaveAttribute('data-disabled');
 		});
 
 		// Wavelet applies one curve to both ears, so an L/R-only band has nowhere
@@ -345,7 +353,7 @@ describe('EqFilterList', () => {
 				makeFilter({ freq: 5000, gain: 4, channel: 'R', enabled: false })
 			];
 			await render(EqFilterList);
-			await exportButton().click();
+			await (await exportItem()).click();
 
 			expect(spread(exportedCurve())).toBeCloseTo(6, 0);
 			expect(toast.warning).toHaveBeenCalledOnce();
@@ -356,13 +364,13 @@ describe('EqFilterList', () => {
 		it('stays unavailable when every live band is per-channel', async () => {
 			eqStore.filters = [makeFilter({ gain: 6, channel: 'L' })];
 			await render(EqFilterList);
-			await expect.element(exportButton()).toBeDisabled();
+			await expect.element(await exportItem()).toHaveAttribute('data-disabled');
 		});
 
 		it('does not warn when there is nothing per-channel to drop', async () => {
 			eqStore.filters = [makeFilter({ gain: 6 })];
 			await render(EqFilterList);
-			await exportButton().click();
+			await (await exportItem()).click();
 
 			expect(downloadText).toHaveBeenCalledOnce();
 			expect(toast.warning).not.toHaveBeenCalled();
@@ -370,7 +378,7 @@ describe('EqFilterList', () => {
 	});
 
 	describe('the EQ export file name', () => {
-		const exportButton = () => page.getByRole('button', { name: 'Export EQ', exact: true });
+		const exportItem = () => menuItem('Export EQ', 'Export as Parametric EQ');
 
 		const channel: ChannelData = {
 			data: [
@@ -416,7 +424,7 @@ describe('EqFilterList', () => {
 			vi.mocked(toast.success).mockClear();
 			eqStore.filters = [makeFilter({ freq: null })];
 			await render(EqFilterList);
-			await exportButton().click();
+			await (await exportItem()).click();
 
 			expect(toast.warning).toHaveBeenCalledOnce();
 			expect(downloadText).not.toHaveBeenCalled();
@@ -425,7 +433,7 @@ describe('EqFilterList', () => {
 
 		it('is a bare "filters.txt" with no EQ source', async () => {
 			await render(EqFilterList);
-			await exportButton().click();
+			await (await exportItem()).click();
 
 			expect(exportedName()).toBe('filters.txt');
 		});
@@ -434,7 +442,7 @@ describe('EqFilterList', () => {
 			frStore.set('src', sourceItem({ dispSuffix: 'Suffix' }));
 			eqStore.sourcePhoneUUID = 'src';
 			await render(EqFilterList);
-			await exportButton().click();
+			await (await exportItem()).click();
 
 			expect(exportedName()).toBe('Name Suffix filters.txt');
 		});
@@ -444,7 +452,7 @@ describe('EqFilterList', () => {
 			eqStore.sourcePhoneUUID = 'src';
 			eqStore.sourceSample = { index: 0, variant: 'Suffix' };
 			await render(EqFilterList);
-			await exportButton().click();
+			await (await exportItem()).click();
 
 			expect(exportedName()).toBe('Name Suffix Center filters.txt');
 		});
@@ -454,7 +462,7 @@ describe('EqFilterList', () => {
 			eqStore.sourcePhoneUUID = 'src';
 			eqStore.sourceSample = { index: 0, variant: '' };
 			await render(EqFilterList);
-			await exportButton().click();
+			await (await exportItem()).click();
 
 			expect(exportedName()).toBe('Name Center filters.txt');
 		});
@@ -709,22 +717,6 @@ describe('EqFilterList', () => {
 			expect(eqStore.filters[0].channel).toBe('R');
 		});
 
-		// The minus button sits under the scoped list, so it has to remove from
-		// that list — popping the flat array's tail would delete another ear's band.
-		it('removes the last band of the active bucket, not of the whole array', async () => {
-			eqStore.filters = [
-				makeFilter({ freq: 100, channel: 'L' }),
-				makeFilter({ freq: 200, channel: 'R' })
-			];
-			eqStore.channelScope = 'L';
-			await render(EqFilterList);
-
-			await removeButton().click();
-
-			await vi.waitFor(() => expect(eqStore.filters).toHaveLength(1));
-			expect(eqStore.filters[0]).toMatchObject({ freq: 200, channel: 'R' });
-		});
-
 		// Cards are addressed by their index in the flat array; if narrowing the
 		// view renumbered them, an edit in the R bucket would hit an L band.
 		it('edits the right band when the view is narrowed', async () => {
@@ -747,7 +739,7 @@ describe('EqFilterList', () => {
 	});
 
 	describe('deleting all bands', () => {
-		const deleteAllButton = () => page.getByRole('button', { name: 'Delete all bands' });
+		const deleteAllItem = () => menuItem('More filter actions', 'Delete all bands');
 		const mixedBands = () => [
 			makeFilter({ freq: 100 }),
 			makeFilter({ freq: 200, channel: 'L' }),
@@ -757,17 +749,17 @@ describe('EqFilterList', () => {
 		it('is disabled with no bands to delete', async () => {
 			await render(EqFilterList);
 
-			await expect.element(deleteAllButton()).toBeDisabled();
+			await expect.element(await deleteAllItem()).toHaveAttribute('data-disabled');
 		});
 
-		// Unlike the minus button, this one is not scoped: it clears the buckets
+		// Unlike a row's own X, this one is not scoped: it clears the buckets
 		// the channel switch is hiding too, and the dialog states the full count.
 		it('asks first, then deletes every bucket as one undo entry', async () => {
 			eqStore.filters = mixedBands();
 			eqStore.channelScope = 'L';
 			await render(EqFilterList);
 
-			await deleteAllButton().click();
+			await (await deleteAllItem()).click();
 			await expect.element(page.getByRole('dialog', { name: 'Delete all bands?' })).toBeVisible();
 			await expect.element(page.getByText(/all 3 bands/)).toBeVisible();
 			expect(eqStore.filters).toHaveLength(3);
@@ -785,7 +777,7 @@ describe('EqFilterList', () => {
 			eqStore.filters = mixedBands();
 			await render(EqFilterList);
 
-			await deleteAllButton().click();
+			await (await deleteAllItem()).click();
 			await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 
 			await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();

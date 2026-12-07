@@ -5,15 +5,20 @@
 	import * as m from '#lib/paraglide/messages.js';
 	import type { IndexEntry } from '@potatosalad775/eqcaps-core';
 	import type { EqConstraintPreset } from '#lib/types/eq-constraint.js';
-	import { Check, Settings2 } from '@lucide/svelte';
+	import { Check } from '@lucide/svelte';
 	import { toast } from '#lib/services/toast.js';
 	import Button from '../atoms/Button.svelte';
-	import PopoverPanel from '../atoms/PopoverPanel.svelte';
+	import Dialog from '../atoms/Dialog.svelte';
 
 	// Unique per component instance so the group headings can label their groups.
 	const uid = $props.id();
 
-	let open = $state(false);
+	/**
+	 * The constraint picker: a search box over the built-ins, the connected device's profile,
+	 * recent picks, and the eqcaps database. Opened from the band list's More menu.
+	 */
+	let { open = $bindable(false) }: { open?: boolean } = $props();
+
 	let query = $state('');
 	/** The eqcaps index, once loaded; null until then or when it can't be reached. */
 	let catalog = $state.raw<IndexEntry[] | null>(null);
@@ -113,6 +118,8 @@
 		const { eqcapsClient } = await import('#lib/services/eqcaps-client.js');
 		const profile = await eqcapsClient().loadProfile(entry.id);
 		pendingId = null;
+		// Dismissed while it loaded: the pick was withdrawn.
+		if (!open) return;
 		if (!profile) {
 			toast.error(m.eq_constraint_load_failed({ label: entryLabel(entry) }));
 			return;
@@ -125,30 +132,18 @@
 		'flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-xs text-base-content hover:bg-base-300 focus-visible:ring-1 focus-visible:ring-accent focus-visible:outline-hidden';
 </script>
 
-<PopoverPanel bind:open label={m.eq_constraint_button()} contentClass="flex w-72 flex-col p-0!">
-	{#snippet trigger({ props })}
-		<Button
-			{...props}
-			title={m.eq_constraint_button()}
-			hint={m.eq_constraint_button_hint()}
-			variant="outline"
-			size="icon-xs"
-			class={eqConstraintsStore.isLimiting ? 'border-accent text-accent' : ''}
-		>
-			<Settings2 class="size-3.25" />
-		</Button>
-	{/snippet}
-
+<Dialog
+	bind:open
+	title={m.eq_constraint_button()}
+	description={m.eq_constraint_button_hint()}
+	class="max-w-sm"
+>
 	<div class="flex min-h-0 flex-col">
-		<div class="flex shrink-0 flex-col gap-2 border-b border-line p-2">
-			<div class="flex flex-col">
-				<span class="text-xs font-medium text-muted">
-					{m.eq_constraint_select_label()}
-				</span>
-				<span class="truncate text-xs text-muted">
-					{eqConstraintsStore.active.label}
-				</span>
-			</div>
+		<div class="flex shrink-0 flex-col gap-2 pb-2">
+			<p class="truncate text-xs text-muted">
+				{m.eq_constraint_select_label()}:
+				<span class="font-medium text-base-content">{eqConstraintsStore.active.label}</span>
+			</p>
 
 			<Input
 				type="search"
@@ -164,7 +159,7 @@
 			/>
 		</div>
 
-		<div class="max-h-72 min-h-0 overflow-y-auto">
+		<div class="max-h-72 min-h-0 overflow-y-auto rounded-md border border-line p-1">
 			{#each groups as group (group.id)}
 				{#if group.rows.length > 0}
 					<div role="group" aria-labelledby="{group.id}-heading">
@@ -231,4 +226,12 @@
 			{/if}
 		</div>
 	</div>
-</PopoverPanel>
+	{#snippet actions()}
+		<Button
+			label={m.eq_constraint_close()}
+			variant="ghost"
+			size="sm"
+			onclick={() => (open = false)}
+		/>
+	{/snippet}
+</Dialog>

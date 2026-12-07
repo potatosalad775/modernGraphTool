@@ -20,11 +20,9 @@
 	import Accordion from '../atoms/Accordion.svelte';
 	import AccordionItem from '../atoms/AccordionItem.svelte';
 	import InfoPopover from '../atoms/InfoPopover.svelte';
+	import Field from '../atoms/Field.svelte';
 
 	const appVersion = __APP_VERSION__;
-	const uid = $props.id();
-	const shortcutsLabelId = `${uid}-shortcuts`;
-	const analyticsLabelId = `${uid}-analytics`;
 
 	interface DescriptionItem {
 		TYPE: string;
@@ -106,53 +104,47 @@
 			class="px-1"
 			revealOnOpen
 		>
-			<div class="flex items-center justify-between p-2 pt-1">
-				<div class="flex items-center">
-					<span id={shortcutsLabelId} class="flex-1 text-xs font-medium text-muted">
-						{m.misc_panel_single_key_shortcuts()}
-					</span>
-					<InfoPopover
-						label={m.info_popover_about({ topic: m.misc_panel_single_key_shortcuts() })}
-						class="ml-0.5"
-					>
+			<Field label={m.misc_panel_single_key_shortcuts()} class="p-2 pt-1">
+				{#snippet info()}
+					<InfoPopover label={m.info_popover_about({ topic: m.misc_panel_single_key_shortcuts() })}>
 						<p>{m.misc_panel_single_key_shortcuts_key_hint()}</p>
 						<p>{m.misc_panel_single_key_shortcuts_off_hint()}</p>
 						<p>{m.misc_panel_single_key_shortcuts_mod_hint()}</p>
 					</InfoPopover>
-				</div>
-				<Switch
-					aria-labelledby={shortcutsLabelId}
-					labelClass="text-xs font-normal"
-					size="sm"
-					bind:checked={
-						() => settingsStore.singleKeyShortcuts, (on) => settingsStore.setSingleKeyShortcuts(on)
-					}
-				/>
-			</div>
-			<!-- Only where this deployment has analytics for this visitor (squig.link hosts) -->
-			{#if analyticsService.available}
-				<div class="flex items-center justify-between p-2 pt-1">
-					<div class="flex items-center">
-						<span id={analyticsLabelId} class="flex-1 text-xs font-medium text-muted">
-							{m.misc_panel_analytics()}
-						</span>
-						<InfoPopover
-							label={m.info_popover_about({ topic: m.misc_panel_analytics() })}
-							class="ml-0.5"
-						>
-							<p>{m.misc_panel_analytics_what_hint()}</p>
-							<p>{m.misc_panel_analytics_off_hint()}</p>
-						</InfoPopover>
-					</div>
+				{/snippet}
+				{#snippet children({ labelId })}
 					<Switch
-						aria-labelledby={analyticsLabelId}
+						aria-labelledby={labelId}
 						labelClass="text-xs font-normal"
 						size="sm"
 						bind:checked={
-							() => analyticsService.consent === 'granted', (on) => analyticsService.setConsent(on)
+							() => settingsStore.singleKeyShortcuts,
+							(on) => settingsStore.setSingleKeyShortcuts(on)
 						}
 					/>
-				</div>
+				{/snippet}
+			</Field>
+			<!-- Only where this deployment has analytics for this visitor (squig.link hosts) -->
+			{#if analyticsService.available}
+				<Field label={m.misc_panel_analytics()} class="p-2 pt-1">
+					{#snippet info()}
+						<InfoPopover label={m.info_popover_about({ topic: m.misc_panel_analytics() })}>
+							<p>{m.misc_panel_analytics_what_hint()}</p>
+							<p>{m.misc_panel_analytics_off_hint()}</p>
+						</InfoPopover>
+					{/snippet}
+					{#snippet children({ labelId })}
+						<Switch
+							aria-labelledby={labelId}
+							labelClass="text-xs font-normal"
+							size="sm"
+							bind:checked={
+								() => analyticsService.consent === 'granted',
+								(on) => analyticsService.setConsent(on)
+							}
+						/>
+					{/snippet}
+				</Field>
 			{/if}
 		</AccordionItem>
 		<div class="mt-1 h-px w-full bg-line-strong"></div>

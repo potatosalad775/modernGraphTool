@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { floatingSurfaceClass } from './surface.js';
 	import { Select } from 'bits-ui';
 	import type { SelectMenuGroup } from './select-menu.js';
 	import { Check, ChevronDown } from '@lucide/svelte';
@@ -70,7 +71,7 @@
 	<Select.Portal>
 		<Select.Content
 			sideOffset={4}
-			class="z-50 max-h-[min(20rem,var(--bits-select-content-available-height))] max-w-[min(24rem,var(--bits-select-content-available-width))] min-w-(--bits-select-anchor-width) overflow-y-auto rounded-lg border border-line bg-base-200 p-1 shadow-xl"
+			class="{floatingSurfaceClass} max-h-[min(20rem,var(--bits-select-content-available-height))] max-w-[min(24rem,var(--bits-select-content-available-width))] min-w-(--bits-select-anchor-width) overflow-y-auto p-1"
 		>
 			<Select.Viewport>
 				{#each visibleGroups as group (group.id)}

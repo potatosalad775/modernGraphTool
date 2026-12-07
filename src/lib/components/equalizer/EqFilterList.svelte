@@ -507,7 +507,7 @@
 			disabled={!canExportGraphicEq}
 			variant="muted"
 			size="sm"
-			class="w-full ring-1 ring-line-strong hover:ring-base-content/40 focus:ring-base-content/40"
+			class="w-full ring-1 ring-line-strong hover:ring-base-content/40"
 		/>
 	</div>
 

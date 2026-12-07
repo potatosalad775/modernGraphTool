@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { layerClass } from '#lib/components/atoms/surface.js';
 	import { trustedHtml } from '#lib/utils/trusted-types.js';
 	import * as m from '#lib/paraglide/messages.js';
 	import { getConfigValue } from '#lib/utils/config.js';
@@ -208,7 +209,7 @@
 								<div
 									{...props}
 									bind:this={drawerEl}
-									class="fixed top-0 right-0 z-50 flex h-full w-64 flex-col bg-base-200 shadow-xl outline-hidden"
+									class="fixed top-0 right-0 {layerClass.floating} flex h-full w-64 flex-col bg-base-200 shadow-xl outline-hidden"
 									transition:flyOrFade={{ x: 256, duration: 250, easing: cubicOut }}
 								>
 									<div

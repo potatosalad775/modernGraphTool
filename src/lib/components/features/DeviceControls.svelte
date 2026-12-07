@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FieldGroup from '#lib/components/atoms/FieldGroup.svelte';
 	import NativeSelect from '#lib/components/atoms/NativeSelect.svelte';
 	import { devicePeqStore } from '#lib/stores/device-peq-store.svelte.js';
 	import { limitsSummaryOf } from '#lib/utils/eq-domain-hint.js';
@@ -298,10 +299,7 @@
 			</div>
 		{:else}
 			<!-- Device EQ: what the device plays, and the device's own settings -->
-			<fieldset class="rounded-md border border-line px-3 py-2">
-				<legend class="px-1 text-xs text-muted">
-					{m.equalizer_device_peq_hardware_setting()}
-				</legend>
+			<FieldGroup legend={m.equalizer_device_peq_hardware_setting()}>
 				<div class={deviceGridClass}>
 					{#if eqs.length > 1}
 						<div class={deviceRowClass}>
@@ -403,7 +401,7 @@
 						<DeviceSettings controls={deviceSettings} />
 					{/if}
 				</div>
-			</fieldset>
+			</FieldGroup>
 
 			<!-- Sync: Read and Write, auto-write, and one line saying where things stand -->
 			<div class="flex gap-1">

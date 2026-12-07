@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { floatingSurfaceClass } from '#lib/components/atoms/surface.js';
 	import { fieldClass, fieldSizeClass } from '#lib/components/atoms/field.js';
 	import * as m from '#lib/paraglide/messages.js';
 	import { dataProvider } from '#lib/services/data-provider.svelte.js';
@@ -178,7 +179,7 @@
 		<Popover.Content
 			sideOffset={6}
 			collisionPadding={8}
-			class="z-50 max-h-(--bits-popover-content-available-height) w-56 overflow-y-auto rounded-lg border border-line bg-base-200 p-3 shadow-xl"
+			class="{floatingSurfaceClass} max-h-(--bits-popover-content-available-height) w-56 overflow-y-auto p-3"
 		>
 			<!-- Hex color input -->
 			<div class="mb-3">

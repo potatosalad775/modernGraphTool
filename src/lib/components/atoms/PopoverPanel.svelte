@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { floatingSurfaceClass } from './surface.js';
 	import { Popover } from 'bits-ui';
 	import type { Snippet } from 'svelte';
 	import { twMerge } from 'tailwind-merge';
@@ -42,7 +43,8 @@
 
 	const contentClasses = $derived(
 		twMerge(
-			'z-50 max-h-(--bits-popover-content-available-height) overflow-y-auto rounded-lg border border-line bg-base-200 p-1.5 shadow-xl',
+			floatingSurfaceClass,
+			'max-h-(--bits-popover-content-available-height) overflow-y-auto p-1.5',
 			contentClass
 		)
 	);

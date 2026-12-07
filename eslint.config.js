@@ -77,6 +77,29 @@ const paletteClass = String.raw`\b(bg|text|border|ring|fill|stroke|from|to|via|o
 const paletteMessage =
 	'Use a semantic token (bg-base-200, text-muted, border-line, border-accent, …) so an operator theme still applies. Tokens are in defaults/theme.css.';
 
+// A step of base-content that has a name. The other steps (the /50 of a slider track, say) are
+// one-offs and stay as they are.
+const namedStep = String.raw`\b(text-base-content\/(80|60)|(border|ring)-base-content\/(15|20)|bg-base-content\/(5|10|20))(?!\d)`;
+const namedStepMessage =
+	'This step of base-content has a name: text-muted (/80), text-subtle (/60), border-line (/15), border-line-strong or bg-line-strong (/20), bg-fill (/10), bg-fill-subtle (/5). They are defined in src/routes/layout.css.';
+const bareRounded = String.raw`(^|\s)([a-z-]+:)*rounded(\s|$)`;
+const bareRoundedMessage =
+	'Pick the radius by what the element is: rounded-md for a control, rounded-lg for a floating surface or a card, rounded-xl for a dialog, rounded-full for a pill.';
+const focusRing = String.raw`(^|\s)focus:(ring|outline)`;
+const focusRingMessage =
+	'One focus ring: focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden. A focus: ring also shows on a mouse click.';
+const pageLayer = String.raw`(^|\s)([a-z-]+:)*z-(40|50|60)(\s|$)`;
+const pageLayerMessage =
+	'A layer that covers the page comes from layerClass or floatingSurfaceClass in #lib/components/atoms/surface.js, so the order of scrim, popover and tooltip is decided in one place.';
+const atoms = 'src/lib/components/atoms/**';
+// A class in a string or in a template string: the two places a class list is written.
+const classRule = (pattern, message, scope = {}) => [
+	{ selector: `:matches(Literal, SvelteLiteral)[value=/${pattern}/]`, message, ...scope },
+	{ selector: `TemplateElement[value.cooked=/${pattern}/]`, message, ...scope }
+];
+const rawInput = (types) =>
+	`SvelteElement[name.name='input']:has(SvelteAttribute[key.name='type'] > SvelteLiteral[value=/^(${types})$/])`;
+
 const shareParam = String.raw`[?&]share=`;
 const scrimAlpha = String.raw`\b(bg|text|border|from|to|via)-scrim\/`;
 const scriptUrl = String.raw`^\s*javascript:`;
@@ -224,6 +247,30 @@ const scopedSyntax = [
 	{
 		selector: `SvelteDirective[kind='Class'][key.name.name=/${paletteClass}/]`,
 		message: paletteMessage
+	},
+	...classRule(namedStep, namedStepMessage),
+	...classRule(bareRounded, bareRoundedMessage),
+	...classRule(focusRing, focusRingMessage),
+	...classRule(pageLayer, pageLayerMessage, { except: [atoms] }),
+	// The form atoms: one box, one height scale, one accent colour. A raw element opts out.
+	{
+		selector: "SvelteElement[name.name='select']",
+		message:
+			'Use NativeSelect from #lib/components/atoms (the system picker in the shared field box), or SelectMenu when the options need groups or a detail line.',
+		except: [atoms]
+	},
+	{
+		selector: rawInput('number'),
+		message:
+			'Use NumberField from #lib/components/atoms: it carries the field box, the height scale and the invalid state.',
+		// Its fields need `bind:value`, which NumberField leaves out on purpose.
+		except: [atoms, 'src/lib/components/features/GraphColorPicker.svelte']
+	},
+	{
+		selector: rawInput('range|checkbox|radio'),
+		message:
+			'Use Slider, Checkbox or Radio from #lib/components/atoms, so the track, the thumb and the accent colour are the same everywhere.',
+		except: [atoms]
 	}
 ];
 

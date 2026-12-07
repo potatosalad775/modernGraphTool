@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { floatingSurfaceClass } from '#lib/components/atoms/surface.js';
 	import Checkbox from '#lib/components/atoms/Checkbox.svelte';
 	import Radio from '#lib/components/atoms/Radio.svelte';
 	import { untrack } from 'svelte';
@@ -165,7 +166,7 @@
 		<Popover.Content
 			sideOffset={6}
 			align="end"
-			class="z-50 max-w-72 min-w-60 rounded-lg border border-line bg-base-200 p-2 shadow-xl"
+			class="{floatingSurfaceClass} max-w-72 min-w-60 p-2"
 		>
 			<!--
 				Section 1: Channel display.

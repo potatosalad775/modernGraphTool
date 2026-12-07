@@ -9,6 +9,7 @@
 </script>
 
 <script lang="ts">
+	import { floatingSurfaceClass } from '#lib/components/atoms/surface.js';
 	import { tick, type Component } from 'svelte';
 	import { DropdownMenu } from 'bits-ui';
 	import { toast } from '#lib/services/toast.js';
@@ -226,7 +227,7 @@
 			<DropdownMenu.Content
 				align="end"
 				sideOffset={4}
-				class="z-50 min-w-36 rounded-lg border border-line bg-base-200 p-1 text-xs shadow-xl"
+				class="{floatingSurfaceClass} min-w-36 p-1 text-xs"
 				onCloseAutoFocus={(e) => {
 					// Rename moves focus into its own field.
 					if (renamingId === id) e.preventDefault();

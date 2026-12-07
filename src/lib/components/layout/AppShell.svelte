@@ -253,7 +253,7 @@
 	<a
 		href="#{id}"
 		onclick={(e: MouseEvent) => skipTo(e, id)}
-		class="sr-only rounded-md border border-base-content/40 bg-base-100 px-4 py-2 text-sm font-semibold text-base-content shadow-xl focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-100 focus:ring-2 focus:ring-accent focus:outline-hidden"
+		class="sr-only rounded-md border border-base-content/40 bg-base-100 px-4 py-2 text-sm font-semibold text-base-content shadow-xl focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-100 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden"
 	>
 		{label}
 	</a>

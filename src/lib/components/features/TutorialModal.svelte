@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { layerClass } from '#lib/components/atoms/surface.js';
 	import { onMount } from 'svelte';
 	import { Dialog } from 'bits-ui';
 	import { fade } from 'svelte/transition';
@@ -181,7 +182,7 @@
 >
 	<Dialog.Portal>
 		<Dialog.Overlay
-			class="fixed inset-0 z-40 transition-colors duration-300 {hasSpotlight
+			class="fixed inset-0 {layerClass.overlay} transition-colors duration-300 {hasSpotlight
 				? ''
 				: 'bg-scrim backdrop-blur-sm'}"
 		/>
@@ -193,7 +194,7 @@
 			<div
 				aria-hidden="true"
 				out:fade={{ duration: 150 }}
-				class="pointer-events-none fixed z-40 rounded-lg border-2 border-accent transition-all duration-300 ease-out"
+				class="pointer-events-none fixed {layerClass.overlay} rounded-lg border-2 border-accent transition-all duration-300 ease-out"
 				style={spotlightStyle}
 			></div>
 		{/if}
@@ -203,7 +204,7 @@
 		-->
 		<Dialog.Content
 			interactOutsideBehavior="ignore"
-			class="fixed z-50 w-[calc(100%-2rem)] max-w-sm rounded-xl bg-base-200 shadow-2xl transition-[top,bottom,left,transform] duration-300 ease-out"
+			class="fixed {layerClass.floating} w-[calc(100%-2rem)] max-w-sm rounded-xl bg-base-200 shadow-2xl transition-[top,bottom,left,transform] duration-300 ease-out"
 			style={dialogStyle}
 		>
 			<!-- Measured for placement: whether the dialog fits beside its target. -->

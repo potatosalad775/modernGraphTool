@@ -180,7 +180,7 @@
 				<div class="flex flex-wrap gap-x-1">
 					{#each options as opt (opt.value)}
 						<label
-							class="flex cursor-pointer items-center gap-1 rounded px-1.5 py-1 text-xs
+							class="flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-xs
 								 hover:bg-base-300"
 						>
 							<input
@@ -206,7 +206,7 @@
 
 					<!-- Averaged curve -->
 					<label
-						class="flex cursor-pointer items-center gap-1.5 rounded px-1.5 py-0.5 text-xs
+						class="flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs
 							 hover:bg-base-300"
 					>
 						<input
@@ -221,7 +221,7 @@
 					<!-- Deviation fill. A single run has no spread, so the toggle is hidden. -->
 					{#if sampleRows.length > 1}
 						<label
-							class="flex cursor-pointer items-center gap-1.5 rounded px-1.5 py-0.5 text-xs
+							class="flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs
 								 hover:bg-base-300"
 						>
 							<input
@@ -245,7 +245,7 @@
 						aria-controls="{uuid}-sample-runs"
 						variant="muted"
 						size="sm"
-						class="mt-1 w-full justify-start gap-1 rounded px-1.5 py-1 font-normal
+						class="mt-1 w-full justify-start gap-1 rounded-md px-1.5 py-1 font-normal
 							 hover:bg-base-300"
 					>
 						{#snippet icon()}
@@ -272,7 +272,7 @@
 										<div class="flex shrink-0 gap-1.5">
 											{#each row.boxes as box (box.key)}
 												<label
-													class="flex cursor-pointer items-center gap-0.5 rounded px-1 text-xs
+													class="flex cursor-pointer items-center gap-0.5 rounded-md px-1 text-xs
 												hover:bg-base-300"
 												>
 													<input

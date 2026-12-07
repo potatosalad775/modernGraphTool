@@ -182,7 +182,9 @@
 </script>
 
 {#snippet unverifiedBadge()}
-	<span class="shrink-0 rounded border border-base-content/30 px-1 text-xs font-normal text-muted">
+	<span
+		class="shrink-0 rounded-md border border-base-content/30 px-1 text-xs font-normal text-muted"
+	>
 		{m.site_selector_unverified_badge()}
 	</span>
 {/snippet}
@@ -210,7 +212,7 @@
 				aria-label={triggerAriaLabel}
 				variant="ghost"
 				size="sm"
-				class="min-w-36 justify-between gap-1 rounded border border-line-strong bg-base-200 px-2
+				class="min-w-36 justify-between gap-1 rounded-md border border-line-strong bg-base-200 px-2
 					py-1 text-sm font-normal hover:bg-base-300"
 			>
 				<ChevronDown class="h-3 w-3 shrink-0 text-subtle" aria-hidden="true" />
@@ -264,7 +266,7 @@
 										aria-describedby={entry.verified ? undefined : noteId}
 										onclick={() => (open = false)}
 										{@attach current ? revealCurrent : undefined}
-										class="flex cursor-pointer items-center justify-between gap-2 rounded px-2 py-1
+										class="flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1
 											text-sm text-base-content no-underline hover:bg-base-300
 											focus-visible:bg-base-300 focus-visible:ring-1 focus-visible:ring-accent
 											focus-visible:outline-hidden

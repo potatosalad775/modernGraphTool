@@ -302,7 +302,7 @@
 			</div>
 		{:else}
 			<!-- Device EQ: what the device plays, and the device's own settings -->
-			<fieldset class="rounded border border-line px-3 py-2">
+			<fieldset class="rounded-md border border-line px-3 py-2">
 				<legend class="px-1 text-xs text-muted">
 					{m.equalizer_device_peq_hardware_setting()}
 				</legend>

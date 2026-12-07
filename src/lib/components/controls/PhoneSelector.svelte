@@ -274,7 +274,7 @@
 		<!-- Operator-supplied scale colors, so they can't come from the token
 		     palette; a scale step with no color falls back to one that can. -->
 		<span
-			class="rounded px-1.5 py-0.5 text-xs leading-none font-semibold
+			class="rounded-md px-1.5 py-0.5 text-xs leading-none font-semibold
 			{display.color ? '' : 'bg-base-300 text-base-content'}"
 			style={display.color
 				? `background-color:${display.color};color:${display.textColor ?? '#ffffff'}`

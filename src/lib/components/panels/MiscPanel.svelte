@@ -68,7 +68,6 @@
 				: settingsStore.toggleResumesSystem
 					? m.misc_panel_theme_hint_resume()
 					: undefined}
-			class="h-8 w-8"
 			variant="outline"
 			size="icon"
 		>
@@ -165,7 +164,7 @@
 				{#if item.TYPE.toUpperCase() === 'TEXT'}
 					<p>{item.CONTENT}</p>
 				{:else if item.TYPE.toUpperCase() === 'IMAGE'}
-					<img src={item.CONTENT} alt="" class="max-w-full rounded" />
+					<img src={item.CONTENT} alt="" class="max-w-full rounded-md" />
 				{:else if item.TYPE.toUpperCase() === 'HTML'}
 					<!-- operator-supplied config content — trusted by definition -->
 					{@html trustedHtml(item.CONTENT)}

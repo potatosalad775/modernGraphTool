@@ -354,8 +354,7 @@
 						? m.equalizer_filter_list_band_limit()
 						: undefined}
 				variant="outline"
-				size="icon"
-				class="size-6 p-px"
+				size="icon-xs"
 				disabled={atMaxBands || isGraphic || linkStore.readOnly}
 				onclick={addBand}
 			>
@@ -365,8 +364,7 @@
 				title={m.equalizer_filter_list_remove_band()}
 				hint={isGraphic ? m.equalizer_filter_list_graphic_fixed() : undefined}
 				variant="outline"
-				size="icon"
-				class="size-6 p-px"
+				size="icon-xs"
 				disabled={isGraphic || linkStore.readOnly}
 				onclick={removeBand}
 			>
@@ -377,8 +375,7 @@
 				title={m.equalizer_filter_list_sort_bands()}
 				hint={isGraphic ? m.equalizer_filter_list_graphic_fixed() : undefined}
 				variant="outline"
-				size="icon"
-				class="size-6 p-px"
+				size="icon-xs"
 				disabled={isGraphic || linkStore.readOnly}
 				onclick={sortBands}
 			>
@@ -388,8 +385,7 @@
 				title={m.equalizer_filter_list_delete_all()}
 				hint={isGraphic ? m.equalizer_filter_list_graphic_fixed() : undefined}
 				variant="outline"
-				size="icon"
-				class="size-6 p-px"
+				size="icon-xs"
 				disabled={isGraphic || linkStore.readOnly || eqStore.filters.length === 0}
 				onclick={() => (deleteAllOpen = true)}
 			>

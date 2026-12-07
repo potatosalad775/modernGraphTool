@@ -77,25 +77,20 @@
 		link: 'text-primary underline-offset-4 hover:underline'
 	};
 
-	// The two sizes below are under 24px, so they carry a centred, invisible 24px hit area (WCAG
-	// 2.5.8). Fixed at `size-6`, not `--target-size`: the 44px a coarse pointer gets would swallow
-	// clicks meant for neighbours in a dense row. A roomy caller opts in with
-	// `pointer-coarse:after:size-(--target-size)`, which tailwind-merge resolves against this.
-	const hitArea =
-		'relative after:absolute after:top-1/2 after:left-1/2 after:size-6 after:-translate-x-1/2 after:-translate-y-1/2';
-
+	// Every size takes its height from the control scale in layout.css, the one Input, NativeSelect
+	// and SegmentedControl read too, so a row of mixed controls lines up. The smallest is 24px, the
+	// WCAG 2.5.8 minimum, which is why no size needs an invisible hit area. `min-w-*` keeps a
+	// one-letter label or a lone icon square; padding only sets the width from there.
 	const sizeClasses = {
-		xs: `${hitArea} px-1.5 py-0.5 text-2xs`,
-		sm: 'px-2.5 py-1.5 text-xs',
-		md: 'px-4 py-2 text-sm',
-		lg: 'px-6 py-3 text-base',
-		// Graph toolbar: icon + label pinned to one height so the row lines up.
-		// Height comes from `--toolbar-height` in layout.css — NormalizerInput and
-		// ShopLink sit in the same row and read the same variable.
-		toolbar: 'h-(--toolbar-height) gap-1.5 px-2.5 text-xs',
-		icon: 'p-2',
-		'icon-sm': 'p-1.5',
-		'icon-xs': `${hitArea} p-1`
+		xs: 'h-(--control-xs) min-w-(--control-xs) px-1.5 text-2xs',
+		sm: 'h-(--control-sm) px-2.5 text-xs',
+		md: 'h-(--control-md) px-4 text-sm',
+		lg: 'h-(--control-lg) px-6 text-base',
+		// Graph toolbar: icon + label at the `md` height with the `sm` text, so the row stays dense.
+		toolbar: 'h-(--control-md) gap-1.5 px-2.5 text-xs',
+		icon: 'h-(--control-md) min-w-(--control-md) px-2',
+		'icon-sm': 'h-(--control-sm) min-w-(--control-sm) px-1.5',
+		'icon-xs': 'h-(--control-xs) min-w-(--control-xs) px-1'
 	};
 
 	const base =

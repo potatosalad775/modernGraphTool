@@ -103,21 +103,23 @@
 	--color-fill-subtle: color-mix(in oklab, var(--color-base-content) 5%, transparent);
 }
 
-/* ─── Graph toolbar row ───────────────────────────────────────────────────── */
+/* ─── Control scale ───────────────────────────────────────────────────────── */
 /*
- * The one place the graph toolbar's row height is defined. Three unrelated
- * elements sit in that row and have to line up: the `toolbar` size in the
- * Button atom, NormalizerInput's wrapper and ShopLink's anchor. ShopLink only
- * renders on squig.link deployments, so a height changed in the other two
- * drifts invisibly in local dev.
+ * The heights a control can have. Button, Input, NativeSelect, SelectMenu and SegmentedControl
+ * all read these, so two controls of the same size in one row are the same height whatever
+ * their text size or padding. Used as `h-(--control-sm)`: a plain `h-` class, which
+ * tailwind-merge can still resolve against a caller's override. A custom utility would be
+ * opaque to it and win or lose on source order.
  *
- * A variable rather than an `@utility` so `h-(--toolbar-height)` stays a plain
- * `h-` class that tailwind-merge can still resolve against a caller's override
- * — a custom utility is opaque to it and would silently win or lose on source
- * order, which is exactly what the twMerge note in Button.svelte exists to stop.
+ * Radius has no tokens of its own: `rounded-md` is a control, `rounded-lg` a floating surface
+ * or card, `rounded-xl` a dialog, `rounded-full` a pill. tailwind-merge knows those names, so a
+ * caller's `rounded-full` still replaces an atom's `rounded-md`.
  */
 @theme {
-	--toolbar-height: calc(var(--spacing) * 8);
+	--control-xs: calc(var(--spacing) * 6);
+	--control-sm: calc(var(--spacing) * 7);
+	--control-md: calc(var(--spacing) * 8);
+	--control-lg: calc(var(--spacing) * 10);
 }
 
 /* ─── Element-level defaults ──────────────────────────────────────────────── */

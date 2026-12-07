@@ -69,7 +69,7 @@
 		target="_blank"
 		rel="external noopener noreferrer"
 		onclick={handleClick}
-		class="flex h-(--toolbar-height) items-center gap-1.75 rounded-md bg-secondary px-2.5 py-1.5 text-xs
+		class="flex h-(--control-md) items-center gap-1.75 rounded-md bg-secondary px-2.5 py-1.5 text-xs
 			font-medium text-secondary-content transition-colors hover:bg-secondary/80 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden"
 	>
 		<ShoppingBag class="h-4 w-4" />

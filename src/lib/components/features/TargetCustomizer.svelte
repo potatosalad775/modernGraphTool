@@ -121,7 +121,7 @@
 			{#each activeFilters as def (def.id)}
 				{@const range = filterGainRange(def)}
 				{@const value = adjustment.values[def.id] ?? 0}
-				<div class="flex items-center gap-1.5 rounded border border-line bg-base-100 p-1.5 pb-2">
+				<div class="flex items-center gap-1.5 rounded-md border border-line bg-base-100 p-1.5 pb-2">
 					<div class="flex flex-1 flex-col gap-0.25">
 						<div class="flex items-center justify-between">
 							<div class="flex items-center">
@@ -173,7 +173,7 @@
 				<select
 					aria-label={m.target_customizer_add_filter()}
 					onchange={handleAddFilterChange}
-					class="flex-1 rounded border border-line-strong bg-base-100 py-1 pl-1.5
+					class="flex-1 rounded-md border border-line-strong bg-base-100 py-1 pl-1.5
 						text-sm hover:cursor-pointer hover:bg-fill-subtle focus:ring-1 focus:ring-accent focus:outline-hidden"
 				>
 					<option value="">{m.target_customizer_add_filter()}</option>
@@ -188,7 +188,7 @@
 					aria-label={m.target_customizer_preset()}
 					value={adjustment.preset}
 					onchange={handlePresetChange}
-					class="flex-1 rounded border border-line-strong bg-base-100 py-1 pl-1.5
+					class="flex-1 rounded-md border border-line-strong bg-base-100 py-1 pl-1.5
 						text-sm hover:cursor-pointer hover:bg-fill-subtle focus:ring-1 focus:ring-accent focus:outline-hidden"
 				>
 					<option value="">{m.target_customizer_preset()}</option>

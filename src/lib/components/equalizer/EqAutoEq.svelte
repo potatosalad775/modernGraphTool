@@ -113,7 +113,7 @@
 		max={f.max}
 		step={f.step}
 		onchange={(e) => commitRange(e, key)}
-		class="flex-1 rounded border border-line-strong bg-base-200 px-1 py-0.5 text-xs focus:ring-1 focus:ring-accent focus:outline-hidden"
+		class="flex-1 rounded-md border border-line-strong bg-base-200 px-1 py-0.5 text-xs focus:ring-1 focus:ring-accent focus:outline-hidden"
 	/>
 {/snippet}
 
@@ -126,7 +126,7 @@
 
 	<!-- Filter settings fieldset -->
 	{#if showFitMode || !isGraphicMode}
-		<fieldset class="flex flex-col gap-1.5 rounded border border-line px-3 py-2">
+		<fieldset class="flex flex-col gap-1.5 rounded-md border border-line px-3 py-2">
 			<legend class="px-1 text-xs text-muted">
 				{m.equalizer_autoeq_filter_setting()}
 			</legend>
@@ -172,7 +172,7 @@
 
 	{#if !isGraphicMode}
 		<!-- Frequency Range -->
-		<fieldset class="rounded border border-line px-3 py-2">
+		<fieldset class="rounded-md border border-line px-3 py-2">
 			<legend id="{uid}-freq-legend" class="px-1 text-xs text-muted">
 				{m.equalizer_autoeq_freq_range()}
 			</legend>
@@ -183,7 +183,7 @@
 		</fieldset>
 
 		<!-- Gain Range -->
-		<fieldset class="rounded border border-line px-3 py-2">
+		<fieldset class="rounded-md border border-line px-3 py-2">
 			<legend id="{uid}-gain-legend" class="px-1 text-xs text-muted">
 				{m.equalizer_autoeq_gain_range()}
 			</legend>
@@ -194,7 +194,7 @@
 		</fieldset>
 
 		<!-- Q Range -->
-		<fieldset class="rounded border border-line px-3 py-2">
+		<fieldset class="rounded-md border border-line px-3 py-2">
 			<legend id="{uid}-q-legend" class="px-1 text-xs text-muted">
 				{m.equalizer_autoeq_q_range()}
 			</legend>

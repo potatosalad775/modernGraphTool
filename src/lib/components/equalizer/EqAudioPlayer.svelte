@@ -181,7 +181,7 @@
 						const v = parseInt((e.target as HTMLInputElement).value);
 						if (!isNaN(v)) audioRangeStore.setRange(v, audioRangeStore.toHz);
 					}}
-					class="w-16 rounded border border-line-strong bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
+					class="w-16 rounded-md border border-line-strong bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
 				/>
 				<span class="text-2xs">Hz</span>
 			</label>
@@ -197,7 +197,7 @@
 						const v = parseInt((e.target as HTMLInputElement).value);
 						if (!isNaN(v)) audioRangeStore.setRange(audioRangeStore.fromHz, v);
 					}}
-					class="w-16 rounded border border-line-strong bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
+					class="w-16 rounded-md border border-line-strong bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
 				/>
 				<span class="text-2xs">Hz</span>
 			</label>
@@ -220,7 +220,7 @@
 		value={audioPlayerService.audioSource}
 		onchange={(e) =>
 			audioPlayerService.setAudioSource((e.target as HTMLSelectElement).value as AudioSource)}
-		class="w-full rounded border border-line-strong bg-base-200 py-1 pl-2 text-sm"
+		class="w-full rounded-md border border-line-strong bg-base-200 py-1 pl-2 text-sm"
 	>
 		<option value="">{m.equalizer_player_option_init()}</option>
 		<option value="white">{m.equalizer_player_option_white()}</option>
@@ -275,7 +275,7 @@
 								const v = parseInt((e.target as HTMLInputElement).value);
 								if (!isNaN(v)) audioPlayerService.setSweepFromHz(v);
 							}}
-							class="w-16 rounded border border-line-strong bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
+							class="w-16 rounded-md border border-line-strong bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
 						/>
 						<span class="text-2xs">Hz</span>
 					</label>
@@ -291,7 +291,7 @@
 								const v = parseInt((e.target as HTMLInputElement).value);
 								if (!isNaN(v)) audioPlayerService.setSweepToHz(v);
 							}}
-							class="w-16 rounded border border-line-strong bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
+							class="w-16 rounded-md border border-line-strong bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
 						/>
 						<span class="text-2xs">Hz</span>
 					</label>
@@ -308,7 +308,7 @@
 							const v = parseFloat((e.target as HTMLInputElement).value);
 							if (!isNaN(v)) audioPlayerService.setSweepDurationSec(v);
 						}}
-						class="w-12 rounded border border-line-strong bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
+						class="w-12 rounded-md border border-line-strong bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
 					/>
 					<span class="text-2xs">s</span>
 				</label>

@@ -135,7 +135,7 @@
 			{#if qr}
 				<svg
 					viewBox="0 0 {qr.size} {qr.size}"
-					class="size-32 shrink-0 rounded"
+					class="size-32 shrink-0 rounded-md"
 					role="img"
 					aria-label={m.link_qr_label()}
 				>
@@ -143,7 +143,7 @@
 					<path d={qr.path} class="qr-dark" shape-rendering="crispEdges" />
 				</svg>
 			{:else}
-				<div class="size-32 shrink-0 rounded bg-base-300" aria-hidden="true"></div>
+				<div class="size-32 shrink-0 rounded-md bg-base-300" aria-hidden="true"></div>
 			{/if}
 			<div class="flex min-w-0 flex-col gap-1">
 				<span class="text-xs text-muted">{m.link_code_label()}</span>

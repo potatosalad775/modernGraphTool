@@ -37,7 +37,7 @@
 <Tabs.Root
 	bind:value={() => value, (next) => (value = next as T)}
 	class="flex flex-col {framed
-		? 'overflow-hidden rounded border border-line-strong'
+		? 'overflow-hidden rounded-md border border-line-strong'
 		: ''} {className}"
 >
 	<Tabs.List aria-label={label} class="flex border-b border-line-strong">
@@ -57,7 +57,7 @@
 			value={item.value}
 			class="{framed
 				? ''
-				: 'mt-2 rounded'} focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden focus-visible:ring-inset"
+				: 'mt-2 rounded-md'} focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden focus-visible:ring-inset"
 		>
 			<!-- bits-ui only hides an inactive panel; skip rendering it outright. -->
 			{#if value === item.value}

@@ -37,7 +37,7 @@
 	// row is never re-measured while it changes; `bind:offsetWidth` is a ResizeObserver,
 	// which also catches the Pretendard swap that resizes every label after boot.
 	const LINK_GAP = 4; // gap-1
-	const linkClass = 'shrink-0 rounded px-2 py-1.5 text-sm whitespace-nowrap';
+	const linkClass = 'shrink-0 rounded-md px-2 py-1.5 text-sm whitespace-nowrap';
 	const moreClass = 'shrink-0 gap-1 px-2 text-sm font-normal';
 	let linkWidths = $state<number[]>([]);
 	let moreWidth = $state(0);
@@ -80,7 +80,7 @@
 			<!-- eslint-disable svelte/no-navigation-without-resolve -->
 			<a
 				href="."
-				class="-ml-2 flex items-center rounded px-2 py-1.5 text-base-content no-underline hover:bg-fill"
+				class="-ml-2 flex items-center rounded-md px-2 py-1.5 text-base-content no-underline hover:bg-fill"
 			>
 				{#if titleType === 'HTML'}
 					{@html trustedHtml(titleContent)}

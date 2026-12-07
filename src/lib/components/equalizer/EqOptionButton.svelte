@@ -121,7 +121,7 @@
 	}
 
 	const rowClass =
-		'flex w-full cursor-pointer items-center justify-between gap-2 rounded px-2 py-1 text-left text-xs text-base-content hover:bg-base-300 focus-visible:ring-1 focus-visible:ring-accent focus-visible:outline-hidden';
+		'flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-xs text-base-content hover:bg-base-300 focus-visible:ring-1 focus-visible:ring-accent focus-visible:outline-hidden';
 </script>
 
 <PopoverPanel bind:open label={m.eq_constraint_button()} contentClass="flex w-72 flex-col p-0!">
@@ -131,8 +131,8 @@
 			title={m.eq_constraint_button()}
 			hint={m.eq_constraint_button_hint()}
 			variant="outline"
-			size="icon"
-			class="size-6 p-px {eqConstraintsStore.isLimiting ? 'border-accent text-accent' : ''}"
+			size="icon-xs"
+			class={eqConstraintsStore.isLimiting ? 'border-accent text-accent' : ''}
 		>
 			<Settings2 class="size-3.25" />
 		</Button>
@@ -159,7 +159,7 @@
 				autocapitalize="none"
 				spellcheck={false}
 				enterkeyhint="search"
-				class="w-full rounded border border-line-strong bg-base-100 px-2 py-1 text-xs outline-hidden placeholder:text-subtle focus:ring-1 focus:ring-accent"
+				class="w-full rounded-md border border-line-strong bg-base-100 px-2 py-1 text-xs outline-hidden placeholder:text-subtle focus:ring-1 focus:ring-accent"
 			/>
 		</div>
 
@@ -203,7 +203,7 @@
 										</span>
 									{:else if row.entry.status === 'draft'}
 										<span
-											class="shrink-0 rounded border border-line-strong px-1 text-2xs text-muted"
+											class="shrink-0 rounded-md border border-line-strong px-1 text-2xs text-muted"
 											title={m.eq_constraint_draft_title()}
 										>
 											{m.eq_constraint_draft()}

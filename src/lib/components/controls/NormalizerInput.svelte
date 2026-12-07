@@ -27,9 +27,9 @@
 	}
 </script>
 
-<!-- Height/type match the `toolbar` Button size — see --toolbar-height in layout.css -->
+<!-- Height/type match the `toolbar` Button size — see the control scale in layout.css -->
 <div
-	class="flex h-(--toolbar-height) items-center rounded-md text-xs font-medium ring ring-line-strong has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-accent"
+	class="flex h-(--control-md) items-center rounded-md text-xs font-medium ring ring-line-strong has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-accent"
 >
 	<!--
 		Segmented Hz/Avg toggle. Kept as two Buttons with aria-pressed rather than the

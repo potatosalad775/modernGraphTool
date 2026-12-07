@@ -221,7 +221,7 @@
 	let focusSnapshot: number | null = null;
 
 	const inputBase =
-		'bg-transparent text-xs tabular-nums text-base-content text-right outline-hidden rounded px-1 py-0.5 ring-1 ring-base-content/30 hover:bg-fill-subtle focus:bg-base-200 focus:ring-accent/50 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
+		'bg-transparent text-xs tabular-nums text-base-content text-right outline-hidden rounded-md px-1 py-0.5 ring-1 ring-base-content/30 hover:bg-fill-subtle focus:bg-base-200 focus:ring-accent/50 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
 
 	function clampField(field: 'freq' | 'gain' | 'q', val: number): number {
 		const widest =
@@ -351,7 +351,7 @@
 		>
 			{#if freqLocked}
 				<span
-					class="w-full rounded bg-base-300 px-1 py-0.5 text-right text-xs text-muted tabular-nums"
+					class="w-full rounded-md bg-base-300 px-1 py-0.5 text-right text-xs text-muted tabular-nums"
 					title={m.eq_constraint_locked({ label: constraintLabel })}
 				>
 					{filter.freq ?? '—'}
@@ -398,13 +398,13 @@
 		>
 			{#if gainless}
 				<span
-					class="w-full rounded bg-base-300 px-1 py-0.5 text-right text-xs text-muted tabular-nums"
+					class="w-full rounded-md bg-base-300 px-1 py-0.5 text-right text-xs text-muted tabular-nums"
 				>
 					—
 				</span>
 			{:else if gainLocked}
 				<span
-					class="w-full rounded bg-base-300 px-1 py-0.5 text-right text-xs text-muted tabular-nums"
+					class="w-full rounded-md bg-base-300 px-1 py-0.5 text-right text-xs text-muted tabular-nums"
 					title={m.eq_constraint_locked({ label: constraintLabel })}
 				>
 					{shown('gain', filter.gain) || '—'}
@@ -436,7 +436,7 @@
 				<span class="text-xs text-muted select-none">Q</span>
 				{#if qLocked}
 					<span
-						class="w-full rounded bg-base-300 px-1 py-0.5 text-right text-xs text-muted tabular-nums"
+						class="w-full rounded-md bg-base-300 px-1 py-0.5 text-right text-xs text-muted tabular-nums"
 						title={m.eq_constraint_locked({ label: constraintLabel })}
 					>
 						{shown('q', filter.q) || '—'}

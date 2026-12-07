@@ -236,7 +236,7 @@
 					<DropdownMenu.Item
 						onSelect={item.onSelect}
 						disabled={item.disabled}
-						class="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 outline-hidden transition-colors data-disabled:cursor-not-allowed data-disabled:opacity-50 data-highlighted:bg-fill {item.destructive
+						class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 outline-hidden transition-colors data-disabled:cursor-not-allowed data-disabled:opacity-50 data-highlighted:bg-fill {item.destructive
 							? 'text-error'
 							: 'text-base-content'}"
 					>

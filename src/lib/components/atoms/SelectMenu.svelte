@@ -57,7 +57,7 @@
 		title={selectedLabel
 			? [selectedLabel, selectedDetail].filter(Boolean).join(' · ')
 			: placeholder}
-		class="flex min-w-16 cursor-pointer items-center justify-between gap-1 rounded border border-line-strong bg-base-100 px-2 py-1 text-left text-sm transition-colors hover:bg-fill-subtle focus-visible:ring-1 focus-visible:ring-accent focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 {className}"
+		class="flex h-(--control-md) min-w-16 cursor-pointer items-center justify-between gap-1 rounded-md border border-line-strong bg-base-100 px-2 text-left text-sm transition-colors hover:bg-fill-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 {className}"
 	>
 		<span id="{uid}-value" class="flex min-w-0 gap-1 {selectedLabel ? '' : 'text-subtle'}">
 			<span class="truncate">{selectedLabel || placeholder}</span>
@@ -85,7 +85,7 @@
 								value={item.value}
 								label={item.label}
 								aria-label={item.ariaLabel}
-								class="flex cursor-pointer items-center gap-2 rounded py-1 pr-2 text-sm text-base-content outline-hidden data-highlighted:bg-base-300 data-selected:font-medium data-selected:text-accent {item.indent
+								class="flex cursor-pointer items-center gap-2 rounded-md py-1 pr-2 text-sm text-base-content outline-hidden data-highlighted:bg-base-300 data-selected:font-medium data-selected:text-accent {item.indent
 									? 'pl-5'
 									: 'pl-2'}"
 							>

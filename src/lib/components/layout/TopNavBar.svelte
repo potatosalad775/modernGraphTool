@@ -68,7 +68,7 @@
 	}
 </script>
 
-<header class="flex h-12 items-center border-b border-base-content/15 bg-base-300 px-4 select-none">
+<header class="flex h-12 items-center border-b border-line bg-base-300 px-4 select-none">
 	<nav aria-label={m.top_nav_bar_nav_label()} class="flex w-full items-center justify-between">
 		<!-- Leading: title -->
 		<div class="flex shrink-0 items-center gap-4">
@@ -80,7 +80,7 @@
 			<!-- eslint-disable svelte/no-navigation-without-resolve -->
 			<a
 				href="."
-				class="-ml-2 flex items-center rounded px-2 py-1.5 text-base-content no-underline hover:bg-base-content/10"
+				class="-ml-2 flex items-center rounded px-2 py-1.5 text-base-content no-underline hover:bg-fill"
 			>
 				{#if titleType === 'HTML'}
 					{@html trustedHtml(titleContent)}
@@ -113,7 +113,7 @@
 						href={link.URL}
 						target="_blank"
 						rel="external noopener noreferrer"
-						class="{linkClass} hover:bg-base-content/10"
+						class="{linkClass} hover:bg-fill"
 					>
 						{link.TITLE}
 					</a>
@@ -144,7 +144,7 @@
 								target="_blank"
 								rel="external noopener noreferrer"
 								onclick={() => (moreOpen = false)}
-								class="{linkClass} hover:bg-base-content/10"
+								class="{linkClass} hover:bg-fill"
 							>
 								{link.TITLE}
 							</a>
@@ -212,7 +212,7 @@
 									transition:flyOrFade={{ x: 256, duration: 250, easing: cubicOut }}
 								>
 									<div
-										class="flex h-12 items-center justify-between border-b border-base-content/15 bg-base-300 px-4 py-3"
+										class="flex h-12 items-center justify-between border-b border-line bg-base-300 px-4 py-3"
 									>
 										<Dialog.Title class="text-sm font-semibold">
 											{m.top_nav_bar_sidebar_link_title()}
@@ -242,7 +242,7 @@
 											</a>
 										{/each}
 									</nav>
-									<div class="mt-auto border-t border-base-content/15 p-4">
+									<div class="mt-auto border-t border-line p-4">
 										<SiteSelector />
 									</div>
 								</div>

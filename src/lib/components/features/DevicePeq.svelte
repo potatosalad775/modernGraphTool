@@ -28,14 +28,14 @@
 		<DeviceConnect />
 	{/if}
 	{#if showConnect && showLink}
-		<hr class="border-base-content/15" />
+		<hr class="border-line" />
 	{/if}
 	{#if showLink}
 		<UnipeqLink />
 	{/if}
 	{#if connection}
 		{#if connection.connectionType === 'link'}
-			<hr class="border-base-content/15" />
+			<hr class="border-line" />
 		{/if}
 		<DeviceControls />
 	{/if}

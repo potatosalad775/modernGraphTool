@@ -299,11 +299,11 @@
 				aria-label={m.app_shell_graph_label()}
 				class="flex flex-col overflow-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden focus-visible:ring-inset"
 			>
-				<div class="min-h-0 overflow-hidden border-b border-base-content/15">
+				<div class="min-h-0 overflow-hidden border-b border-line">
 					<GraphContainer />
 				</div>
 				{#if settingsStore.frequencyTutorialVisible}
-					<div class="border-b border-base-content/15 bg-base-200">
+					<div class="border-b border-line bg-base-200">
 						<FrequencyTutorial />
 					</div>
 				{/if}
@@ -313,7 +313,7 @@
 				id={CONTROLS_REGION_ID}
 				tabindex="-1"
 				aria-label={m.app_shell_controls_label()}
-				class="flex min-h-0 flex-1 flex-col overflow-hidden border-base-content/15 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden focus-visible:ring-inset"
+				class="flex min-h-0 flex-1 flex-col overflow-hidden border-line focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden focus-visible:ring-inset"
 			>
 				{@render panelHeading()}
 				<div class="relative min-h-0 flex-1 overflow-hidden">
@@ -347,11 +347,11 @@
 				aria-label={m.app_shell_graph_label()}
 				class="flex flex-col overflow-hidden bg-base-100 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden focus-visible:ring-inset"
 			>
-				<div class="min-h-0 overflow-hidden border-b border-base-content/15">
+				<div class="min-h-0 overflow-hidden border-b border-line">
 					<GraphContainer />
 				</div>
 				{#if settingsStore.frequencyTutorialVisible}
-					<div class="border-b border-base-content/15 bg-base-200">
+					<div class="border-b border-line bg-base-200">
 						<FrequencyTutorial />
 					</div>
 				{/if}

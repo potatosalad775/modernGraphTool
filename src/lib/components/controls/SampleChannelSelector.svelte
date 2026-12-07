@@ -152,7 +152,7 @@
 				aria-label={triggerName}
 				variant="outline"
 				size="sm"
-				class="h-7 min-w-14 justify-between gap-1 rounded-sm bg-base-200 px-2 hover:bg-base-content/10"
+				class="h-7 min-w-14 justify-between gap-1 rounded-sm bg-base-200 px-2 hover:bg-fill"
 			>
 				<Ellipsis class="h-3 w-3 shrink-0 text-base-content/70" />
 			</Button>
@@ -163,7 +163,7 @@
 		<Popover.Content
 			sideOffset={6}
 			align="end"
-			class="z-50 max-w-72 min-w-60 rounded-lg border border-base-content/15 bg-base-200 p-2 shadow-xl"
+			class="z-50 max-w-72 min-w-60 rounded-lg border border-line bg-base-200 p-2 shadow-xl"
 		>
 			<!--
 				Section 1: Channel display.
@@ -174,7 +174,7 @@
 				the hover readout and the EQ overlay.
 			-->
 			<fieldset class="mb-0">
-				<legend class="mb-1 px-1.5 text-xs font-medium text-base-content/80">
+				<legend class="mb-1 px-1.5 text-xs font-medium text-muted">
 					{m.selection_list_channel_header()}
 				</legend>
 				<div class="flex flex-wrap gap-x-1">
@@ -200,7 +200,7 @@
 			<!-- Section 2: Sample set — one section for every kind of set -->
 			{#if sampleRows.length > 0}
 				<div class="mt-2 border-t border-base-content/8 pt-2">
-					<p class="mb-1.5 px-1.5 text-xs font-medium text-base-content/80">
+					<p class="mb-1.5 px-1.5 text-xs font-medium text-muted">
 						{m.selection_list_samples_header()} ({sampleRows.length})
 					</p>
 
@@ -254,7 +254,7 @@
 							/>
 						{/snippet}
 						{#if selectedRunCount > 0}
-							<span class="ml-auto shrink-0 text-base-content/80">{selectedRunCount}</span>
+							<span class="ml-auto shrink-0 text-muted">{selectedRunCount}</span>
 						{/if}
 					</Button>
 
@@ -268,7 +268,7 @@
 							<div class="mt-1 flex max-h-40 flex-col gap-0.5 overflow-y-auto">
 								{#each sampleRows as row (row.index)}
 									<div class="flex items-center justify-between gap-2 px-1.5">
-										<span class="truncate text-xs text-base-content/80">{row.label}</span>
+										<span class="truncate text-xs text-muted">{row.label}</span>
 										<div class="flex shrink-0 gap-1.5">
 											{#each row.boxes as box (box.key)}
 												<label

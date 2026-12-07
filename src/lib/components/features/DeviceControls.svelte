@@ -209,7 +209,7 @@
 		<div class="flex items-start justify-between gap-2">
 			<div class="min-w-0">
 				<p class="truncate text-xs font-medium text-base-content">{connection.name}</p>
-				<p class="text-xs text-base-content/80">{limitsSummary}</p>
+				<p class="text-xs text-muted">{limitsSummary}</p>
 			</div>
 			<div class="-mr-1 flex shrink-0 items-center">
 				{#if hasNotices}
@@ -286,9 +286,7 @@
 			<!-- Nothing below works until the device is back -->
 			<div class="flex items-center justify-between gap-2">
 				<p
-					class="text-xs {devicePeqStore.statusIsError
-						? 'text-base-content'
-						: 'text-base-content/80'}"
+					class="text-xs {devicePeqStore.statusIsError ? 'text-base-content' : 'text-muted'}"
 					role="status"
 				>
 					{devicePeqStore.statusMessage ?? m.equalizer_device_peq_reconnect_prompt()}
@@ -304,8 +302,8 @@
 			</div>
 		{:else}
 			<!-- Device EQ: what the device plays, and the device's own settings -->
-			<fieldset class="rounded border border-base-content/15 px-3 py-2">
-				<legend class="px-1 text-xs text-base-content/80">
+			<fieldset class="rounded border border-line px-3 py-2">
+				<legend class="px-1 text-xs text-muted">
 					{m.equalizer_device_peq_hardware_setting()}
 				</legend>
 				<div class={deviceGridClass}>
@@ -337,7 +335,7 @@
 							/>
 						</div>
 						{#if eqsAbsent}
-							<p class="{deviceSpanClass} -mt-1 text-xs text-base-content/80">
+							<p class="{deviceSpanClass} -mt-1 text-xs text-muted">
 								{m.device_eq_target_absent({ eqs: eqsAbsent })}
 							</p>
 						{/if}
@@ -404,7 +402,7 @@
 					<!-- The device's own, below a rule: the rows above it are the EQ's -->
 					{#if deviceSettings.length > 0}
 						{#if hasPresets || hasOnOff || devicePeqStore.canEditPresets || eqSettings.length > 0}
-							<hr class="{deviceSpanClass} border-base-content/15" />
+							<hr class="{deviceSpanClass} border-line" />
 						{/if}
 						<DeviceSettings controls={deviceSettings} />
 					{/if}
@@ -454,7 +452,7 @@
 						() => devicePeqService.autoWriteOn, (on) => devicePeqService.setAutoWrite(on)
 					}
 					labelText={m.equalizer_device_peq_auto_write()}
-					labelClass="text-xs text-base-content/80"
+					labelClass="text-xs text-muted"
 				>
 					<InfoPopover
 						label={m.info_popover_about({ topic: m.equalizer_device_peq_auto_write() })}
@@ -469,7 +467,7 @@
 			<div class="flex items-center gap-2">
 				<p
 					class="flex min-w-0 flex-1 items-start gap-1 text-xs {status?.tone === 'muted'
-						? 'text-base-content/80'
+						? 'text-muted'
 						: 'text-base-content'}"
 					role="status"
 				>

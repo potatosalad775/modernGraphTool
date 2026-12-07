@@ -329,7 +329,7 @@
 
 	<!-- Header: preamp display + add/remove/sort buttons -->
 	<div class="flex items-center justify-between">
-		<span class="text-xs text-base-content/80">
+		<span class="text-xs text-muted">
 			{m.equalizer_filter_list_preamp()}:
 			<span class="font-medium text-base-content">{preamp.toFixed(1)} dB</span>
 			{#if preampFixed}
@@ -372,7 +372,7 @@
 			>
 				<Minus class="size-3" />
 			</Button>
-			<div class="mx-1 h-6 w-px bg-base-content/20"></div>
+			<div class="mx-1 h-6 w-px bg-line-strong"></div>
 			<Button
 				title={m.equalizer_filter_list_sort_bands()}
 				hint={isGraphic ? m.equalizer_filter_list_graphic_fixed() : undefined}
@@ -395,7 +395,7 @@
 			>
 				<Trash class="size-3" />
 			</Button>
-			<div class="mx-1 h-6 w-px bg-base-content/20"></div>
+			<div class="mx-1 h-6 w-px bg-line-strong"></div>
 			<EqOptionButton />
 		</div>
 	</div>
@@ -416,14 +416,14 @@
 	-->
 	{#if eqConstraintsStore.isLimiting}
 		<div
-			class="flex items-center gap-2 rounded-md border border-base-content/15 bg-base-200 px-2 py-1 text-xs"
+			class="flex items-center gap-2 rounded-md border border-line bg-base-200 px-2 py-1 text-xs"
 		>
 			<div class="min-w-0 flex-1">
 				<p class="truncate text-base-content">
 					{m.eq_constraint_active({ label: eqConstraintsStore.active.label })}
 				</p>
 				{#if limitsSummary}
-					<p class="truncate text-base-content/80">{limitsSummary}</p>
+					<p class="truncate text-muted">{limitsSummary}</p>
 				{/if}
 			</div>
 			{#if eqConstraintsStore.violationCount > 0}
@@ -440,7 +440,7 @@
 				title={m.eq_constraint_clear()}
 				variant="ghost"
 				size="icon-xs"
-				class="text-base-content/60 hover:text-base-content"
+				class="text-subtle hover:text-base-content"
 				onclick={clearConstraint}
 			>
 				<X class="size-3" />
@@ -456,7 +456,7 @@
 		A fieldset, so one `disabled` stops every card while linked uniPEQ takes no edits.
 	-->
 	{#if linkStore.readOnly}
-		<p class="text-xs text-base-content/80" role="status">
+		<p class="text-xs text-muted" role="status">
 			{linkStore.device ? m.link_read_only() : m.link_read_only_no_device()}
 		</p>
 	{/if}
@@ -478,7 +478,7 @@
 	</fieldset>
 
 	{#if scope !== 'BOTH' && sharedBandCount > 0}
-		<p class="text-xs text-base-content/80">
+		<p class="text-xs text-muted">
 			{m.eq_channel_shared_hint({ count: sharedBandCount })}
 		</p>
 	{/if}
@@ -511,7 +511,7 @@
 			disabled={!canExportGraphicEq}
 			variant="muted"
 			size="sm"
-			class="w-full ring-1 ring-base-content/20 hover:ring-base-content/40 focus:ring-base-content/40"
+			class="w-full ring-1 ring-line-strong hover:ring-base-content/40 focus:ring-base-content/40"
 		/>
 	</div>
 

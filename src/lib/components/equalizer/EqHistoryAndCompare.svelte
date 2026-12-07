@@ -5,7 +5,7 @@
 	const blockedClass = 'cursor-not-allowed opacity-50';
 	const fitReasonId = (id: string) => `eq-entry-fit-${id}`;
 	const rowClass =
-		'flex items-center gap-1.5 border-b border-base-content/20 p-1.5 last:border-b-0 hover:bg-base-200';
+		'flex items-center gap-1.5 border-b border-line-strong p-1.5 last:border-b-0 hover:bg-base-200';
 </script>
 
 <script lang="ts">
@@ -201,10 +201,7 @@
 {/snippet}
 
 {#snippet notFit(id: string)}
-	<span
-		id={id ? fitReasonId(id) : undefined}
-		class="flex items-center gap-1 text-2xs text-base-content/80"
-	>
+	<span id={id ? fitReasonId(id) : undefined} class="flex items-center gap-1 text-2xs text-muted">
 		<TriangleAlert class="size-3 shrink-0" aria-hidden="true" />
 		<span class="truncate">{m.eq_history_not_fit({ constraint: constraintLabel })}</span>
 	</span>
@@ -229,7 +226,7 @@
 			<DropdownMenu.Content
 				align="end"
 				sideOffset={4}
-				class="z-50 min-w-36 rounded-lg border border-base-content/15 bg-base-200 p-1 text-xs shadow-xl"
+				class="z-50 min-w-36 rounded-lg border border-line bg-base-200 p-1 text-xs shadow-xl"
 				onCloseAutoFocus={(e) => {
 					// Rename moves focus into its own field.
 					if (renamingId === id) e.preventDefault();
@@ -239,7 +236,7 @@
 					<DropdownMenu.Item
 						onSelect={item.onSelect}
 						disabled={item.disabled}
-						class="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 outline-hidden transition-colors data-disabled:cursor-not-allowed data-disabled:opacity-50 data-highlighted:bg-base-content/10 {item.destructive
+						class="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 outline-hidden transition-colors data-disabled:cursor-not-allowed data-disabled:opacity-50 data-highlighted:bg-fill {item.destructive
 							? 'text-error'
 							: 'text-base-content'}"
 					>
@@ -255,7 +252,7 @@
 <div class="flex flex-col gap-2 text-sm">
 	<!-- A / B switcher header — works across both lists -->
 	<div class="flex items-center gap-1">
-		<span class="mr-1 text-xs text-base-content/80">{m.eq_history_compare_label()}</span>
+		<span class="mr-1 text-xs text-muted">{m.eq_history_compare_label()}</span>
 		<div class="flex flex-1 gap-1">
 			<Button
 				title={aBlocked
@@ -369,11 +366,11 @@
 						size="icon-xs"
 						class={saved ? 'cursor-default hover:bg-inherit' : ''}
 					>
-						<Star class="size-3.5 {saved ? 'fill-current text-accent' : 'text-base-content/60'}" />
+						<Star class="size-3.5 {saved ? 'fill-current text-accent' : 'text-subtle'}" />
 					</Button>
 					<div class="flex min-w-0 flex-1 flex-col">
 						<span class="truncate text-xs text-base-content">{snap.summary}</span>
-						<span class="text-2xs text-base-content/80 tabular-nums">
+						<span class="text-2xs text-muted tabular-nums">
 							{timeStr(snap.timestamp)}
 						</span>
 						{#if !fit}{@render notFit(snap.id)}{/if}
@@ -419,7 +416,7 @@
 						{:else}
 							<span class="truncate text-xs text-base-content">{bookmark.name}</span>
 						{/if}
-						<span class="truncate text-2xs text-base-content/80">
+						<span class="truncate text-2xs text-muted">
 							{bookmark.device
 								? `${bookmarkDeviceName(bookmark.device)} · ${dateStr(bookmark.createdAt)}`
 								: dateStr(bookmark.createdAt)}
@@ -448,5 +445,5 @@
 {/snippet}
 
 {#snippet empty(text: string)}
-	<p class="p-3 text-center text-xs text-base-content/80">{text}</p>
+	<p class="p-3 text-center text-xs text-muted">{text}</p>
 {/snippet}

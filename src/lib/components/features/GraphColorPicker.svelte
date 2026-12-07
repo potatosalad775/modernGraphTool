@@ -175,7 +175,7 @@
 		<Popover.Content
 			sideOffset={6}
 			collisionPadding={8}
-			class="z-50 max-h-(--bits-popover-content-available-height) w-56 overflow-y-auto rounded-lg border border-base-content/15 bg-base-200 p-3 shadow-xl"
+			class="z-50 max-h-(--bits-popover-content-available-height) w-56 overflow-y-auto rounded-lg border border-line bg-base-200 p-3 shadow-xl"
 		>
 			<!-- Hex color input -->
 			<div class="mb-3">
@@ -185,14 +185,14 @@
 					aria-label={m.graph_color_picker_color_input()}
 					value={localHex}
 					oninput={onHexInput}
-					class="h-8 w-full cursor-pointer rounded border border-base-content/20 p-0.5"
+					class="h-8 w-full cursor-pointer rounded border border-line-strong p-0.5"
 				/>
 			</div>
 
 			<!-- OKLCH inputs -->
 			<div class="mb-3 flex items-center gap-2">
 				<div class="flex flex-col items-center gap-0.5">
-					<label for="{uuid}-lch-l" class="text-xs text-base-content/80">
+					<label for="{uuid}-lch-l" class="text-xs text-muted">
 						{m.graph_color_picker_label_lightness()}
 					</label>
 					<input
@@ -204,11 +204,11 @@
 						bind:value={localL}
 						oninput={onLchInput}
 						onchange={onLchCommit}
-						class="w-14 rounded border border-base-content/20 px-1 py-0.5 text-xs focus:ring-1 focus:ring-accent focus:outline-hidden"
+						class="w-14 rounded border border-line-strong px-1 py-0.5 text-xs focus:ring-1 focus:ring-accent focus:outline-hidden"
 					/>
 				</div>
 				<div class="flex flex-col items-center gap-0.5">
-					<label for="{uuid}-lch-c" class="text-xs text-base-content/80">
+					<label for="{uuid}-lch-c" class="text-xs text-muted">
 						{m.graph_color_picker_label_chroma()}
 					</label>
 					<input
@@ -220,11 +220,11 @@
 						bind:value={localC}
 						oninput={onLchInput}
 						onchange={onLchCommit}
-						class="w-14 rounded border border-base-content/20 px-1 py-0.5 text-xs focus:ring-1 focus:ring-accent focus:outline-hidden"
+						class="w-14 rounded border border-line-strong px-1 py-0.5 text-xs focus:ring-1 focus:ring-accent focus:outline-hidden"
 					/>
 				</div>
 				<div class="flex flex-col items-center gap-0.5">
-					<label for="{uuid}-lch-h" class="text-xs text-base-content/80">
+					<label for="{uuid}-lch-h" class="text-xs text-muted">
 						{m.graph_color_picker_label_hue()}
 					</label>
 					<input
@@ -235,7 +235,7 @@
 						bind:value={localH}
 						oninput={onLchInput}
 						onchange={onLchCommit}
-						class="w-14 rounded border border-base-content/20 px-1 py-0.5 text-xs focus:ring-1 focus:ring-accent focus:outline-hidden"
+						class="w-14 rounded border border-line-strong px-1 py-0.5 text-xs focus:ring-1 focus:ring-accent focus:outline-hidden"
 					/>
 				</div>
 			</div>
@@ -243,7 +243,7 @@
 			<!-- Dash inputs -->
 			<div class="mb-3 flex items-center gap-2">
 				<div class="flex flex-col items-center gap-0.5">
-					<label for="{uuid}-dash-tick" class="text-xs text-base-content/80">
+					<label for="{uuid}-dash-tick" class="text-xs text-muted">
 						{m.graph_color_picker_label_tick()}
 					</label>
 					<input
@@ -254,11 +254,11 @@
 						bind:value={localTick}
 						oninput={onDashInput}
 						onchange={onDashCommit}
-						class="w-14 rounded border border-base-content/20 px-1 py-0.5 text-xs focus:ring-1 focus:ring-accent focus:outline-hidden"
+						class="w-14 rounded border border-line-strong px-1 py-0.5 text-xs focus:ring-1 focus:ring-accent focus:outline-hidden"
 					/>
 				</div>
 				<div class="flex flex-col items-center gap-0.5">
-					<label for="{uuid}-dash-space" class="text-xs text-base-content/80">
+					<label for="{uuid}-dash-space" class="text-xs text-muted">
 						{m.graph_color_picker_label_space()}
 					</label>
 					<input
@@ -269,7 +269,7 @@
 						bind:value={localSpace}
 						oninput={onDashInput}
 						onchange={onDashCommit}
-						class="w-14 rounded border border-base-content/20 px-1 py-0.5 text-xs focus:ring-1 focus:ring-accent focus:outline-hidden"
+						class="w-14 rounded border border-line-strong px-1 py-0.5 text-xs focus:ring-1 focus:ring-accent focus:outline-hidden"
 					/>
 				</div>
 			</div>

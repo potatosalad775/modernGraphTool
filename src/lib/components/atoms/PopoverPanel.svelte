@@ -42,7 +42,7 @@
 
 	const contentClasses = $derived(
 		twMerge(
-			'z-50 max-h-(--bits-popover-content-available-height) overflow-y-auto rounded-lg border border-base-content/15 bg-base-200 p-1.5 shadow-xl',
+			'z-50 max-h-(--bits-popover-content-available-height) overflow-y-auto rounded-lg border border-line bg-base-200 p-1.5 shadow-xl',
 			contentClass
 		)
 	);

@@ -221,7 +221,7 @@
 		)}
 	{/if}
 	{#if note}
-		<p class="{deviceSpanClass} -mt-1 text-xs text-base-content/80">{note}</p>
+		<p class="{deviceSpanClass} -mt-1 text-xs text-muted">{note}</p>
 	{/if}
 {/each}
 

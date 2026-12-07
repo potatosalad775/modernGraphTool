@@ -104,12 +104,12 @@
 	<div class="flex flex-col gap-2">
 		{#if choice}
 			<!-- Several profiles fit this device's identity, or a serial port named none -->
-			<div class="flex flex-col gap-1.5 rounded-md border border-base-content/15 p-2">
-				<label class="flex flex-col gap-1 text-xs text-base-content/80">
+			<div class="flex flex-col gap-1.5 rounded-md border border-line p-2">
+				<label class="flex flex-col gap-1 text-xs text-muted">
 					{m.equalizer_device_peq_choose_prompt()}
 					<select
 						bind:value={chosenId}
-						class="rounded border border-base-content/20 bg-base-200 py-1 pl-2 text-xs text-base-content"
+						class="rounded border border-line-strong bg-base-200 py-1 pl-2 text-xs text-base-content"
 					>
 						{#each choice.candidates as c (c.id)}
 							<option value={c.id}>{c.label}</option>
@@ -153,7 +153,7 @@
 						onclick={() => connect(primaryKind)}
 					/>
 				{/if}
-				<div class="flex flex-wrap items-center gap-1 text-xs text-base-content/80">
+				<div class="flex flex-wrap items-center gap-1 text-xs text-muted">
 					<span>{m.equalizer_device_peq_other_connections()}</span>
 					{#each otherKinds as kind (kind)}
 						<Button
@@ -192,7 +192,7 @@
 						<select
 							bind:value={networkDeviceType}
 							aria-label={m.equalizer_device_peq_network_type()}
-							class="rounded border border-base-content/20 bg-base-200 py-1 pl-2 text-xs"
+							class="rounded border border-line-strong bg-base-200 py-1 pl-2 text-xs"
 						>
 							{#each NETWORK_DEVICE_TYPES as t (t.id)}
 								<option value={t.id}>{t.label}</option>
@@ -212,7 +212,7 @@
 							oninput={() => (networkError = null)}
 							class="min-w-0 flex-1 rounded border bg-base-200 px-2 py-1 text-xs {networkError
 								? 'border-error'
-								: 'border-base-content/20'}"
+								: 'border-line-strong'}"
 						/>
 						<Button
 							type="submit"
@@ -232,7 +232,7 @@
 							<span>{networkError}</span>
 						</p>
 					{:else}
-						<p id="{networkFieldId}-hint" class="text-xs text-base-content/80">
+						<p id="{networkFieldId}-hint" class="text-xs text-muted">
 							{m.equalizer_device_peq_network_ip_hint()}
 						</p>
 					{/if}
@@ -240,7 +240,7 @@
 			{/if}
 
 			{#if unsupported}
-				<p class="text-xs text-base-content/80">
+				<p class="text-xs text-muted">
 					{m.equalizer_device_peq_unsupported()}
 					<a
 						href={INSPECTOR_URL}
@@ -255,12 +255,12 @@
 		{/if}
 
 		{#if devicePeqStore.statusMessage && devicePeqStore.statusMessage !== networkError}
-			<p class="text-xs text-base-content/80" role="status">{devicePeqStore.statusMessage}</p>
+			<p class="text-xs text-muted" role="status">{devicePeqStore.statusMessage}</p>
 		{/if}
 	</div>
 {:else}
 	<div class="flex flex-col gap-2">
-		<p class="text-xs text-base-content/80">
+		<p class="text-xs text-muted">
 			{m.equalizer_device_peq_incompatible_browser_alert()}
 		</p>
 		{@render catalogLink()}

@@ -75,7 +75,7 @@ const mirrorMessage =
 // A Tailwind palette class: a colour that does not follow the operator's theme.
 const paletteClass = String.raw`\b(bg|text|border|ring|fill|stroke|from|to|via|outline|divide)-((zinc|gray|slate|stone|neutral|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}|white|black)\b`;
 const paletteMessage =
-	'Use a semantic token (bg-base-200, text-base-content/60, border-accent, …) so an operator theme still applies. Tokens are in defaults/theme.css.';
+	'Use a semantic token (bg-base-200, text-muted, border-line, border-accent, …) so an operator theme still applies. Tokens are in defaults/theme.css.';
 
 const shareParam = String.raw`[?&]share=`;
 const scrimAlpha = String.raw`\b(bg|text|border|from|to|via)-scrim\/`;

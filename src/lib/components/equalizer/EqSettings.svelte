@@ -21,7 +21,7 @@
 <div class="flex flex-col gap-3">
 	<!-- AutoEQ input persistence mode -->
 	<div class="flex items-center gap-2">
-		<span id="{uid}-persist" class="flex-1 text-xs font-medium text-base-content/80">
+		<span id="{uid}-persist" class="flex-1 text-xs font-medium text-muted">
 			{m.eq_settings_autoeq_persist_label()}
 		</span>
 		<div class="flex-1">
@@ -29,7 +29,7 @@
 				aria-labelledby="{uid}-persist"
 				value={settingsStore.autoEqPersistMode}
 				onchange={handlePersistModeChange}
-				class="h-7 w-full rounded-md border border-base-content/20 bg-base-100 pl-2 text-xs hover:cursor-pointer hover:bg-base-content/10 focus:ring-1 focus:ring-accent focus:outline-hidden"
+				class="h-7 w-full rounded-md border border-line-strong bg-base-100 pl-2 text-xs hover:cursor-pointer hover:bg-fill focus:ring-1 focus:ring-accent focus:outline-hidden"
 			>
 				<option value="session">{m.eq_settings_autoeq_persist_session()}</option>
 				<option value="local">{m.eq_settings_autoeq_persist_local()}</option>
@@ -40,7 +40,7 @@
 	<!-- Link EQ curve to original -->
 	<div class="flex items-center justify-between">
 		<div class="flex items-center">
-			<span id="{uid}-link" class="flex-1 text-xs font-medium text-base-content/80">
+			<span id="{uid}-link" class="flex-1 text-xs font-medium text-muted">
 				{m.eq_settings_link_eq_normalization_label()}
 			</span>
 			<InfoPopover

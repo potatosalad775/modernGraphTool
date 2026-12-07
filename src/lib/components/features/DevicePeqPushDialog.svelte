@@ -80,7 +80,7 @@
 	class="max-h-[85dvh]"
 >
 	{#if plan}
-		<ul class="flex-1 space-y-1 overflow-y-auto text-sm text-base-content/80">
+		<ul class="flex-1 space-y-1 overflow-y-auto text-sm text-muted">
 			{#each plan.changes as change, i (i)}
 				<li>{describe(change)}</li>
 			{/each}

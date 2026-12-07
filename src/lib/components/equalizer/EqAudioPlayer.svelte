@@ -141,7 +141,7 @@
 	<!-- Who applies the EQ while a hardware device is connected: it, or this player. Never both. -->
 	{#if devicePeqStore.isConnected}
 		{#if onDevice}
-			<p class="text-xs text-base-content/80">
+			<p class="text-xs text-muted">
 				{m.equalizer_player_device_eq({ device: deviceName })}
 				{#if devicePeqStore.inSync === false}
 					{m.equalizer_player_device_eq_unwritten()}
@@ -154,7 +154,7 @@
 				/>
 			</p>
 		{:else if !devicePeqStore.audioThroughDevice}
-			<p class="text-xs text-base-content/80">
+			<p class="text-xs text-muted">
 				{m.equalizer_player_device_ask({ device: deviceName })}
 				<Button
 					variant="link"
@@ -168,7 +168,7 @@
 
 	<!-- Range From/To inputs (only when frequency-selection mode is active) -->
 	{#if audioRangeStore.isFrequencySelectionMode}
-		<div class="flex items-center gap-2 text-xs text-base-content/80">
+		<div class="flex items-center gap-2 text-xs text-muted">
 			<label class="flex items-baseline gap-1">
 				{m.equalizer_player_sweep_from_label()}
 				<input
@@ -181,7 +181,7 @@
 						const v = parseInt((e.target as HTMLInputElement).value);
 						if (!isNaN(v)) audioRangeStore.setRange(v, audioRangeStore.toHz);
 					}}
-					class="w-16 rounded border border-base-content/20 bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
+					class="w-16 rounded border border-line-strong bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
 				/>
 				<span class="text-2xs">Hz</span>
 			</label>
@@ -197,11 +197,11 @@
 						const v = parseInt((e.target as HTMLInputElement).value);
 						if (!isNaN(v)) audioRangeStore.setRange(audioRangeStore.fromHz, v);
 					}}
-					class="w-16 rounded border border-base-content/20 bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
+					class="w-16 rounded border border-line-strong bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
 				/>
 				<span class="text-2xs">Hz</span>
 			</label>
-			<div class="h-px flex-1 bg-base-content/20"></div>
+			<div class="h-px flex-1 bg-line-strong"></div>
 			<Button
 				title={m.equalizer_player_freq_select_reset()}
 				onclick={() => audioRangeStore.reset()}
@@ -220,7 +220,7 @@
 		value={audioPlayerService.audioSource}
 		onchange={(e) =>
 			audioPlayerService.setAudioSource((e.target as HTMLSelectElement).value as AudioSource)}
-		class="w-full rounded border border-base-content/20 bg-base-200 py-1 pl-2 text-sm"
+		class="w-full rounded border border-line-strong bg-base-200 py-1 pl-2 text-sm"
 	>
 		<option value="">{m.equalizer_player_option_init()}</option>
 		<option value="white">{m.equalizer_player_option_white()}</option>
@@ -233,7 +233,7 @@
 	<!-- Tone controls (only when tone selected) -->
 	{#if audioPlayerService.audioSource === 'tone'}
 		<div class="flex flex-col gap-1">
-			<span class="text-xs text-base-content/80">
+			<span class="text-xs text-muted">
 				{m.equalizer_player_tone_freq_label()}<span class="font-medium">
 					{toneHzText}
 				</span>
@@ -258,7 +258,7 @@
 	<!-- Sweep controls (only when sweep selected) -->
 	{#if audioPlayerService.audioSource === 'sweep'}
 		<div class="flex flex-col gap-2">
-			<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-base-content/80">
+			<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
 				<!-- In range mode the band *is* the sweep span, and the Range From/To pair
 				     above already edits it — a second pair here would carry the same labels
 				     and the same numbers. -->
@@ -275,7 +275,7 @@
 								const v = parseInt((e.target as HTMLInputElement).value);
 								if (!isNaN(v)) audioPlayerService.setSweepFromHz(v);
 							}}
-							class="w-16 rounded border border-base-content/20 bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
+							class="w-16 rounded border border-line-strong bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
 						/>
 						<span class="text-2xs">Hz</span>
 					</label>
@@ -291,7 +291,7 @@
 								const v = parseInt((e.target as HTMLInputElement).value);
 								if (!isNaN(v)) audioPlayerService.setSweepToHz(v);
 							}}
-							class="w-16 rounded border border-base-content/20 bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
+							class="w-16 rounded border border-line-strong bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
 						/>
 						<span class="text-2xs">Hz</span>
 					</label>
@@ -308,7 +308,7 @@
 							const v = parseFloat((e.target as HTMLInputElement).value);
 							if (!isNaN(v)) audioPlayerService.setSweepDurationSec(v);
 						}}
-						class="w-12 rounded border border-base-content/20 bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
+						class="w-12 rounded border border-line-strong bg-base-200 px-1 py-0.5 text-right tabular-nums focus:ring-1 focus:ring-accent focus:outline-hidden"
 					/>
 					<span class="text-2xs">s</span>
 				</label>
@@ -321,7 +321,7 @@
 				/>
 			</div>
 			{#if audioPlayerService.isPlaying}
-				<span class="text-xs text-base-content/80 tabular-nums">
+				<span class="text-xs text-muted tabular-nums">
 					{audioPlayerService.sweepCurrentHz} Hz
 				</span>
 			{/if}
@@ -347,7 +347,7 @@
 			onchange={onFileChange}
 		/>
 		{#if audioPlayerService.fileLoaded}
-			<div class="flex items-center gap-2 text-xs text-base-content/80">
+			<div class="flex items-center gap-2 text-xs text-muted">
 				<span class="tabular-nums">{formatTime(audioPlayerService.currentTime)}</span>
 				<input
 					type="range"
@@ -398,7 +398,7 @@
 		<!-- Volume slider -->
 		<div class="flex flex-1 items-center gap-1">
 			{#if audioPlayerService.volume === 0}
-				<VolumeX class="size-3.5 text-base-content/60" />
+				<VolumeX class="size-3.5 text-subtle" />
 			{:else}
 				<Volume2 class="size-3.5" />
 			{/if}

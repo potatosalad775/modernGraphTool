@@ -11,10 +11,10 @@ export const deviceGridClass =
 
 /** One row: a label cell and a control cell. */
 export const deviceRowClass =
-	'col-span-2 grid min-h-7 grid-cols-subgrid items-center text-xs text-base-content/80';
+	'col-span-2 grid min-h-7 grid-cols-subgrid items-center text-xs text-muted';
 
 /** Something across both columns: a hint under a row, the rule between the EQ's rows and the device's. */
 export const deviceSpanClass = 'col-span-2';
 
 export const deviceSelectClass =
-	'w-full min-w-0 rounded border border-base-content/20 bg-base-200 py-1 pl-2 text-xs text-base-content disabled:opacity-60 aria-disabled:opacity-60';
+	'w-full min-w-0 rounded border border-line-strong bg-base-200 py-1 pl-2 text-xs text-base-content disabled:opacity-60 aria-disabled:opacity-60';

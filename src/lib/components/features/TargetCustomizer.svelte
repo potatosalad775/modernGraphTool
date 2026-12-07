@@ -112,7 +112,7 @@
 
 		<!-- Active filters -->
 		{#if activeFilters.length === 0}
-			<p class="text-center text-xs text-base-content/80">
+			<p class="text-center text-xs text-muted">
 				{m.target_customizer_no_filters()}
 			</p>
 		{/if}
@@ -121,9 +121,7 @@
 			{#each activeFilters as def (def.id)}
 				{@const range = filterGainRange(def)}
 				{@const value = adjustment.values[def.id] ?? 0}
-				<div
-					class="flex items-center gap-1.5 rounded border border-base-content/15 bg-base-100 p-1.5 pb-2"
-				>
+				<div class="flex items-center gap-1.5 rounded border border-line bg-base-100 p-1.5 pb-2">
 					<div class="flex flex-1 flex-col gap-0.25">
 						<div class="flex items-center justify-between">
 							<div class="flex items-center">
@@ -175,8 +173,8 @@
 				<select
 					aria-label={m.target_customizer_add_filter()}
 					onchange={handleAddFilterChange}
-					class="flex-1 rounded border border-base-content/20 bg-base-100 py-1 pl-1.5
-						text-sm hover:cursor-pointer hover:bg-base-content/5 focus:ring-1 focus:ring-accent focus:outline-hidden"
+					class="flex-1 rounded border border-line-strong bg-base-100 py-1 pl-1.5
+						text-sm hover:cursor-pointer hover:bg-fill-subtle focus:ring-1 focus:ring-accent focus:outline-hidden"
 				>
 					<option value="">{m.target_customizer_add_filter()}</option>
 					{#each inactiveFilters as def (def.id)}
@@ -190,8 +188,8 @@
 					aria-label={m.target_customizer_preset()}
 					value={adjustment.preset}
 					onchange={handlePresetChange}
-					class="flex-1 rounded border border-base-content/20 bg-base-100 py-1 pl-1.5
-						text-sm hover:cursor-pointer hover:bg-base-content/5 focus:ring-1 focus:ring-accent focus:outline-hidden"
+					class="flex-1 rounded border border-line-strong bg-base-100 py-1 pl-1.5
+						text-sm hover:cursor-pointer hover:bg-fill-subtle focus:ring-1 focus:ring-accent focus:outline-hidden"
 				>
 					<option value="">{m.target_customizer_preset()}</option>
 					{#each filterPresets as preset (preset.name)}

@@ -53,7 +53,7 @@
 				{title}
 			</DialogPrimitive.Title>
 			{#if description !== undefined}
-				<DialogPrimitive.Description class="text-sm text-pretty text-base-content/80">
+				<DialogPrimitive.Description class="text-sm text-pretty text-muted">
 					{description}
 				</DialogPrimitive.Description>
 			{/if}

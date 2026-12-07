@@ -46,7 +46,7 @@
 
 {#if active}
 	{#if loading && hits.results.length === 0}
-		<p class="px-3 py-3 text-center text-xs text-base-content/80">
+		<p class="px-3 py-3 text-center text-xs text-muted">
 			{m.crosssite_search_loading()}
 		</p>
 	{/if}
@@ -79,14 +79,14 @@
 					class="flex w-full cursor-pointer items-center gap-2 border-b border-base-content/10 px-3 py-1 text-left
 						text-sm no-underline transition-colors hover:bg-base-300"
 				>
-					<ArrowUpRight class="h-4 w-4 text-base-content/80" aria-hidden="true" />
+					<ArrowUpRight class="h-4 w-4 text-muted" aria-hidden="true" />
 					<span class="min-w-0 flex-1 truncate">{result.brand} {result.phoneName}</span>
 				</a>
 			{/each}
 		{/each}
 
 		{#if hits.total > hits.results.length}
-			<p class="px-3 py-2 text-center text-xs text-base-content/80">
+			<p class="px-3 py-2 text-center text-xs text-muted">
 				{m.crosssite_search_truncated({ count: hits.results.length, total: hits.total })}
 			</p>
 		{/if}

@@ -28,6 +28,6 @@
 	variant="outline"
 	size="toolbar"
 >
-	<span class="h-5 w-px bg-base-content/20"></span>
+	<span class="h-5 w-px bg-line-strong"></span>
 	<b>{current in titles ? current : `${current}oct`}</b>
 </Button>

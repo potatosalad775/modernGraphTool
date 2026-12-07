@@ -57,7 +57,7 @@
 
 <div class="flex h-full flex-col overflow-y-auto">
 	<!-- Theme + Language row -->
-	<div class="flex items-center gap-2 border-b border-base-content/15 bg-base-200 px-3 py-2">
+	<div class="flex items-center gap-2 border-b border-line bg-base-200 px-3 py-2">
 		<Button
 			onclick={() => crossFade(() => settingsStore.toggleTheme())}
 			title={settingsStore.theme === 'dark'
@@ -80,13 +80,13 @@
 		</Button>
 		{#if enableI18n}
 			<div class="flex flex-1 items-center gap-2">
-				<div class="mx-1 h-8 w-px bg-base-content/20"></div>
+				<div class="mx-1 h-8 w-px bg-line-strong"></div>
 				<Globe class="-ml-0.5 h-4 w-4 text-base-content/70" aria-hidden="true" />
 				<select
 					value={getLocale()}
 					aria-label={m.misc_panel_language_label()}
 					onchange={handleLocaleChange}
-					class="h-8 flex-1 rounded-md border border-base-content/20 bg-base-100 pl-2 text-xs hover:cursor-pointer hover:bg-base-content/10 focus:ring-1 focus:ring-accent focus:outline-hidden"
+					class="h-8 flex-1 rounded-md border border-line-strong bg-base-100 pl-2 text-xs hover:cursor-pointer hover:bg-fill focus:ring-1 focus:ring-accent focus:outline-hidden"
 				>
 					{#each languages as lang (lang.value)}
 						<option value={lang.value}>{lang.label}</option>
@@ -107,7 +107,7 @@
 		>
 			<div class="flex items-center justify-between p-2 pt-1">
 				<div class="flex items-center">
-					<span id={shortcutsLabelId} class="flex-1 text-xs font-medium text-base-content/80">
+					<span id={shortcutsLabelId} class="flex-1 text-xs font-medium text-muted">
 						{m.misc_panel_single_key_shortcuts()}
 					</span>
 					<InfoPopover
@@ -132,7 +132,7 @@
 			{#if analyticsService.available}
 				<div class="flex items-center justify-between p-2 pt-1">
 					<div class="flex items-center">
-						<span id={analyticsLabelId} class="flex-1 text-xs font-medium text-base-content/80">
+						<span id={analyticsLabelId} class="flex-1 text-xs font-medium text-muted">
 							{m.misc_panel_analytics()}
 						</span>
 						<InfoPopover
@@ -154,7 +154,7 @@
 				</div>
 			{/if}
 		</AccordionItem>
-		<div class="mt-1 h-px w-full bg-base-content/20"></div>
+		<div class="mt-1 h-px w-full bg-line-strong"></div>
 	</Accordion>
 
 	<!-- Description (conditional) -->
@@ -182,7 +182,7 @@
 		<div class="flex items-baseline gap-2">
 			<h3 class="text-base font-bold text-base-content">modernGraphTool v2</h3>
 		</div>
-		<p class="-mt-1 text-xs text-base-content/80">v{appVersion}</p>
+		<p class="-mt-1 text-xs text-muted">v{appVersion}</p>
 		<div class="flex gap-2 pt-0.5">
 			<!-- GitHub button -->
 			<Button
@@ -192,7 +192,7 @@
 				title="GitHub"
 				variant="ghost"
 				size="icon-sm"
-				class="text-base-content/60 hover:bg-base-300"
+				class="text-subtle hover:bg-base-300"
 			>
 				<svg
 					xmlns="http://www.w3.org/2000/svg"
@@ -219,7 +219,7 @@
 				title={m.misc_panel_docs()}
 				variant="ghost"
 				size="icon-sm"
-				class="text-base-content/60 hover:bg-base-300"
+				class="text-subtle hover:bg-base-300"
 			>
 				<BookOpen class="h-4 w-4" aria-hidden="true" />
 			</Button>
@@ -232,7 +232,7 @@
 				title={m.version_update_toast_changelog()}
 				variant="ghost"
 				size="icon-sm"
-				class="text-base-content/60 hover:bg-base-300"
+				class="text-subtle hover:bg-base-300"
 			>
 				<ScrollText class="h-4 w-4" aria-hidden="true" />
 			</Button>
@@ -242,7 +242,7 @@
 				title={m.tutorial_modal_replay_btn()}
 				variant="ghost"
 				size="icon-xs"
-				class="text-base-content/60 hover:bg-base-300"
+				class="text-subtle hover:bg-base-300"
 				onclick={() => tutorialStore.open('welcome')}
 			>
 				<GraduationCap class="size-4.5" aria-hidden="true" />
@@ -257,7 +257,7 @@
 					title={m.misc_panel_donate()}
 					variant="ghost"
 					size="icon-sm"
-					class="text-base-content/60 hover:bg-base-300"
+					class="text-subtle hover:bg-base-300"
 				>
 					<Heart class="h-4 w-4" aria-hidden="true" />
 				</Button>

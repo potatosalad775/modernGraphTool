@@ -72,8 +72,8 @@
 		accent: 'bg-accent text-accent-content hover:bg-accent/80',
 		muted: 'bg-base-300 text-base-content hover:bg-base-300/60',
 		destructive: 'bg-error text-error-content hover:bg-error/90',
-		outline: 'ring ring-base-content/20 bg-inherit text-base-content hover:bg-base-content/10',
-		ghost: 'text-base-content bg-inherit hover:bg-base-content/10',
+		outline: 'ring ring-line-strong bg-inherit text-base-content hover:bg-fill',
+		ghost: 'text-base-content bg-inherit hover:bg-fill',
 		link: 'text-primary underline-offset-4 hover:underline'
 	};
 

@@ -29,8 +29,8 @@
  *            + -content suffix for text-on-color (e.g. text-primary-content)
  * Graph:     graph-grid-text (for D3 SVG use)
  *
- * All other UI chrome uses opacity modifiers on base-content:
- *    (secondary text), border-base-content/15 (borders), etc.
+ * Roles:     text-muted, text-subtle, border-line, border-line-strong, bg-fill, bg-fill-subtle
+ *            (steps of base-content, defined at the end of this block)
  *
  * `inline`: a utility reads `var(--color-x)` directly, where the variable is whatever the
  * cascade gives <html> — the operator's theme.css, or the shipped fallback below. Without
@@ -84,6 +84,23 @@
 
 	/* Rating: the rank stars, an amber that is readable as text (`text-rating`). */
 	--color-rating: var(--color-rating);
+
+	/*
+	 * Roles: the steps of base-content the UI is drawn with, named so a component says what a
+	 * colour is for. Each is base-content at one alpha, mixed the way Tailwind's own `/NN`
+	 * modifier mixes it, so `text-muted` paints exactly what `text-base-content/80` did. Derived
+	 * here, not in theme.css: an operator sets base-content and all of these follow.
+	 *
+	 * Text:   muted (secondary text, labels), subtle (placeholders, hints, quiet icons)
+	 * Lines:  line (dividers, container borders), line-strong (control outlines, separators)
+	 * Fills:  fill (hover and pressed backgrounds), fill-subtle (quiet boxes, row hover)
+	 */
+	--color-muted: color-mix(in oklab, var(--color-base-content) 80%, transparent);
+	--color-subtle: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+	--color-line: color-mix(in oklab, var(--color-base-content) 15%, transparent);
+	--color-line-strong: color-mix(in oklab, var(--color-base-content) 20%, transparent);
+	--color-fill: color-mix(in oklab, var(--color-base-content) 10%, transparent);
+	--color-fill-subtle: color-mix(in oklab, var(--color-base-content) 5%, transparent);
 }
 
 /* ─── Graph toolbar row ───────────────────────────────────────────────────── */

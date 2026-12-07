@@ -29,7 +29,7 @@
 
 <!-- Height/type match the `toolbar` Button size — see --toolbar-height in layout.css -->
 <div
-	class="flex h-(--toolbar-height) items-center rounded-md text-xs font-medium ring ring-base-content/20 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-accent"
+	class="flex h-(--toolbar-height) items-center rounded-md text-xs font-medium ring ring-line-strong has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-accent"
 >
 	<!--
 		Segmented Hz/Avg toggle. Kept as two Buttons with aria-pressed rather than the
@@ -58,7 +58,7 @@
 			onclick={() => onNormTypeChange('Hz')}
 		/>
 	</div>
-	<span class="h-5 w-px bg-base-content/20"></span>
+	<span class="h-5 w-px bg-line-strong"></span>
 	<!-- Frequency value input -->
 	<input
 		type="number"

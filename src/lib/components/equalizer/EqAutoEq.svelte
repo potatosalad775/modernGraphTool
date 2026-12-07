@@ -96,7 +96,7 @@
 </script>
 
 {#snippet rangeBound(key: RangeKey)}
-	<span id="{uid}-{key}" class="text-xs text-base-content/80">
+	<span id="{uid}-{key}" class="text-xs text-muted">
 		{key.endsWith('Min') ? m.equalizer_autoeq_min() : m.equalizer_autoeq_max()}
 	</span>
 	{@render rangeInput(key)}
@@ -113,21 +113,21 @@
 		max={f.max}
 		step={f.step}
 		onchange={(e) => commitRange(e, key)}
-		class="flex-1 rounded border border-base-content/20 bg-base-200 px-1 py-0.5 text-xs focus:ring-1 focus:ring-accent focus:outline-hidden"
+		class="flex-1 rounded border border-line-strong bg-base-200 px-1 py-0.5 text-xs focus:ring-1 focus:ring-accent focus:outline-hidden"
 	/>
 {/snippet}
 
 <div class="flex flex-col gap-2 text-sm">
 	{#if isGraphicMode}
-		<p class="text-xs text-base-content/80">
+		<p class="text-xs text-muted">
 			{m.equalizer_autoeq_graphic_note({ count: graphicBands.length })}
 		</p>
 	{/if}
 
 	<!-- Filter settings fieldset -->
 	{#if showFitMode || !isGraphicMode}
-		<fieldset class="flex flex-col gap-1.5 rounded border border-base-content/15 px-3 py-2">
-			<legend class="px-1 text-xs text-base-content/80">
+		<fieldset class="flex flex-col gap-1.5 rounded border border-line px-3 py-2">
+			<legend class="px-1 text-xs text-muted">
 				{m.equalizer_autoeq_filter_setting()}
 			</legend>
 			{#if showFitMode}
@@ -172,8 +172,8 @@
 
 	{#if !isGraphicMode}
 		<!-- Frequency Range -->
-		<fieldset class="rounded border border-base-content/15 px-3 py-2">
-			<legend id="{uid}-freq-legend" class="px-1 text-xs text-base-content/80">
+		<fieldset class="rounded border border-line px-3 py-2">
+			<legend id="{uid}-freq-legend" class="px-1 text-xs text-muted">
 				{m.equalizer_autoeq_freq_range()}
 			</legend>
 			<div class="flex items-center gap-2">
@@ -183,8 +183,8 @@
 		</fieldset>
 
 		<!-- Gain Range -->
-		<fieldset class="rounded border border-base-content/15 px-3 py-2">
-			<legend id="{uid}-gain-legend" class="px-1 text-xs text-base-content/80">
+		<fieldset class="rounded border border-line px-3 py-2">
+			<legend id="{uid}-gain-legend" class="px-1 text-xs text-muted">
 				{m.equalizer_autoeq_gain_range()}
 			</legend>
 			<div class="flex items-center gap-2">
@@ -194,8 +194,8 @@
 		</fieldset>
 
 		<!-- Q Range -->
-		<fieldset class="rounded border border-base-content/15 px-3 py-2">
-			<legend id="{uid}-q-legend" class="px-1 text-xs text-base-content/80">
+		<fieldset class="rounded border border-line px-3 py-2">
+			<legend id="{uid}-q-legend" class="px-1 text-xs text-muted">
 				{m.equalizer_autoeq_q_range()}
 			</legend>
 			<div class="flex items-center gap-2">
@@ -205,7 +205,7 @@
 		</fieldset>
 	{/if}
 
-	<p class="text-xs text-base-content/80">{m.equalizer_autoeq_description()}</p>
+	<p class="text-xs text-muted">{m.equalizer_autoeq_description()}</p>
 
 	<!--
 		One button element throughout, relabelled rather than swapped out, so
@@ -232,11 +232,7 @@
 		/>
 	</div>
 
-	<p
-		role="status"
-		aria-busy={autoEqService.isRunning}
-		class="text-xs text-base-content/80 empty:hidden"
-	>
+	<p role="status" aria-busy={autoEqService.isRunning} class="text-xs text-muted empty:hidden">
 		{statusText}
 	</p>
 </div>

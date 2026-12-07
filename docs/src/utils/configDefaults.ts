@@ -119,6 +119,8 @@ export interface ConfigFormState {
 		AUTOEQ_DEFAULT_BAND_COUNT: number;
 		/** Mirror of the eqcaps `/v1/` channel. Empty = the official one. */
 		EQCAPS_URL: string;
+		/** Site filters. Empty = none, and the key is left out. */
+		FILTERS: FilterForm[];
 	};
 	UNIPEQ_LINK_ENABLED: boolean;
 	UNIPEQ_LINK: {
@@ -433,7 +435,8 @@ export function createDefaultConfig(): ConfigFormState {
 		EQUALIZER_ENABLED: false,
 		EQUALIZER: {
 			AUTOEQ_DEFAULT_BAND_COUNT: 8,
-			EQCAPS_URL: ''
+			EQCAPS_URL: '',
+			FILTERS: []
 		},
 		UNIPEQ_LINK_ENABLED: false,
 		UNIPEQ_LINK: {

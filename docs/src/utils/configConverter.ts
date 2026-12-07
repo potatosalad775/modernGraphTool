@@ -1053,17 +1053,7 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 				raw.TARGET_CUSTOMIZER?.CUSTOMIZABLE_TARGETS ??
 				defaults.TARGET_CUSTOMIZER.CUSTOMIZABLE_TARGETS,
 			FILTERS: (raw.TARGET_CUSTOMIZER?.FILTERS ?? defaults.TARGET_CUSTOMIZER.FILTERS).map(
-				(f: any): FilterForm => ({
-					id: f.id ?? '',
-					name: f.name ?? '',
-					type: f.type ?? 'PK',
-					freq: f.freq ?? 0,
-					q: f.q ?? 0,
-					...(f.description ? { description: f.description } : {}),
-					...(typeof f.min === 'number' ? { min: f.min } : {}),
-					...(typeof f.max === 'number' ? { max: f.max } : {}),
-					...(typeof f.step === 'number' ? { step: f.step } : {})
-				})
+				toFilterForm
 			),
 			FILTER_PRESET: (
 				raw.TARGET_CUSTOMIZER?.FILTER_PRESET ?? defaults.TARGET_CUSTOMIZER.FILTER_PRESET
@@ -1110,7 +1100,8 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 		EQUALIZER: {
 			AUTOEQ_DEFAULT_BAND_COUNT:
 				raw.EQUALIZER?.AUTOEQ_DEFAULT_BAND_COUNT ?? defaults.EQUALIZER.AUTOEQ_DEFAULT_BAND_COUNT,
-			EQCAPS_URL: raw.EQUALIZER?.EQCAPS_URL ?? defaults.EQUALIZER.EQCAPS_URL
+			EQCAPS_URL: raw.EQUALIZER?.EQCAPS_URL ?? defaults.EQUALIZER.EQCAPS_URL,
+			FILTERS: (raw.EQUALIZER?.FILTERS ?? defaults.EQUALIZER.FILTERS).map(toFilterForm)
 		},
 		UNIPEQ_LINK_ENABLED: !!raw.UNIPEQ_LINK,
 		UNIPEQ_LINK: {
@@ -1138,6 +1129,24 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 	};
 
 	return state;
+}
+
+/**
+ * A `TARGET_CUSTOMIZER.FILTERS` or `EQUALIZER.FILTERS` entry → a form row. A copy, so a list
+ * shared between the two in config.js is edited apart here.
+ */
+function toFilterForm(f: any): FilterForm {
+	return {
+		id: f.id ?? '',
+		name: f.name ?? '',
+		type: f.type ?? 'PK',
+		freq: f.freq ?? 0,
+		q: f.q ?? 0,
+		...(f.description ? { description: f.description } : {}),
+		...(typeof f.min === 'number' ? { min: f.min } : {}),
+		...(typeof f.max === 'number' ? { max: f.max } : {}),
+		...(typeof f.step === 'number' ? { step: f.step } : {})
+	};
 }
 
 /** Convert I18nArrayFormState back to raw config format (plain array or i18n wrapper) */
@@ -1245,11 +1254,15 @@ export function formStateToConfigString(state: ConfigFormState): string {
 		config.DOWNLOAD = state.DOWNLOAD;
 	}
 	if (state.EQUALIZER_ENABLED) {
-		// An empty mirror URL means "the official channel": leave the key out.
-		const { EQCAPS_URL, ...equalizer } = state.EQUALIZER;
-		config.EQUALIZER = EQCAPS_URL.trim()
-			? { ...equalizer, EQCAPS_URL: EQCAPS_URL.trim() }
-			: equalizer;
+		// An empty mirror URL means "the official channel", and an empty list no site filters:
+		// leave those keys out.
+		const { AUTOEQ_DEFAULT_BAND_COUNT, EQCAPS_URL, FILTERS } = state.EQUALIZER;
+		const mirror = EQCAPS_URL.trim();
+		config.EQUALIZER = {
+			AUTOEQ_DEFAULT_BAND_COUNT,
+			...(mirror ? { EQCAPS_URL: mirror } : {}),
+			...(FILTERS.length > 0 ? { FILTERS } : {})
+		};
 	}
 	if (state.UNIPEQ_LINK_ENABLED) {
 		// An empty server means uniPEQ's own: leave the key out.

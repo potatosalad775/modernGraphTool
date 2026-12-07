@@ -97,9 +97,10 @@ export default defineConfig({
 	// from pre-bundling it anyway.
 	optimizeDeps: {
 		exclude: ['@potatosalad775/turboeq'],
-		// Reached only through `import()` in lazily loaded components, so the startup scan misses
-		// them: found late, they forced a re-optimize and a dev page reload on the first Link press.
-		include: ['uqr', 'peq-link/client']
+		// Reached only through `import()` (the uniPEQ link's QR and client, the player's tag reader in
+		// utils/audio-file.ts), so the startup scan misses them: found late, each forced a re-optimize
+		// and a dev page reload the first time it loaded.
+		include: ['uqr', 'peq-link/client', 'music-metadata']
 	},
 	test: {
 		expect: { requireAssertions: true },

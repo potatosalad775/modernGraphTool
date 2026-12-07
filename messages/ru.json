@@ -238,7 +238,8 @@
 	"equalizer_player_freq_select_reset": "Сбросить диапазон частот",
 	"equalizer_player_play": "Воспроизвести",
 	"equalizer_player_pause": "Пауза",
-	"equalizer_player_stop": "Остановить",
+	"equalizer_player_previous": "Предыдущий трек",
+	"equalizer_player_next": "Следующий трек",
 	"equalizer_player_filter_toggle_needs_eq": "Включите эквалайзер, чтобы слышать его при воспроизведении",
 	"equalizer_player_filter_toggle_on_device": "{device} применяет эквалайзер",
 	"equalizer_player_device_eq": "{device} применяет эквалайзер, поэтому этот плеер оставляет его выключенным.",
@@ -248,7 +249,23 @@
 	"equalizer_player_device_eq_there": "Оставить применение эквалайзера устройству",
 	"equalizer_player_spectrum_toggle_title": "Рисовать спектр воспроизводимого звука на графике",
 	"equalizer_player_freq_select_title": "Воспроизводить только полосу, которую вы перетаскиваете на графике",
-	"equalizer_player_file_upload": "Загрузить аудиофайл",
+	"equalizer_player_add_files": "Добавить файлы",
+	"equalizer_player_add_folder": "Добавить папку",
+	"equalizer_player_tracks_label": "Треки",
+	"equalizer_player_track_remove": "Удалить {title}",
+	"equalizer_player_tracks_left_out": [
+		{
+			"declarations": ["input count", "input max", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} файл не добавлен: в списке помещается не больше {max} треков.",
+				"countPlural=few": "{count} файла не добавлены: в списке помещается не больше {max} треков.",
+				"countPlural=many": "{count} файлов не добавлено: в списке помещается не больше {max} треков.",
+				"countPlural=*": "{count} файлов не добавлено: в списке помещается не больше {max} треков."
+			}
+		}
+	],
+	"equalizer_player_folder_no_tracks": "В этой папке нет аудиофайлов.",
 	"equalizer_player_file_decode_error": "Не удалось воспроизвести {name}. Возможно, этот браузер не поддерживает его аудиоформат.",
 	"equalizer_player_eq_on": "Экв. вкл.",
 	"equalizer_player_eq_off": "Экв. выкл.",

@@ -11,16 +11,22 @@
 	import { LISTENING_HEADROOM_DB } from '#lib/utils/eq-preamp.js';
 	import {
 		audioPlayerService,
+		SEEK_STEP_SEC,
 		type AudioSource
 	} from '#lib/services/audio-player-service.svelte.js';
-	import * as m from '#lib/paraglide/messages.js';
 	import { toast } from '#lib/services/toast.js';
+	import * as m from '#lib/paraglide/messages.js';
+	import { AUDIO_FILE_ACCEPT, isAudioFile } from '#lib/utils/audio-file.js';
 	import Button from '#lib/components/atoms/Button.svelte';
-	import { FileUp, Square, VolumeX, Volume2, Trash } from '@lucide/svelte';
+	import { FilePlus, FolderPlus, VolumeX, Volume2, Trash } from '@lucide/svelte';
 	import Switch from '../atoms/Switch.svelte';
 	import InfoPopover from '../atoms/InfoPopover.svelte';
+	import EqTrackList from './EqTrackList.svelte';
 
 	let fileInputEl = $state<HTMLInputElement | undefined>(undefined);
+	let folderInputEl = $state<HTMLInputElement | undefined>(undefined);
+	const addFilesId = $props.id();
+	const canPickFolder = 'webkitdirectory' in HTMLInputElement.prototype;
 
 	// A device this sound plays through applies the EQ itself, so the player doesn't.
 	const onDevice = $derived(devicePeqStore.playsEq);
@@ -67,31 +73,31 @@
 		return `${min}:${String(s).padStart(2, '0')}`;
 	}
 
-	async function onFileChange(e: Event) {
-		const input = e.target as HTMLInputElement;
-		const file = input.files?.[0];
-		// Clear so picking the same file again (e.g. after a failed decode) still fires change
+	function onFilesPicked(e: Event, fromFolder: boolean) {
+		const input = e.currentTarget as HTMLInputElement;
+		const files = [...(input.files ?? [])];
+		// Cleared so picking the same files again still fires change.
 		input.value = '';
-		if (!file) return;
-		try {
-			await audioPlayerService.loadFile(file);
-		} catch (err) {
-			console.error('Failed to decode audio file', err);
-			toast.error(m.equalizer_player_file_decode_error({ name: file.name }));
+		if (!fromFolder) {
+			audioPlayerService.addFiles(files);
+			return;
 		}
+		const tracks = files.filter(isAudioFile);
+		if (tracks.length === 0) toast.warning(m.equalizer_player_folder_no_tracks());
+		else audioPlayerService.addFiles(tracks);
 	}
 </script>
 
 <div class="@container flex flex-col gap-3">
-	<!-- Source select, and beside it the upload for the file source -->
-	<div class="flex items-center gap-2">
+	<!-- Source select, and beside it the pickers for the file source -->
+	<div class="flex flex-wrap items-center gap-2">
 		<NativeSelect
 			size="md"
 			aria-label={m.equalizer_player_source_label()}
 			value={audioPlayerService.audioSource}
 			onchange={(e) =>
 				audioPlayerService.setAudioSource((e.target as HTMLSelectElement).value as AudioSource)}
-			class="flex-1"
+			class="min-w-40 flex-1"
 		>
 			<option value="">{m.equalizer_player_option_init()}</option>
 			<option value="white">{m.equalizer_player_option_white()}</option>
@@ -102,23 +108,47 @@
 		</NativeSelect>
 		{#if audioPlayerService.audioSource === 'file'}
 			<Button
-				label={m.equalizer_player_file_upload()}
+				id={addFilesId}
+				label={m.equalizer_player_add_files()}
 				onclick={() => fileInputEl?.click()}
 				variant="outline"
 				size="md"
 				class="shrink-0 px-3"
 			>
-				{#snippet icon()}<FileUp class="mr-1.5 size-3.5" />{/snippet}
+				{#snippet icon()}<FilePlus class="mr-1.5 size-3.5" aria-hidden="true" />{/snippet}
 			</Button>
 			<input
 				bind:this={fileInputEl}
 				type="file"
-				accept="audio/*,.mp3,.m4a,.aac,.flac,.wav,.aif,.aiff,.ogg,.opus,.caf"
+				multiple
+				accept={AUDIO_FILE_ACCEPT}
 				class="hidden"
-				onchange={onFileChange}
+				onchange={(e) => onFilesPicked(e, false)}
 			/>
+			{#if canPickFolder}
+				<Button
+					label={m.equalizer_player_add_folder()}
+					onclick={() => folderInputEl?.click()}
+					variant="outline"
+					size="md"
+					class="shrink-0 px-3"
+				>
+					{#snippet icon()}<FolderPlus class="mr-1.5 size-3.5" aria-hidden="true" />{/snippet}
+				</Button>
+				<input
+					bind:this={folderInputEl}
+					type="file"
+					webkitdirectory
+					class="hidden"
+					onchange={(e) => onFilesPicked(e, true)}
+				/>
+			{/if}
 		{/if}
 	</div>
+
+	{#if audioPlayerService.audioSource === 'file' && audioPlayerService.tracks.length > 0}
+		<EqTrackList onemptied={() => document.getElementById(addFilesId)?.focus()} />
+	{/if}
 
 	<!-- Tone controls (only when tone selected) -->
 	{#if audioPlayerService.audioSource === 'tone'}
@@ -217,14 +247,15 @@
 		</div>
 	{/if}
 
-	<!-- Seek (only for a loaded file) -->
-	{#if audioPlayerService.audioSource === 'file' && audioPlayerService.fileLoaded}
+	<!-- Seek, held in place while the next track decodes so the rows below don't jump -->
+	{#if audioPlayerService.currentTrack}
 		<div class="flex items-center gap-2 text-xs text-muted">
 			<span class="tabular-nums">{formatTime(audioPlayerService.currentTime)}</span>
 			<Slider
 				min="0"
 				max={audioPlayerService.duration}
-				step="0.1"
+				step={SEEK_STEP_SEC}
+				disabled={!audioPlayerService.fileLoaded}
 				aria-label={m.equalizer_player_seek_label()}
 				aria-valuetext={m.equalizer_player_seek_valuetext({
 					current: formatTime(audioPlayerService.currentTime),
@@ -238,36 +269,24 @@
 		</div>
 	{/if}
 
-	<!-- Play and pause live on the dock's bar, which stays in view below this sheet. -->
-	<div class="flex items-center gap-1.5">
-		<Button
-			title={m.equalizer_player_stop()}
-			onclick={() => audioPlayerService.stop()}
-			disabled={!audioPlayerService.audioSource}
-			variant="muted"
-			size="icon"
-		>
-			<Square class="size-3.5" />
-		</Button>
-		<div class="mx-1 h-5 w-px bg-line-strong"></div>
-		<div class="flex flex-1 items-center gap-1">
-			{#if audioPlayerService.volume === 0}
-				<VolumeX class="size-3.5 text-subtle" />
-			{:else}
-				<Volume2 class="size-3.5" />
-			{/if}
-			<Slider
-				min="0"
-				max="1"
-				step="0.01"
-				aria-label={m.equalizer_player_volume_label()}
-				aria-valuetext="{Math.round(audioPlayerService.volume * 100)}%"
-				value={audioPlayerService.volume}
-				oninput={(e) =>
-					audioPlayerService.setVolume(parseFloat((e.target as HTMLInputElement).value))}
-				class="w-full"
-			/>
-		</div>
+	<!-- The transport lives on the dock's bar, which stays in view below this sheet. -->
+	<div class="flex items-center gap-1">
+		{#if audioPlayerService.volume === 0}
+			<VolumeX class="size-3.5 text-subtle" />
+		{:else}
+			<Volume2 class="size-3.5" />
+		{/if}
+		<Slider
+			min="0"
+			max="1"
+			step="0.01"
+			aria-label={m.equalizer_player_volume_label()}
+			aria-valuetext="{Math.round(audioPlayerService.volume * 100)}%"
+			value={audioPlayerService.volume}
+			oninput={(e) =>
+				audioPlayerService.setVolume(parseFloat((e.target as HTMLInputElement).value))}
+			class="w-full"
+		/>
 	</div>
 
 	<!-- Who applies the EQ while a hardware device is connected: it, or this player. Never both. -->

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ChevronUp, EighthNotes, Pause, Play } from '@lucide/svelte';
+	import { ChevronUp, EighthNotes, Pause, Play, SkipBack, SkipForward } from '@lucide/svelte';
 	import * as m from '#lib/paraglide/messages.js';
 	import { audioPlayerService } from '#lib/services/audio-player-service.svelte.js';
 	import { eqPanelStore } from '#lib/stores/eq-panel-store.svelte.js';
@@ -13,6 +13,11 @@
 	const uid = $props.id();
 	const sheetId = `${uid}-sheet`;
 	const toggleId = `${uid}-toggle`;
+
+	const track = $derived(audioPlayerService.currentTrack);
+	const showTrackButtons = $derived(
+		audioPlayerService.audioSource === 'file' && audioPlayerService.tracks.length >= 2
+	);
 
 	let sheetEl = $state<HTMLElement>();
 
@@ -59,30 +64,70 @@
 	{/if}
 
 	<div class="flex shrink-0 items-center gap-2 border-t border-line-strong bg-base-200 px-3 py-2">
-		<div class="flex size-9 shrink-0 items-center justify-center rounded-md bg-base-300 text-muted">
-			<EighthNotes class="size-4" aria-hidden="true" />
+		<div
+			class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-base-300 text-muted"
+		>
+			{#if track?.coverUrl}
+				<img src={track.coverUrl} alt="" class="size-full object-cover" />
+			{:else}
+				<EighthNotes class="size-4" aria-hidden="true" />
+			{/if}
 		</div>
 		<div class="flex min-w-0 flex-1 flex-col">
 			<span class="truncate text-xs font-medium">
 				{audioPlayerService.title || m.equalizer_player_option_init()}
 			</span>
-			<span class="text-2xs text-muted">
-				{audioPlayerService.eqAudible ? m.equalizer_player_eq_on() : m.equalizer_player_eq_off()}
+			<!-- A long artist name gives way, so the EQ state stays readable on a phone. -->
+			<span class="flex min-w-0 gap-1 text-2xs text-muted">
+				{#if track?.artist}
+					<span class="truncate">{track.artist}</span>
+					<span>·</span>
+				{/if}
+				<span class="shrink-0">
+					{audioPlayerService.eqAudible ? m.equalizer_player_eq_on() : m.equalizer_player_eq_off()}
+				</span>
 			</span>
 		</div>
-		<Button
-			title={audioPlayerService.isPlaying ? m.equalizer_player_pause() : m.equalizer_player_play()}
-			onclick={() => audioPlayerService.togglePlay()}
-			disabled={!audioPlayerService.canPlay}
-			variant="muted"
-			size="icon"
-		>
-			{#if audioPlayerService.isPlaying}
-				<Pause class="size-3.5" />
-			{:else}
-				<Play class="size-3.5" />
+		<div class="flex shrink-0 items-center gap-1">
+			{#if showTrackButtons}
+				<Button
+					title={m.equalizer_player_previous()}
+					onclick={() => audioPlayerService.previous()}
+					disabled={!audioPlayerService.canGoPrevious}
+					variant="muted"
+					size="icon"
+				>
+					<SkipBack class="size-3.5" aria-hidden="true" />
+				</Button>
 			{/if}
-		</Button>
+			<!-- Pause stays enabled while the next track decodes: playback goes on once it is decoded. -->
+			<Button
+				title={audioPlayerService.isPlaying
+					? m.equalizer_player_pause()
+					: m.equalizer_player_play()}
+				onclick={() => audioPlayerService.togglePlay()}
+				disabled={!audioPlayerService.isPlaying && !audioPlayerService.canPlay}
+				variant="muted"
+				size="icon"
+			>
+				{#if audioPlayerService.isPlaying}
+					<Pause class="size-3.5" />
+				{:else}
+					<Play class="size-3.5" />
+				{/if}
+			</Button>
+			{#if showTrackButtons}
+				<Button
+					title={m.equalizer_player_next()}
+					onclick={() => audioPlayerService.next()}
+					disabled={!audioPlayerService.canGoNext}
+					variant="muted"
+					size="icon"
+				>
+					<SkipForward class="size-3.5" aria-hidden="true" />
+				</Button>
+			{/if}
+		</div>
 		<Button
 			id={toggleId}
 			title={eqPanelStore.playerOpen ? m.equalizer_player_close() : m.equalizer_player_open()}

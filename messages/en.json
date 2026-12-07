@@ -217,7 +217,8 @@
 	"equalizer_player_freq_select_reset": "Reset Frequency Range",
 	"equalizer_player_play": "Play",
 	"equalizer_player_pause": "Pause",
-	"equalizer_player_stop": "Stop",
+	"equalizer_player_previous": "Previous track",
+	"equalizer_player_next": "Next track",
 	"equalizer_player_filter_toggle_needs_eq": "Turn the equalizer on to hear EQ in playback",
 	"equalizer_player_filter_toggle_on_device": "{device} is applying the EQ",
 	"equalizer_player_device_eq": "{device} applies the EQ, so this player leaves it off.",
@@ -227,7 +228,21 @@
 	"equalizer_player_device_eq_there": "Leave the EQ to the device",
 	"equalizer_player_spectrum_toggle_title": "Draw the playing audio's spectrum on the graph",
 	"equalizer_player_freq_select_title": "Play only the band you drag on the graph",
-	"equalizer_player_file_upload": "Upload Audio",
+	"equalizer_player_add_files": "Add files",
+	"equalizer_player_add_folder": "Add folder",
+	"equalizer_player_tracks_label": "Tracks",
+	"equalizer_player_track_remove": "Remove {title}",
+	"equalizer_player_tracks_left_out": [
+		{
+			"declarations": ["input count", "input max", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Left out {count} file: the list holds up to {max} tracks.",
+				"countPlural=*": "Left out {count} files: the list holds up to {max} tracks."
+			}
+		}
+	],
+	"equalizer_player_folder_no_tracks": "No audio files in that folder.",
 	"equalizer_player_file_decode_error": "Couldn't play {name}. This browser may not support its audio format.",
 	"equalizer_player_eq_on": "EQ on",
 	"equalizer_player_eq_off": "EQ off",

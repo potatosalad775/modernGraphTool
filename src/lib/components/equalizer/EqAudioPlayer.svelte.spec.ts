@@ -14,6 +14,7 @@ import { page } from 'vitest/browser';
 import { toast } from '#lib/services/toast.js';
 import EqAudioPlayer from './EqAudioPlayer.svelte';
 import { audioPlayerService } from '#lib/services/audio-player-service.svelte.js';
+import { clearTracks } from '#lib/services/audio-player-service.fixtures.js';
 import { audioRangeStore } from '#lib/stores/audio-range-store.svelte.js';
 import { audioSpectrumStore } from '#lib/stores/audio-spectrum-store.svelte.js';
 import { eqStore } from '#lib/stores/eq-store.svelte.js';
@@ -21,6 +22,7 @@ import { settingsStore } from '#lib/stores/settings-store.svelte.js';
 import { devicePeqStore } from '#lib/stores/device-peq-store.svelte.js';
 import type { DeviceConnection, PeqCapabilities } from '#lib/device-peq/types.js';
 import { hardwareProfile } from '#lib/utils/__fixtures__/eq-profiles.js';
+import { silentWav } from '#lib/utils/__fixtures__/audio-files.js';
 
 /** A hardware device with a bypass preset, so slot 240 reads as "EQ off". */
 const DEVICE_CAPS: PeqCapabilities = {
@@ -86,6 +88,7 @@ describe('EqAudioPlayer', () => {
 		// previous test's range into this one's starting values.
 		audioRangeStore.isFrequencySelectionMode = false;
 		audioRangeStore.reset();
+		clearTracks();
 		audioPlayerService.setAudioSource('');
 		audioPlayerService.setFiltersEnabled(true);
 		audioPlayerService.setVolume(0.5);
@@ -110,7 +113,7 @@ describe('EqAudioPlayer', () => {
 
 			await expect.element(sourceSelect()).toHaveValue('');
 			expect(page.getByText(/^Frequency:/).all()).toHaveLength(0);
-			expect(page.getByRole('button', { name: 'Upload Audio' }).all()).toHaveLength(0);
+			expect(page.getByRole('button', { name: 'Add files' }).all()).toHaveLength(0);
 		});
 
 		it('offers every generator plus the file option', async () => {
@@ -144,11 +147,13 @@ describe('EqAudioPlayer', () => {
 			await expect.element(page.getByRole('switch', { name: 'Loop' })).toBeInTheDocument();
 		});
 
-		it('reveals the upload button only for the file source', async () => {
+		it('reveals the file and folder pickers only for the file source', async () => {
 			await render(EqAudioPlayer);
 			await sourceSelect().selectOptions('file');
 
-			await expect.element(page.getByRole('button', { name: 'Upload Audio' })).toBeInTheDocument();
+			// Chromium supports picking a folder.
+			await expect.element(page.getByRole('button', { name: 'Add files' })).toBeInTheDocument();
+			await expect.element(page.getByRole('button', { name: 'Add folder' })).toBeInTheDocument();
 		});
 	});
 
@@ -537,35 +542,14 @@ describe('EqAudioPlayer', () => {
 	// ── Transport ────────────────────────────────────────────────────────────
 
 	describe('transport', () => {
-		it('keeps stop disabled until a source is chosen', async () => {
-			await render(EqAudioPlayer);
-
-			await expect.element(page.getByRole('button', { name: 'Stop', exact: true })).toBeDisabled();
-		});
-
-		it('enables stop for the file source before a file is loaded', async () => {
-			await render(EqAudioPlayer);
-			await sourceSelect().selectOptions('file');
-
-			await expect.element(page.getByRole('button', { name: 'Stop', exact: true })).toBeEnabled();
-		});
-
-		it('leaves play to the dock', async () => {
+		it('leaves play, pause and the track steps to the dock', async () => {
 			await render(EqAudioPlayer);
 			await sourceSelect().selectOptions('white');
 
-			await expect
-				.element(page.getByRole('button', { name: 'Play', exact: true }))
-				.not.toBeInTheDocument();
-		});
-
-		it('stops playback through the service', async () => {
-			const stop = vi.spyOn(audioPlayerService, 'stop').mockImplementation(() => {});
-			await render(EqAudioPlayer);
-			await sourceSelect().selectOptions('white');
-
-			await page.getByRole('button', { name: 'Stop', exact: true }).click();
-			expect(stop).toHaveBeenCalledTimes(1);
+			await expect.element(volumeSlider()).toBeInTheDocument();
+			for (const name of ['Play', 'Pause', 'Stop', 'Previous track', 'Next track']) {
+				expect(page.getByRole('button', { name, exact: true }).all()).toHaveLength(0);
+			}
 		});
 
 		it('sends the volume slider position to the service', async () => {
@@ -597,15 +581,14 @@ describe('EqAudioPlayer', () => {
 		});
 
 		it('names the seek slider and reads it as elapsed of total time', async () => {
-			vi.spyOn(audioPlayerService, 'fileLoaded', 'get').mockReturnValue(true);
-			vi.spyOn(audioPlayerService, 'currentTime', 'get').mockReturnValue(65);
-			vi.spyOn(audioPlayerService, 'duration', 'get').mockReturnValue(200);
 			await render(EqAudioPlayer);
 			await sourceSelect().selectOptions('file');
+			audioPlayerService.addFiles([silentWav('long.wav', { seconds: 200 })]);
+			const seek = page.getByRole('slider', { name: 'Seek' });
+			await expect.element(seek).toBeEnabled();
 
-			await expect
-				.element(page.getByRole('slider', { name: 'Seek' }))
-				.toHaveAttribute('aria-valuetext', '1:05 of 3:20');
+			audioPlayerService.seekTo(65);
+			await expect.element(seek).toHaveAttribute('aria-valuetext', '1:05 of 3:20');
 		});
 
 		it('swaps in the muted icon at zero volume', async () => {
@@ -613,37 +596,101 @@ describe('EqAudioPlayer', () => {
 			await volumeSlider().fill('0');
 			expect(audioPlayerService.volume).toBe(0);
 			// lucide renders the icon name onto the svg's class list.
-			await expect
-				.element(page.getByRole('button', { name: 'Stop', exact: true }))
-				.toBeInTheDocument();
-			expect(document.querySelector('.lucide-volume-x, .lucide-volume-off')).not.toBeNull();
+			await vi.waitFor(() =>
+				expect(document.querySelector('.lucide-volume-x, .lucide-volume-off')).not.toBeNull()
+			);
 		});
 	});
 
-	// ── File upload ──────────────────────────────────────────────────────────
+	// ── Files ────────────────────────────────────────────────────────────────
 
-	describe('file upload', () => {
-		function pick(file: File) {
-			const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+	describe('files', () => {
+		const tracks = () => page.getByRole('list', { name: 'Tracks' }).getByRole('listitem');
+		const row = (title: string) => page.getByRole('button', { name: title, exact: true });
+
+		/** What the file picker hands over: `folder` picks the folder input. */
+		function pick(files: File[], { folder = false } = {}) {
+			const input = document.querySelector<HTMLInputElement>(
+				folder ? 'input[webkitdirectory]' : 'input[type="file"]:not([webkitdirectory])'
+			)!;
 			const dt = new DataTransfer();
-			dt.items.add(file);
+			for (const file of files) dt.items.add(file);
 			input.files = dt.files;
 			input.dispatchEvent(new Event('change', { bubbles: true }));
 			return input;
 		}
 
-		it('toasts instead of rejecting when the file cannot be decoded', async () => {
-			vi.spyOn(audioPlayerService, 'loadFile').mockRejectedValue(new DOMException('bad'));
-			vi.spyOn(console, 'error').mockImplementation(() => {});
-			const error = vi.spyOn(toast, 'error');
+		beforeEach(async () => {
 			await render(EqAudioPlayer);
 			await sourceSelect().selectOptions('file');
+		});
 
-			const input = pick(new File(['x'], 'song.opus', { type: 'audio/ogg' }));
+		it('lists every picked file in name order, and marks the current one', async () => {
+			const input = pick([silentWav('b.wav'), silentWav('a.wav')]);
+
+			await expect.element(tracks().nth(0)).toHaveTextContent('a.wav');
+			await expect.element(tracks().nth(1)).toHaveTextContent('b.wav');
+			await expect.element(row('a.wav')).toHaveAttribute('aria-current', 'true');
+			await expect.element(row('b.wav')).not.toHaveAttribute('aria-current');
+			// Cleared so picking the same files again fires change again.
+			expect(input.value).toBe('');
+		});
+
+		it('keeps only the audio files from a folder', async () => {
+			pick(
+				[silentWav('01 Intro.wav'), new File(['jpeg'], 'cover.jpg'), new File([''], 'rip.log')],
+				{
+					folder: true
+				}
+			);
+
+			await expect.element(row('01 Intro.wav')).toBeInTheDocument();
+			expect(tracks().all()).toHaveLength(1);
+		});
+
+		it('says so when a folder holds no audio file', async () => {
+			const warning = vi.spyOn(toast, 'warning');
+
+			pick([new File(['jpeg'], 'cover.jpg')], { folder: true });
+
+			expect(warning).toHaveBeenCalledWith('No audio files in that folder.');
+			await expect.element(page.getByRole('list', { name: 'Tracks' })).not.toBeInTheDocument();
+		});
+
+		it('makes a clicked track the current one', async () => {
+			pick([silentWav('a.wav'), silentWav('b.wav')]);
+			await row('b.wav').click();
+
+			await expect.element(row('b.wav')).toHaveAttribute('aria-current', 'true');
+			expect(audioPlayerService.currentTrack?.title).toBe('b.wav');
+		});
+
+		it('removes a track from its row', async () => {
+			pick([silentWav('a.wav'), silentWav('b.wav')]);
+			await page.getByRole('button', { name: 'Remove b.wav' }).click();
+
+			await expect.element(row('b.wav')).not.toBeInTheDocument();
+			expect(tracks().all()).toHaveLength(1);
+		});
+
+		it('keeps focus in the player as tracks are removed', async () => {
+			pick([silentWav('a.wav'), silentWav('b.wav')]);
+			await page.getByRole('button', { name: 'Remove b.wav' }).click();
+			await expect.element(page.getByRole('button', { name: 'Remove a.wav' })).toHaveFocus();
+
+			await page.getByRole('button', { name: 'Remove a.wav' }).click();
+			await expect.element(page.getByRole('button', { name: 'Add files' })).toHaveFocus();
+		});
+
+		it('says so when a file cannot be decoded, and drops it', async () => {
+			vi.spyOn(console, 'error').mockImplementation(() => {});
+			const error = vi.spyOn(toast, 'error');
+
+			pick([new File(['x'], 'song.opus', { type: 'audio/ogg' })]);
+
 			await expect.poll(() => error.mock.calls.length).toBe(1);
 			expect(error.mock.calls[0][0]).toContain('song.opus');
-			// Cleared so re-picking the same file fires change again
-			expect(input.value).toBe('');
+			await expect.element(page.getByRole('list', { name: 'Tracks' })).not.toBeInTheDocument();
 		});
 	});
 });

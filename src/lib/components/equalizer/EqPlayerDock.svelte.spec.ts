@@ -10,40 +10,22 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import EqPlayerDock from './EqPlayerDock.svelte';
 import { audioPlayerService } from '#lib/services/audio-player-service.svelte.js';
+import { clearTracks } from '#lib/services/audio-player-service.fixtures.js';
 import { eqPanelStore } from '#lib/stores/eq-panel-store.svelte.js';
 import { eqStore } from '#lib/stores/eq-store.svelte.js';
 import { audioRangeStore } from '#lib/stores/audio-range-store.svelte.js';
 import { devicePeqStore } from '#lib/stores/device-peq-store.svelte.js';
 import type { PeqCapabilities } from '#lib/device-peq/types.js';
 import { hardwareProfile } from '#lib/utils/__fixtures__/eq-profiles.js';
+import { silentWav, TINY_PNG } from '#lib/utils/__fixtures__/audio-files.js';
 
 const dock = () => page.getByRole('region', { name: 'Audio Player' });
 const play = () => dock().getByRole('button', { name: 'Play', exact: true });
+const previous = () => dock().getByRole('button', { name: 'Previous track' });
+const next = () => dock().getByRole('button', { name: 'Next track' });
 const openButton = () => dock().getByRole('button', { name: 'Open the audio player' });
 const closeButton = () => dock().getByRole('button', { name: 'Close the audio player' });
 const sourceSelect = () => dock().getByRole('combobox', { name: 'Audio source' });
-
-/** One second of 16-bit mono silence: enough for `decodeAudioData` to load a real file. */
-function silentWav(name: string): File {
-	const rate = 8000;
-	const bytes = rate * 2;
-	const view = new DataView(new ArrayBuffer(44 + bytes));
-	const ascii = (at: number, text: string) =>
-		[...text].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
-	ascii(0, 'RIFF');
-	view.setUint32(4, 36 + bytes, true);
-	ascii(8, 'WAVEfmt ');
-	view.setUint32(16, 16, true);
-	view.setUint16(20, 1, true); // PCM
-	view.setUint16(22, 1, true); // mono
-	view.setUint32(24, rate, true);
-	view.setUint32(28, rate * 2, true);
-	view.setUint16(32, 2, true);
-	view.setUint16(34, 16, true);
-	ascii(36, 'data');
-	view.setUint32(40, bytes, true);
-	return new File([view.buffer], name, { type: 'audio/wav' });
-}
 
 /** A hardware device the audio plays through, with its EQ on: it applies the EQ, not the player. */
 function connectDevice() {
@@ -85,6 +67,7 @@ function connectDevice() {
 
 function reset() {
 	eqPanelStore.playerOpen = false;
+	clearTracks();
 	audioPlayerService.setAudioSource('');
 	audioPlayerService.setFiltersEnabled(true);
 	audioRangeStore.isFrequencySelectionMode = false;
@@ -149,10 +132,58 @@ describe('EqPlayerDock', () => {
 			await expect.element(dock().getByText('Audio File')).toBeVisible();
 			await expect.element(play()).toBeDisabled();
 
-			await audioPlayerService.loadFile(silentWav('take-five.wav'));
+			audioPlayerService.addFiles([silentWav('take-five.wav')]);
 
 			await expect.element(dock().getByText('take-five.wav')).toBeVisible();
 			await expect.element(play()).toBeEnabled();
+		});
+
+		it('names the track and its artist from the tags, and shows its cover', async () => {
+			audioPlayerService.setAudioSource('file');
+			await render(EqPlayerDock);
+
+			audioPlayerService.addFiles([
+				silentWav('take-5.wav', {
+					tags: { title: 'Take Five', artist: 'The Dave Brubeck Quartet', cover: TINY_PNG }
+				})
+			]);
+
+			// The first read fetches the tag reader and its WAV parser.
+			await expect.element(dock().getByText('Take Five'), { timeout: 5000 }).toBeVisible();
+			await expect.element(dock().getByText('The Dave Brubeck Quartet · EQ on')).toBeVisible();
+			await vi.waitFor(() => expect(dock().element().querySelector('img')?.src).toMatch(/^blob:/));
+		});
+
+		it('steps through two or more files, and offers no steps for one', async () => {
+			audioPlayerService.setAudioSource('file');
+			await render(EqPlayerDock);
+			audioPlayerService.addFiles([silentWav('a.wav')]);
+			await expect.element(play()).toBeEnabled();
+			expect(previous().elements()).toHaveLength(0);
+			expect(next().elements()).toHaveLength(0);
+
+			audioPlayerService.addFiles([silentWav('b.wav')]);
+			await expect.element(previous()).toBeDisabled();
+			await expect.element(next()).toBeEnabled();
+
+			await next().click();
+			await expect.element(dock().getByText('b.wav')).toBeVisible();
+			await expect.element(next()).toBeDisabled();
+			await expect.element(previous()).toBeEnabled();
+
+			await previous().click();
+			await expect.element(dock().getByText('a.wav')).toBeVisible();
+		});
+
+		it('offers no steps for a generated signal', async () => {
+			audioPlayerService.setAudioSource('file');
+			audioPlayerService.addFiles([silentWav('a.wav'), silentWav('b.wav')]);
+			audioPlayerService.setAudioSource('pink');
+			await render(EqPlayerDock);
+
+			await expect.element(dock().getByText('Pink Noise')).toBeVisible();
+			expect(previous().elements()).toHaveLength(0);
+			expect(next().elements()).toHaveLength(0);
 		});
 
 		it('says whether the EQ is heard, following the equalizer and the player’s own switch', async () => {

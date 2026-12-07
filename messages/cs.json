@@ -57,7 +57,6 @@
 	"equalizer_player_tone_freq_label": "Frekvence: ",
 	"equalizer_player_filter_toggle": "EQ",
 	"equalizer_player_spectrum_toggle": "Spektrum",
-	"equalizer_player_file_upload": "Nahrát audio",
 	"equalizer_device_peq_incompatible_browser_alert": "Váš prohlížeč nepodporuje potřebné API, aby se mohl připojit k zařízením. Prosím použijte kompatibliní prohlížeč (př. Chrome nebo Edge) a ujistěte se, že jste povolili potřebná oprávnění.",
 	"equalizer_device_peq_transport_hid": "USB HID — plug-and-play přes WebHID pro dac/ampy jako FiiO, Moondrop a KTMicro dongly.",
 	"equalizer_device_peq_transport_ble": "Bluetooth — bezdrátové párování přes Web Bluetooth pro vybrané FiiO a Airoha-chipset zařízení.",

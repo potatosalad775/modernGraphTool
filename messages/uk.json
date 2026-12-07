@@ -238,7 +238,8 @@
 	"equalizer_player_freq_select_reset": "Скинути діапазон частот",
 	"equalizer_player_play": "Відтворити",
 	"equalizer_player_pause": "Пауза",
-	"equalizer_player_stop": "Зупинити",
+	"equalizer_player_previous": "Попередній трек",
+	"equalizer_player_next": "Наступний трек",
 	"equalizer_player_filter_toggle_needs_eq": "Увімкніть еквалайзер, щоб чути його під час відтворення",
 	"equalizer_player_filter_toggle_on_device": "{device} застосовує еквалайзер",
 	"equalizer_player_device_eq": "{device} застосовує еквалайзер, тому цей плеєр залишає його вимкненим.",
@@ -248,7 +249,23 @@
 	"equalizer_player_device_eq_there": "Залишити застосування еквалайзера пристрою",
 	"equalizer_player_spectrum_toggle_title": "Малювати спектр відтворюваного звуку на графіку",
 	"equalizer_player_freq_select_title": "Відтворювати лише смугу, яку ви перетягуєте на графіку",
-	"equalizer_player_file_upload": "Завантажити аудіофайл",
+	"equalizer_player_add_files": "Додати файли",
+	"equalizer_player_add_folder": "Додати папку",
+	"equalizer_player_tracks_label": "Треки",
+	"equalizer_player_track_remove": "Видалити {title}",
+	"equalizer_player_tracks_left_out": [
+		{
+			"declarations": ["input count", "input max", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} файл не додано: у списку вміщується не більше {max} треків.",
+				"countPlural=few": "{count} файли не додано: у списку вміщується не більше {max} треків.",
+				"countPlural=many": "{count} файлів не додано: у списку вміщується не більше {max} треків.",
+				"countPlural=*": "{count} файлів не додано: у списку вміщується не більше {max} треків."
+			}
+		}
+	],
+	"equalizer_player_folder_no_tracks": "У цій теці немає аудіофайлів.",
 	"equalizer_player_file_decode_error": "Не вдалося відтворити {name}. Можливо, цей браузер не підтримує його аудіоформат.",
 	"equalizer_player_eq_on": "Екв. увімк.",
 	"equalizer_player_eq_off": "Екв. вимк.",

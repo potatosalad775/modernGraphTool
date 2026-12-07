@@ -152,6 +152,7 @@
 				<Button
 					variant="link"
 					size="xs"
+					class="h-auto"
 					label={m.equalizer_player_device_eq_here()}
 					onclick={() => devicePeqStore.setAudioThroughDevice(false)}
 				/>
@@ -162,6 +163,7 @@
 				<Button
 					variant="link"
 					size="xs"
+					class="h-auto"
 					label={m.equalizer_player_device_eq_there()}
 					onclick={() => devicePeqStore.setAudioThroughDevice(true)}
 				/>

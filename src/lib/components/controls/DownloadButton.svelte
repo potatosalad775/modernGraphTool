@@ -61,7 +61,7 @@
 				aria-describedby="{uuid}-download-{option.runs ? 'all' : 'average'}"
 				variant="ghost"
 				size="sm"
-				class="flex-col items-start gap-0 px-2 py-1.5 text-left text-sm font-normal"
+				class="h-auto flex-col items-start gap-0 px-2 py-1.5 text-left text-sm font-normal"
 			>
 				<span id="{uuid}-download-{option.runs ? 'all' : 'average'}" class="text-xs text-muted">
 					{option.hint}

@@ -155,7 +155,7 @@
 				aria-label={triggerName}
 				variant="outline"
 				size="sm"
-				class="h-7 min-w-14 justify-between gap-1 rounded-sm bg-base-200 px-2 hover:bg-fill"
+				class="min-w-14 justify-between gap-1 rounded-sm bg-base-200 px-2 hover:bg-fill"
 			>
 				<Ellipsis class="h-3 w-3 shrink-0 text-muted" />
 			</Button>

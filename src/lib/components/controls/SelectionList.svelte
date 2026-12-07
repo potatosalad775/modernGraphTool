@@ -268,7 +268,7 @@
 										aria-label={isLoaded
 											? m.selection_list_variant_already_loaded_named({ variant: variantLabel })
 											: m.selection_list_variant_add_named({ variant: variantLabel })}
-										class="mt-0.5 mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md
+										class="mt-0.5 mr-1 flex size-(--control-sm) shrink-0 items-center justify-center rounded-md
 											text-subtle transition-colors
 											hover:bg-fill hover:text-base-content
 											disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-subtle"
@@ -422,7 +422,7 @@
 							value={item.yOffset ?? 0}
 							onchange={(e) => handleYOffsetChange(uuid, e.currentTarget)}
 							aria-label={m.selection_list_y_offset_named({ name })}
-							class="w-12 text-center"
+							class="w-12 px-0.5 text-center"
 						/>
 
 						<Button

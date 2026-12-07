@@ -97,8 +97,9 @@ GitHub의 blame 화면은 이미 이 파일을 반영합니다.
 
 ## 공용 컴포넌트 \{#shared-components\}
 
-UI는 HTML 요소를 그대로 쓰지 말고 `src/lib/components/atoms/`의 래퍼(`Button`, `Input`, `Switch`,
-`Accordion`, `PopoverPanel`, `Dialog`, `ScrollArea` 등)로 만드세요. 래퍼에는 focus-visible 링,
+UI는 HTML 요소를 그대로 쓰지 말고 `src/lib/components/atoms/`의 래퍼(`Button`, `Input`, `NumberField`,
+`NativeSelect`, `Slider`, `Switch`, `Field`, `Accordion`, `PopoverPanel`, `Dialog`, `ScrollArea` 등)로
+만드세요. 래퍼에는 focus-visible 링,
 트랜지션, 비활성 스타일, 운영자가 바꿀 수 있는 팔레트가 들어 있습니다. 그냥 `<button>`을 쓰면 이 모든
 것이 빠지고, 테마가 바뀔 때 어긋나게 됩니다.
 
@@ -109,11 +110,16 @@ UI는 HTML 요소를 그대로 쓰지 말고 `src/lib/components/atoms/`의 래�
   병합되므로, `!` 수식어 **없이도** 기본 스타일을 덮어씁니다. `class="rounded-full!"`이 아니라
   `class="rounded-full"`로 쓰세요. 일반 요소에서는 충돌하는 유틸리티의 우선순위가 같아서 여전히 `!`가
   필요합니다.
-- 체크박스와 라디오는 예외입니다. 해당하는 atom이 없으므로 그대로 둡니다. bits-ui가 `child` 스니펫으로
-  다루는 요소도 bits-ui가 렌더링하는 대로 둡니다.
+- 폼 컨트롤에도 atom이 있습니다: `NumberField`, `NativeSelect`, `Slider`, `Checkbox`, `Radio`.
+  `atoms/` 밖에서 HTML 요소를 그대로 쓰면 ESLint가 막습니다. bits-ui가 `child` 스니펫으로 다루는 요소는
+  bits-ui가 렌더링하는 대로 둡니다.
+- 컨트롤의 높이는 atom의 `size` 속성을 통해 `src/routes/layout.css`의 컨트롤 스케일(`--control-xs`
+  24px부터 `--control-lg` 40px까지)에서 정해지므로, 한 줄에 놓인 컨트롤의 높이가 맞습니다. 모서리는
+  요소의 종류를 따릅니다: 컨트롤은 `rounded-md`, 떠 있는 패널이나 카드는 `rounded-lg`, 다이얼로그는
+  `rounded-xl`.
 
 색상은 `text-zinc-500` 같은 고정 팔레트 값이 아니라 항상 의미 토큰(`bg-base-100`,
-`text-base-content/60`, `text-primary` 등)을 거치게 하세요. 그래야 운영자 테마가 일관되게 유지됩니다.
+`text-muted`, `border-line`, `text-primary` 등)을 거치게 하세요. 그래야 운영자 테마가 일관되게 유지됩니다.
 
 ## 풀 리퀘스트 \{#pull-requests\}
 

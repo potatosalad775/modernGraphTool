@@ -130,9 +130,9 @@ than that commit, run this once per clone:</p>
 <code dir="auto">src/lib/</code> have an <code dir="auto">AGENTS.md</code> with the rules specific to that area; read it before changing code
 there.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="shared-components">Shared components</h2><a class="sl-anchor-link" href="#shared-components"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Shared components”</span></a></div>
-<p>Build UI out of the wrappers in <code dir="auto">src/lib/components/atoms/</code>, such as <code dir="auto">Button</code>, <code dir="auto">Input</code>, <code dir="auto">Switch</code>,
-<code dir="auto">Accordion</code>, <code dir="auto">PopoverPanel</code>, <code dir="auto">Dialog</code> and <code dir="auto">ScrollArea</code>, rather than the bare HTML
-element. They carry the focus-visible ring, the transition, the disabled styling and the
+<p>Build UI out of the wrappers in <code dir="auto">src/lib/components/atoms/</code>, such as <code dir="auto">Button</code>, <code dir="auto">Input</code>, <code dir="auto">NumberField</code>,
+<code dir="auto">NativeSelect</code>, <code dir="auto">Slider</code>, <code dir="auto">Switch</code>, <code dir="auto">Field</code>, <code dir="auto">Accordion</code>, <code dir="auto">PopoverPanel</code>, <code dir="auto">Dialog</code> and <code dir="auto">ScrollArea</code>,
+rather than the bare HTML element. They carry the focus-visible ring, the transition, the disabled styling and the
 operator-customizable palette. A raw <code dir="auto">&#x3C;button></code> quietly opts out of all of that and drifts as
 themes change.</p>
 <ul>
@@ -144,11 +144,16 @@ saying the same thing.</li>
 <a href="https://github.com/dcastil/tailwind-merge">tailwind-merge</a>, so an override beats the built-in
 style <strong>without</strong> a <code dir="auto">!</code> modifier: write <code dir="auto">class="rounded-full"</code>, not <code dir="auto">class="rounded-full!"</code>. On a
 raw element, conflicting utilities tie on specificity and <code dir="auto">!</code> is still needed.</li>
-<li>Checkboxes and radios are the exception. No atom covers them, so they stay raw. Elements bits-ui
-owns through a <code dir="auto">child</code> snippet stay as bits-ui renders them.</li>
+<li>Form controls have atoms too: <code dir="auto">NumberField</code>, <code dir="auto">NativeSelect</code>, <code dir="auto">Slider</code>, <code dir="auto">Checkbox</code> and <code dir="auto">Radio</code>.
+ESLint rejects the raw element outside <code dir="auto">atoms/</code>. Elements bits-ui owns through a <code dir="auto">child</code> snippet
+stay as bits-ui renders them.</li>
+<li>A control takes its height from the control scale in <code dir="auto">src/routes/layout.css</code> (<code dir="auto">--control-xs</code>,
+24px, to <code dir="auto">--control-lg</code>, 40px) through the atom’s <code dir="auto">size</code> prop, so controls in one row line up.
+Corners follow what the element is: <code dir="auto">rounded-md</code> for a control, <code dir="auto">rounded-lg</code> for a floating
+surface or a card, <code dir="auto">rounded-xl</code> for a dialog.</li>
 </ul>
-<p>Colors always go through the semantic tokens (<code dir="auto">bg-base-100</code>, <code dir="auto">text-base-content/60</code>,
-<code dir="auto">text-primary</code>, …), never a literal palette value like <code dir="auto">text-zinc-500</code>, so that operator themes stay
+<p>Colors always go through the semantic tokens (<code dir="auto">bg-base-100</code>, <code dir="auto">text-muted</code>,
+<code dir="auto">border-line</code>, <code dir="auto">text-primary</code>, …), never a literal palette value like <code dir="auto">text-zinc-500</code>, so that operator themes stay
 coherent.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="pull-requests">Pull requests</h2><a class="sl-anchor-link" href="#pull-requests"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Pull requests”</span></a></div>
 <ol>

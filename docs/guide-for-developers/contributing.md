@@ -99,9 +99,9 @@ there.
 
 ## Shared components
 
-Build UI out of the wrappers in `src/lib/components/atoms/`, such as `Button`, `Input`, `Switch`,
-`Accordion`, `PopoverPanel`, `Dialog` and `ScrollArea`, rather than the bare HTML
-element. They carry the focus-visible ring, the transition, the disabled styling and the
+Build UI out of the wrappers in `src/lib/components/atoms/`, such as `Button`, `Input`, `NumberField`,
+`NativeSelect`, `Slider`, `Switch`, `Field`, `Accordion`, `PopoverPanel`, `Dialog` and `ScrollArea`,
+rather than the bare HTML element. They carry the focus-visible ring, the transition, the disabled styling and the
 operator-customizable palette. A raw `<button>` quietly opts out of all of that and drifts as
 themes change.
 
@@ -113,11 +113,16 @@ themes change.
   [tailwind-merge](https://github.com/dcastil/tailwind-merge), so an override beats the built-in
   style **without** a `!` modifier: write `class="rounded-full"`, not `class="rounded-full!"`. On a
   raw element, conflicting utilities tie on specificity and `!` is still needed.
-- Checkboxes and radios are the exception. No atom covers them, so they stay raw. Elements bits-ui
-  owns through a `child` snippet stay as bits-ui renders them.
+- Form controls have atoms too: `NumberField`, `NativeSelect`, `Slider`, `Checkbox` and `Radio`.
+  ESLint rejects the raw element outside `atoms/`. Elements bits-ui owns through a `child` snippet
+  stay as bits-ui renders them.
+- A control takes its height from the control scale in `src/routes/layout.css` (`--control-xs`,
+  24px, to `--control-lg`, 40px) through the atom's `size` prop, so controls in one row line up.
+  Corners follow what the element is: `rounded-md` for a control, `rounded-lg` for a floating
+  surface or a card, `rounded-xl` for a dialog.
 
-Colors always go through the semantic tokens (`bg-base-100`, `text-base-content/60`,
-`text-primary`, …), never a literal palette value like `text-zinc-500`, so that operator themes stay
+Colors always go through the semantic tokens (`bg-base-100`, `text-muted`,
+`border-line`, `text-primary`, …), never a literal palette value like `text-zinc-500`, so that operator themes stay
 coherent.
 
 ## Pull requests

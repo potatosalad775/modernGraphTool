@@ -36,7 +36,9 @@ window.GRAPHTOOL_CONFIG = {
 				description: 'Low shelf at 105 Hz'
 			},
 			{ id: 'treble', name: 'Treble (dB)', type: 'HSQ', freq: 2500, q: 0.42 },
-			{ id: 'hrtf', name: 'HRTF (dB)', type: 'PK', freq: 8000, q: 2, min: -3, max: 3, step: 0.1 }
+			{ id: 'hrtf', name: 'HRTF (dB)', type: 'PK', freq: 8000, q: 2, min: -3, max: 3, step: 0.1 },
+			// No frequency or Q: the curve could not take it, so it is skipped with a warning.
+			{ id: 'broken', name: 'Broken (dB)', type: 'PK' }
 		],
 		FILTER_PRESET: [{ name: 'Bassy', filter: { bass: 4, treble: 0 } }],
 		INITIAL_TARGET_FILTERS: [{ name: 'Harman', filter: { bass: 2 } }]
@@ -422,6 +424,15 @@ describe('TargetCustomizer', () => {
 
 			expect(targetAdjustmentStore.get(UUID).activeIds).toContain('treble');
 			await expect.element(slider('Treble')).toHaveValue('0');
+		});
+
+		it('offers no filter without a frequency and Q, which would be a slider that moves nothing', async () => {
+			vi.spyOn(console, 'warn').mockImplementation(() => {});
+			await open();
+
+			const picker = page.getByRole('combobox').first().element() as HTMLSelectElement;
+			const values = [...picker.options].map((o) => o.value);
+			expect(values).toEqual(['', 'tilt', 'treble', 'hrtf']);
 		});
 
 		it('drops the added filter out of the picker', async () => {

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import NumberField from '#lib/components/atoms/NumberField.svelte';
+	import Slider from '#lib/components/atoms/Slider.svelte';
 	import { Info, X } from '@lucide/svelte';
 	import * as m from '#lib/paraglide/messages.js';
 	import Switch from '../atoms/Switch.svelte';
@@ -18,6 +19,10 @@
 	/**
 	 * One site filter in the band list: the admin's filter by name, with its description behind
 	 * the info button. Only its switch and gain change; its type, frequency and Q are the admin's.
+	 *
+	 * The gain has a slider in the row, as a graphic EQ's band has, and the box beside it for an
+	 * exact value. The row's cells sit on its list's columns (`siteColumns` in `EqFilterList`)
+	 * through `grid-cols-subgrid`, so the sliders line up from row to row.
 	 */
 	let {
 		filter,
@@ -106,13 +111,13 @@
 </script>
 
 <div
-	class="flex items-center gap-2 py-0.5 pr-1 pl-2 {inactive ? 'opacity-70' : ''}"
+	class="col-span-full grid grid-cols-subgrid items-center py-0.5 {inactive ? 'opacity-70' : ''}"
 	title={inactive
 		? m.eq_constraint_past_max_bands({ label: constraintLabel, max: eqConstraintsStore.maxBands })
 		: undefined}
 >
 	<!-- Hidden while linked, as on a band: uniPEQ's bands have no on/off. -->
-	<span class="flex min-h-8 shrink-0 items-center">
+	<span class="flex min-h-8 items-center pl-2">
 		{#if !linkStore.linked}
 			<Switch
 				size="sm"
@@ -124,35 +129,51 @@
 		{/if}
 	</span>
 
-	<span class="flex min-w-0 flex-1 items-center gap-0.5">
-		<!-- A long name truncates on a narrow panel; the tooltip reads it whole. -->
-		<span class="truncate text-sm font-medium text-base-content" title={def.name}>{def.name}</span>
-		{#if def.description}
-			<InfoPopover label={m.info_popover_about({ topic: def.name })}>
-				{#snippet icon()}<Info class="size-3" />{/snippet}
-				<p>{def.description}</p>
-			</InfoPopover>
-		{/if}
-	</span>
-
-	<!-- The first thing to go on a narrow panel, unless the constraint flags what it says. -->
-	<span
-		class="shrink-0 rounded-sm px-1 text-xs whitespace-nowrap text-muted {fixedViolation
-			? 'ring-1 ring-error'
-			: '@max-sm:hidden'}"
-		title={fixedViolation
-			? m.eq_constraint_site_filter_violation({ label: constraintLabel })
-			: undefined}
-	>
-		{summary}
-		{#if fixedViolation}
-			<span class="sr-only">
-				{m.eq_constraint_site_filter_violation({ label: constraintLabel })}
+	<!-- The name over what the filter is, so the slider keeps the row's width. -->
+	<span class="flex min-w-0 flex-col items-start">
+		<span class="flex max-w-full min-w-0 items-center gap-0.5">
+			<!-- A long name truncates on a narrow panel; the tooltip reads it whole. -->
+			<span class="truncate text-sm font-medium text-base-content" title={def.name}>
+				{def.name}
 			</span>
-		{/if}
+			{#if def.description}
+				<InfoPopover label={m.info_popover_about({ topic: def.name })}>
+					{#snippet icon()}<Info class="size-3" />{/snippet}
+					<p>{def.description}</p>
+				</InfoPopover>
+			{/if}
+		</span>
+		<span
+			class="max-w-full truncate rounded-sm text-2xs text-muted {fixedViolation
+				? 'px-1 ring-1 ring-error'
+				: ''}"
+			title={fixedViolation
+				? m.eq_constraint_site_filter_violation({ label: constraintLabel })
+				: undefined}
+		>
+			{summary}
+			{#if fixedViolation}
+				<span class="sr-only">
+					{m.eq_constraint_site_filter_violation({ label: constraintLabel })}
+				</span>
+			{/if}
+		</span>
 	</span>
 
-	<label class="inline-flex shrink-0 items-baseline gap-1">
+	<!-- The admin's range and step, as the target customizer's slider has them. -->
+	<Slider
+		roomy
+		min={range.min}
+		max={range.max}
+		step={range.step}
+		value={gain}
+		oninput={(e) => onUpdate({ gain: parseFloat(e.currentTarget.value) })}
+		aria-label={m.equalizer_site_filter_gain({ name: def.name })}
+		aria-valuetext="{shown(gain)} dB"
+		class="w-full {filter.enabled ? '' : 'opacity-70'}"
+	/>
+
+	<label class="inline-flex items-baseline gap-1">
 		<NumberField
 			size="xs"
 			spinner={false}
@@ -180,13 +201,15 @@
 		</span>
 	{/if}
 
-	<Button
-		title={m.equalizer_site_filter_remove({ name: def.name })}
-		onclick={onRemove}
-		variant="ghost"
-		size="icon"
-		class="shrink-0 text-subtle hover:text-error"
-	>
-		<X class="h-3.5 w-3.5" />
-	</Button>
+	<span class="-ml-0.75 flex items-center pr-1">
+		<Button
+			title={m.equalizer_site_filter_remove({ name: def.name })}
+			onclick={onRemove}
+			variant="ghost"
+			size="icon"
+			class="text-subtle hover:text-error"
+		>
+			<X class="h-3.5 w-3.5" />
+		</Button>
+	</span>
 </div>

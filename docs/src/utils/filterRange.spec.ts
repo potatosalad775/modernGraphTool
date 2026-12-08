@@ -1,9 +1,37 @@
 import { describe, it, expect } from 'vitest';
 import type { FilterForm } from './configDefaults';
-import { filterRangeProblem, isGainOutsideRange, resolveFilterRange } from './filterRange';
+import {
+	filterRangeProblem,
+	filterSkipReason,
+	isGainOutsideRange,
+	resolveFilterRange
+} from './filterRange';
 
 const pk: FilterForm = { id: 'ear', name: 'Ear', type: 'PK', freq: 2750, q: 1 };
 const tilt: FilterForm = { id: 'tilt', name: 'Tilt', type: 'TILT', freq: 0, q: 0 };
+const ALL_TYPES = ['TILT', 'LSQ', 'HSQ', 'PK'];
+
+describe('filterSkipReason', () => {
+	it('keeps a shelf or peak with a freq and q above 0, and a tilt with neither', () => {
+		expect(filterSkipReason(pk, ALL_TYPES)).toBeNull();
+		expect(filterSkipReason(tilt, ALL_TYPES)).toBeNull();
+	});
+
+	it.each([
+		['no ID', { id: '' }, /without an ID/],
+		['no name', { name: '' }, /without a name/],
+		['a Freq of 0', { freq: 0 }, /PK filter whose Freq is not above 0/],
+		['a cleared Q', { q: null as unknown as number }, /PK filter whose Q is not above 0/]
+	])('names a filter with %s', (_name, keys, reason) => {
+		expect(filterSkipReason({ ...pk, ...keys }, ALL_TYPES)).toMatch(reason);
+	});
+
+	it('names a type the list does not take', () => {
+		expect(filterSkipReason(tilt, ['LSQ', 'HSQ', 'PK'])).toBe(
+			'The app skips a filter of type TILT here. Pick one of LSQ, HSQ, PK.'
+		);
+	});
+});
 
 describe('filterRangeProblem', () => {
 	it('accepts a filter with no range, and one the app takes as written', () => {

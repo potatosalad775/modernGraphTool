@@ -660,6 +660,7 @@ describe('EqFilterList', () => {
 		const addMenu = () => page.getByRole('button', { name: 'Add a band or a site filter' });
 		const siteGroup = () => page.getByRole('group', { name: 'Site filters' });
 		const gainBox = () => page.getByRole('spinbutton', { name: 'Bass (dB) gain, dB' });
+		const gainSlider = () => page.getByRole('slider', { name: 'Bass (dB) gain, dB' });
 
 		beforeEach(() => setSiteFilters());
 
@@ -718,6 +719,22 @@ describe('EqFilterList', () => {
 			await typeGain('50');
 			await vi.waitFor(() => expect(eqStore.filters[0].gain).toBe(20));
 			expect((gainBox().element() as HTMLInputElement).value).toBe('20.0');
+		});
+
+		it('moves the gain with its slider, on the admin’s range and step, and the box follows', async () => {
+			setSiteFilters([{ ...BASS_FILTER, min: -6, max: 12, step: 1 }]);
+			eqStore.filters = [bass];
+			await render(EqFilterList);
+
+			const slider = gainSlider().element() as HTMLInputElement;
+			expect([slider.min, slider.max, slider.step]).toEqual(['-6', '12', '1']);
+			await expect.element(gainSlider()).toHaveAttribute('aria-valuetext', '0.0 dB');
+
+			await gainSlider().fill('3');
+
+			await vi.waitFor(() => expect(eqStore.filters[0].gain).toBe(3));
+			await expect.element(gainBox()).toHaveValue(3);
+			await expect.element(gainSlider()).toHaveAttribute('aria-valuetext', '3.0 dB');
 		});
 
 		// A share link or uniPEQ can leave a gain off the site's grid: the box shows what plays.

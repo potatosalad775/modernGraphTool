@@ -126,7 +126,7 @@
 	"equalizer_filter_list_allpass": "Фазовий фільтр",
 	"equalizer_filter_list_freq": "Частота (Гц)",
 	"equalizer_filter_list_q": "Q",
-	"equalizer_filter_list_gain": "Підсилення (дБ)",
+	"equalizer_filter_list_gain": "Гейн (дБ)",
 	"equalizer_filter_list_no_filter_export_alert": "Будь ласка, додайте хоча б один фільтр перед експортом.",
 	"equalizer_filter_list_frequency": "Частота",
 	"equalizer_filter_list_type_label": "Тип",

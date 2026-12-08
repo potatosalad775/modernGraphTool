@@ -146,7 +146,7 @@
 		{/if}
 	</div>
 
-	{#if audioPlayerService.audioSource === 'file' && audioPlayerService.tracks.length > 0}
+	{#if audioPlayerService.audioSource === 'file'}
 		<EqTrackList onemptied={() => document.getElementById(addFilesId)?.focus()} />
 	{/if}
 

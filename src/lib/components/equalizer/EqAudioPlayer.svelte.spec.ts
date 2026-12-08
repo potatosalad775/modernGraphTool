@@ -10,7 +10,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { toast } from '#lib/services/toast.js';
 import EqAudioPlayer from './EqAudioPlayer.svelte';
 import { audioPlayerService } from '#lib/services/audio-player-service.svelte.js';
@@ -679,6 +679,33 @@ describe('EqAudioPlayer', () => {
 			await expect.element(page.getByRole('button', { name: 'Remove a.wav' })).toHaveFocus();
 
 			await page.getByRole('button', { name: 'Remove a.wav' }).click();
+			await expect.element(page.getByRole('button', { name: 'Add files' })).toHaveFocus();
+		});
+
+		// The service drops a track that does not decode: no Remove button was pressed.
+		it('keeps focus in the player when the focused track drops itself', async () => {
+			vi.spyOn(console, 'error').mockImplementation(() => {});
+			const bad = (name: string) => new File(['x'], name, { type: 'audio/ogg' });
+			pick([silentWav('a.wav'), bad('b.opus'), bad('c.opus')]);
+			await expect.element(row('a.wav')).toHaveAttribute('aria-current', 'true');
+
+			(row('a.wav').element() as HTMLElement).focus();
+			audioPlayerService.removeTrack(audioPlayerService.tracks[2].id);
+			await expect.element(row('a.wav')).toHaveFocus();
+
+			(row('b.opus').element() as HTMLElement).focus();
+			await userEvent.keyboard('{Enter}');
+			await expect.element(row('b.opus')).not.toBeInTheDocument();
+			await expect.element(row('a.wav')).toHaveFocus();
+		});
+
+		it('moves focus to Add files when the last track drops itself', async () => {
+			vi.spyOn(console, 'error').mockImplementation(() => {});
+			pick([silentWav('a.wav'), new File(['x'], 'b.opus', { type: 'audio/ogg' })]);
+			await expect.element(row('a.wav')).toHaveAttribute('aria-current', 'true');
+			await page.getByRole('button', { name: 'Remove a.wav' }).click();
+
+			await expect.element(page.getByRole('list', { name: 'Tracks' })).not.toBeInTheDocument();
 			await expect.element(page.getByRole('button', { name: 'Add files' })).toHaveFocus();
 		});
 

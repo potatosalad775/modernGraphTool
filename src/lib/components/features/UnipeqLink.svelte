@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { formatRoomCode, intentLink, landingUrl, PROTO, webLink } from 'peq-link/client';
 	import type { Ended } from 'peq-link/client';
-	import { CircleAlert, Link2, TriangleAlert } from '@lucide/svelte';
+	import { CircleAlert, LinkHorizontal, TriangleAlert } from '@lucide/svelte';
 	import * as m from '#lib/paraglide/messages.js';
 	import { linkStore } from '#lib/stores/link-store.svelte.js';
 	import { devicePeqStore } from '#lib/stores/device-peq-store.svelte.js';
@@ -200,7 +200,7 @@
 		<!-- Linked, or stalled: uniPEQ hasn't answered for a while -->
 		<div class="flex items-start justify-between gap-2">
 			<div class="ml-px flex min-w-0 items-start gap-2">
-				<Link2 class="mt-px size-3.5 shrink-0 text-success" aria-hidden="true" />
+				<LinkHorizontal class="mt-px size-3.5 shrink-0 text-success" aria-hidden="true" />
 				<div class="flex min-w-0 flex-col gap-0.5">
 					<p class="text-xs text-base-content">
 						{linkStore.device ? m.link_linked_device() : m.link_no_device()}

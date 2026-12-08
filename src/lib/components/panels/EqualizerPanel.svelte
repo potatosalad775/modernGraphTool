@@ -34,6 +34,15 @@
 	let width = $state(0);
 	// Measured rather than a container query, so the tab list and its ARIA state follow the layout.
 	const wide = $derived(width >= 720);
+	let height = $state(0);
+	/**
+	 * Under this the open player has the panel to itself: on a phone, what the dock's in-flow
+	 * sheet could take without crowding out the tabs is too short to hold a track list.
+	 */
+	const PLAYER_COVERS_BELOW_PX = 640;
+	const playerCovers = $derived(height > 0 && height < PLAYER_COVERS_BELOW_PX);
+	/** Under the player's sheet, so out of reach of the keyboard and of assistive technology too. */
+	const covered = $derived(playerCovers && eqPanelStore.playerOpen);
 	/** Held here so it outlives the filter list, which remounts when `wide` flips. */
 	let expandedBand = $state<number | null>(null);
 
@@ -51,10 +60,12 @@
 	const shownTab = $derived(wide && eqPanelStore.tab === 'filters' ? 'autoeq' : eqPanelStore.tab);
 </script>
 
-<div class="flex h-full flex-col" bind:clientWidth={width}>
+<!-- Positioned: the dock's sheet is placed against it when it covers the panel. -->
+<div class="relative flex h-full flex-col" bind:clientWidth={width} bind:clientHeight={height}>
 	<div
 		class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-strong bg-base-200 px-3 py-1"
 		data-tutorial-target="eq_source"
+		inert={covered}
 	>
 		<!-- EQ Enable toggle -->
 		<Switch
@@ -82,7 +93,7 @@
 		</Button>
 	</div>
 
-	<div class="flex min-h-0 flex-1">
+	<div class="flex min-h-0 flex-1" inert={covered}>
 		{#if wide}
 			<div class="min-w-0 flex-1 overflow-y-auto border-r border-line-strong">
 				{@render filterList()}
@@ -150,7 +161,7 @@
 		the History tab only where it sits right under that tab: wide, the box around both would
 		take in the filter list's column too.
 	-->
-	<EqPlayerDock tutorialTarget={wide ? undefined : 'eq_listen'} />
+	<EqPlayerDock tutorialTarget={wide ? undefined : 'eq_listen'} cover={playerCovers} />
 </div>
 
 {#snippet filterList()}

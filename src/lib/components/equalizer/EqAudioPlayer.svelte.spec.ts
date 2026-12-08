@@ -76,6 +76,20 @@ async function commit(locator: ReturnType<typeof numberBox>, value: string) {
 	(locator.element() as HTMLInputElement).blur();
 }
 
+/** The four playback switches sit in a popover. Opens it unless it is open already. */
+async function openOptions() {
+	const button = page.getByRole('button', { name: 'Playback options' });
+	if (button.element().getAttribute('aria-expanded') !== 'true') await button.click();
+	await expect.element(page.getByRole('dialog', { name: 'Playback options' })).toBeVisible();
+}
+
+async function renderWithOptions() {
+	await render(EqAudioPlayer);
+	await openOptions();
+}
+
+const addButton = () => page.getByRole('button', { name: 'Add', exact: true });
+
 /** Range inputs report `value` as a string; compare against that directly. */
 function sliderValue(locator: ReturnType<typeof toneSlider>): number {
 	return Number((locator.element() as HTMLInputElement).value);
@@ -113,7 +127,7 @@ describe('EqAudioPlayer', () => {
 
 			await expect.element(sourceSelect()).toHaveValue('');
 			expect(page.getByText(/^Frequency:/).all()).toHaveLength(0);
-			expect(page.getByRole('button', { name: 'Add files' }).all()).toHaveLength(0);
+			expect(addButton().all()).toHaveLength(0);
 		});
 
 		it('offers every generator plus the file option', async () => {
@@ -147,13 +161,31 @@ describe('EqAudioPlayer', () => {
 			await expect.element(page.getByRole('switch', { name: 'Loop' })).toBeInTheDocument();
 		});
 
-		it('reveals the file and folder pickers only for the file source', async () => {
+		it('offers the file and folder pickers from one Add menu, only for the file source', async () => {
 			await render(EqAudioPlayer);
 			await sourceSelect().selectOptions('file');
 
+			await addButton().click();
+
 			// Chromium supports picking a folder.
-			await expect.element(page.getByRole('button', { name: 'Add files' })).toBeInTheDocument();
-			await expect.element(page.getByRole('button', { name: 'Add folder' })).toBeInTheDocument();
+			await expect.element(page.getByRole('menuitem', { name: 'Add files' })).toBeVisible();
+			await expect.element(page.getByRole('menuitem', { name: 'Add folder' })).toBeVisible();
+		});
+
+		it.each([
+			['Add files', 'input[type="file"]:not([webkitdirectory])'],
+			['Add folder', 'input[webkitdirectory]']
+		])('opens the picker of %s from the menu', async (name, selector) => {
+			await render(EqAudioPlayer);
+			await sourceSelect().selectOptions('file');
+			const click = vi
+				.spyOn(document.querySelector<HTMLInputElement>(selector)!, 'click')
+				.mockImplementation(() => {});
+
+			await addButton().click();
+			await page.getByRole('menuitem', { name }).click();
+
+			expect(click).toHaveBeenCalledTimes(1);
 		});
 	});
 
@@ -280,7 +312,7 @@ describe('EqAudioPlayer', () => {
 		});
 
 		it('is off until switched on, and keeps the choice', async () => {
-			await render(EqAudioPlayer);
+			await renderWithOptions();
 			const toggle = page.getByRole('switch', { name: 'Fixed Headroom' });
 			await expect.element(toggle).not.toBeChecked();
 
@@ -300,7 +332,7 @@ describe('EqAudioPlayer', () => {
 		});
 
 		it('shows the band bounds once the mode is on', async () => {
-			await render(EqAudioPlayer);
+			await renderWithOptions();
 			await page.getByRole('switch', { name: 'Frequency Range' }).click();
 
 			expect(audioRangeStore.isFrequencySelectionMode).toBe(true);
@@ -334,9 +366,12 @@ describe('EqAudioPlayer', () => {
 	// ── Toggles ──────────────────────────────────────────────────────────────
 
 	describe('toggles', () => {
-		it('groups the four playback switches under "Playback options"', async () => {
+		it('keeps the four playback switches behind the Playback options button', async () => {
 			await render(EqAudioPlayer);
-			const group = page.getByRole('group', { name: 'Playback options' });
+			expect(page.getByRole('switch').all()).toHaveLength(0);
+
+			await openOptions();
+			const group = page.getByRole('dialog', { name: 'Playback options' });
 
 			for (const name of ['EQ Effect', 'Fixed Headroom', 'Spectrum', 'Frequency Range']) {
 				await expect.element(group.getByRole('switch', { name })).toBeInTheDocument();
@@ -346,19 +381,19 @@ describe('EqAudioPlayer', () => {
 
 		it('disables the EQ Effect switch while the equalizer is globally off', async () => {
 			eqStore.isEnabled = false;
-			await render(EqAudioPlayer);
+			await renderWithOptions();
 
 			await expect.element(page.getByRole('switch', { name: 'EQ Effect' })).toBeDisabled();
 		});
 
 		it('turns the filter chain off from the EQ Effect switch', async () => {
-			await render(EqAudioPlayer);
+			await renderWithOptions();
 			await page.getByRole('switch', { name: 'EQ Effect' }).click();
 			expect(audioPlayerService.filtersEnabled).toBe(false);
 		});
 
 		it('drives the spectrum overlay flag straight from the store', async () => {
-			await render(EqAudioPlayer);
+			await renderWithOptions();
 			await page.getByRole('switch', { name: 'Spectrum' }).click();
 			expect(audioSpectrumStore.isEnabled).toBe(true);
 		});
@@ -407,7 +442,7 @@ describe('EqAudioPlayer', () => {
 		});
 
 		it('shows neither line with no device connected', async () => {
-			await render(EqAudioPlayer);
+			await renderWithOptions();
 
 			await expect.element(eqSwitch()).toBeEnabled();
 			expect(applyHere().all()).toHaveLength(0);
@@ -417,7 +452,7 @@ describe('EqAudioPlayer', () => {
 
 		it('turns the EQ Effect switch off and says who applies the EQ', async () => {
 			connect();
-			await render(EqAudioPlayer);
+			await renderWithOptions();
 
 			await expect.element(eqSwitch()).toBeDisabled();
 			await expect.element(eqSwitch()).not.toBeChecked();
@@ -431,7 +466,7 @@ describe('EqAudioPlayer', () => {
 		it('shows the switch off even though the player’s own flag is on', async () => {
 			audioPlayerService.setFiltersEnabled(true);
 			connect();
-			await render(EqAudioPlayer);
+			await renderWithOptions();
 
 			await expect.element(eqSwitch()).not.toBeChecked();
 			expect(audioPlayerService.filtersEnabled).toBe(true);
@@ -440,7 +475,7 @@ describe('EqAudioPlayer', () => {
 		it('says the device does not hold the latest changes yet when it is out of sync', async () => {
 			connect();
 			devicePeqStore.reportedInSync = false;
-			await render(EqAudioPlayer);
+			await renderWithOptions();
 
 			await expect
 				.element(page.getByText(/It doesn't hold your latest changes yet\./))
@@ -453,7 +488,7 @@ describe('EqAudioPlayer', () => {
 		] as const)('leaves out the latest-changes note when sync is %s', async (_name, value) => {
 			connect();
 			devicePeqStore.reportedInSync = value;
-			await render(EqAudioPlayer);
+			await renderWithOptions();
 
 			await expect.element(applyHere()).toBeInTheDocument();
 			expect(page.getByText(/latest changes/).all()).toHaveLength(0);
@@ -461,12 +496,13 @@ describe('EqAudioPlayer', () => {
 
 		it('hands the EQ back to this player from "Apply it here instead"', async () => {
 			connect();
-			await render(EqAudioPlayer);
+			await renderWithOptions();
 
 			await applyHere().click();
 
 			expect(devicePeqStore.audioThroughDevice).toBe(false);
 			expect(devicePeqStore.audioPathChoice).toEqual({ device: 'FiiO KA17', through: false });
+			await openOptions();
 			await expect.element(eqSwitch()).toBeEnabled();
 			await expect.element(eqSwitch()).toBeChecked();
 			await expect
@@ -479,12 +515,13 @@ describe('EqAudioPlayer', () => {
 		it('gives the EQ to the device again from "Leave the EQ to the device"', async () => {
 			connect();
 			devicePeqStore.setAudioThroughDevice(false);
-			await render(EqAudioPlayer);
+			await renderWithOptions();
 
 			await leaveToDevice().click();
 
 			expect(devicePeqStore.audioThroughDevice).toBe(true);
 			expect(devicePeqStore.audioPathChoice).toEqual({ device: 'FiiO KA17', through: true });
+			await openOptions();
 			await expect.element(eqSwitch()).toBeDisabled();
 			await expect.element(applyHere()).toBeInTheDocument();
 			expect(leaveToDevice().all()).toHaveLength(0);
@@ -492,7 +529,7 @@ describe('EqAudioPlayer', () => {
 
 		it('asks about a device held over the link, and leaves the switch alone', async () => {
 			connect({ connectionType: 'link' });
-			await render(EqAudioPlayer);
+			await renderWithOptions();
 
 			await expect.element(eqSwitch()).toBeEnabled();
 			await expect
@@ -503,12 +540,13 @@ describe('EqAudioPlayer', () => {
 
 			await leaveToDevice().click();
 			expect(devicePeqStore.playsEq).toBe(true);
+			await openOptions();
 			await expect.element(eqSwitch()).toBeDisabled();
 		});
 
 		it('shows neither line, and a usable switch, while the device’s EQ is off', async () => {
 			connect({ slot: 240 });
-			await render(EqAudioPlayer);
+			await renderWithOptions();
 
 			await expect.element(eqSwitch()).toBeEnabled();
 			await expect.element(eqSwitch()).toBeChecked();
@@ -517,7 +555,7 @@ describe('EqAudioPlayer', () => {
 		});
 
 		it('follows the device connecting and disconnecting while mounted', async () => {
-			await render(EqAudioPlayer);
+			await renderWithOptions();
 			await expect.element(eqSwitch()).toBeEnabled();
 
 			connect();
@@ -533,7 +571,7 @@ describe('EqAudioPlayer', () => {
 		it('keeps the switch disabled with the equalizer off, whoever applies the EQ', async () => {
 			eqStore.isEnabled = false;
 			connect({ connectionType: 'link' });
-			await render(EqAudioPlayer);
+			await renderWithOptions();
 
 			await expect.element(eqSwitch()).toBeDisabled();
 		});
@@ -679,7 +717,7 @@ describe('EqAudioPlayer', () => {
 			await expect.element(page.getByRole('button', { name: 'Remove a.wav' })).toHaveFocus();
 
 			await page.getByRole('button', { name: 'Remove a.wav' }).click();
-			await expect.element(page.getByRole('button', { name: 'Add files' })).toHaveFocus();
+			await expect.element(addButton()).toHaveFocus();
 		});
 
 		// The service drops a track that does not decode: no Remove button was pressed.
@@ -699,14 +737,14 @@ describe('EqAudioPlayer', () => {
 			await expect.element(row('a.wav')).toHaveFocus();
 		});
 
-		it('moves focus to Add files when the last track drops itself', async () => {
+		it('moves focus to Add when the last track drops itself', async () => {
 			vi.spyOn(console, 'error').mockImplementation(() => {});
 			pick([silentWav('a.wav'), new File(['x'], 'b.opus', { type: 'audio/ogg' })]);
 			await expect.element(row('a.wav')).toHaveAttribute('aria-current', 'true');
 			await page.getByRole('button', { name: 'Remove a.wav' }).click();
 
 			await expect.element(page.getByRole('list', { name: 'Tracks' })).not.toBeInTheDocument();
-			await expect.element(page.getByRole('button', { name: 'Add files' })).toHaveFocus();
+			await expect.element(addButton()).toHaveFocus();
 		});
 
 		it('says so when a file cannot be decoded, and drops it', async () => {

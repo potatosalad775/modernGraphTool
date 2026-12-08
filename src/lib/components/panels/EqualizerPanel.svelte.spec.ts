@@ -3,7 +3,8 @@
  * while the `\` key is held is the user's decision about the EQ afterwards, so it has to survive
  * the release instead of being reverted by it. The tabs' rules: a panel 720 px wide or more keeps
  * the filter list in a column of its own instead of a tab, and the picked tab outlives the panel,
- * which unmounts on every panel switch.
+ * which unmounts on every panel switch. The player's rule: in a panel under 640 px tall its open
+ * sheet covers the switch and the tabs, which are inert for as long.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -44,6 +45,7 @@ function reset() {
 	eqStore.momentaryRestore = null;
 	eqStore.sourcePhoneUUID = null;
 	eqPanelStore.tab = 'filters';
+	eqPanelStore.playerOpen = false;
 }
 
 /** The panel's own tabs: the History tab holds a History / Bookmarks strip of its own. */
@@ -129,6 +131,60 @@ describe('EqualizerPanel master switch', () => {
 		expect(eqStore.momentaryOverride).toBe('bypass');
 		eqStore.releaseMomentary();
 		expect(eqStore.isEnabled).toBe(true);
+	});
+});
+
+describe('EqualizerPanel under the open player', () => {
+	const hosts: HTMLElement[] = [];
+
+	/**
+	 * Specs load no Tailwind, so the panel's `h-full` is spelled out here: it fills a host of the
+	 * given height, as it fills the controls region in the app.
+	 */
+	async function renderIn(heightPx: number) {
+		const style = document.createElement('style');
+		style.textContent = '.h-full { height: 100%; }';
+		const host = document.createElement('div');
+		host.style.height = `${heightPx}px`;
+		document.body.append(style, host);
+		hosts.push(style, host);
+		await render(EqualizerPanel, { target: host });
+		await expect.element(masterSwitch()).toBeVisible();
+	}
+
+	const isInert = (el: Element) => el.closest('[inert]') !== null;
+	const tablist = () => page.getByRole('tablist', { name: m.equalizer_tabs_label() }).element();
+
+	beforeEach(reset);
+	afterEach(() => {
+		reset();
+		for (const el of hosts.splice(0)) el.remove();
+	});
+
+	it('gives a short panel over to the player: the switch and the tabs it covers are inert', async () => {
+		await renderIn(400);
+		expect(isInert(masterSwitch().element())).toBe(false);
+
+		eqPanelStore.playerOpen = true;
+
+		await expect.poll(() => isInert(masterSwitch().element())).toBe(true);
+		expect(isInert(tablist())).toBe(true);
+		await expect.element(page.getByRole('combobox', { name: 'Audio source' })).toBeVisible();
+
+		eqPanelStore.playerOpen = false;
+
+		await expect.poll(() => isInert(tablist())).toBe(false);
+		expect(isInert(masterSwitch().element())).toBe(false);
+	});
+
+	it('leaves a tall panel usable above the player', async () => {
+		await renderIn(900);
+
+		eqPanelStore.playerOpen = true;
+
+		await expect.element(page.getByRole('combobox', { name: 'Audio source' })).toBeVisible();
+		expect(isInert(masterSwitch().element())).toBe(false);
+		expect(isInert(tablist())).toBe(false);
 	});
 });
 

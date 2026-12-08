@@ -8,7 +8,17 @@
 	import EqAudioPlayer from './EqAudioPlayer.svelte';
 
 	/** The tour step that frames the dock, where the panel wants it framed. */
-	let { tutorialTarget }: { tutorialTarget?: string } = $props();
+	let {
+		tutorialTarget,
+		cover = false
+	}: {
+		tutorialTarget?: string;
+		/**
+		 * The panel is too short to share: the open sheet lies over everything above the bar
+		 * instead of taking a part of it. The panel makes what it covers inert.
+		 */
+		cover?: boolean;
+	} = $props();
 
 	const uid = $props.id();
 	const sheetId = `${uid}-sheet`;
@@ -47,10 +57,14 @@
 	it is open and nothing focusable hides under it. On a short panel the cap leaves 12rem for
 	the header, the tab strip and a couple of rows of tab content. The bar's height is the floor:
 	a panel shorter than that cap would otherwise push the bar out of the dock and out of sight.
+
+	With `cover`, that cap would leave the player a sliver, so the sheet lies over the panel
+	instead, from its top down to the bar. It is placed against the panel, the nearest positioned
+	ancestor, and pinned by its foot with a height of its own, so the slide still grows upward.
 -->
 <section
 	aria-label={m.equalizer_player_label()}
-	class="flex max-h-[min(70%,calc(100%-12rem))] shrink-0 flex-col"
+	class="flex shrink-0 flex-col {cover ? '' : 'max-h-[min(70%,calc(100%-12rem))]'}"
 	style:min-height="{barHeight}px"
 	data-tutorial-target={tutorialTarget}
 >
@@ -58,12 +72,21 @@
 		<div
 			bind:this={sheetEl}
 			id={sheetId}
-			class="min-h-0 overflow-y-auto border-t border-line-strong"
+			class="overflow-y-auto {cover
+				? 'absolute inset-x-0 z-10 bg-base-100'
+				: 'min-h-0 border-t border-line-strong'}"
+			style:bottom={cover ? `${barHeight}px` : undefined}
+			style:height={cover ? `calc(100% - ${barHeight}px)` : undefined}
 			in:slideOrFade={{ duration: MOTION_SLOW }}
 			out:slideOrFade={{ duration: MOTION_FAST }}
 		>
-			<!-- The padding is inside the scroller, so the sheet can give all its height up to the bar. -->
-			<div class="p-3"><EqAudioPlayer /></div>
+			<!--
+				The padding is inside the scroller, so the sheet can give all its height up to the bar.
+				Covering, the player is at least as tall as the sheet, and its track list takes the rest.
+			-->
+			<div class={cover ? 'flex min-h-full flex-col p-3' : 'p-3'}>
+				<EqAudioPlayer fill={cover} />
+			</div>
 		</div>
 	{/if}
 

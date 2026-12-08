@@ -5,8 +5,15 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import { track } from '#lib/utils/track.js';
 
-	/** Called once the last track is removed and the list is gone, so focus has somewhere to go. */
-	let { onemptied }: { onemptied?: () => void } = $props();
+	let {
+		onemptied,
+		fill = false
+	}: {
+		/** Called once the last track is removed and the list is gone, so focus has somewhere to go. */
+		onemptied?: () => void;
+		/** Take the spare height of a flex column instead of stopping at a fixed one. */
+		fill?: boolean;
+	} = $props();
 
 	let listEl = $state<HTMLOListElement>();
 
@@ -45,12 +52,18 @@
 </script>
 
 {#if audioPlayerService.tracks.length > 0}
-	<!-- Tailwind's reset takes the list style off, and Safari takes the list semantics with it. -->
+	<!--
+		Tailwind's reset takes the list style off, and Safari takes the list semantics with it.
+		Filling, the basis is a length: a percentage of a column with no set height would resolve
+		to the whole list, and the column would grow instead of the list scrolling.
+	-->
 	<ol
 		bind:this={listEl}
 		role="list"
 		aria-label={m.equalizer_player_tracks_label()}
-		class="max-h-60 divide-y divide-line-subtle overflow-y-auto rounded-lg border border-line"
+		class="{fill
+			? 'min-h-36 grow basis-0'
+			: 'max-h-60'} divide-y divide-line-subtle overflow-y-auto rounded-lg border border-line"
 	>
 		{#each audioPlayerService.tracks as item (item.id)}
 			{@const current = item.id === audioPlayerService.trackId}

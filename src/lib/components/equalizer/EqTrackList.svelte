@@ -52,39 +52,43 @@
 		aria-label={m.equalizer_player_tracks_label()}
 		class="max-h-60 divide-y divide-line-subtle overflow-y-auto rounded-lg border border-line"
 	>
-		{#each audioPlayerService.tracks as track (track.id)}
-			{@const current = track.id === audioPlayerService.trackId}
+		{#each audioPlayerService.tracks as item (item.id)}
+			{@const current = item.id === audioPlayerService.trackId}
 			<li class="flex items-center gap-1 pr-1 {current ? 'bg-accent/10' : 'hover:bg-fill-subtle'}">
 				<button
 					type="button"
 					data-track-select
 					aria-current={current ? 'true' : undefined}
-					onclick={() => audioPlayerService.selectTrack(track.id)}
+					onclick={() => audioPlayerService.selectTrack(item.id)}
 					class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left
 					focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden focus-visible:ring-inset"
 				>
 					<span
 						class="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-base-300 text-muted"
 					>
-						{#if track.coverUrl}
-							<img src={track.coverUrl} alt="" class="size-full object-cover" />
+						{#if item.coverUrl}
+							<img src={item.coverUrl} alt="" class="size-full object-cover" />
 						{:else}
 							<EighthNotes class="size-4" aria-hidden="true" />
 						{/if}
 					</span>
 					<span class="flex min-w-0 flex-col">
 						<span class="truncate text-sm {current ? 'font-semibold' : 'font-medium'}">
-							{track.title}
+							{item.title}
 						</span>
-						{#if track.artist}
-							<span class="truncate text-xs text-muted">{track.artist}</span>
+						{#if item.artist}
+							<span class="truncate text-xs text-muted">{item.artist}</span>
 						{/if}
 					</span>
 				</button>
 				<Button
-					title={m.equalizer_player_track_remove({ title: track.title })}
+					title={m.equalizer_player_track_remove({ title: item.title })}
 					data-track-remove
-					onclick={() => audioPlayerService.removeTrack(track.id)}
+					onclick={(e: MouseEvent) => {
+						// Safari and Firefox on macOS do not focus a button on a click.
+						(e.currentTarget as HTMLElement).focus();
+						audioPlayerService.removeTrack(item.id);
+					}}
 					variant="ghost"
 					size="icon-sm"
 					class="shrink-0 bg-transparent text-subtle"

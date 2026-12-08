@@ -117,6 +117,9 @@ describe('EqAudioPlayer', () => {
 
 	afterEach(() => {
 		vi.restoreAllMocks();
+		// Closed, so the next spec's decode errors start a toast of their own. A spec that decodes a
+		// bad file waits for that toast: posted after this, it would open in the next spec.
+		toast.dismiss();
 	});
 
 	// ── Source selection ─────────────────────────────────────────────────────
@@ -757,6 +760,7 @@ describe('EqAudioPlayer', () => {
 		// The service drops a track that does not decode: no Remove button was pressed.
 		it('keeps focus in the player when the focused track drops itself', async () => {
 			vi.spyOn(console, 'error').mockImplementation(() => {});
+			const error = vi.spyOn(toast, 'error');
 			const bad = (name: string) => new File(['x'], name, { type: 'audio/ogg' });
 			pick([silentWav('a.wav'), bad('b.opus'), bad('c.opus')]);
 			await expect.element(row('a.wav')).toHaveAttribute('aria-current', 'true');
@@ -769,16 +773,19 @@ describe('EqAudioPlayer', () => {
 			await userEvent.keyboard('{Enter}');
 			await expect.element(row('b.opus')).not.toBeInTheDocument();
 			await expect.element(row('a.wav')).toHaveFocus();
+			await expect.poll(() => error.mock.calls.length).toBe(1);
 		});
 
 		it('moves focus to Add when the last track drops itself', async () => {
 			vi.spyOn(console, 'error').mockImplementation(() => {});
+			const error = vi.spyOn(toast, 'error');
 			pick([silentWav('a.wav'), new File(['x'], 'b.opus', { type: 'audio/ogg' })]);
 			await expect.element(row('a.wav')).toHaveAttribute('aria-current', 'true');
 			await page.getByRole('button', { name: 'Remove a.wav' }).click();
 
 			await expect.element(page.getByRole('list', { name: 'Tracks' })).not.toBeInTheDocument();
 			await expect.element(addButton()).toHaveFocus();
+			await expect.poll(() => error.mock.calls.length).toBe(1);
 		});
 
 		it('says so when a file cannot be decoded, and drops it', async () => {

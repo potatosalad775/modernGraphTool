@@ -251,7 +251,17 @@
 		}
 	],
 	"equalizer_player_folder_no_tracks": "No audio files in that folder.",
-	"equalizer_player_file_decode_error": "Couldn't play {name}. This browser may not support its audio format.",
+	"equalizer_player_file_decode_error": "Couldn't play {name}. This browser may not support {format}.",
+	"equalizer_player_files_decode_error": [
+		{
+			"declarations": ["input count", "input formats", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Couldn't play {count} file. This browser may not support {formats}.",
+				"countPlural=*": "Couldn't play {count} files. This browser may not support {formats}."
+			}
+		}
+	],
 	"equalizer_player_eq_on": "EQ on",
 	"equalizer_player_eq_off": "EQ off",
 	"equalizer_player_open": "Open the audio player",

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { compareFilePaths, isAudioFile, readAudioTags } from './audio-file.js';
-import { silentWav, TINY_PNG } from './__fixtures__/audio-files.js';
+import { compareFilePaths, isAudioFile, readAudioCodec, readAudioTags } from './audio-file.js';
+import { emptyM4a, silentWav, TINY_PNG } from './__fixtures__/audio-files.js';
 
 const named = (name: string) => new File([], name);
 
@@ -35,6 +35,17 @@ describe('readAudioTags', () => {
 
 	it('rejects a file it cannot read', async () => {
 		await expect(readAudioTags(new File(['not audio'], 'notes.txt'))).rejects.toThrow();
+	});
+});
+
+describe('readAudioCodec', () => {
+	it('tells Apple Lossless from the AAC an M4A usually holds', async () => {
+		expect(await readAudioCodec(emptyM4a('lossless.m4a', 'alac'))).toBe('ALAC');
+		expect(await readAudioCodec(emptyM4a('lossy.m4a', 'mp4a'))).toBe('MPEG-4/AAC');
+	});
+
+	it('is null for a file it cannot read', async () => {
+		expect(await readAudioCodec(new File(['not audio'], 'notes.m4a'))).toBeNull();
 	});
 });
 

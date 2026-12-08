@@ -12,12 +12,18 @@ import { abLoudnessTrimDb, computeBypassMatchLinear } from '#lib/utils/loudness-
 import { rangeMakeupGain, clampToBand, RANGE_FILTER_Q } from '#lib/utils/listening-range.js';
 import { hasPerChannelFilters } from '#lib/utils/eq-channel.js';
 import { isPlayableBand, type CompleteBand, type EQFilter } from '#lib/utils/equalizer.js';
-import { compareFilePaths, readAudioTags, type AudioTags } from '#lib/utils/audio-file.js';
+import {
+	compareFilePaths,
+	readAudioCodec,
+	readAudioTags,
+	type AudioTags
+} from '#lib/utils/audio-file.js';
 import { volumeWarning } from './volume-warning.svelte.js';
 import { MediaSessionBridge } from './media-session.js';
 import { toast } from './toast.js';
 import { noop } from '#lib/utils/noop.js';
 import * as m from '#lib/paraglide/messages.js';
+import { getLocale } from '#lib/paraglide/runtime.js';
 
 // A new tone frequency is approached with this time constant and settles in about three of them.
 // A slow drag sends one value per pixel, and an instant jump per pixel sounds like a staircase.
@@ -57,6 +63,28 @@ export const MAX_TRACKS = 50;
 const RESTART_AFTER_SEC = 3;
 /** The seek slider's step. A seek this close to the end has nothing left to play. */
 export const SEEK_STEP_SEC = 0.1;
+const UNDECODABLE_TOAST = 'audio-player-undecodable';
+
+interface UndecodableFile {
+	readonly name: string;
+	/** The codec, such as `ALAC`, or the extension when the tag reader can't name one. */
+	readonly format: string;
+}
+
+async function undecodableFile(file: File): Promise<UndecodableFile> {
+	const extension = /\.([^.]+)$/.exec(file.name)?.[1].toUpperCase();
+	const format = (await readAudioCodec(file)) ?? extension ?? (file.type || '?');
+	return { name: file.name, format };
+}
+
+function undecodableMessage(files: readonly UndecodableFile[]): string {
+	const [{ name, format }] = files;
+	if (files.length === 1) return m.equalizer_player_file_decode_error({ name, format });
+	const formats = new Intl.ListFormat(getLocale(), { type: 'disjunction' }).format(
+		new Set(files.map((f) => f.format))
+	);
+	return m.equalizer_player_files_decode_error({ count: files.length, formats });
+}
 
 /**
  * AudioPlayerService — module-level singleton owning the entire Web Audio engine
@@ -113,6 +141,8 @@ class AudioPlayerService {
 	#loadSeq = 0;
 	// Settles when the decode before this one has: one track is decoded at a time.
 	#decoding: Promise<void> = Promise.resolve();
+	// The files the decode-error toast counts.
+	#undecodable: UndecodableFile[] = [];
 	// Remote controls (Control Center, media keys, headset buttons) drive the same commands as
 	// the view, so the OS and the page can never disagree about what is playing.
 	#media = new MediaSessionBridge({
@@ -1063,7 +1093,7 @@ class AudioPlayerService {
 		} catch (err) {
 			if (seq !== this.#loadSeq) return;
 			console.error('Failed to decode audio file', err);
-			toast.error(m.equalizer_player_file_decode_error({ name: track.file.name }));
+			void this.#reportUndecodable(track.file);
 			this.removeTrack(id);
 			return;
 		} finally {
@@ -1101,6 +1131,18 @@ class AudioPlayerService {
 		this.#pausedAt = 0;
 		this.#currentTime = 0;
 		this.#syncMediaPosition();
+	}
+
+	/**
+	 * Adds the file to the decode-error toast. A file that fails while the toast is on screen joins
+	 * its count: a folder that this browser can't play would otherwise stack a toast per file. Once
+	 * the toast is closed, the count starts again.
+	 */
+	async #reportUndecodable(file: File): Promise<void> {
+		const undecodable = await undecodableFile(file);
+		if (!toast.getActiveToasts().some((t) => t.id === UNDECODABLE_TOAST)) this.#undecodable = [];
+		this.#undecodable.push(undecodable);
+		toast.error(undecodableMessage(this.#undecodable), { id: UNDECODABLE_TOAST });
 	}
 
 	/** One file at a time. A file without tags, or one the reader can't parse, keeps its name. */

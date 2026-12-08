@@ -1,6 +1,6 @@
 /**
  * Test audio: silent mono WAVs a browser decodes, tagged the way Picard and foobar2000 tag a WAV,
- * with an ID3v2.4 tag in an `id3 ` chunk.
+ * with an ID3v2.4 tag in an `id3 ` chunk; and sample-less M4As that name only their codec.
  */
 
 export interface WavTags {
@@ -91,4 +91,40 @@ export function silentWav(
 	];
 	const riff = chunk('RIFF', concat([utf8.encode('WAVE'), ...chunks]));
 	return new File([riff], name, { type: 'audio/wav' });
+}
+
+function u32(n: number): Uint8Array<ArrayBuffer> {
+	const bytes = new Uint8Array(4);
+	new DataView(bytes.buffer).setUint32(0, n);
+	return bytes;
+}
+
+function box(type: string, ...body: Uint8Array[]): Uint8Array<ArrayBuffer> {
+	const content = concat(body);
+	return concat([u32(8 + content.length), utf8.encode(type), content]);
+}
+
+/** A box whose version and flags, both zero, come before its fields. */
+const fullBox = (type: string, ...body: Uint8Array[]) => box(type, new Uint8Array(4), ...body);
+
+/**
+ * An M4A whose one track is described but has no samples: enough for the tag reader to name its
+ * codec, `alac` for Apple Lossless or `mp4a` for AAC. Nothing decodes it.
+ */
+export function emptyM4a(name: string, codec: 'alac' | 'mp4a'): File {
+	const sampleEntry = box(
+		codec,
+		new Uint8Array(6),
+		Uint8Array.of(0, 1), // data reference index
+		new Uint8Array(8),
+		Uint8Array.of(0, 1, 0, 16), // mono, 16-bit
+		new Uint8Array(4),
+		u32(RATE << 16) // 16.16 fixed point
+	);
+	// Creation and modification times, track ID 1, then zeros through the matrix and the size.
+	const trackHeader = fullBox('tkhd', new Uint8Array(8), u32(1), new Uint8Array(68));
+	const sampleTable = box('stbl', fullBox('stsd', u32(1), sampleEntry));
+	const moov = box('moov', box('trak', trackHeader, box('mdia', box('minf', sampleTable))));
+	const ftyp = box('ftyp', utf8.encode('M4A '), u32(0), utf8.encode('M4A isom'));
+	return new File([concat([ftyp, moov])], name, { type: 'audio/mp4' });
 }

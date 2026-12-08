@@ -68,3 +68,17 @@ export async function readAudioTags(file: File): Promise<AudioTags> {
 		cover: picture ? new Blob([picture.data.slice()], { type: picture.format }) : null
 	};
 }
+
+/**
+ * The codec the file's header names, such as `ALAC` or `MPEG-4/AAC`, read by the tag reader. Null
+ * when it can't parse the file.
+ */
+export async function readAudioCodec(file: File): Promise<string | null> {
+	try {
+		const { parseBlob } = await import('music-metadata');
+		const { format } = await parseBlob(file, { skipCovers: true });
+		return format.codec ?? null;
+	} catch {
+		return null;
+	}
+}

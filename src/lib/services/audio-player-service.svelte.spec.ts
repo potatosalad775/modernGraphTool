@@ -14,7 +14,7 @@ import { derivePreamp } from '#lib/utils/eq-preamp.js';
 import type { EQFilter } from '#lib/utils/equalizer.js';
 import { eqHistoryStore, type EqSnapshot } from '#lib/stores/eq-history-store.svelte.js';
 import { rangeMakeupGain, RANGE_FILTER_Q } from '#lib/utils/listening-range.js';
-import { silentWav, TINY_PNG } from '#lib/utils/__fixtures__/audio-files.js';
+import { emptyM4a, silentWav, TINY_PNG } from '#lib/utils/__fixtures__/audio-files.js';
 import { toast } from './toast.js';
 
 /**
@@ -1335,6 +1335,8 @@ describe('AudioPlayerService', () => {
 
 		afterEach(() => {
 			vi.restoreAllMocks();
+			// Closed, so the next spec's decode errors start a toast of their own.
+			toast.dismiss();
 		});
 
 		it('lists files under their names, and decodes only the current one', async () => {
@@ -1549,10 +1551,49 @@ describe('AudioPlayerService', () => {
 			audioPlayerService.addFiles([new File([], 'a-broken.flac'), audioFile('b.flac')]);
 
 			await loaded();
-			expect(error).toHaveBeenCalledTimes(1);
-			expect(error.mock.calls[0][0]).toContain('a-broken.flac');
 			expect(titles()).toEqual(['b.flac']);
 			expect(current()).toBe('b.flac');
+			await vi.waitFor(() => expect(error).toHaveBeenCalledTimes(1), TAG_READ);
+			expect(error.mock.calls[0][0]).toContain('a-broken.flac');
+		});
+
+		it('counts the files that fail to decode in one toast, until it is closed', async () => {
+			vi.spyOn(console, 'error').mockImplementation(() => {});
+			const error = vi.spyOn(toast, 'error');
+			const broken = (name: string) => new File([], name);
+			const errorToasts = () => toast.getActiveToasts().filter((t) => t.type === 'error');
+			audioPlayerService.addFiles([broken('a.flac'), broken('b.flac'), broken('c.flac')]);
+
+			await vi.waitFor(() => expect(error).toHaveBeenCalledTimes(3), TAG_READ);
+			expect(audioPlayerService.tracks).toEqual([]);
+			expect(errorToasts()).toHaveLength(1);
+			expect(errorToasts()[0].title).toBe(
+				"Couldn't play 3 files. This browser may not support FLAC."
+			);
+
+			toast.dismiss();
+			audioPlayerService.addFiles([broken('d.flac')]);
+			await vi.waitFor(() => expect(error).toHaveBeenCalledTimes(4), TAG_READ);
+			expect(errorToasts()).toHaveLength(1);
+			expect(errorToasts()[0].title).toContain('d.flac');
+		});
+
+		it('names the codec, from the header rather than the extension, once per codec', async () => {
+			vi.spyOn(console, 'error').mockImplementation(() => {});
+			const error = vi.spyOn(toast, 'error');
+			const message = () => error.mock.lastCall?.[0];
+
+			audioPlayerService.addFiles([emptyM4a('a.m4a', 'alac')]);
+			await vi.waitFor(() => expect(error).toHaveBeenCalledTimes(1), TAG_READ);
+			expect(message()).toBe("Couldn't play a.m4a. This browser may not support ALAC.");
+
+			audioPlayerService.addFiles([emptyM4a('b.m4a', 'alac')]);
+			await vi.waitFor(() => expect(error).toHaveBeenCalledTimes(2), TAG_READ);
+			expect(message()).toBe("Couldn't play 2 files. This browser may not support ALAC.");
+
+			audioPlayerService.addFiles([new File([], 'c.opus')]);
+			await vi.waitFor(() => expect(error).toHaveBeenCalledTimes(3), TAG_READ);
+			expect(message()).toBe("Couldn't play 3 files. This browser may not support ALAC or OPUS.");
 		});
 
 		it('takes the title, artist and cover from the tags, and lets the cover go with its track', async () => {

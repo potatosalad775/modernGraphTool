@@ -274,7 +274,19 @@
 		}
 	],
 	"equalizer_player_folder_no_tracks": "В этой папке нет аудиофайлов.",
-	"equalizer_player_file_decode_error": "Не удалось воспроизвести {name}. Возможно, этот браузер не поддерживает его аудиоформат.",
+	"equalizer_player_file_decode_error": "Не удалось воспроизвести {name}. Возможно, этот браузер не поддерживает формат {format}.",
+	"equalizer_player_files_decode_error": [
+		{
+			"declarations": ["input count", "input formats", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Не удалось воспроизвести {count} файл. Возможно, этот браузер не поддерживает формат {formats}.",
+				"countPlural=few": "Не удалось воспроизвести {count} файла. Возможно, этот браузер не поддерживает формат {formats}.",
+				"countPlural=many": "Не удалось воспроизвести {count} файлов. Возможно, этот браузер не поддерживает формат {formats}.",
+				"countPlural=*": "Не удалось воспроизвести {count} файлов. Возможно, этот браузер не поддерживает формат {formats}."
+			}
+		}
+	],
 	"equalizer_player_eq_on": "Экв. вкл.",
 	"equalizer_player_eq_off": "Экв. выкл.",
 	"equalizer_player_open": "Открыть аудиоплеер",

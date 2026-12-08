@@ -1596,6 +1596,28 @@ describe('AudioPlayerService', () => {
 			expect(message()).toBe("Couldn't play 3 files. This browser may not support ALAC or OPUS.");
 		});
 
+		it('blames no format when neither the header nor the name gives one', async () => {
+			vi.spyOn(console, 'error').mockImplementation(() => {});
+			const error = vi.spyOn(toast, 'error');
+			const message = () => error.mock.lastCall?.[0];
+
+			audioPlayerService.addFiles([new File([], 'song.backup')]);
+			await vi.waitFor(() => expect(error).toHaveBeenCalledTimes(1), TAG_READ);
+			expect(message()).toBe(
+				"Couldn't play song.backup. This browser may not support its audio format."
+			);
+
+			audioPlayerService.addFiles([new File([], 'track')]);
+			await vi.waitFor(() => expect(error).toHaveBeenCalledTimes(2), TAG_READ);
+			expect(message()).toBe(
+				"Couldn't play 2 files. This browser may not support their audio format."
+			);
+
+			audioPlayerService.addFiles([new File([], 'c.opus')]);
+			await vi.waitFor(() => expect(error).toHaveBeenCalledTimes(3), TAG_READ);
+			expect(message()).toBe("Couldn't play 3 files. This browser may not support OPUS.");
+		});
+
 		it('takes the title, artist and cover from the tags, and lets the cover go with its track', async () => {
 			const revoke = vi.spyOn(URL, 'revokeObjectURL');
 			audioPlayerService.addFiles([silentWav('take-5.wav', { tags: TAGS })]);

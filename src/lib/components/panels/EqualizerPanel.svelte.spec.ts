@@ -190,6 +190,34 @@ describe('EqualizerPanel under the open player', () => {
 		await expect.poll(sheetRoom).toBe('0px');
 	});
 
+	it('scrolls a control that takes keyboard focus under the sheet out from under it', async () => {
+		// A column scrolls, with the sheet's room at its foot, as under the app's stylesheet.
+		const style = document.createElement('style');
+		style.textContent =
+			'.flex-1.flex-1.overflow-y-auto { height: 200px; overflow-y: auto; padding-bottom: var(--player-sheet); }';
+		document.body.append(style);
+		hosts.push(style);
+		eqStore.filters = Array.from({ length: 12 }, (_, i) => ({
+			type: 'PK' as const,
+			freq: 100 * (i + 1),
+			q: 1,
+			gain: 1,
+			enabled: true
+		}));
+		await renderPanel();
+		eqPanelStore.playerOpen = true;
+		await expect.poll(() => parseFloat(sheetRoom())).toBeGreaterThan(0);
+
+		const body = tablist().closest<HTMLElement>('.min-h-0.flex-1')!;
+		const sheetTop = () => body.getBoundingClientRect().bottom - parseFloat(sheetRoom());
+		const covered = [...body.querySelectorAll<HTMLElement>('input, button')].find(
+			(el) => el.getBoundingClientRect().top > sheetTop()
+		)!;
+		covered.focus({ focusVisible: true } as FocusOptions);
+
+		expect(covered.getBoundingClientRect().bottom).toBeLessThanOrEqual(sheetTop());
+	});
+
 	it('is inert where a long track list has the sheet cover it, and usable again once it shrinks', async () => {
 		await renderPanel();
 		eqPanelStore.playerOpen = true;

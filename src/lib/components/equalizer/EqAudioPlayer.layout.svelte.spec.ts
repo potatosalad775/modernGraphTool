@@ -72,3 +72,56 @@ describe('EqAudioPlayer now-playing block', () => {
 		expect(nowPlaying()).toBeNull();
 	});
 });
+
+describe('EqAudioPlayer track list', () => {
+	const hosts: HTMLElement[] = [];
+
+	beforeEach(() => {
+		vi.spyOn(audioPlayerService, 'togglePlay').mockResolvedValue(undefined);
+		audioPlayerService.setAudioSource('file');
+	});
+
+	afterEach(async () => {
+		clearTracks();
+		audioPlayerService.setAudioSource('');
+		vi.restoreAllMocks();
+		for (const el of hosts.splice(0)) el.remove();
+		await page.viewport(1280, 800);
+	});
+
+	it('gives the controls the whole sheet once another source is picked', async () => {
+		await render(EqAudioPlayer);
+		audioPlayerService.addFiles(files(2));
+		await expect.element(tracks().nth(1)).toBeInTheDocument();
+
+		audioPlayerService.setAudioSource('tone');
+
+		const slider = page.getByRole('slider', { name: 'Tone frequency' });
+		await expect.element(slider).toBeVisible();
+		// Beside a list, the controls' column is 320 px.
+		expect(slider.element().getBoundingClientRect().width).toBeGreaterThan(600);
+	});
+
+	it('keeps one row above the controls in a sheet too short for both, which then scrolls', async () => {
+		await page.viewport(390, 844);
+		// As the dock holds the player: a flex column held to a height.
+		const sheet = document.createElement('div');
+		sheet.style.cssText = 'display:flex;flex-direction:column;max-height:120px;overflow-y:auto';
+		const inner = document.createElement('div');
+		inner.className = 'flex min-h-0 flex-col p-3';
+		sheet.append(inner);
+		document.body.append(sheet);
+		hosts.push(sheet);
+		await render(EqAudioPlayer, { target: inner });
+		audioPlayerService.addFiles(files(8));
+
+		const seek = page.getByRole('slider', { name: 'Seek' });
+		await expect.element(seek).toBeInTheDocument();
+		await settle();
+		const list = page.getByRole('list', { name: 'Tracks' }).element();
+		const box = list.parentElement!.getBoundingClientRect();
+		expect(box.height).toBeGreaterThanOrEqual(44);
+		expect(box.bottom).toBeLessThanOrEqual(seek.element().getBoundingClientRect().top);
+		expect(sheet.scrollHeight).toBeGreaterThan(sheet.clientHeight);
+	});
+});

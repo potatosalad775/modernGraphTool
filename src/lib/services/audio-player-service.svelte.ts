@@ -14,6 +14,7 @@ import { hasPerChannelFilters } from '#lib/utils/eq-channel.js';
 import { isPlayableBand, type CompleteBand, type EQFilter } from '#lib/utils/equalizer.js';
 import {
 	compareFilePaths,
+	isAudioFile,
 	readAudioCodec,
 	readAudioTags,
 	type AudioTags
@@ -67,23 +68,32 @@ const UNDECODABLE_TOAST = 'audio-player-undecodable';
 
 interface UndecodableFile {
 	readonly name: string;
-	/** The codec, such as `ALAC`, or the extension when the tag reader can't name one. */
-	readonly format: string;
+	/**
+	 * The codec, such as `ALAC`, or an audio file's extension when the tag reader can't name one.
+	 * Null when neither names a format: the toast then blames none.
+	 */
+	readonly format: string | null;
 }
 
 async function undecodableFile(file: File): Promise<UndecodableFile> {
-	const extension = /\.([^.]+)$/.exec(file.name)?.[1].toUpperCase();
-	const format = (await readAudioCodec(file)) ?? extension ?? (file.type || '?');
+	const extension = isAudioFile(file) ? file.name.slice(file.name.lastIndexOf('.') + 1) : null;
+	const format = (await readAudioCodec(file)) ?? extension?.toUpperCase() ?? null;
 	return { name: file.name, format };
 }
 
 function undecodableMessage(files: readonly UndecodableFile[]): string {
-	const [{ name, format }] = files;
-	if (files.length === 1) return m.equalizer_player_file_decode_error({ name, format });
-	const formats = new Intl.ListFormat(getLocale(), { type: 'disjunction' }).format(
-		new Set(files.map((f) => f.format))
-	);
-	return m.equalizer_player_files_decode_error({ count: files.length, formats });
+	const [{ name }] = files;
+	const count = files.length;
+	const known = new Set(files.flatMap((f) => f.format ?? []));
+	if (known.size === 0) {
+		return count === 1
+			? m.equalizer_player_file_decode_error_unknown({ name })
+			: m.equalizer_player_files_decode_error_unknown({ count });
+	}
+	const formats = new Intl.ListFormat(getLocale(), { type: 'disjunction' }).format(known);
+	return count === 1
+		? m.equalizer_player_file_decode_error({ name, format: formats })
+		: m.equalizer_player_files_decode_error({ count, formats });
 }
 
 /**

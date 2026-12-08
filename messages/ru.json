@@ -287,6 +287,19 @@
 			}
 		}
 	],
+	"equalizer_player_file_decode_error_unknown": "Не удалось воспроизвести {name}. Возможно, этот браузер не поддерживает его аудиоформат.",
+	"equalizer_player_files_decode_error_unknown": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Не удалось воспроизвести {count} файл. Возможно, этот браузер не поддерживает его аудиоформат.",
+				"countPlural=few": "Не удалось воспроизвести {count} файла. Возможно, этот браузер не поддерживает их аудиоформат.",
+				"countPlural=many": "Не удалось воспроизвести {count} файлов. Возможно, этот браузер не поддерживает их аудиоформат.",
+				"countPlural=*": "Не удалось воспроизвести {count} файлов. Возможно, этот браузер не поддерживает их аудиоформат."
+			}
+		}
+	],
 	"equalizer_player_eq_on": "Экв. вкл.",
 	"equalizer_player_eq_off": "Экв. выкл.",
 	"equalizer_player_open": "Открыть аудиоплеер",

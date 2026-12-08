@@ -262,6 +262,17 @@
 			}
 		}
 	],
+	"equalizer_player_file_decode_error_unknown": "Couldn't play {name}. This browser may not support its audio format.",
+	"equalizer_player_files_decode_error_unknown": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Couldn't play {count} file. This browser may not support its audio format.",
+				"countPlural=*": "Couldn't play {count} files. This browser may not support their audio format."
+			}
+		}
+	],
 	"equalizer_player_eq_on": "EQ on",
 	"equalizer_player_eq_off": "EQ off",
 	"equalizer_player_open": "Open the audio player",

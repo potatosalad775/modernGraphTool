@@ -94,11 +94,17 @@
 		return hz >= 1000 ? `${+(hz / 1000).toFixed(1)}k` : `${Math.round(hz)}`;
 	}
 
-	/** Every slider row: a cell, the slider, a cell, so the three sliders share their edges. */
+	/**
+	 * Every slider row: a cell, the slider, a cell, so the three sliders share their edges. A cell
+	 * grows past its width only for a time of ten minutes or more.
+	 */
 	const sliderRow =
-		'grid min-h-7 grid-cols-[28px_minmax(0,1fr)_32px] items-center gap-2 text-xs text-muted tabular-nums';
+		'grid min-h-7 grid-cols-[minmax(28px,auto)_minmax(0,1fr)_minmax(32px,auto)] items-center gap-2 text-xs text-muted tabular-nums';
 
-	const hasTracks = $derived(audioPlayerService.tracks.length > 0);
+	/** The track list is on show. Another source keeps the tracks, but not the list. */
+	const hasTracks = $derived(
+		audioPlayerService.audioSource === 'file' && audioPlayerService.tracks.length > 0
+	);
 	const nowPlaying = $derived(audioPlayerService.currentTrack);
 
 	/** The now-playing block is 112 px of cover art: it shows once the column has this much free. */
@@ -131,19 +137,24 @@
 	Two blocks, stacked: the track list, then every control, down to the source select. The select
 	is last so it stays put just above the dock's bar while the sheet grows and shrinks over it.
 	In a sheet wide enough they sit side by side: the list is the one part that is tall, and the
-	controls keep a fixed column behind a divider, at its foot.
-	Every level can shrink, so in a sheet held to a height the track list is what scrolls.
+	controls keep a fixed column, at its foot.
+	Every level can shrink, so in a sheet held to a height the track list is what scrolls, down
+	to one row. With less room than that, the sheet itself scrolls.
 -->
 <div class="@container flex min-h-0 flex-col">
 	<div class="flex min-h-0 flex-col gap-2 @2xl:flex-row @2xl:gap-4">
-		<!-- Hidden, not unmounted, while empty: the track list hands focus on after its last track goes. -->
-		<div class={hasTracks ? 'flex min-h-0 flex-col @2xl:min-w-0 @2xl:flex-1' : 'hidden'}>
+		<!--
+			Hidden, not unmounted, while empty: the track list hands focus on after its last track goes.
+			The one-row floor is the list's own, repeated here: a wrapper that shrank past it would let
+			the list spill over the controls below.
+		-->
+		<div class={hasTracks ? 'flex min-h-11 flex-col @2xl:min-w-0 @2xl:flex-1' : 'hidden'}>
 			{#if audioPlayerService.audioSource === 'file'}
 				<EqTrackList onemptied={() => addEl?.querySelector('button')?.focus()} />
 			{/if}
 		</div>
 
-		<div class="flex shrink-0 flex-col {hasTracks ? '@2xl:box-content @2xl:w-80' : '@2xl:flex-1'}">
+		<div class="flex shrink-0 flex-col {hasTracks ? '@2xl:w-80' : '@2xl:flex-1'}">
 			<!--
 				Beside a list taller than the controls, the room above them: the track that is playing
 				goes there. It lies over the room instead of taking part in the column's height, so

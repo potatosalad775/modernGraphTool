@@ -45,6 +45,32 @@
 	/** Under the sheet, so out of reach of the keyboard and of assistive technology too. */
 	const bodyCovered = $derived(sheetHeight > 0 && bodyHeight - sheetHeight < BODY_USABLE_PX);
 	const headerCovered = $derived(sheetHeight > 0 && sheetHeight > bodyHeight);
+
+	/** Kept between a revealed control and the sheet's edge, for its focus ring. */
+	const REVEAL_MARGIN_PX = 8;
+
+	/**
+	 * Scrolls a control that takes keyboard focus under the sheet out from under it. The scrollers'
+	 * scroll padding asks the browser for the same, and not every browser heeds it for a focus.
+	 * A click is left alone: scrolling a half-covered button mid-press would move it off the pointer.
+	 */
+	function revealFocused(e: FocusEvent & { currentTarget: HTMLElement }) {
+		const target = e.target;
+		if (sheetHeight === 0 || !(target instanceof HTMLElement)) return;
+		if (!target.matches(':focus-visible')) return;
+		const body = e.currentTarget;
+		const sheetTop = body.getBoundingClientRect().bottom - sheetHeight;
+		const covered = target.getBoundingClientRect().bottom + REVEAL_MARGIN_PX - sheetTop;
+		if (covered <= 0) return;
+		// The column's own scroller is the outermost one: a list that scrolls inside it has no
+		// room at its foot to clear the sheet with.
+		let scroller: HTMLElement | null = null;
+		for (let el = target.parentElement; el && el !== body; el = el.parentElement) {
+			if (/auto|scroll/.test(getComputedStyle(el).overflowY)) scroller = el;
+		}
+		if (scroller) scroller.scrollTop += covered;
+	}
+
 	/** Held here so it outlives the filter list, which remounts when `wide` flips. */
 	let expandedBand = $state<number | null>(null);
 
@@ -102,9 +128,16 @@
 		</Button>
 	</div>
 
-	<div class="flex min-h-0 flex-1" inert={bodyCovered} bind:clientHeight={bodyHeight}>
+	<div
+		class="flex min-h-0 flex-1"
+		inert={bodyCovered}
+		bind:clientHeight={bodyHeight}
+		onfocusin={revealFocused}
+	>
 		{#if wide}
-			<div class="min-w-0 flex-1 overflow-y-auto border-r border-line-strong pb-(--player-sheet)">
+			<div
+				class="min-w-0 flex-1 scroll-pb-(--player-sheet) overflow-y-auto border-r border-line-strong pb-(--player-sheet)"
+			>
 				{@render filterList()}
 			</div>
 		{/if}
@@ -113,7 +146,7 @@
 			items={tabs}
 			label={m.equalizer_tabs_label()}
 			class="min-w-0 flex-1"
-			contentClass="mt-0 min-h-0 flex-1 overflow-y-auto pb-(--player-sheet)"
+			contentClass="mt-0 min-h-0 flex-1 scroll-pb-(--player-sheet) overflow-y-auto pb-(--player-sheet)"
 		>
 			{#snippet panel(tab)}
 				{#if tab === 'filters'}

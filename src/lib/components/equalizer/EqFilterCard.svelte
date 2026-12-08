@@ -22,6 +22,7 @@
 		type FilterViolation
 	} from '#lib/utils/eq-constraint.js';
 	import { domainHint } from '#lib/utils/eq-domain-hint.js';
+	import { twMerge } from 'tailwind-merge';
 
 	let {
 		filter,
@@ -324,7 +325,7 @@
 		}}
 		variant="muted"
 		size="xs"
-		class={violation.type ? 'ring-1 ring-error' : ''}
+		class={twMerge('w-6.5 p-0', violation.type ? 'ring-1 ring-error' : '')}
 		disabled={typeLocked}
 	/>
 {/snippet}

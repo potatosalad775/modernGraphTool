@@ -53,7 +53,7 @@
 
 <div class="flex h-full flex-col" bind:clientWidth={width}>
 	<div
-		class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-strong bg-base-200 px-3 py-2"
+		class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-strong bg-base-200 px-3 py-1"
 		data-tutorial-target="eq_source"
 	>
 		<!-- EQ Enable toggle -->
@@ -68,7 +68,7 @@
 				{eqStore.momentaryOverride === 'bypass' ? m.eq_bypassed_label() : m.eq_auditioned_label()}
 			</span>
 		{/if}
-		<div class="h-7 w-px bg-line-strong"></div>
+		<div class="h-6 w-px bg-line-strong"></div>
 		<!-- Phone / Target select -->
 		<EqPhoneSelect />
 		<Button

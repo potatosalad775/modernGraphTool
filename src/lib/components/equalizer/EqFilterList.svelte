@@ -426,7 +426,7 @@
 		{#if titled}
 			<h2 class="text-sm font-semibold text-base-content">{m.equalizer_filters_title()}</h2>
 		{/if}
-		<span class="ml-auto text-xs text-muted">
+		<span class="text-xs text-muted {titled ? 'ml-auto' : 'mr-auto'}">
 			{m.equalizer_filter_list_preamp()}:
 			<span class="font-semibold text-base-content tabular-nums">{preamp.toFixed(1)} dB</span>
 			{#if preampFixed}
@@ -442,36 +442,40 @@
 				</button>
 			{/if}
 		</span>
-		{#if siteDefs.length > 0}
-			<Menu items={addItems}>
-				{#snippet trigger({ props })}
-					<Button
-						{...props}
-						label={m.equalizer_filter_list_add()}
-						aria-label={m.equalizer_filter_list_add_menu()}
-						hint={addHint}
-						variant="outline"
-						size="sm"
-						disabled={addDisabled}
-						activeOnOpen
-					>
-						{#snippet icon()}<Plus class="mr-1 size-3.5" aria-hidden="true" />{/snippet}
-					</Button>
-				{/snippet}
-			</Menu>
-		{:else}
+		<!-- A split button where the site has site filters: Add adds a peak band, the chevron opens the rest. -->
+		<div class="flex">
 			<Button
 				label={m.equalizer_filter_list_add()}
 				aria-label={m.equalizer_filter_list_add_band()}
 				hint={addHint}
 				variant="outline"
 				size="sm"
+				class={siteDefs.length > 0 ? 'rounded-r-none' : ''}
 				disabled={addDisabled}
 				onclick={() => addBand()}
 			>
 				{#snippet icon()}<Plus class="mr-1 size-3.5" aria-hidden="true" />{/snippet}
 			</Button>
-		{/if}
+			{#if siteDefs.length > 0}
+				<Menu items={addItems} contentClass="max-w-54">
+					{#snippet trigger({ props })}
+						<Button
+							{...props}
+							title={m.equalizer_filter_list_add_menu()}
+							aria-label={m.equalizer_filter_list_add_menu()}
+							hint={addHint}
+							variant="outline"
+							size="icon-sm"
+							class="ml-px rounded-l-none"
+							disabled={addDisabled}
+							activeOnOpen
+						>
+							{#snippet icon()}<ChevronDown class="size-3.5" aria-hidden="true" />{/snippet}
+						</Button>
+					{/snippet}
+				</Menu>
+			{/if}
+		</div>
 		<Menu items={moreItems} onCloseAutoFocus={openQueuedDialog}>
 			{#snippet trigger({ props })}
 				<Button
@@ -553,7 +557,7 @@
 		The band count covers both lists, so it sits on whichever comes first.
 	-->
 	{#if siteRows.length > 0}
-		<div class="flex items-baseline justify-between">
+		<div class="mt-1 flex items-baseline justify-between">
 			<span id="{uid}-sites" class="text-xs font-medium text-muted">
 				{m.equalizer_site_filters_title()}
 			</span>
@@ -593,7 +597,7 @@
 	-->
 	{#if visibleBands.length > 0 || (bandCount && siteRows.length === 0)}
 		<!-- With a band cap, shown over an empty bucket too: the other buckets' bands count against it. -->
-		<div class="flex items-baseline justify-between">
+		<div class="mt-1 flex items-baseline justify-between">
 			<span class="text-xs font-medium text-muted">{m.equalizer_filter_list_bands()}</span>
 			{#if bandCount && siteRows.length === 0}
 				<span class="text-xs text-muted tabular-nums">
@@ -616,12 +620,12 @@
 					{#if isGraphic}
 						<!-- Wider than its 4rem column, so it runs on over the slider's. -->
 						<span class="col-span-2 truncate">{m.equalizer_filter_list_freq()}</span>
-						<span class="truncate pr-1.5 text-right">{m.equalizer_filter_list_gain()}</span>
+						<span class="truncate pr-1 text-right">{m.equalizer_filter_list_gain()}</span>
 					{:else}
-						<span class="truncate">{m.equalizer_filter_list_type_label()}</span>
-						<span class="truncate pr-1.5 text-right">{m.equalizer_filter_list_freq()}</span>
-						<span class="truncate pr-1.5 text-right">{m.equalizer_filter_list_gain()}</span>
-						<span class="truncate pr-1.5 text-right">{m.equalizer_filter_list_q()}</span>
+						<span class="truncate pl-1">{m.equalizer_filter_list_type_label()}</span>
+						<span class="truncate pr-1 text-right">{m.equalizer_filter_list_freq()}</span>
+						<span class="truncate pr-1 text-right">{m.equalizer_filter_list_gain()}</span>
+						<span class="truncate pr-1 text-right">{m.equalizer_filter_list_q()}</span>
 					{/if}
 					<span class="pr-1"></span>
 				</div>

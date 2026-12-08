@@ -61,7 +61,7 @@
 				-->
 				<Tabs.Trigger
 					value={item.value}
-					class="-mb-px min-w-0 cursor-pointer truncate border-b-2 border-transparent px-2 py-1.5 text-xs font-medium text-muted transition-colors hover:text-base-content focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden focus-visible:ring-inset data-[state=active]:border-accent data-[state=active]:text-base-content {expandTrigger
+					class="-mb-px min-h-9 min-w-0 cursor-pointer truncate border-b-2 border-transparent px-2 py-1.5 text-xs font-medium text-muted transition-colors hover:text-base-content focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden focus-visible:ring-inset data-[state=active]:border-accent data-[state=active]:text-base-content {expandTrigger
 						? 'flex-1'
 						: ''}"
 				>

@@ -198,13 +198,14 @@ describe('conformFilters', () => {
 		]);
 	});
 
-	it('folds a fixed band that is one of a graphic EQ’s rows as that row', () => {
-		const fixed = pk(1000, 4, 1.4);
-		const out = conformFilters([pk(100, 2, 1.4), fixed], GRAPHIC, new Set([fixed]));
-		expect(out.map((f) => [f.freq, f.gain])).toEqual([
-			[100, 2],
-			[1000, 4],
-			[10000, 0]
+	// An AutoEQ run fits every row, the one a site filter already is included.
+	it('keeps a fixed band that is one of a graphic EQ’s rows as that row, over a band folded there', () => {
+		const fixed = pk(1000, 4, 1.4, { siteFilter: 'ear' });
+		const list = [pk(100, 2, 1.4), pk(1000, -2, 1.4), fixed];
+		expect(conformFilters(list, GRAPHIC, new Set([fixed]))).toEqual([
+			pk(100, 2, 1.4),
+			fixed,
+			pk(10000, 0, 1.4)
 		]);
 	});
 

@@ -84,6 +84,13 @@ describe('parametricExport', () => {
 		expect(parametricExport([band()], 0, 'HD600 Stock')!.filename).toBe('HD600 Stock filters.txt');
 		expect(parametricExport([band()], 0, null)!.filename).toBe('filters.txt');
 	});
+
+	it('writes a site filter as an ordinary line', () => {
+		const bass = band({ type: 'LSQ', freq: 105, q: 0.707, gain: 4 });
+		const out = parametricExport([band(), { ...bass, siteFilter: 'bass' }], 0, null)!;
+		expect(out.text).toBe(parametricExport([band(), bass], 0, null)!.text);
+		expect(out.text).toMatch(/^Filter 2: ON \w+ Fc 105 Hz Gain 4\.0 dB Q 0\.707$/m);
+	});
 });
 
 describe('graphicEqBands / omittedPerEarCount', () => {
@@ -167,6 +174,14 @@ describe('graphicEqExport', () => {
 
 	it('omits nothing when there are no per-ear bands', () => {
 		expect(graphicEqExport([band()], null)!.omitted).toBe(0);
+	});
+
+	it('draws a site filter into the curve as a shared band', () => {
+		const bass = band({ type: 'LSQ', freq: 105, q: 0.707, gain: 4 });
+		const out = graphicEqExport([band(), { ...bass, siteFilter: 'bass' }], null)!;
+		expect(out.text).toBe(graphicEqExport([band(), bass], null)!.text);
+		expect(out.text).not.toBe(graphicEqExport([band()], null)!.text);
+		expect(out.omitted).toBe(0);
 	});
 
 	it('writes "GraphicEQ: " and freq/gain pairs joined by "; "', () => {

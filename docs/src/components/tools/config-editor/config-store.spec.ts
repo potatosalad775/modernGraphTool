@@ -53,7 +53,7 @@ describe('the config store is transparent to the converters', () => {
 	});
 
 	it('deleting an optional key drops it from the emitted config', () => {
-		// TargetCustomizerSection deletes rather than blanks, because the converter
+		// FilterListEditor deletes rather than blanks, because the converter
 		// writes back whatever key is present — `description: ''` would ship.
 		const c = configEditor.config;
 		c.TARGET_CUSTOMIZER_ENABLED = true;

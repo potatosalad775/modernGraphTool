@@ -19,6 +19,8 @@ export interface MediaSessionHandlers {
 	pause(): void;
 	stop(): void;
 	seekTo(time: number): void;
+	previousTrack(): void;
+	nextTrack(): void;
 }
 
 export interface MediaPosition {
@@ -76,7 +78,7 @@ export class MediaSessionBridge {
 	#anchorUrl = '';
 	#anchorSeconds = 0;
 	#handlersInstalled = false;
-	#title = '';
+	#metadataKey = '';
 
 	constructor(private readonly handlers: MediaSessionHandlers) {}
 
@@ -108,11 +110,29 @@ export class MediaSessionBridge {
 		if (session && this.#handlersInstalled) session.playbackState = 'paused';
 	}
 
-	setTitle(title: string): void {
+	/** With no artist the page's name stands in, and with no cover the app icon. */
+	setMetadata(title: string, artist: string, coverUrl: string | null): void {
 		const session = this.#session;
-		if (!session || title === this.#title) return;
-		this.#title = title;
-		session.metadata = new MediaMetadata({ title, artist: document.title, artwork: artwork() });
+		const key = `${title}\n${artist}\n${coverUrl ?? ''}`;
+		if (!session || key === this.#metadataKey) return;
+		this.#metadataKey = key;
+		session.metadata = new MediaMetadata({
+			title,
+			artist: artist || document.title,
+			artwork: coverUrl ? [{ src: coverUrl }] : artwork()
+		});
+	}
+
+	/** The OS track buttons, offered only where there is somewhere to go. */
+	setTrackActions(previous: boolean, next: boolean): void {
+		const session = this.#session;
+		if (!session) return;
+		this.#setAction(
+			session,
+			'previoustrack',
+			previous ? () => this.handlers.previousTrack() : null
+		);
+		this.#setAction(session, 'nexttrack', next ? () => this.handlers.nextTrack() : null);
 	}
 
 	/**

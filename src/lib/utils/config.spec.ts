@@ -100,6 +100,12 @@ describe('resolveI18nValue', () => {
 		expect(result[1].files).toEqual(['b.txt']); // preserved from default
 	});
 
+	// A reader that parses a list once per value tells an unchanged one by identity.
+	it('gives the same merged array each time a localized list is resolved', () => {
+		const value = { default: [{ name: 'A', q: 1 }], i18n: { ko: [{ name: '가' }] } };
+		expect(resolveI18nValue(value, 'ko')).toBe(resolveI18nValue(value, 'ko'));
+	});
+
 	it('localized array item completely overrides non-object entries', () => {
 		const value = {
 			default: ['alpha', 'beta'],

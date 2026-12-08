@@ -1,6 +1,6 @@
 /**
- * `EqFilterList` is the band editor: preamp readout, add/remove/sort controls,
- * the filter cards, and import/export.
+ * `EqFilterList` is the band editor: the preamp readout, Add and the More menu
+ * (sort, constraint, delete all), the band list, and import/export.
  *
  * Covered here is the master-toggle rule the component owns, which the store
  * and command layer cannot express on their own: **the first** band added to an
@@ -25,11 +25,12 @@ import {
 } from '#lib/stores/eq-constraints-store.svelte.js';
 import { commandHistory } from '#lib/services/command-history.svelte.js';
 import { eqCommands } from '#lib/services/eq-commands.js';
-import { eqHistoryStore } from '#lib/stores/eq-history-store.svelte.js';
 import { eqCurve } from '#lib/services/eq-curve.svelte.js';
 import { conformFilters } from '#lib/utils/eq-constraint.js';
 import { toast } from '#lib/services/toast.js';
 import { downloadText } from '#lib/utils/download-text.js';
+import { parametricPreset } from '#lib/utils/__fixtures__/eq-profiles.js';
+import { BASS_FILTER, setSiteFilters } from '#lib/services/eq-site-filter.fixtures.js';
 
 vi.mock('#lib/services/toast.js', () => ({
 	toast: { info: vi.fn(), success: vi.fn(), error: vi.fn(), warning: vi.fn() }
@@ -49,11 +50,18 @@ function fromUnipeq(filters: EQFilter[], preamp: number, auto: boolean) {
 }
 
 const addButton = () => page.getByRole('button', { name: 'Add band' });
-const removeButton = () => page.getByRole('button', { name: 'Remove band' });
+/** The X on a band's own row; `band` is its 1-based number in the flat array. */
+const removeButton = (band = 1) => page.getByRole('button', { name: `Remove filter ${band}` });
+
+/** Open the menu behind `trigger` and hand back the item called `name`. */
+async function menuItem(trigger: string, name: string) {
+	await page.getByRole('button', { name: trigger, exact: true }).click();
+	return page.getByRole('menuitem', { name, exact: true });
+}
 
 describe('EqFilterList', () => {
 	// The preamp is derived by the page-lifetime sync AppShell installs, not by
-	// this component; the readout and the toast only follow it.
+	// this component; the readout only follows it.
 	beforeAll(() => eqCurve.installSync());
 
 	beforeEach(() => {
@@ -74,6 +82,7 @@ describe('EqFilterList', () => {
 		eqStore.linkedPreamp = null;
 		eqStore.isEnabled = false;
 		eqStore.channelScope = 'BOTH';
+		delete window.GRAPHTOOL_CONFIG;
 	});
 
 	describe('the preamp', () => {
@@ -86,99 +95,7 @@ describe('EqFilterList', () => {
 			await vi.waitFor(() => expect(eqStore.preamp).toBe(-6));
 		});
 
-		/** Walks one band's gain through `gains` the way a slider drag would. */
-		async function drag(gains: number[]) {
-			for (const gain of gains) {
-				eqStore.filters = [makeFilter({ gain })];
-				await new Promise((resolve) => setTimeout(resolve, 30));
-			}
-		}
-
-		it('announces a reduction once, after the edits stop', async () => {
-			// Every step of a drag lowers the preamp; one toast should say where it
-			// ended, not one per step.
-			vi.mocked(toast.info).mockClear();
-			await render(EqFilterList);
-
-			await drag([1, 2, 3, 4, 5, 6]);
-
-			expect(eqStore.preamp).toBe(-6);
-			expect(toast.info).not.toHaveBeenCalled();
-			await vi.waitFor(() => expect(toast.info).toHaveBeenCalledOnce(), { timeout: 2000 });
-			expect(vi.mocked(toast.info).mock.calls[0][0]).toContain('-6.0');
-		});
-
-		it('stays quiet when a drag dips and comes back', async () => {
-			vi.mocked(toast.info).mockClear();
-			await render(EqFilterList);
-
-			await drag([3, 6, 3, 0]);
-			await new Promise((resolve) => setTimeout(resolve, 1200));
-
-			expect(toast.info).not.toHaveBeenCalled();
-		});
-
-		it('stays quiet when an A/B switch lowers it', async () => {
-			// Switching sides restores a finished EQ; its preamp is part of it.
-			const a = [makeFilter({ gain: 1 })];
-			const b = [makeFilter({ gain: 6 })];
-			eqHistoryStore.snapshots = [
-				{ id: 'h-a', timestamp: 1, filters: a, preamp: -1, summary: '' },
-				{ id: 'h-b', timestamp: 2, filters: b, preamp: -6, summary: '' }
-			];
-			eqHistoryStore.setA('h-a');
-			eqHistoryStore.setB('h-b');
-			eqStore.filters = a;
-			vi.mocked(toast.info).mockClear();
-			await render(EqFilterList);
-
-			eqCommands.applySnapshot(b, -6);
-			await vi.waitFor(() => expect(eqStore.preamp).toBe(-6));
-			await new Promise((resolve) => setTimeout(resolve, 1200));
-
-			expect(toast.info).not.toHaveBeenCalled();
-			eqHistoryStore.snapshots = [];
-			eqHistoryStore.setA(null);
-			eqHistoryStore.setB(null);
-		});
-
 		describe('while linked with uniPEQ', () => {
-			it('stays quiet when a fixed preamp lowers it', async () => {
-				fromUnipeq([makeFilter()], 0, true);
-				vi.mocked(toast.info).mockClear();
-				await render(EqFilterList);
-
-				fromUnipeq([makeFilter({ gain: 2 })], -3.5, false);
-				await vi.waitFor(() => expect(eqStore.preamp).toBe(-3.5));
-				await new Promise((resolve) => setTimeout(resolve, 1200));
-
-				expect(toast.info).not.toHaveBeenCalled();
-			});
-
-			it('announces Auto lowering it after a boost', async () => {
-				fromUnipeq([makeFilter()], 0, true);
-				vi.mocked(toast.info).mockClear();
-				await render(EqFilterList);
-
-				fromUnipeq([makeFilter({ gain: 3.5 })], -3.5, true);
-
-				await vi.waitFor(() => expect(toast.info).toHaveBeenCalledOnce(), { timeout: 2000 });
-				expect(vi.mocked(toast.info).mock.calls[0][0]).toContain('-3.5');
-			});
-
-			it('announces Auto replacing a fixed preamp with a lower one', async () => {
-				const bands = [makeFilter({ gain: 4.8 })];
-				fromUnipeq(bands, -3.5, false);
-				await vi.waitFor(() => expect(eqStore.preamp).toBe(-3.5));
-				vi.mocked(toast.info).mockClear();
-				await render(EqFilterList);
-
-				fromUnipeq(bands, -4.8, true);
-
-				await vi.waitFor(() => expect(toast.info).toHaveBeenCalledOnce(), { timeout: 2000 });
-				expect(vi.mocked(toast.info).mock.calls[0][0]).toContain('-4.8');
-			});
-
 			const clipWarning = () => page.getByText(/may clip/);
 
 			it('warns when a fixed preamp leaves less room than the bands boost by', async () => {
@@ -287,7 +204,7 @@ describe('EqFilterList', () => {
 	// ── Channel scoping ──────────────────────────────────────────────────────
 
 	describe('the Graphic EQ export', () => {
-		const exportButton = () => page.getByRole('button', { name: 'Export as Graphic EQ (Wavelet)' });
+		const exportItem = () => menuItem('Export EQ', 'Export as Graphic EQ (Wavelet)');
 
 		/** The `<freq> <gain>` pairs of the one file written. */
 		function exportedCurve(): [number, number][] {
@@ -317,7 +234,7 @@ describe('EqFilterList', () => {
 				makeFilter({ freq: 100, gain: -12, enabled: false })
 			];
 			await render(EqFilterList);
-			await exportButton().click();
+			await (await exportItem()).click();
 
 			const curve = exportedCurve();
 			// Only the +6 dB peak remains: well short of the 18 dB a −12 dB
@@ -330,10 +247,11 @@ describe('EqFilterList', () => {
 		it('is unavailable while no shared band is on', async () => {
 			eqStore.filters = [makeFilter({ gain: 6, enabled: false })];
 			await render(EqFilterList);
-			await expect.element(exportButton()).toBeDisabled();
+			const item = await exportItem();
+			await expect.element(item).toHaveAttribute('data-disabled');
 
 			eqStore.filters = [makeFilter({ gain: 6, enabled: false }), makeFilter({ gain: 3 })];
-			await expect.element(exportButton()).toBeEnabled();
+			await expect.element(item).not.toHaveAttribute('data-disabled');
 		});
 
 		// Wavelet applies one curve to both ears, so an L/R-only band has nowhere
@@ -345,7 +263,7 @@ describe('EqFilterList', () => {
 				makeFilter({ freq: 5000, gain: 4, channel: 'R', enabled: false })
 			];
 			await render(EqFilterList);
-			await exportButton().click();
+			await (await exportItem()).click();
 
 			expect(spread(exportedCurve())).toBeCloseTo(6, 0);
 			expect(toast.warning).toHaveBeenCalledOnce();
@@ -356,13 +274,13 @@ describe('EqFilterList', () => {
 		it('stays unavailable when every live band is per-channel', async () => {
 			eqStore.filters = [makeFilter({ gain: 6, channel: 'L' })];
 			await render(EqFilterList);
-			await expect.element(exportButton()).toBeDisabled();
+			await expect.element(await exportItem()).toHaveAttribute('data-disabled');
 		});
 
 		it('does not warn when there is nothing per-channel to drop', async () => {
 			eqStore.filters = [makeFilter({ gain: 6 })];
 			await render(EqFilterList);
-			await exportButton().click();
+			await (await exportItem()).click();
 
 			expect(downloadText).toHaveBeenCalledOnce();
 			expect(toast.warning).not.toHaveBeenCalled();
@@ -370,7 +288,7 @@ describe('EqFilterList', () => {
 	});
 
 	describe('the EQ export file name', () => {
-		const exportButton = () => page.getByRole('button', { name: 'Export EQ', exact: true });
+		const exportItem = () => menuItem('Export EQ', 'Export as Parametric EQ');
 
 		const channel: ChannelData = {
 			data: [
@@ -416,7 +334,7 @@ describe('EqFilterList', () => {
 			vi.mocked(toast.success).mockClear();
 			eqStore.filters = [makeFilter({ freq: null })];
 			await render(EqFilterList);
-			await exportButton().click();
+			await (await exportItem()).click();
 
 			expect(toast.warning).toHaveBeenCalledOnce();
 			expect(downloadText).not.toHaveBeenCalled();
@@ -425,7 +343,7 @@ describe('EqFilterList', () => {
 
 		it('is a bare "filters.txt" with no EQ source', async () => {
 			await render(EqFilterList);
-			await exportButton().click();
+			await (await exportItem()).click();
 
 			expect(exportedName()).toBe('filters.txt');
 		});
@@ -434,7 +352,7 @@ describe('EqFilterList', () => {
 			frStore.set('src', sourceItem({ dispSuffix: 'Suffix' }));
 			eqStore.sourcePhoneUUID = 'src';
 			await render(EqFilterList);
-			await exportButton().click();
+			await (await exportItem()).click();
 
 			expect(exportedName()).toBe('Name Suffix filters.txt');
 		});
@@ -444,7 +362,7 @@ describe('EqFilterList', () => {
 			eqStore.sourcePhoneUUID = 'src';
 			eqStore.sourceSample = { index: 0, variant: 'Suffix' };
 			await render(EqFilterList);
-			await exportButton().click();
+			await (await exportItem()).click();
 
 			expect(exportedName()).toBe('Name Suffix Center filters.txt');
 		});
@@ -454,7 +372,7 @@ describe('EqFilterList', () => {
 			eqStore.sourcePhoneUUID = 'src';
 			eqStore.sourceSample = { index: 0, variant: '' };
 			await render(EqFilterList);
-			await exportButton().click();
+			await (await exportItem()).click();
 
 			expect(exportedName()).toBe('Name Center filters.txt');
 		});
@@ -709,22 +627,6 @@ describe('EqFilterList', () => {
 			expect(eqStore.filters[0].channel).toBe('R');
 		});
 
-		// The minus button sits under the scoped list, so it has to remove from
-		// that list — popping the flat array's tail would delete another ear's band.
-		it('removes the last band of the active bucket, not of the whole array', async () => {
-			eqStore.filters = [
-				makeFilter({ freq: 100, channel: 'L' }),
-				makeFilter({ freq: 200, channel: 'R' })
-			];
-			eqStore.channelScope = 'L';
-			await render(EqFilterList);
-
-			await removeButton().click();
-
-			await vi.waitFor(() => expect(eqStore.filters).toHaveLength(1));
-			expect(eqStore.filters[0]).toMatchObject({ freq: 200, channel: 'R' });
-		});
-
 		// Cards are addressed by their index in the flat array; if narrowing the
 		// view renumbered them, an edit in the R bucket would hit an L band.
 		it('edits the right band when the view is narrowed', async () => {
@@ -746,8 +648,189 @@ describe('EqFilterList', () => {
 		});
 	});
 
+	describe('site filters', () => {
+		const bass: EQFilter = {
+			enabled: true,
+			type: 'LSQ',
+			freq: 105,
+			q: 0.707,
+			gain: 0,
+			siteFilter: 'bass'
+		};
+		const addMenu = () => page.getByRole('button', { name: 'Add a band or a site filter' });
+		const siteGroup = () => page.getByRole('group', { name: 'Site filters' });
+		const gainBox = () => page.getByRole('spinbutton', { name: 'Bass (dB) gain, dB' });
+
+		beforeEach(() => setSiteFilters());
+
+		// The target customizer's filters are not the Equalizer's, whatever their ids.
+		it('offers none without EQUALIZER.FILTERS: Add adds a band, and a named band stays a band', async () => {
+			window.GRAPHTOOL_CONFIG = { TARGET_CUSTOMIZER: { FILTERS: [BASS_FILTER] } };
+			eqStore.filters = [{ ...bass, gain: 3 }];
+			await render(EqFilterList);
+
+			await vi.waitFor(() =>
+				expect(document.querySelectorAll('input[type="number"]')).toHaveLength(3)
+			);
+			expect(siteGroup().query()).toBeNull();
+			expect(addMenu().query()).toBeNull();
+
+			await addButton().click();
+			await vi.waitFor(() => expect(eqStore.filters).toHaveLength(2));
+			expect(eqStore.filters[1].type).toBe('PK');
+			expect(page.getByRole('menu').query()).toBeNull();
+		});
+
+		/** Type `value` into the Bass gain box and leave it, as a user would. */
+		async function typeGain(value: string) {
+			const box = gainBox().element() as HTMLInputElement;
+			box.focus();
+			await gainBox().fill(value);
+			box.blur();
+		}
+
+		it('adds one from the Add menu, for both ears, and offers it only once', async () => {
+			eqStore.channelScope = 'L';
+			await render(EqFilterList);
+
+			await addMenu().click();
+			await page.getByRole('menuitem', { name: 'Bass (dB)', exact: true }).click();
+
+			await vi.waitFor(() => expect(eqStore.filters).toEqual([bass]));
+			expect(eqStore.isEnabled).toBe(true);
+			await expect.element(siteGroup().getByText('Bass (dB)')).toBeVisible();
+			expect((gainBox().element() as HTMLInputElement).value).toBe('0.0');
+
+			await addMenu().click();
+			await expect
+				.element(page.getByRole('menuitem', { name: 'Bass (dB)', exact: true }))
+				.toHaveAttribute('data-disabled');
+		});
+
+		it('keeps a typed gain on the site’s step and inside its range', async () => {
+			eqStore.filters = [bass];
+			await render(EqFilterList);
+
+			await typeGain('3.3');
+			await vi.waitFor(() => expect(eqStore.filters[0].gain).toBe(3.5));
+			expect((gainBox().element() as HTMLInputElement).value).toBe('3.5');
+
+			await typeGain('50');
+			await vi.waitFor(() => expect(eqStore.filters[0].gain).toBe(20));
+			expect((gainBox().element() as HTMLInputElement).value).toBe('20.0');
+		});
+
+		// A share link or uniPEQ can leave a gain off the site's grid: the box shows what plays.
+		it('shows the gain the band holds, off the site’s grid or not', async () => {
+			eqStore.filters = [{ ...bass, gain: 25.3 }];
+			await render(EqFilterList);
+
+			await expect.element(gainBox()).toHaveValue(25.3);
+		});
+
+		it('puts back the gain it held, off the site’s grid or not, when Escape undoes arrow steps', async () => {
+			eqStore.filters = [{ ...bass, gain: 1.23 }];
+			await render(EqFilterList);
+			const box = gainBox().element() as HTMLInputElement;
+			box.focus();
+
+			box.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+			await vi.waitFor(() => expect(eqStore.filters[0].gain).toBe(1.5));
+			box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+			await vi.waitFor(() => expect(eqStore.filters[0].gain).toBe(1.23));
+		});
+
+		it('lists them apart from the bands, in every channel view', async () => {
+			eqStore.filters = [makeFilter({ freq: 100 }), bass, makeFilter({ freq: 200, channel: 'R' })];
+			eqStore.channelScope = 'R';
+			await render(EqFilterList);
+
+			await expect.element(siteGroup().getByText('Bass (dB)')).toBeVisible();
+			// The R band alone among the bands; the shared one is counted below them.
+			await expect.element(page.getByText(/1 shared band/)).toBeVisible();
+			expect(document.querySelectorAll('input[type="number"]')).toHaveLength(1 + 3);
+		});
+
+		it('removes one with its own X, and Undo brings it back', async () => {
+			eqStore.filters = [bass];
+			await render(EqFilterList);
+
+			await page.getByRole('button', { name: 'Remove Bass (dB)' }).click();
+			await vi.waitFor(() => expect(eqStore.filters).toEqual([]));
+			await expect.element(siteGroup()).not.toBeInTheDocument();
+
+			commandHistory.undo(frStore);
+			await expect.element(siteGroup().getByText('Bass (dB)')).toBeVisible();
+		});
+
+		it('shows a band named for a filter the site does not have as an ordinary band', async () => {
+			eqStore.filters = [{ ...bass, siteFilter: 'gone' }];
+			await render(EqFilterList);
+
+			await vi.waitFor(() =>
+				expect(document.querySelectorAll('input[type="number"]')).toHaveLength(3)
+			);
+			expect(siteGroup().query()).toBeNull();
+		});
+
+		describe('under a constraint', () => {
+			const strict = parametricPreset('strict', {
+				label: 'Strict 2-band',
+				maxBands: 2,
+				types: ['PK']
+			});
+
+			beforeEach(() => {
+				eqConstraintsStore.presets = [...BUILTIN_PRESETS, strict];
+				eqConstraintsStore.activeId = strict.id;
+			});
+
+			it('count toward the band limit', async () => {
+				eqStore.filters = [makeFilter({ freq: 1000 })];
+				await render(EqFilterList);
+
+				await addMenu().click();
+				await page.getByRole('menuitem', { name: 'Ear (dB)', exact: true }).click();
+
+				await expect.element(page.getByText('2 of 2')).toBeVisible();
+				await expect.element(addMenu()).toBeDisabled();
+			});
+
+			// The store does not change, so nothing re-renders the box: it is written from the store.
+			it('show the gain the constraint left when it refuses a typed one', async () => {
+				eqConstraintsStore.presets = [
+					...BUILTIN_PRESETS,
+					parametricPreset('strict', { label: 'Strict 2-band', gain: { min: -3, max: 3 } })
+				];
+				eqStore.filters = [{ ...bass, gain: 3 }];
+				await render(EqFilterList);
+
+				await typeGain('5');
+
+				expect(eqStore.filters[0].gain).toBe(3);
+				expect((gainBox().element() as HTMLInputElement).value).toBe('3.0');
+			});
+
+			it('are flagged like a band, and Fit makes one an ordinary band it accepts', async () => {
+				eqStore.filters = [{ ...bass, gain: 4 }];
+				await render(EqFilterList);
+
+				await expect
+					.element(page.getByText(/Strict 2-band doesn't accept this filter's type/))
+					.toBeInTheDocument();
+				await page.getByRole('button', { name: 'Fit 1 band' }).click();
+
+				await vi.waitFor(() => expect(eqStore.filters[0].type).toBe('PK'));
+				expect(eqStore.filters[0].siteFilter).toBeUndefined();
+				await expect.element(siteGroup()).not.toBeInTheDocument();
+				expect(document.querySelectorAll('input[type="number"]')).toHaveLength(3);
+			});
+		});
+	});
+
 	describe('deleting all bands', () => {
-		const deleteAllButton = () => page.getByRole('button', { name: 'Delete all bands' });
+		const deleteAllItem = () => menuItem('More filter actions', 'Delete all bands');
 		const mixedBands = () => [
 			makeFilter({ freq: 100 }),
 			makeFilter({ freq: 200, channel: 'L' }),
@@ -757,17 +840,17 @@ describe('EqFilterList', () => {
 		it('is disabled with no bands to delete', async () => {
 			await render(EqFilterList);
 
-			await expect.element(deleteAllButton()).toBeDisabled();
+			await expect.element(await deleteAllItem()).toHaveAttribute('data-disabled');
 		});
 
-		// Unlike the minus button, this one is not scoped: it clears the buckets
+		// Unlike a row's own X, this one is not scoped: it clears the buckets
 		// the channel switch is hiding too, and the dialog states the full count.
 		it('asks first, then deletes every bucket as one undo entry', async () => {
 			eqStore.filters = mixedBands();
 			eqStore.channelScope = 'L';
 			await render(EqFilterList);
 
-			await deleteAllButton().click();
+			await (await deleteAllItem()).click();
 			await expect.element(page.getByRole('dialog', { name: 'Delete all bands?' })).toBeVisible();
 			await expect.element(page.getByText(/all 3 bands/)).toBeVisible();
 			expect(eqStore.filters).toHaveLength(3);
@@ -785,7 +868,7 @@ describe('EqFilterList', () => {
 			eqStore.filters = mixedBands();
 			await render(EqFilterList);
 
-			await deleteAllButton().click();
+			await (await deleteAllItem()).click();
 			await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 
 			await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();

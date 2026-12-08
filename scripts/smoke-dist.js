@@ -252,8 +252,11 @@ async function smokeEngine(engine, origin) {
 		const fitted = await (async () => {
 			await page.getByRole('button', { name: 'EQUALIZER' }).first().click();
 			await skipTour(page);
-			await page.locator('[data-accordion-trigger]', { hasText: 'AutoEQ' }).click();
+			await page.getByRole('tab', { name: 'AutoEQ' }).click();
 			await page.getByRole('button', { name: 'Run AutoEQ' }).click();
+			// The band list is a tab of its own on a narrow panel, and pinned beside the tabs on a wide one.
+			const filtersTab = page.getByRole('tab', { name: 'Filters' });
+			if ((await filtersTab.count()) > 0) await filtersTab.click();
 			await page.getByLabel('Band 1 frequency, Hz').waitFor({ timeout: 20_000 });
 			return (await page.getByText('turboEQ optimizer').count()) === 0;
 		})().catch((err) => String(err.message).split('\n')[0]);

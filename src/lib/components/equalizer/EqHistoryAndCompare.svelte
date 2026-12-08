@@ -9,9 +9,7 @@
 </script>
 
 <script lang="ts">
-	import { floatingSurfaceClass } from '#lib/components/atoms/surface.js';
-	import { tick, type Component } from 'svelte';
-	import { DropdownMenu } from 'bits-ui';
+	import { tick } from 'svelte';
 	import { toast } from '#lib/services/toast.js';
 	import { ChartLine, Ellipsis, Pencil, Star, Trash, TriangleAlert } from '@lucide/svelte';
 	import {
@@ -39,19 +37,13 @@
 	import * as m from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import Button from '../atoms/Button.svelte';
+	import Menu, { type MenuItem } from '../atoms/Menu.svelte';
 	import Input from '../atoms/Input.svelte';
 	import InfoPopover from '../atoms/InfoPopover.svelte';
 	import Tabs from '../atoms/Tabs.svelte';
 	import Switch from '../atoms/Switch.svelte';
 
 	type ListTab = 'history' | 'bookmarks';
-	interface MenuItem {
-		label: string;
-		icon: Component<{ class?: string }>;
-		onSelect: () => void;
-		destructive?: boolean;
-		disabled?: boolean;
-	}
 
 	// Which list is showing. Component state is enough: losing it on a panel
 	// switch just reopens History.
@@ -211,45 +203,25 @@
 {/snippet}
 
 {#snippet entryMenu(id: string, name: string, items: MenuItem[])}
-	<DropdownMenu.Root>
-		<DropdownMenu.Trigger>
-			{#snippet child({ props })}
-				<Button
-					{...props}
-					data-entry-menu={id}
-					title={m.eq_history_menu_title({ name })}
-					variant="ghost"
-					size="icon-xs"
-				>
-					<Ellipsis class="size-4" />
-				</Button>
-			{/snippet}
-		</DropdownMenu.Trigger>
-		<DropdownMenu.Portal>
-			<DropdownMenu.Content
-				align="end"
-				sideOffset={4}
-				class="{floatingSurfaceClass} min-w-36 p-1 text-xs"
-				onCloseAutoFocus={(e) => {
-					// Rename moves focus into its own field.
-					if (renamingId === id) e.preventDefault();
-				}}
+	<Menu
+		{items}
+		onCloseAutoFocus={(e) => {
+			// Rename moves focus into its own field.
+			if (renamingId === id) e.preventDefault();
+		}}
+	>
+		{#snippet trigger({ props })}
+			<Button
+				{...props}
+				data-entry-menu={id}
+				title={m.eq_history_menu_title({ name })}
+				variant="ghost"
+				size="icon-xs"
 			>
-				{#each items as item (item.label)}
-					<DropdownMenu.Item
-						onSelect={item.onSelect}
-						disabled={item.disabled}
-						class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 outline-hidden transition-colors data-disabled:cursor-not-allowed data-disabled:opacity-50 data-highlighted:bg-fill {item.destructive
-							? 'text-error'
-							: 'text-base-content'}"
-					>
-						<item.icon class="size-3.5" />
-						{item.label}
-					</DropdownMenu.Item>
-				{/each}
-			</DropdownMenu.Content>
-		</DropdownMenu.Portal>
-	</DropdownMenu.Root>
+				<Ellipsis class="size-4" />
+			</Button>
+		{/snippet}
+	</Menu>
 {/snippet}
 
 <div class="flex flex-col gap-2 text-sm">

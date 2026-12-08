@@ -85,6 +85,41 @@ describe('v2 round trip', () => {
 		expect(roundTrip(state)).toEqual(state);
 	});
 
+	it('round-trips EQUALIZER.FILTERS, including a list shared with the target customizer', () => {
+		// The admin guide's "one list for both" layout: one array, used by both keys.
+		const source = `
+			const SITE_FILTERS = [
+				{ id: "bass", name: "Bass", type: "LSQ", freq: 105, q: 0.707,
+					description: "Low shelf at 105 Hz.", min: -6, max: 12 },
+				{ id: "ear", name: "Ear gain", type: "PK", freq: 2750, q: 1, min: -6, max: 6, step: 0.1 },
+			];
+			const CONFIG = {
+				TARGET_CUSTOMIZER: {
+					CUSTOMIZABLE_TARGETS: ["KEMAR DF (KB006x) Target"],
+					FILTERS: [{ id: "tilt", name: "Tilt", type: "TILT", freq: 0, q: 0 }, ...SITE_FILTERS],
+				},
+				EQUALIZER: { FILTERS: SITE_FILTERS },
+			};
+			window.GRAPHTOOL_CONFIG = CONFIG;`;
+		const imported = parseV2Config(source);
+		const state = configToFormState(imported);
+
+		const exported = parseV2Config(formStateToConfigString(state));
+		expect(exported.EQUALIZER.FILTERS).toEqual(imported.EQUALIZER.FILTERS);
+		expect(exported.TARGET_CUSTOMIZER.FILTERS).toEqual(imported.TARGET_CUSTOMIZER.FILTERS);
+		expect(roundTrip(state)).toEqual(state);
+
+		// Edited apart in the form, though config.js shared the one array.
+		state.EQUALIZER.FILTERS[0].max = 6;
+		expect(state.TARGET_CUSTOMIZER.FILTERS[1].max).toBe(12);
+	});
+
+	it('leaves EQUALIZER.FILTERS out when there are none', () => {
+		const state = { ...createDefaultConfig(), EQUALIZER_ENABLED: true };
+		expect(parseV2Config(formStateToConfigString(state)).EQUALIZER).not.toHaveProperty('FILTERS');
+		expect(roundTrip(state)).toEqual(state);
+	});
+
 	it('drops optional sections when disabled and restores them as disabled', () => {
 		const original = createDefaultConfig();
 		const source = formStateToConfigString(original);

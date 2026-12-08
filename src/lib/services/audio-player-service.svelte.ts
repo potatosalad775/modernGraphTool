@@ -12,8 +12,11 @@ import { abLoudnessTrimDb, computeBypassMatchLinear } from '#lib/utils/loudness-
 import { rangeMakeupGain, clampToBand, RANGE_FILTER_Q } from '#lib/utils/listening-range.js';
 import { hasPerChannelFilters } from '#lib/utils/eq-channel.js';
 import { isPlayableBand, type CompleteBand, type EQFilter } from '#lib/utils/equalizer.js';
+import { compareFilePaths, readAudioTags, type AudioTags } from '#lib/utils/audio-file.js';
 import { volumeWarning } from './volume-warning.svelte.js';
 import { MediaSessionBridge } from './media-session.js';
+import { toast } from './toast.js';
+import { noop } from '#lib/utils/noop.js';
 import * as m from '#lib/paraglide/messages.js';
 
 // A new tone frequency is approached with this time constant and settles in about three of them.
@@ -36,6 +39,23 @@ function formatHz(hz: number): string {
 }
 
 export type AudioSource = '' | 'white' | 'pink' | 'tone' | 'sweep' | 'file';
+
+/** One file in the player's list. Its title is the file name until its tags are read. */
+export interface AudioTrack {
+	readonly id: number;
+	readonly file: File;
+	readonly title: string;
+	/** Empty when the tags name none. */
+	readonly artist: string;
+	/** An object URL, revoked when the track leaves the list. */
+	readonly coverUrl: string | null;
+}
+
+export const MAX_TRACKS = 50;
+/** Previous restarts a track that has played this long, as a CD player's does. */
+const RESTART_AFTER_SEC = 3;
+/** The seek slider's step. A seek this close to the end has nothing left to play. */
+export const SEEK_STEP_SEC = 0.1;
 
 /**
  * AudioPlayerService — module-level singleton owning the entire Web Audio engine
@@ -74,6 +94,8 @@ class AudioPlayerService {
 	#rangeHighpass: BiquadFilterNode | null = null;
 	#rangeLowpass: BiquadFilterNode | null = null;
 	#rangeMakeup: GainNode | null = null;
+	// The current track's samples. A decoded track costs about 21 MB a minute, so it is the only
+	// one decoded: the others stay `File`s until they are picked.
 	#audioBuffer: AudioBuffer | null = null;
 	// Sweep-only nodes / timers — created when sweep starts, torn down on stop().
 	#sweepFadeNode: GainNode | null = null;
@@ -83,16 +105,22 @@ class AudioPlayerService {
 	// --- Non-reactive bookkeeping ---
 	#startTime = 0;
 	#pausedAt = 0;
-	#isSeeking = false;
 	#rafId: number | null = null;
 	#filterEffectRootInstalled = false;
+	#nextTrackId = 0;
+	// Bumped whenever the decoded track is let go, so a decode that finishes after that is dropped.
+	#loadSeq = 0;
+	// Settles when the decode before this one has: one track is decoded at a time.
+	#decoding: Promise<void> = Promise.resolve();
 	// Remote controls (Control Center, media keys, headset buttons) drive the same commands as
 	// the view, so the OS and the page can never disagree about what is playing.
 	#media = new MediaSessionBridge({
 		play: () => this.play(),
 		pause: () => this.pause(),
 		stop: () => this.stop(),
-		seekTo: (t) => this.seekTo(t)
+		seekTo: (t) => this.seekTo(t),
+		previousTrack: () => this.previous(),
+		nextTrack: () => this.next()
 	});
 
 	// --- Reactive view-bound state ---
@@ -111,9 +139,21 @@ class AudioPlayerService {
 	#toneFreq = $state(1000);
 	#currentTime = $state(0);
 	#duration = $state(0);
+	// The current track is decoded, ready to play.
 	#fileLoaded = $state(false);
-	// Reactive only so the OS now-playing title follows a newly loaded file.
-	#fileName = $state('');
+	#tracks = $state.raw<readonly AudioTrack[]>([]);
+	// The current track: null only while the list is empty.
+	#trackId = $state<number | null>(null);
+	#trackIndex = $derived(this.#tracks.findIndex((t) => t.id === this.#trackId));
+	// Derived, so the OS buttons are set again when these flip, not on every tick of the clock.
+	#canGoPrevious = $derived(
+		this.#audioSource === 'file' && (this.#trackIndex > 0 || this.#currentTime > RESTART_AFTER_SEC)
+	);
+	#canGoNext = $derived(
+		this.#audioSource === 'file' &&
+			this.#trackIndex >= 0 &&
+			this.#trackIndex < this.#tracks.length - 1
+	);
 
 	// Sweep state — exponential sine sweep from `sweepFromHz` to `sweepToHz`
 	// over `sweepDurationSec`. `sweepLoop` repeats the cycle until stopped.
@@ -149,6 +189,23 @@ class AudioPlayerService {
 	get fileLoaded(): boolean {
 		return this.#fileLoaded;
 	}
+	get tracks(): readonly AudioTrack[] {
+		return this.#tracks;
+	}
+	get trackId(): number | null {
+		return this.#trackId;
+	}
+	/** The current track, while the source is a file. */
+	get currentTrack(): AudioTrack | null {
+		if (this.#audioSource !== 'file') return null;
+		return this.#tracks.find((t) => t.id === this.#trackId) ?? null;
+	}
+	get canGoPrevious(): boolean {
+		return this.#canGoPrevious;
+	}
+	get canGoNext(): boolean {
+		return this.#canGoNext;
+	}
 	get sweepFromHz(): number {
 		return this.#sweepFromHz;
 	}
@@ -163,6 +220,34 @@ class AudioPlayerService {
 	}
 	get sweepCurrentHz(): number {
 		return this.#sweepCurrentHz;
+	}
+
+	/** A file source has nothing to play until its current track is decoded. */
+	get canPlay(): boolean {
+		return this.#audioSource !== '' && (this.#audioSource !== 'file' || this.#fileLoaded);
+	}
+
+	/** Whether the listener hears the EQ: this player applies it, or a device downstream does. */
+	get eqAudible(): boolean {
+		return devicePeqStore.playsEq || this.#eqActive;
+	}
+
+	/** The source by name, as the OS now-playing surfaces show it. Empty with no source. */
+	get title(): string {
+		switch (this.#audioSource) {
+			case 'white':
+				return m.equalizer_player_option_white();
+			case 'pink':
+				return m.equalizer_player_option_pink();
+			case 'tone':
+				return `${m.equalizer_player_option_tone()} · ${formatHz(this.#toneFreq)}`;
+			case 'sweep':
+				return `${m.equalizer_player_option_sweep()} · ${formatHz(this.#sweepFromHz)}–${formatHz(this.#sweepToHz)}`;
+			case 'file':
+				return this.currentTrack?.title ?? m.equalizer_player_option_file();
+			default:
+				return '';
+		}
 	}
 
 	// --- Setters / commands ---
@@ -696,17 +781,32 @@ class AudioPlayerService {
 				);
 				this.#updateFilters();
 			});
+			$effect(() => {
+				const track = this.currentTrack;
+				this.#media.setMetadata(this.title, track?.artist ?? '', track?.coverUrl ?? null);
+			});
+			// Previous is offered for any track: `#canGoPrevious` follows the display clock, which
+			// stands still in a hidden tab, where the OS buttons are the ones in use.
+			$effect(() => {
+				this.#media.setTrackActions(
+					this.#audioSource === 'file' && this.#trackIndex >= 0,
+					this.#canGoNext
+				);
+			});
 			// Range bounds change continuously while the user drags the graph
 			// overlay — retune the existing biquads rather than re-entering
 			// #updateFilters() and rebuilding every node in the chain.
 			$effect(() => {
-				this.#media.setTitle(this.#mediaTitle);
-			});
-			$effect(() => {
 				this.#retuneRangeFilters(audioRangeStore.fromHz, audioRangeStore.toHz);
 			});
-			// Tone and sweep are gated by moving them rather than by filtering them, so
-			// both have to follow the band when the user redraws the range on the graph.
+		});
+	}
+
+	// Tone and sweep are gated by moving them rather than by filtering them, so both have to
+	// follow the band when the user redraws the range on the graph. From the start, not from the
+	// first play: the dock names the tone and the sweep's span before anything has played.
+	constructor() {
+		$effect.root(() => {
 			$effect(() => {
 				track(
 					audioRangeStore.fromHz,
@@ -780,23 +880,7 @@ class AudioPlayerService {
 			this.#oscillatorNode.start();
 			this.#scheduleSweepCycle();
 		} else if (this.#audioSource === 'file' && this.#audioBuffer) {
-			this.#sourceNode = ctx.createBufferSource();
-			this.#sourceNode.buffer = this.#audioBuffer;
-			this.#sourceNode.connect(sourceTarget);
-			this.#sourceNode.start(0, this.#pausedAt);
-			this.#sourceNode.onended = () => {
-				if (this.#isPlaying && !this.#isSeeking) {
-					this.#isPlaying = false;
-					this.#pausedAt = 0;
-					this.#currentTime = 0;
-					if (this.#rafId) {
-						cancelAnimationFrame(this.#rafId);
-						this.#rafId = null;
-					}
-					this.#media.paused();
-					this.#syncMediaPosition();
-				}
-			};
+			this.#startFile(ctx, this.#audioBuffer);
 		} else return;
 
 		this.#startTime = ctx.currentTime;
@@ -804,13 +888,20 @@ class AudioPlayerService {
 		this.#media.playing();
 		this.#syncMediaPosition();
 
-		// Both display loops bail out on `!#isPlaying`, so they can only start here.
+		// Both display loops bail out on `!#isPlaying`, so they can only start once it is set.
 		if (this.#audioSource === 'file') this.#tickTimeDisplay();
 		else if (this.#audioSource === 'sweep') this.#tickSweepDisplay();
 	}
 
 	pause(): void {
 		if (!this.#isPlaying) return;
+		// Only file playback resumes via #pausedAt, from the time it played: noise or a tone would
+		// pollute the next resume position, and so would a track still decoding.
+		if (this.#audioSource === 'file' && this.#sourceNode && this.#audioContext) {
+			this.#pausedAt += this.#audioContext.currentTime - this.#startTime;
+			// The display clock stops in a hidden tab, and nothing ticks it again while paused.
+			this.#currentTime = Math.min(this.#pausedAt, this.#duration);
+		}
 		this.#stopSweep();
 		this.#sourceNode?.stop();
 		this.#sourceNode?.disconnect();
@@ -818,11 +909,6 @@ class AudioPlayerService {
 		this.#oscillatorNode?.stop();
 		this.#oscillatorNode?.disconnect();
 		this.#oscillatorNode = null;
-		// Only file playback resumes via #pausedAt; accumulating it for noise/tone
-		// would pollute the next file resume position.
-		if (this.#audioSource === 'file' && this.#audioContext) {
-			this.#pausedAt += this.#audioContext.currentTime - this.#startTime;
-		}
 		this.#isPlaying = false;
 		if (this.#rafId) {
 			cancelAnimationFrame(this.#rafId);
@@ -848,68 +934,195 @@ class AudioPlayerService {
 	seekTo(targetTime: number): void {
 		if (!this.#audioBuffer) return;
 		const wasPlaying = this.#isPlaying;
+		// A source started at the end would end at once and hand over to the next track, with the
+		// slider's thumb still held.
+		if (wasPlaying && targetTime > this.#audioBuffer.duration - SEEK_STEP_SEC) {
+			this.stop();
+			return;
+		}
 		if (wasPlaying && this.#sourceNode) {
-			this.#sourceNode.onended = null;
 			this.#sourceNode.stop();
 			this.#sourceNode.disconnect();
 			this.#sourceNode = null;
 		}
 		this.#pausedAt = targetTime;
 		this.#currentTime = targetTime;
-		if (wasPlaying) {
-			const ctx = this.#getAudioContext();
-			this.#sourceNode = ctx.createBufferSource();
-			this.#sourceNode.buffer = this.#audioBuffer;
-			this.#sourceNode.connect(this.#ensureBypassMatchNode(ctx));
-			this.#sourceNode.start(0, this.#pausedAt);
-			this.#sourceNode.onended = () => {
-				if (this.#isPlaying && !this.#isSeeking) {
-					this.#isPlaying = false;
-					this.#pausedAt = 0;
-					this.#currentTime = 0;
-					if (this.#rafId) {
-						cancelAnimationFrame(this.#rafId);
-						this.#rafId = null;
-					}
-					this.#media.paused();
-					this.#syncMediaPosition();
-				}
-			};
-			this.#startTime = ctx.currentTime;
+		if (wasPlaying) this.#startFile(this.#getAudioContext(), this.#audioBuffer);
+		this.#syncMediaPosition();
+	}
+
+	#startFile(ctx: AudioContext, buffer: AudioBuffer): void {
+		const source = ctx.createBufferSource();
+		source.buffer = buffer;
+		source.connect(this.#ensureBypassMatchNode(ctx));
+		source.start(0, this.#pausedAt);
+		// `stop()` fires `ended` too, a task later: only the source still playing has reached the end.
+		source.onended = () => {
+			if (source !== this.#sourceNode) return;
+			if (this.#canGoNext) this.next();
+			else this.stop();
+		};
+		this.#sourceNode = source;
+		this.#startTime = ctx.currentTime;
+	}
+
+	// --- Track list ---
+
+	/**
+	 * Adds files at the end of the list, each batch in name order, up to {@link MAX_TRACKS}. The
+	 * first file into an empty list becomes the current track.
+	 */
+	addFiles(files: readonly File[]): void {
+		const added = [...files]
+			.sort(compareFilePaths)
+			.slice(0, MAX_TRACKS - this.#tracks.length)
+			.map((file) => ({
+				id: this.#nextTrackId++,
+				file,
+				title: file.name,
+				artist: '',
+				coverUrl: null
+			}));
+		if (files.length > added.length) {
+			toast.warning(
+				m.equalizer_player_tracks_left_out({ count: files.length - added.length, max: MAX_TRACKS })
+			);
+		}
+		if (added.length === 0) return;
+		this.#tracks = [...this.#tracks, ...added];
+		if (this.#trackId === null) void this.#select(added[0].id);
+		void this.#readTags(added);
+	}
+
+	/** Playback that was running goes on with the picked track. */
+	selectTrack(id: number): void {
+		if (id !== this.#trackId) void this.#select(id);
+	}
+
+	next(): void {
+		if (this.#canGoNext) void this.#select(this.#tracks[this.#trackIndex + 1].id);
+	}
+
+	/** Back to the start of the track, or to the track before when it has only just begun. */
+	previous(): void {
+		if (this.#audioSource !== 'file') return;
+		// From the audio clock, not `#currentTime`: the display clock stands still in a hidden tab.
+		const elapsed =
+			this.#isPlaying && this.#sourceNode && this.#audioContext
+				? this.#audioContext.currentTime - this.#startTime
+				: 0;
+		if (this.#pausedAt + elapsed > RESTART_AFTER_SEC || this.#trackIndex === 0) this.seekTo(0);
+		else if (this.#trackIndex > 0) void this.#select(this.#tracks[this.#trackIndex - 1].id);
+	}
+
+	/**
+	 * The current track gives way as if it had ended: to the next one, or after the last, with a
+	 * stop, to the one before.
+	 */
+	removeTrack(id: number): void {
+		const index = this.#tracks.findIndex((t) => t.id === id);
+		if (index < 0) return;
+		const { coverUrl } = this.#tracks[index];
+		if (coverUrl) URL.revokeObjectURL(coverUrl);
+		this.#tracks = this.#tracks.filter((t) => t.id !== id);
+		if (id !== this.#trackId) return;
+		const next = this.#tracks.at(index);
+		if (next) {
+			void this.#select(next.id);
+			return;
+		}
+		if (this.#audioSource === 'file') this.stop();
+		const previous = this.#tracks.at(-1);
+		if (previous) {
+			void this.#select(previous.id);
+		} else {
+			this.#releaseBuffer();
+			this.#trackId = null;
+		}
+	}
+
+	/** Decodes the track and makes it current. The latest call wins. */
+	async #select(id: number): Promise<void> {
+		const track = this.#tracks.find((t) => t.id === id);
+		if (!track) return;
+		this.#releaseBuffer();
+		this.#trackId = id;
+		const seq = this.#loadSeq;
+		// Skipping through the list queues a decode per track passed. Each waits its turn, and by
+		// then all but the last have been superseded and decode nothing.
+		const before = this.#decoding;
+		let done = noop;
+		this.#decoding = new Promise((resolve) => (done = resolve));
+		let buffer: AudioBuffer;
+		try {
+			await before;
+			if (seq !== this.#loadSeq) return;
+			buffer = await this.#getAudioContext().decodeAudioData(await track.file.arrayBuffer());
+		} catch (err) {
+			if (seq !== this.#loadSeq) return;
+			console.error('Failed to decode audio file', err);
+			toast.error(m.equalizer_player_file_decode_error({ name: track.file.name }));
+			this.removeTrack(id);
+			return;
+		} finally {
+			done();
+		}
+		if (seq !== this.#loadSeq) return;
+		this.#audioBuffer = buffer;
+		this.#duration = buffer.duration;
+		this.#fileLoaded = true;
+		if (this.#isPlaying && this.#audioSource === 'file') {
+			this.#startFile(this.#getAudioContext(), buffer);
+			this.#tickTimeDisplay();
 		}
 		this.#syncMediaPosition();
 	}
 
-	async loadFile(file: File): Promise<void> {
-		const ctx = this.#getAudioContext();
-		const arrayBuf = await file.arrayBuffer();
-		this.#audioBuffer = await ctx.decodeAudioData(arrayBuf);
-		this.#duration = this.#audioBuffer.duration;
+	/**
+	 * Lets the decoded track go, before the next one is decoded. A player that was playing stays
+	 * playing, with nothing to play until {@link #select} has the next track decoded.
+	 */
+	#releaseBuffer(): void {
+		this.#loadSeq++;
+		if (this.#audioSource === 'file' && this.#sourceNode) {
+			this.#sourceNode.stop();
+			this.#sourceNode.disconnect();
+			this.#sourceNode = null;
+		}
+		if (this.#rafId) {
+			cancelAnimationFrame(this.#rafId);
+			this.#rafId = null;
+		}
+		this.#audioBuffer = null;
+		this.#fileLoaded = false;
+		this.#duration = 0;
 		this.#pausedAt = 0;
 		this.#currentTime = 0;
-		this.#fileLoaded = true;
-		this.#fileName = file.name;
 		this.#syncMediaPosition();
+	}
+
+	/** One file at a time. A file without tags, or one the reader can't parse, keeps its name. */
+	async #readTags(tracks: readonly AudioTrack[]): Promise<void> {
+		for (const { id, file } of tracks) {
+			let tags: AudioTags;
+			try {
+				tags = await readAudioTags(file);
+			} catch {
+				continue;
+			}
+			const coverUrl = tags.cover && URL.createObjectURL(tags.cover);
+			if (!this.#tracks.some((t) => t.id === id)) {
+				// Removed while its tags were read.
+				if (coverUrl) URL.revokeObjectURL(coverUrl);
+				continue;
+			}
+			this.#tracks = this.#tracks.map((t) =>
+				t.id === id ? { ...t, title: tags.title || t.title, artist: tags.artist, coverUrl } : t
+			);
+		}
 	}
 
 	// --- Media session (OS now-playing surfaces) ---
-
-	get #mediaTitle(): string {
-		switch (this.#audioSource) {
-			case 'white':
-				return m.equalizer_player_option_white();
-			case 'pink':
-				return m.equalizer_player_option_pink();
-			case 'tone':
-				return `${m.equalizer_player_option_tone()} · ${formatHz(this.#toneFreq)}`;
-			case 'sweep':
-				return `${m.equalizer_player_option_sweep()} · ${formatHz(this.#sweepFromHz)}–${formatHz(this.#sweepToHz)}`;
-			case 'file':
-				return this.#fileName || m.equalizer_player_option_file();
-			default:
-				return '';
-		}
-	}
 
 	#syncMediaPosition(): void {
 		const buffer = this.#audioSource === 'file' ? this.#audioBuffer : null;

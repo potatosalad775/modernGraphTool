@@ -15,6 +15,7 @@ import { graphEngine } from '#lib/graph/GraphEngine.svelte.js';
 import { baseline } from '#lib/graph/baseline.js';
 import Base62 from '#lib/utils/base62.js';
 import { urlProvider } from './url-provider.js';
+import { BASS_FILTER, setSiteFilters } from './eq-site-filter.fixtures.js';
 import type { URLState } from '#lib/utils/url-state.js';
 import type { FRDataObject } from '#lib/types/data-types.js';
 
@@ -264,6 +265,25 @@ describe('URLProvider', () => {
 		it('adds nothing when the filter stack is empty', () => {
 			frStore.set('a', makeEntry('a'));
 			expect(urlProvider.getCurrentURLWithEQ()).not.toContain('state=');
+		});
+
+		// A build without site filters reads the band and passes over the key it doesn't know.
+		it('writes a site filter as a whole band, with the filter it is beside it', () => {
+			frStore.set('a', makeEntry('a'));
+			eqStore.filters = [
+				{ enabled: true, type: 'LSQ', freq: 105, q: 0.707, gain: 4, siteFilter: 'bass' }
+			];
+
+			const params = new URLSearchParams(new URL(urlProvider.getCurrentURLWithEQ()).search);
+			const state = JSON.parse(Base62.decode(params.get('state')!));
+			expect(state.eq.filters[0]).toEqual({
+				enabled: true,
+				type: 'LSQ',
+				freq: 105,
+				q: 0.707,
+				gain: 4,
+				siteFilter: 'bass'
+			});
 		});
 	});
 
@@ -631,6 +651,51 @@ describe('URLProvider', () => {
 			expect(eqStore.isEnabled).toBe(true);
 			expect(eqStore.preamp).toBe(-2);
 			expect(eqStore.filters).toHaveLength(1);
+		});
+
+		describe('site filters', () => {
+			const bass = { enabled: true, type: 'LSQ', freq: 105, q: 0.707, gain: 4 } as const;
+			const peak = { enabled: true, type: 'PK', freq: 1000, q: 1, gain: 3 } as const;
+
+			beforeEach(() => setSiteFilters([BASS_FILTER]));
+
+			it('come back as the same site filters from a link this site wrote', () => {
+				urlProvider.init();
+				frStore.set('a', makeEntry('a'));
+				eqStore.filters = [{ ...peak }, { ...bass, siteFilter: 'bass' }];
+				const link = new URL(urlProvider.getCurrentURLWithEQ());
+				eqStore.filters = [];
+
+				setSearch(link.search);
+				urlProvider.init();
+				urlProvider.applyStateFromURL();
+
+				expect(eqStore.filters).toEqual([{ ...peak }, { ...bass, siteFilter: 'bass' }]);
+			});
+
+			it('open as ordinary bands when this site has no such filter', () => {
+				initWith({ eq: { preamp: 0, filters: [{ ...peak, siteFilter: 'elsewhere' }] } });
+
+				urlProvider.applyStateFromURL();
+
+				expect(eqStore.filters).toEqual([peak]);
+			});
+
+			it('open as ordinary bands when the site has since moved the filter', () => {
+				initWith({ eq: { preamp: 0, filters: [{ ...bass, freq: 120, siteFilter: 'bass' }] } });
+
+				urlProvider.applyStateFromURL();
+
+				expect(eqStore.filters).toEqual([{ ...bass, freq: 120 }]);
+			});
+
+			it('are not made from a link that never named one', () => {
+				initWith({ eq: { preamp: 0, filters: [bass] } });
+
+				urlProvider.applyStateFromURL();
+
+				expect(eqStore.filters).toEqual([bass]);
+			});
 		});
 
 		describe('malformed state', () => {

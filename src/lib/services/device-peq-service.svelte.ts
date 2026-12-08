@@ -53,6 +53,7 @@ import { settingsStore } from '#lib/stores/settings-store.svelte.js';
 import type { EQFilter } from '#lib/utils/equalizer.js';
 import { eqProfile, type Control } from '@potatosalad775/eqcaps-core';
 import { eqCommands } from './eq-commands.js';
+import { carrySiteFilters, siteFilterDefs } from './eq-site-filter.js';
 import { volumeWarning } from './volume-warning.svelte.js';
 
 /** How long after the last edit auto-write waits: one slider drag is one write, not dozens. */
@@ -436,7 +437,8 @@ class DevicePeqService {
 			if (!request) return;
 			const result = await conn.device.pull(request);
 			const { filters, skipped } = listFromPull(result);
-			eqCommands.replaceFilters(filters);
+			// The device returns plain bands: a site filter it gives back unchanged stays one.
+			eqCommands.replaceFilters(carrySiteFilters(eqStore.filters, filters, siteFilterDefs()));
 			eqCommands.ensureEnabled();
 			devicePeqStore.synced = { filters: eqStore.filters, preamp: eqStore.preamp };
 			devicePeqStore.setStatus(m.equalizer_device_peq_status_read({ count: filters.length }));

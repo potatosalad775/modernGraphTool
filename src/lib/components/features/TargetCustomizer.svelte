@@ -4,11 +4,8 @@
 	import { track } from '#lib/utils/track.js';
 	import { untrack, onDestroy } from 'svelte';
 	import { frStore } from '#lib/stores/fr-store.svelte.js';
-	import {
-		targetAdjustmentStore,
-		filterGainRange,
-		formatFilterGain
-	} from '#lib/stores/target-adjustment-store.svelte.js';
+	import { targetAdjustmentStore } from '#lib/stores/target-adjustment-store.svelte.js';
+	import { filterGainRange, formatFilterGain } from '#lib/utils/filter-range.js';
 	import { dataProvider } from '#lib/services/data-provider.svelte.js';
 	import type { FRDataObject } from '#lib/types/data-types.js';
 	import * as m from '#lib/paraglide/messages.js';

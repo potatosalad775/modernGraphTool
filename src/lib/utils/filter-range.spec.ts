@@ -1,16 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
-import {
-	filterGainRange,
-	formatFilterGain,
-	type TargetFilterDef
-} from './target-adjustment-store.svelte.js';
+import { filterGainRange, formatFilterGain, type FilterDef } from './filter-range.js';
 import { resolveFilterRange } from '../../../docs/src/utils/filterRange.js';
 
-const pk: TargetFilterDef = { id: 'ear', name: 'Ear', type: 'PK', freq: 2750, q: 1 };
-const tilt: TargetFilterDef = { id: 'tilt', name: 'Tilt', type: 'TILT', freq: 0, q: 0 };
+const pk: FilterDef = { id: 'ear', name: 'Ear', type: 'PK', freq: 2750, q: 1 };
+const tilt: FilterDef = { id: 'tilt', name: 'Tilt', type: 'TILT', freq: 0, q: 0 };
 
 /** The range, and what `filterGainRange` reported on the way. */
-function resolve(def: TargetFilterDef) {
+function resolve(def: FilterDef) {
 	const report = vi.fn<(problem: string) => void>();
 	return { range: filterGainRange(def, report), problems: report.mock.calls.length };
 }

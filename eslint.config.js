@@ -335,6 +335,12 @@ const lazyImports = {
 			allowTypeImports: true,
 			message:
 				'Import only types from turboEQ outside the worker: a value import pulls TurboEQ.load() into the main build, and Vite emits both wasm files as orphans.'
+		},
+		{
+			name: 'music-metadata',
+			allowTypeImports: true,
+			message:
+				'Call readAudioTags from #lib/utils/audio-file.js: it loads the tag reader with import(), and a value import puts the reader in the chunk that imports it.'
 		}
 	],
 	patterns: [

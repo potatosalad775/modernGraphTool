@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll, afterEach, vi } from 'vitest';
 import { flushSync } from 'svelte';
 import { audioPlayerService } from './audio-player-service.svelte.js';
+import { clearTracks } from './audio-player-service.fixtures.js';
 import { settingsStore } from '#lib/stores/settings-store.svelte.js';
 import { devicePeqStore } from '#lib/stores/device-peq-store.svelte.js';
 import type { DeviceConnection, PeqCapabilities } from '#lib/device-peq/types.js';
@@ -13,6 +14,8 @@ import { derivePreamp } from '#lib/utils/eq-preamp.js';
 import type { EQFilter } from '#lib/utils/equalizer.js';
 import { eqHistoryStore, type EqSnapshot } from '#lib/stores/eq-history-store.svelte.js';
 import { rangeMakeupGain, RANGE_FILTER_Q } from '#lib/utils/listening-range.js';
+import { silentWav, TINY_PNG } from '#lib/utils/__fixtures__/audio-files.js';
+import { toast } from './toast.js';
 
 /**
  * The service is exercised against a recording fake AudioContext rather than the
@@ -103,8 +106,11 @@ class FakeAudioContext {
 	createBufferSource() {
 		return this.#make('buffersource');
 	}
-	async decodeAudioData() {
-		return { duration: 30 };
+	/** A test file's first byte is its length in seconds; an empty file does not decode. */
+	async decodeAudioData(data: ArrayBuffer) {
+		const [seconds] = new Uint8Array(data);
+		if (!seconds) throw new DOMException('Unable to decode audio data', 'EncodingError');
+		return { duration: seconds };
 	}
 	createBuffer(channels: number, length: number, sampleRate: number) {
 		return {
@@ -210,6 +216,28 @@ function settle() {
 	flushSync();
 }
 
+/** A file the fake context decodes to `seconds` long. */
+function audioFile(name: string, seconds = 30): File {
+	return new File([Uint8Array.of(seconds)], name);
+}
+
+const TAGS = { title: 'Take Five', artist: 'The Dave Brubeck Quartet', cover: TINY_PNG };
+// The first read fetches the tag reader and its WAV parser, which can outlast a second in a full run.
+const TAG_READ = { timeout: 5000 };
+
+const titles = () => audioPlayerService.tracks.map((t) => t.title);
+const current = () => audioPlayerService.currentTrack?.title;
+
+/** The current track is decoded. */
+async function loaded() {
+	await vi.waitFor(() => expect(audioPlayerService.fileLoaded).toBe(true));
+}
+
+/** The buffer source started last: the one a file plays through. */
+function fileSource(): FakeNode {
+	return ctx.nodes.filter((n) => n.kind === 'buffersource').at(-1)!;
+}
+
 describe('AudioPlayerService', () => {
 	beforeAll(() => {
 		// The volume warning has its own specs; here play() starts at once.
@@ -249,6 +277,7 @@ describe('AudioPlayerService', () => {
 		// The service caches its AudioContext for the page lifetime, so every test
 		// shares one — reset the recording, not the singleton.
 		audioPlayerService.stop();
+		clearTracks();
 		ctx.nodes.length = 0;
 
 		eqStore.isEnabled = true;
@@ -365,6 +394,23 @@ describe('AudioPlayerService', () => {
 			const biquads = downstreamOfMatch().filter((n) => n.kind === 'biquad');
 			expect(biquads).toHaveLength(1);
 			expect(biquads[0].frequency.value).toBe(2000);
+		});
+
+		it('plays a site filter as one more band', () => {
+			setFilters([
+				...FILTERS,
+				{ enabled: true, type: 'LSQ', freq: 105, q: 0.707, gain: 4, siteFilter: 'bass' }
+			] as typeof FILTERS);
+			settle();
+			audioPlayerService.play();
+			settle();
+
+			const biquads = downstreamOfMatch().filter((n) => n.kind === 'biquad');
+			expect(biquads).toHaveLength(4);
+			expect(biquads[3].type).toBe('lowshelf');
+			expect(biquads[3].frequency.value).toBe(105);
+			expect(biquads[3].Q.value).toBe(0.707);
+			expect(biquads[3].gain.value).toBe(4);
 		});
 	});
 
@@ -1210,7 +1256,8 @@ describe('AudioPlayerService', () => {
 			expect(mediaSession.handlers.has('seekto')).toBe(false);
 
 			audioPlayerService.setAudioSource('file');
-			await audioPlayerService.loadFile(new File([new Uint8Array(4)], 'song.flac'));
+			audioPlayerService.addFiles([audioFile('song.flac', 30)]);
+			await loaded();
 			audioPlayerService.play();
 			settle();
 			expect(mediaSession.metadata?.title).toBe('song.flac');
@@ -1232,7 +1279,8 @@ describe('AudioPlayerService', () => {
 
 		it('plays a generated signal as live, without a scrubber', async () => {
 			audioPlayerService.setAudioSource('file');
-			await audioPlayerService.loadFile(new File([new Uint8Array(4)], 'song.flac'));
+			audioPlayerService.addFiles([audioFile('song.flac', 30)]);
+			await loaded();
 			expect(mediaSession.handlers.has('seekto')).toBe(true);
 
 			audioPlayerService.setAudioSource('white');
@@ -1240,6 +1288,285 @@ describe('AudioPlayerService', () => {
 				expect(mediaSession.handlers.has(action)).toBe(false);
 			}
 			expect(mediaSession.position?.duration).toBe(Infinity);
+		});
+
+		it('names the track, its artist and its cover', async () => {
+			audioPlayerService.setAudioSource('file');
+			audioPlayerService.addFiles([silentWav('take-5.wav', { tags: TAGS })]);
+			await vi.waitFor(
+				() => expect(audioPlayerService.currentTrack?.coverUrl).toBeTruthy(),
+				TAG_READ
+			);
+			audioPlayerService.play();
+			settle();
+
+			expect(mediaSession.metadata?.title).toBe('Take Five');
+			expect(mediaSession.metadata?.artist).toBe('The Dave Brubeck Quartet');
+			expect(mediaSession.metadata?.artwork[0].src).toBe(audioPlayerService.currentTrack?.coverUrl);
+		});
+
+		it('offers Next only where there is a track to go to, and Previous for any track', async () => {
+			audioPlayerService.setAudioSource('file');
+			audioPlayerService.addFiles([audioFile('a.flac'), audioFile('b.flac')]);
+			await loaded();
+			audioPlayerService.play();
+			settle();
+			// Previous restarts the first track: the display clock that would say whether there is
+			// anything to restart stands still in a hidden tab.
+			expect(mediaSession.handlers.has('previoustrack')).toBe(true);
+
+			mediaSession.press('nexttrack');
+			await loaded();
+			settle();
+			expect(current()).toBe('b.flac');
+			expect(mediaSession.handlers.has('nexttrack')).toBe(false);
+
+			mediaSession.press('previoustrack');
+			expect(current()).toBe('a.flac');
+		});
+	});
+
+	// ── The track list ───────────────────────────────────────────────────────
+
+	describe('the track list', () => {
+		beforeEach(() => {
+			audioPlayerService.setAudioSource('file');
+		});
+
+		afterEach(() => {
+			vi.restoreAllMocks();
+		});
+
+		it('lists files under their names, and decodes only the current one', async () => {
+			const decode = vi.spyOn(ctx, 'decodeAudioData');
+			audioPlayerService.addFiles([
+				audioFile('a.flac', 10),
+				audioFile('b.flac', 20),
+				audioFile('c.flac', 30)
+			]);
+
+			expect(titles()).toEqual(['a.flac', 'b.flac', 'c.flac']);
+			expect(current()).toBe('a.flac');
+			await loaded();
+			expect(audioPlayerService.duration).toBe(10);
+			expect(decode).toHaveBeenCalledTimes(1);
+		});
+
+		it('adds each batch in name order, after the tracks already there', () => {
+			audioPlayerService.addFiles([audioFile('b.flac')]);
+			audioPlayerService.addFiles([audioFile('10 x.flac'), audioFile('2 y.flac')]);
+
+			expect(titles()).toEqual(['b.flac', '2 y.flac', '10 x.flac']);
+			expect(current()).toBe('b.flac');
+		});
+
+		it('takes 50 tracks, and says how many files were left out', () => {
+			const warning = vi.spyOn(toast, 'warning');
+			audioPlayerService.addFiles(Array.from({ length: 49 }, (_, i) => audioFile(`${i}.flac`)));
+			audioPlayerService.addFiles([audioFile('x.flac'), audioFile('y.flac'), audioFile('z.flac')]);
+
+			expect(audioPlayerService.tracks).toHaveLength(50);
+			expect(titles().at(-1)).toBe('x.flac');
+			expect(warning).toHaveBeenCalledTimes(1);
+			expect(warning.mock.calls[0][0]).toBe('Left out 2 files: the list holds up to 50 tracks.');
+		});
+
+		it('plays on into the next track when one ends, and stops after the last', async () => {
+			audioPlayerService.addFiles([audioFile('a.flac', 10), audioFile('b.flac', 20)]);
+			await loaded();
+			audioPlayerService.play();
+
+			fileSource().onended!();
+			expect(current()).toBe('b.flac');
+			await loaded();
+			expect(audioPlayerService.isPlaying).toBe(true);
+			expect(fileSource().buffer).toEqual({ duration: 20 });
+			expect(fileSource().started).toBe(true);
+
+			fileSource().onended!();
+			expect(audioPlayerService.isPlaying).toBe(false);
+			expect(current()).toBe('b.flac');
+			expect(audioPlayerService.currentTime).toBe(0);
+		});
+
+		it('ignores the end of a source it stopped itself', async () => {
+			// A stopped source reports its end a task later, after a quick pause and play started another.
+			audioPlayerService.addFiles([audioFile('a.flac'), audioFile('b.flac')]);
+			await loaded();
+			audioPlayerService.play();
+			const first = fileSource();
+			audioPlayerService.pause();
+			audioPlayerService.play();
+
+			first.onended!();
+			expect(current()).toBe('a.flac');
+			expect(audioPlayerService.isPlaying).toBe(true);
+		});
+
+		it('plays a track picked while playing, and only selects one picked while paused', async () => {
+			audioPlayerService.addFiles([
+				audioFile('a.flac', 10),
+				audioFile('b.flac', 20),
+				audioFile('c.flac', 30)
+			]);
+			await loaded();
+			audioPlayerService.play();
+
+			audioPlayerService.selectTrack(audioPlayerService.tracks[2].id);
+			await loaded();
+			expect(current()).toBe('c.flac');
+			expect(audioPlayerService.isPlaying).toBe(true);
+			expect(fileSource().buffer).toEqual({ duration: 30 });
+
+			audioPlayerService.pause();
+			const sources = ctx.nodes.filter((n) => n.kind === 'buffersource').length;
+			audioPlayerService.selectTrack(audioPlayerService.tracks[1].id);
+			await loaded();
+			expect(current()).toBe('b.flac');
+			expect(audioPlayerService.isPlaying).toBe(false);
+			expect(ctx.nodes.filter((n) => n.kind === 'buffersource')).toHaveLength(sources);
+		});
+
+		it('drops a slow decode that finishes after a later pick', async () => {
+			audioPlayerService.addFiles([audioFile('a.flac', 10), audioFile('b.flac', 20)]);
+			await loaded();
+			const decode = ctx.decodeAudioData.bind(ctx);
+			let finishB!: (buffer: { duration: number }) => void;
+			vi.spyOn(ctx, 'decodeAudioData').mockImplementation((data) =>
+				new Uint8Array(data)[0] === 20
+					? new Promise((resolve) => (finishB = resolve))
+					: decode(data)
+			);
+
+			audioPlayerService.selectTrack(audioPlayerService.tracks[1].id);
+			await vi.waitFor(() => expect(finishB).toBeDefined());
+			audioPlayerService.selectTrack(audioPlayerService.tracks[0].id);
+			finishB({ duration: 20 });
+			await loaded();
+
+			expect(current()).toBe('a.flac');
+			expect(audioPlayerService.duration).toBe(10);
+		});
+
+		it('decodes only the track a run of skips lands on', async () => {
+			audioPlayerService.addFiles(
+				['a', 'b', 'c', 'd', 'e'].map((name, i) => audioFile(`${name}.flac`, 10 + i))
+			);
+			await loaded();
+			const decode = vi.spyOn(ctx, 'decodeAudioData');
+
+			for (let i = 0; i < 4; i++) audioPlayerService.next();
+			await loaded();
+
+			expect(current()).toBe('e.flac');
+			expect(audioPlayerService.duration).toBe(14);
+			expect(decode).toHaveBeenCalledTimes(1);
+		});
+
+		it('goes by the audio clock for Previous and the paused position, with no frame drawn', async () => {
+			// A hidden tab draws no frames, so the display clock stands still.
+			vi.spyOn(globalThis, 'requestAnimationFrame').mockReturnValue(0);
+			audioPlayerService.addFiles([audioFile('a.flac'), audioFile('b.flac')]);
+			await loaded();
+			audioPlayerService.next();
+			await loaded();
+			audioPlayerService.play();
+			const startedAt = ctx.currentTime;
+
+			ctx.currentTime = startedAt + 5;
+			audioPlayerService.previous();
+			expect(current()).toBe('b.flac');
+
+			ctx.currentTime += 4;
+			audioPlayerService.pause();
+			expect(audioPlayerService.currentTime).toBe(4);
+			ctx.currentTime = startedAt;
+		});
+
+		it('stops on a seek to the end of a playing track, and stays on it', async () => {
+			audioPlayerService.addFiles([audioFile('a.flac', 10), audioFile('b.flac')]);
+			await loaded();
+			audioPlayerService.play();
+
+			audioPlayerService.seekTo(10);
+
+			expect(audioPlayerService.isPlaying).toBe(false);
+			expect(audioPlayerService.currentTime).toBe(0);
+			expect(current()).toBe('a.flac');
+			expect(audioPlayerService.fileLoaded).toBe(true);
+		});
+
+		it('steps with next and previous, and previous restarts a track 3 s in', async () => {
+			audioPlayerService.addFiles([audioFile('a.flac'), audioFile('b.flac')]);
+			await loaded();
+			expect(audioPlayerService.canGoPrevious).toBe(false);
+			expect(audioPlayerService.canGoNext).toBe(true);
+			audioPlayerService.seekTo(5);
+			expect(audioPlayerService.canGoPrevious).toBe(true);
+
+			audioPlayerService.next();
+			await loaded();
+			expect(current()).toBe('b.flac');
+			expect(audioPlayerService.canGoNext).toBe(false);
+			audioPlayerService.next();
+			expect(current()).toBe('b.flac');
+
+			audioPlayerService.seekTo(12);
+			audioPlayerService.previous();
+			expect(current()).toBe('b.flac');
+			expect(audioPlayerService.currentTime).toBe(0);
+
+			audioPlayerService.previous();
+			expect(current()).toBe('a.flac');
+		});
+
+		it('moves on from a removed current track, and after the last, stops on the one before', async () => {
+			audioPlayerService.addFiles([audioFile('a.flac'), audioFile('b.flac'), audioFile('c.flac')]);
+			await loaded();
+			audioPlayerService.play();
+
+			audioPlayerService.removeTrack(audioPlayerService.tracks[0].id);
+			expect(titles()).toEqual(['b.flac', 'c.flac']);
+			expect(current()).toBe('b.flac');
+			await loaded();
+			expect(audioPlayerService.isPlaying).toBe(true);
+
+			audioPlayerService.next();
+			await loaded();
+			audioPlayerService.removeTrack(audioPlayerService.tracks[1].id);
+			expect(current()).toBe('b.flac');
+			expect(audioPlayerService.isPlaying).toBe(false);
+
+			audioPlayerService.removeTrack(audioPlayerService.tracks[0].id);
+			expect(audioPlayerService.tracks).toEqual([]);
+			expect(audioPlayerService.canPlay).toBe(false);
+			expect(audioPlayerService.title).toBe('Audio File');
+		});
+
+		it('drops a file that cannot be decoded, says so, and moves on', async () => {
+			vi.spyOn(console, 'error').mockImplementation(() => {});
+			const error = vi.spyOn(toast, 'error');
+			audioPlayerService.addFiles([new File([], 'a-broken.flac'), audioFile('b.flac')]);
+
+			await loaded();
+			expect(error).toHaveBeenCalledTimes(1);
+			expect(error.mock.calls[0][0]).toContain('a-broken.flac');
+			expect(titles()).toEqual(['b.flac']);
+			expect(current()).toBe('b.flac');
+		});
+
+		it('takes the title, artist and cover from the tags, and lets the cover go with its track', async () => {
+			const revoke = vi.spyOn(URL, 'revokeObjectURL');
+			audioPlayerService.addFiles([silentWav('take-5.wav', { tags: TAGS })]);
+			expect(current()).toBe('take-5.wav');
+
+			await vi.waitFor(() => expect(current()).toBe('Take Five'), TAG_READ);
+			const [track] = audioPlayerService.tracks;
+			expect(track.artist).toBe('The Dave Brubeck Quartet');
+			expect(track.coverUrl).toMatch(/^blob:/);
+
+			audioPlayerService.removeTrack(track.id);
+			expect(revoke).toHaveBeenCalledWith(track.coverUrl);
 		});
 	});
 });

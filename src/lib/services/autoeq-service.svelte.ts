@@ -18,9 +18,14 @@ import {
 	type KeptBand
 } from '#lib/workers/autoeq-request.js';
 import { getConfigValue } from '#lib/utils/config.js';
-import { countBandsPerOutput, filtersInScope, type EqChannelScope } from '#lib/utils/eq-channel.js';
+import {
+	countBandsPerOutput,
+	indexedFiltersInScope,
+	type EqChannelScope
+} from '#lib/utils/eq-channel.js';
 import { Equalizer, type EQFilter } from '#lib/utils/equalizer.js';
 import { allowsShelves, envelopeOf, graphicBandsOf } from '#lib/utils/eq-constraint.js';
+import { siteFilterDefs, siteFiltersIn } from './eq-site-filter.js';
 import type { ParsedFRData } from '#lib/types/data-types.js';
 import {
 	eqSourceChannels,
@@ -85,15 +90,30 @@ export function activeGraphicBands(): { freq: number; q: number }[] {
 }
 
 /**
+ * The flat indices of the bands a run in `scope` replaces: the bucket's, less its site filters.
+ * AutoEQ fits the source to the target without them, and they go on top of the result.
+ */
+function replacedIndices(scope: EqChannelScope): Set<number> {
+	const sites = siteFiltersIn(eqStore.filters, siteFilterDefs());
+	return new Set(
+		indexedFiltersInScope(eqStore.filters, scope)
+			.map(({ index }) => index)
+			.filter((index) => !sites.has(index))
+	);
+}
+
+/**
  * How many bands to ask the optimizer for. A non-empty stack still wins, so
  * "add five bands, then Run" keeps working as the way to pick a count by
  * hand; the default only covers the empty case, which used to resolve to a
- * single band and made AutoEQ look broken on first use.
+ * single band and made AutoEQ look broken on first use. 0 when the bands the
+ * run leaves alone already fill the preset's cap: a band fitted then would
+ * push one of them, a site filter included, off the end of the list.
  */
-function resolveBandCount(scope: EqChannelScope, kept: KeptBand[]): number {
-	// Counted within the bucket being replaced — the shared bands aren't
+function resolveBandCount(replaced: Set<number>, kept: KeptBand[]): number {
+	// Counted within the bands being replaced — the shared bands aren't
 	// candidates for a run scoped to one ear, so they must not set its size.
-	let count = filtersInScope(eqStore.filters, scope).length - kept.length;
+	let count = replaced.size - kept.length;
 	if (count === 0) {
 		const raw = getConfigValue('EQUALIZER.AUTOEQ_DEFAULT_BAND_COUNT');
 		count = typeof raw === 'number' && Number.isFinite(raw) ? Math.floor(raw) : NaN;
@@ -101,17 +121,15 @@ function resolveBandCount(scope: EqChannelScope, kept: KeptBand[]): number {
 	}
 	// `replaceFiltersInScope` trims to the preset cap anyway, and truncating an
 	// 8-band solution to 5 fits worse than optimizing for 5 in the first place.
-	// The budget is what the busiest output has left once the buckets this run
+	// The budget is what the busiest output has left once the bands this run
 	// won't touch, and the bands it keeps, are accounted for.
 	const max = eqConstraintsStore.maxBands;
 	if (max > 0) {
 		const untouched = [
-			...eqStore.filters.filter((f) =>
-				scope === 'BOTH' ? f.channel != null : f.channel !== scope
-			),
+			...eqStore.filters.filter((_, i) => !replaced.has(i)),
 			...kept.map((k) => k.filter)
 		];
-		count = Math.min(count, Math.max(1, max - countBandsPerOutput(untouched)));
+		count = Math.min(count, Math.max(0, max - countBandsPerOutput(untouched)));
 	}
 	// A preset saying "unlimited" still has to name a number here: every band
 	// is three more variables for the solver, and past this the fit stops
@@ -323,16 +341,24 @@ class AutoEqService {
 		}
 
 		const scope = eqStore.channelScope;
+		const replaced = replacedIndices(scope);
 		// A graphic EQ's run fills its own fixed bands; there is nothing to keep beside them.
 		const kept =
-			activeGraphicBands().length > 0 ? [] : keptBands(filtersInScope(eqStore.filters, scope));
+			activeGraphicBands().length > 0
+				? []
+				: keptBands(eqStore.filters.filter((_, i) => replaced.has(i)));
+		const bandCount = resolveBandCount(replaced, kept);
+		if (bandCount === 0) {
+			toast.error(m.equalizer_filter_list_band_limit());
+			return false;
+		}
 		const session: Session = {
 			source: sourceUUID,
 			sample: eqStore.sourceSample,
 			target: targetUUID,
 			scope,
 			kept,
-			bandCount: resolveBandCount(scope, kept),
+			bandCount,
 			presetId: eqConstraintsStore.activeId,
 			inputs: null,
 			written: null,

@@ -22,6 +22,7 @@
 		type FilterViolation
 	} from '#lib/utils/eq-constraint.js';
 	import { domainHint } from '#lib/utils/eq-domain-hint.js';
+	import { twMerge } from 'tailwind-merge';
 
 	let {
 		filter,
@@ -296,10 +297,127 @@
 	}
 </script>
 
+{#snippet lockedChip(text: string, locked: boolean)}
+	<span
+		class="block w-full rounded-md bg-base-300 px-1 py-0.5 text-right text-xs text-muted tabular-nums"
+		title={locked ? m.eq_constraint_locked({ label: constraintLabel }) : undefined}
+	>
+		{text}
+	</span>
+{/snippet}
+
+<!-- Type badge — disabled where the slot takes a single type -->
+{#snippet typeBadge()}
+	<Button
+		label={typeShortLabels[filter.type]}
+		hint={typeLocked
+			? m.eq_constraint_locked({ label: constraintLabel })
+			: violation.type
+				? m.eq_constraint_type_violation({ label: constraintLabel })
+				: m.equalizer_filter_card_change_type()}
+		onclick={(e: MouseEvent) => {
+			e.stopPropagation();
+			const allowed = appTypesOf(slot.types);
+			if (typeLocked || allowed.length === 0) return;
+			// Cycle through the types this slot takes on click
+			const next = allowed[(allowed.indexOf(filter.type) + 1) % allowed.length];
+			onUpdate({ type: next });
+		}}
+		variant="muted"
+		size="xs"
+		class={twMerge('w-6.5 p-0', violation.type ? 'ring-1 ring-error' : '')}
+		disabled={typeLocked}
+	/>
+{/snippet}
+
+<!-- Freq — read-only chip where the slot locks it (graphic EQs) -->
+{#snippet freqField()}
+	<span class="min-w-0">
+		{#if freqLocked}
+			{@render lockedChip(String(filter.freq ?? '—'), true)}
+		{:else}
+			<NumberField
+				size="xs"
+				spinner={false}
+				value={filter.freq}
+				min={freqRange.min}
+				max={freqRange.max}
+				step={stepOf('freq')}
+				onfocus={() => handleInputFocus('freq')}
+				onblur={handleInputBlur}
+				onchange={(e) => commitNumberInput(e, 'freq')}
+				onkeydown={(e) => handleInputKeydown(e, 'freq')}
+				class="w-full text-right"
+				title={fieldTitle('freq', 'Hz')}
+				aria-label={m.equalizer_filter_card_freq_field({ index: bandNumber })}
+				aria-invalid={violation.freq ? 'true' : undefined}
+				aria-describedby={violation.freq ? noteIds.freq : undefined}
+			/>
+		{/if}
+	</span>
+{/snippet}
+
+{#snippet gainField()}
+	<span class="min-w-0">
+		{#if gainless}
+			{@render lockedChip('—', false)}
+		{:else if gainLocked}
+			{@render lockedChip(shown('gain', filter.gain) || '—', true)}
+		{:else}
+			<NumberField
+				size="xs"
+				spinner={false}
+				value={shown('gain', filter.gain)}
+				min={gainRange.min}
+				max={gainRange.max}
+				step={stepOf('gain')}
+				onfocus={() => handleInputFocus('gain')}
+				onblur={handleInputBlur}
+				onchange={(e) => commitNumberInput(e, 'gain')}
+				onkeydown={(e) => handleInputKeydown(e, 'gain')}
+				class="w-full text-right"
+				title={fieldTitle('gain', 'dB')}
+				aria-label={m.equalizer_filter_card_gain_field({ index: bandNumber })}
+				aria-invalid={violation.gain ? 'true' : undefined}
+				aria-describedby={violation.gain ? noteIds.gain : undefined}
+			/>
+		{/if}
+	</span>
+{/snippet}
+
+<!-- Q — read-only chip where the slot locks it (graphic EQs) -->
+{#snippet qField()}
+	<span class="min-w-0 flex-1">
+		{#if qLocked}
+			{@render lockedChip(shown('q', filter.q) || '—', true)}
+		{:else}
+			<NumberField
+				size="xs"
+				spinner={false}
+				value={shown('q', filter.q)}
+				min={qRange.min}
+				max={qRange.max}
+				step={stepOf('q')}
+				onfocus={() => handleInputFocus('q')}
+				onblur={handleInputBlur}
+				onchange={(e) => commitNumberInput(e, 'q')}
+				onkeydown={(e) => handleInputKeydown(e, 'q')}
+				class="w-full text-right"
+				title={fieldTitle('q', '')}
+				aria-label={m.equalizer_filter_card_q_field({ index: bandNumber })}
+				aria-invalid={violation.q ? 'true' : undefined}
+				aria-describedby={violation.q ? noteIds.q : undefined}
+			/>
+		{/if}
+	</span>
+{/snippet}
+
+<!--
+	One row of the band list: its cells sit on the list's columns (`listColumns` in `EqFilterList`)
+	through `grid-cols-subgrid`, and follow `isGraphic` as that template does.
+-->
 <div
-	class="overflow-hidden rounded-lg border transition-colors {inactive
-		? 'border-line opacity-70'
-		: 'border-line-strong'}"
+	class="col-span-full grid grid-cols-subgrid items-center py-0.5 {inactive ? 'opacity-70' : ''}"
 	title={inactive
 		? m.eq_constraint_past_max_bands({
 				label: constraintLabel,
@@ -307,9 +425,8 @@
 			})
 		: undefined}
 >
-	<!-- Collapsed row (always visible) -->
-	<div class="flex min-h-8 items-center gap-2 py-0.5 pr-1 pl-2">
-		<!-- Switch — hidden while linked: uniPEQ's bands have no on/off -->
+	<!-- Switch — hidden while linked: uniPEQ's bands have no on/off -->
+	<span class="flex min-h-8 items-center pl-2">
 		{#if !linked}
 			<Switch
 				size="sm"
@@ -319,186 +436,72 @@
 				onCheckedChange={(checked) => onUpdate({ enabled: checked })}
 			/>
 		{/if}
+	</span>
 
-		<!-- Type badge — disabled where the slot takes a single type -->
-		{#if !graphicRow}
+	{#if isGraphic}
+		{@render freqField()}
+		<span class="flex min-w-0 items-center gap-2">
+			{#if graphicRow}
+				<Slider
+					min={Math.round(gainRange.min * 10)}
+					max={Math.round(gainRange.max * 10)}
+					step={Math.round(stepOf('gain') * 10)}
+					value={gainSliderValue}
+					oninput={(e) => onUpdate({ gain: parseFloat(e.currentTarget.value) / 10 })}
+					aria-label="{filter.freq} Hz · {m.equalizer_filter_list_gain()}"
+					aria-valuetext={gainValueText}
+					class="flex-1 {filter.enabled ? '' : 'opacity-70'}"
+				/>
+			{:else}
+				<!-- A band the preset gives no gain to set: its type and Q take the slider's place. -->
+				{@render typeBadge()}
+				<span class="text-xs text-muted select-none">Q</span>
+				{@render qField()}
+			{/if}
+		</span>
+		{@render gainField()}
+	{:else}
+		<span>{@render typeBadge()}</span>
+		{@render freqField()}
+		{@render gainField()}
+		{@render qField()}
+	{/if}
+
+	<span class="-ml-0.75 flex items-center pr-1">
+		{#if expandable}
 			<Button
-				label={typeShortLabels[filter.type]}
-				hint={typeLocked
-					? m.eq_constraint_locked({ label: constraintLabel })
-					: violation.type
-						? m.eq_constraint_type_violation({ label: constraintLabel })
-						: m.equalizer_filter_card_change_type()}
+				title={m.equalizer_filter_card_expand({ index: bandNumber })}
+				aria-expanded={expanded}
+				aria-controls={expanded ? panelId : undefined}
+				onclick={onToggle}
+				variant="ghost"
+				size="icon"
+				class="text-subtle hover:text-accent"
+			>
+				<ChevronDown
+					class="h-4 w-4 shrink-0 transition-transform duration-(--motion-fast) {expanded
+						? 'rotate-180'
+						: ''}"
+				/>
+			</Button>
+		{/if}
+
+		<!-- Delete button — hidden in graphic mode (band slots are part of the preset template) -->
+		{#if !isGraphic}
+			<Button
+				title={m.equalizer_filter_card_remove({ index: bandNumber })}
 				onclick={(e: MouseEvent) => {
 					e.stopPropagation();
-					const allowed = appTypesOf(slot.types);
-					if (typeLocked || allowed.length === 0) return;
-					// Cycle through the types this slot takes on click
-					const next = allowed[(allowed.indexOf(filter.type) + 1) % allowed.length];
-					onUpdate({ type: next });
+					onRemove();
 				}}
-				variant="muted"
-				size="xs"
-				class={violation.type ? 'ring-1 ring-error' : ''}
-				disabled={typeLocked}
-			/>
+				variant="ghost"
+				size="icon"
+				class="text-subtle hover:text-error"
+			>
+				<X class="h-3.5 w-3.5" />
+			</Button>
 		{/if}
-
-		<!-- Freq — read-only chip where the slot locks it (graphic EQs) -->
-		<label
-			class="inline-flex shrink-0 items-baseline gap-0.5 {graphicRow ? 'w-16 flex-none' : 'flex-3'}"
-		>
-			{#if freqLocked}
-				<span
-					class="w-full rounded-md bg-base-300 px-1 py-0.5 text-right text-xs text-muted tabular-nums"
-					title={m.eq_constraint_locked({ label: constraintLabel })}
-				>
-					{filter.freq ?? '—'}
-				</span>
-			{:else}
-				<NumberField
-					size="xs"
-					spinner={false}
-					value={filter.freq}
-					min={freqRange.min}
-					max={freqRange.max}
-					step={stepOf('freq')}
-					onfocus={() => handleInputFocus('freq')}
-					onblur={handleInputBlur}
-					onchange={(e) => commitNumberInput(e, 'freq')}
-					onkeydown={(e) => handleInputKeydown(e, 'freq')}
-					class="w-full text-right"
-					title={fieldTitle('freq', 'Hz')}
-					aria-label={m.equalizer_filter_card_freq_field({ index: bandNumber })}
-					aria-invalid={violation.freq ? 'true' : undefined}
-					aria-describedby={violation.freq ? noteIds.freq : undefined}
-				/>
-			{/if}
-			<span class="text-xs text-muted select-none">Hz</span>
-		</label>
-
-		{#if graphicRow}
-			<Slider
-				min={Math.round(gainRange.min * 10)}
-				max={Math.round(gainRange.max * 10)}
-				step={Math.round(stepOf('gain') * 10)}
-				value={gainSliderValue}
-				oninput={(e) => onUpdate({ gain: parseFloat(e.currentTarget.value) / 10 })}
-				aria-label="{filter.freq} Hz · {m.equalizer_filter_list_gain()}"
-				aria-valuetext={gainValueText}
-				class="flex-1 {filter.enabled ? '' : 'opacity-70'}"
-			/>
-		{/if}
-
-		<!-- Gain -->
-		<label
-			class="inline-flex shrink-0 items-baseline gap-0.5 {graphicRow ? 'w-16 flex-none' : 'flex-2'}"
-		>
-			{#if gainless}
-				<span
-					class="w-full rounded-md bg-base-300 px-1 py-0.5 text-right text-xs text-muted tabular-nums"
-				>
-					—
-				</span>
-			{:else if gainLocked}
-				<span
-					class="w-full rounded-md bg-base-300 px-1 py-0.5 text-right text-xs text-muted tabular-nums"
-					title={m.eq_constraint_locked({ label: constraintLabel })}
-				>
-					{shown('gain', filter.gain) || '—'}
-				</span>
-			{:else}
-				<NumberField
-					size="xs"
-					spinner={false}
-					value={shown('gain', filter.gain)}
-					min={gainRange.min}
-					max={gainRange.max}
-					step={stepOf('gain')}
-					onfocus={() => handleInputFocus('gain')}
-					onblur={handleInputBlur}
-					onchange={(e) => commitNumberInput(e, 'gain')}
-					onkeydown={(e) => handleInputKeydown(e, 'gain')}
-					class="w-full text-right"
-					title={fieldTitle('gain', 'dB')}
-					aria-label={m.equalizer_filter_card_gain_field({ index: bandNumber })}
-					aria-invalid={violation.gain ? 'true' : undefined}
-					aria-describedby={violation.gain ? noteIds.gain : undefined}
-				/>
-			{/if}
-			<span class="text-xs text-muted select-none">dB</span>
-		</label>
-
-		<!-- Q — read-only chip where the slot locks it (graphic EQs) -->
-		{#if !graphicRow}
-			<label class="inline-flex flex-2 shrink-0 items-baseline gap-0.5">
-				<span class="text-xs text-muted select-none">Q</span>
-				{#if qLocked}
-					<span
-						class="w-full rounded-md bg-base-300 px-1 py-0.5 text-right text-xs text-muted tabular-nums"
-						title={m.eq_constraint_locked({ label: constraintLabel })}
-					>
-						{shown('q', filter.q) || '—'}
-					</span>
-				{:else}
-					<NumberField
-						size="xs"
-						spinner={false}
-						value={shown('q', filter.q)}
-						min={qRange.min}
-						max={qRange.max}
-						step={stepOf('q')}
-						onfocus={() => handleInputFocus('q')}
-						onblur={handleInputBlur}
-						onchange={(e) => commitNumberInput(e, 'q')}
-						onkeydown={(e) => handleInputKeydown(e, 'q')}
-						class="w-full text-right"
-						title={fieldTitle('q', '')}
-						aria-label={m.equalizer_filter_card_q_field({ index: bandNumber })}
-						aria-invalid={violation.q ? 'true' : undefined}
-						aria-describedby={violation.q ? noteIds.q : undefined}
-					/>
-				{/if}
-			</label>
-		{/if}
-
-		<div class="-ml-0.75 flex items-center">
-			{#if expandable}
-				<Button
-					title={m.equalizer_filter_card_expand({ index: bandNumber })}
-					aria-expanded={expanded}
-					aria-controls={expanded ? panelId : undefined}
-					onclick={onToggle}
-					variant="ghost"
-					size="icon"
-					class="text-subtle hover:text-accent"
-				>
-					<ChevronDown
-						class="h-4 w-4 shrink-0 transition-transform duration-(--motion-fast) {expanded
-							? 'rotate-180'
-							: ''}"
-					/>
-				</Button>
-			{/if}
-
-			<!-- Delete button — hidden in graphic mode (band slots are part of the preset template) -->
-			{#if !isGraphic}
-				<Button
-					title={m.equalizer_filter_card_remove({ index: bandNumber })}
-					onclick={(e: MouseEvent) => {
-						e.stopPropagation();
-						onRemove();
-					}}
-					variant="ghost"
-					size="icon"
-					class="text-subtle hover:text-error"
-				>
-					<X class="h-3.5 w-3.5" />
-				</Button>
-			{/if}
-		</div>
-		<!-- Expand/collapse button -->
-	</div>
+	</span>
 
 	<!-- What a rejected field says to a screen reader; the ring and `title` are visual-only. -->
 	{#each FIELDS as field (field)}
@@ -512,7 +515,7 @@
 		<div
 			id={panelId}
 			transition:slideOrFade={{ duration: MOTION_FAST }}
-			class="flex flex-col gap-3 px-3 pt-0.5 pb-4"
+			class="col-span-full flex flex-col gap-3 px-3 pt-0.5 pb-4"
 			class:opacity-70={!filter.enabled}
 		>
 			{#if slot.label}

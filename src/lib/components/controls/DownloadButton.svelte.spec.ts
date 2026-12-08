@@ -1,7 +1,7 @@
 /**
  * `DownloadButton` is the per-row download control. A plain curve downloads on
  * click; a sample set opens a two-option menu (average only / all samples).
- * The bits-ui Popover renders into a portal, hence `page.getBy*`.
+ * The bits-ui menu renders into a portal, hence `page.getBy*`.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -43,7 +43,9 @@ describe('DownloadButton', () => {
 		await render(DownloadButton, { uuid: 'p', item: makeItem() });
 		await page.getByRole('button', { name: 'Download' }).click();
 		expect(download).toHaveBeenCalledExactlyOnceWith('p', { runs: false });
-		await expect.element(page.getByRole('button', { name: 'All samples' })).not.toBeInTheDocument();
+		await expect
+			.element(page.getByRole('menuitem', { name: 'All samples' }))
+			.not.toBeInTheDocument();
 	});
 
 	it('names the plain button after the curve when it is given one', async () => {
@@ -58,30 +60,30 @@ describe('DownloadButton', () => {
 		it('names the menu trigger after the curve when it is given one', async () => {
 			await render(DownloadButton, { uuid: 'p', item, name: 'Brand Phone' });
 			await page.getByRole('button', { name: 'Download Brand Phone' }).click();
-			await expect.element(page.getByRole('button', { name: 'Average only' })).toBeVisible();
+			await expect.element(page.getByRole('menuitem', { name: 'Average only' })).toBeVisible();
 		});
 
 		it('asks before downloading', async () => {
 			await render(DownloadButton, { uuid: 'p', item });
 			await page.getByRole('button', { name: 'Download' }).click();
 			expect(download).not.toHaveBeenCalled();
-			await expect.element(page.getByRole('button', { name: 'Average only' })).toBeVisible();
+			await expect.element(page.getByRole('menuitem', { name: 'Average only' })).toBeVisible();
 		});
 
 		it('"Average only" exports the average alone', async () => {
 			await render(DownloadButton, { uuid: 'p', item });
 			await page.getByRole('button', { name: 'Download' }).click();
-			await page.getByRole('button', { name: 'Average only' }).click();
+			await page.getByRole('menuitem', { name: 'Average only' }).click();
 			expect(download).toHaveBeenCalledExactlyOnceWith('p', { runs: false });
 		});
 
 		it('"All samples" exports the runs too, and closes the menu', async () => {
 			await render(DownloadButton, { uuid: 'p', item });
 			await page.getByRole('button', { name: 'Download' }).click();
-			await page.getByRole('button', { name: 'All samples' }).click();
+			await page.getByRole('menuitem', { name: 'All samples' }).click();
 			expect(download).toHaveBeenCalledExactlyOnceWith('p', { runs: true });
 			await expect
-				.element(page.getByRole('button', { name: 'All samples' }))
+				.element(page.getByRole('menuitem', { name: 'All samples' }))
 				.not.toBeInTheDocument();
 		});
 
@@ -89,7 +91,7 @@ describe('DownloadButton', () => {
 			await render(DownloadButton, { uuid: 'p', item });
 			await page.getByRole('button', { name: 'Download' }).click();
 			await expect
-				.element(page.getByRole('button', { name: 'All samples' }))
+				.element(page.getByRole('menuitem', { name: 'All samples' }))
 				.toHaveAccessibleDescription('The average plus every sample, as a .zip');
 		});
 	});

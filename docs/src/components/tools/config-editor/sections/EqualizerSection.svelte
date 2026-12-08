@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { configEditor } from '../config-store.svelte';
 	import AccordionSection from '../shared/AccordionSection.svelte';
+	import FilterListEditor from '../shared/FilterListEditor.svelte';
+
+	/** A site filter is a band: `TILT` is a slope across the whole curve, so the app skips it. */
+	const SITE_FILTER_TYPES = ['LSQ', 'HSQ', 'PK'];
 
 	/**
 	 * `min` only constrains the spinner arrows — a cleared or pasted field still
@@ -16,7 +20,7 @@
 <AccordionSection
 	id="section-equalizer"
 	title="Equalizer"
-	description="Defaults for the Equalizer panel."
+	description="Defaults and site filters for the Equalizer panel."
 	learnMoreHref="./guide-for-admins/customize-page#equalizer"
 	optional
 	bind:enabled={config.EQUALIZER_ENABLED}
@@ -62,5 +66,14 @@
 		Where Hardware EQ and the constraint picker read device and app EQ limits from: a copy of the
 		<a href="https://github.com/potatosalad775/eqcaps" target="_blank" rel="noopener">eqcaps</a>
 		<code>/v1/</code> channel, for a mirror or a self-hosted copy.
+	</div>
+
+	<div class="ceSubSection">
+		<div class="ceSubSectionTitle">Site Filters</div>
+		<div class="ceSectionDescription">
+			Named filters visitors add to their EQ from the <strong>Add</strong> menu. Only the gain
+			moves, within <em>Min gain</em> and <em>Max gain</em>. Leave the list empty for none.
+		</div>
+		<FilterListEditor bind:filters={config.EQUALIZER.FILTERS} types={SITE_FILTER_TYPES} />
 	</div>
 </AccordionSection>

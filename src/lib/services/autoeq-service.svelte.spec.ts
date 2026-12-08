@@ -26,7 +26,7 @@ import type { AutoEqOutcome } from '#lib/workers/autoeq-request.js';
 import type { FRDataObject } from '#lib/types/data-types.js';
 import type { EQFilter } from '#lib/utils/equalizer.js';
 import * as m from '#lib/paraglide/messages.js';
-import { parametricPreset } from '#lib/utils/__fixtures__/eq-profiles.js';
+import { graphicPreset, parametricPreset } from '#lib/utils/__fixtures__/eq-profiles.js';
 import { BASS_FILTER, setSiteFilters } from './eq-site-filter.fixtures.js';
 import {
 	DEFAULT_OPTS,
@@ -416,6 +416,20 @@ describe('autoEqService', () => {
 			expect(runInWorker).not.toHaveBeenCalled();
 			expect(toast.error).toHaveBeenCalledOnce();
 			expect(eqStore.filters).toEqual([BASS]);
+		});
+
+		it('runs on a graphic EQ with as many site filters as it has rows', async () => {
+			setSiteFilters([BASS_FILTER]);
+			const graphic = graphicPreset('one-row', [{ freq: 1000, q: 1.4 }]);
+			eqConstraintsStore.presets = [...BUILTIN_PRESETS, graphic];
+			eqConstraintsStore.activeId = graphic.id;
+			eqStore.filters = [BASS];
+			seedPair();
+
+			expect(autoEqService.run()).toBe(true);
+
+			await vi.waitFor(() => expect(runInWorker).toHaveBeenCalledOnce());
+			expect(toast.error).not.toHaveBeenCalled();
 		});
 
 		it('keeps the site filters, after the bands it fitted', async () => {

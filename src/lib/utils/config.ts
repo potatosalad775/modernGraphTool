@@ -4,10 +4,11 @@ import { getLocale } from '#lib/paraglide/runtime.js';
 type I18nValue<T> = T | { default: T; i18n: Record<string, T> };
 
 /**
- * A localised list merged with its default, by the localised array. Merged once, so a reader that
- * parses a list once per value (`siteFilterDefs`) can tell an unchanged one by identity.
+ * A localised list merged with its default, by the localised array and then the default one.
+ * Merged once, so a reader that parses a list once per value (`siteFilterDefs`) can tell an
+ * unchanged one by identity.
  */
-const mergedLists = new WeakMap<object, unknown[]>();
+const mergedLists = new WeakMap<object, WeakMap<object, unknown[]>>();
 
 /** Resolves an operator config value that may be plain or i18n-wrapped.
  *  When both default and i18n values are arrays of objects, each entry is
@@ -20,7 +21,9 @@ export function resolveI18nValue<T>(value: I18nValue<T>, lang: string): T {
 		const localized = wrapper.i18n[lang];
 		if (localized === undefined) return wrapper.default;
 		if (Array.isArray(wrapper.default) && Array.isArray(localized)) {
-			const cached = mergedLists.get(localized);
+			let byDefault = mergedLists.get(localized);
+			if (!byDefault) mergedLists.set(localized, (byDefault = new WeakMap()));
+			const cached = byDefault.get(wrapper.default);
 			if (cached) return cached as T;
 			const merged = (localized as unknown[]).map((item, i) => {
 				const def = (wrapper.default as unknown[])[i];
@@ -29,7 +32,7 @@ export function resolveI18nValue<T>(value: I18nValue<T>, lang: string): T {
 				}
 				return item;
 			});
-			mergedLists.set(localized, merged);
+			byDefault.set(wrapper.default, merged);
 			return merged as T;
 		}
 		return localized;

@@ -122,9 +122,10 @@ function resolveBandCount(replaced: Set<number>, kept: KeptBand[]): number {
 	// `replaceFiltersInScope` trims to the preset cap anyway, and truncating an
 	// 8-band solution to 5 fits worse than optimizing for 5 in the first place.
 	// The budget is what the busiest output has left once the bands this run
-	// won't touch, and the bands it keeps, are accounted for.
+	// won't touch, and the bands it keeps, are accounted for. Not on a graphic EQ: the run fills
+	// the preset's own rows, and a site filter after them takes none.
 	const max = eqConstraintsStore.maxBands;
-	if (max > 0) {
+	if (max > 0 && activeGraphicBands().length === 0) {
 		const untouched = [
 			...eqStore.filters.filter((_, i) => !replaced.has(i)),
 			...kept.map((k) => k.filter)

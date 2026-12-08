@@ -374,19 +374,44 @@ export function projectFilter(filter: EQFilter, profile: Profile, slot: number):
  * per-channel bands into shared ones, since a graphic EQ has no per-ear structure to keep.
  *
  * A band of `fixed` (by identity) takes only the projected gain: its type, frequency and Q stay.
+ * On a graphic profile it is left out of the fold. One that is a row (its type, frequency and Q)
+ * is that row, whatever the fold gave it; any other follows the rows, past the band cap.
  */
 export function conformFilters(
 	filters: EQFilter[],
 	profile: Profile,
 	fixed?: ReadonlySet<EQFilter>
 ): EQFilter[] {
-	if (isGraphicProfile(profile)) return foldOntoGraphicBands(filters, profile);
+	const gainOnly = (f: EQFilter, slot: number): EQFilter => ({
+		...f,
+		gain: projectFilter(f, profile, slot).gain
+	});
+	if (isGraphicProfile(profile)) {
+		const placed = new Set<EQFilter>();
+		const rows = foldOntoGraphicBands(
+			filters.filter((f) => !fixed?.has(f)),
+			profile
+		).map((row, slot) => {
+			const own = filters.find(
+				(f) =>
+					fixed?.has(f) &&
+					!placed.has(f) &&
+					f.type === row.type &&
+					f.freq === row.freq &&
+					f.q === row.q
+			);
+			if (!own) return row;
+			placed.add(own);
+			return gainOnly(own, slot);
+		});
+		const after = filters.filter((f) => fixed?.has(f) && !placed.has(f));
+		return [...rows, ...after.map((f, i) => gainOnly(f, rows.length + i))];
+	}
 	const kept = trimToBandsPerOutput(filters, maxBandsOf(profile));
 	const slots = assignSlots(kept, profile);
-	return kept.map((f, i) => {
-		const projected = projectFilter(f, profile, slots[i]);
-		return fixed?.has(f) ? { ...f, gain: projected.gain } : projected;
-	});
+	return kept.map((f, i) =>
+		fixed?.has(f) ? gainOnly(f, slots[i]) : projectFilter(f, profile, slots[i])
+	);
 }
 
 const GRAPHIC_FOLD_LOG_THRESHOLD = Math.log(2); // ±1 octave

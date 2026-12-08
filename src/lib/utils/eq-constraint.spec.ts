@@ -187,6 +187,28 @@ describe('conformFilters', () => {
 		expect(out.every((f) => f.type === 'PK' && f.q === 1.4)).toBe(true);
 	});
 
+	it('keeps a fixed band after a graphic EQ’s rows, out of the fold, with its gain projected', () => {
+		const fixed = { ...pk(950, 30), type: 'LSQ' as const };
+		const out = conformFilters([pk(1000, 4), fixed], GRAPHIC, new Set([fixed]));
+		expect(out.map((f) => [f.type, f.freq, f.gain])).toEqual([
+			['PK', 100, 0],
+			['PK', 1000, 4],
+			['PK', 10000, 0],
+			['LSQ', 950, 10]
+		]);
+	});
+
+	// An AutoEQ run fits every row, the one a site filter already is included.
+	it('keeps a fixed band that is one of a graphic EQ’s rows as that row, over a band folded there', () => {
+		const fixed = pk(1000, 4, 1.4, { siteFilter: 'ear' });
+		const list = [pk(100, 2, 1.4), pk(1000, -2, 1.4), fixed];
+		expect(conformFilters(list, GRAPHIC, new Set([fixed]))).toEqual([
+			pk(100, 2, 1.4),
+			fixed,
+			pk(10000, 0, 1.4)
+		]);
+	});
+
 	it('clamps folded gains to the graphic EQ’s gain range', () => {
 		expect(conformFilters([pk(1000, 30)], GRAPHIC)[1].gain).toBe(10);
 	});

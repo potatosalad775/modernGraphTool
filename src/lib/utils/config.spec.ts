@@ -106,6 +106,14 @@ describe('resolveI18nValue', () => {
 		expect(resolveI18nValue(value, 'ko')).toBe(resolveI18nValue(value, 'ko'));
 	});
 
+	it('merges one localized list with each default it is paired with', () => {
+		const ko: { name: string; q?: number }[] = [{ name: '가' }];
+		const first = resolveI18nValue({ default: [{ name: 'A', q: 1 }], i18n: { ko } }, 'ko');
+		const second = resolveI18nValue({ default: [{ name: 'B', q: 2 }], i18n: { ko } }, 'ko');
+		expect(first).toEqual([{ name: '가', q: 1 }]);
+		expect(second).toEqual([{ name: '가', q: 2 }]);
+	});
+
 	it('localized array item completely overrides non-object entries', () => {
 		const value = {
 			default: ['alpha', 'beta'],

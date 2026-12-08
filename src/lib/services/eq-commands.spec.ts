@@ -750,6 +750,25 @@ describe('eqCommands', () => {
 			});
 		});
 
+		// A share link can open one under a graphic EQ, which has no row for it.
+		it('stay through a run on a graphic EQ, after its rows, their gain inside its range', () => {
+			const graphic = graphicPreset('two', [
+				{ freq: 100, q: 1.4 },
+				{ freq: 1000, q: 1.4 }
+			]);
+			eqConstraintsStore.presets = [graphic];
+			eqConstraintsStore.activeId = graphic.id;
+			eqStore.filters = [{ ...bass, gain: 15 }];
+			const rows = [
+				makeFilter({ freq: 100, q: 1.4, gain: 2 }),
+				makeFilter({ freq: 1000, q: 1.4, gain: -3 })
+			];
+
+			eqCommands.replaceFiltersInScope(rows, 'BOTH');
+
+			expect(eqStore.filters).toEqual([...rows, { ...bass, gain: 10 }]);
+		});
+
 		it('stay through a run that replaces the shared bands, after them', () => {
 			const left = makeFilter({ freq: 200, channel: 'L' });
 			eqStore.filters = [makeFilter({ freq: 100 }), bass, left];

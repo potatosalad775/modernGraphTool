@@ -149,6 +149,14 @@ bits-ui가 렌더링하는 대로 둡니다.</li>
 24px부터 <code dir="auto">--control-lg</code> 40px까지)에서 정해지므로, 한 줄에 놓인 컨트롤의 높이가 맞습니다. 모서리는
 요소의 종류를 따릅니다: 컨트롤은 <code dir="auto">rounded-md</code>, 떠 있는 패널이나 카드는 <code dir="auto">rounded-lg</code>, 다이얼로그는
 <code dir="auto">rounded-xl</code>.</li>
+<li><code dir="auto">Button</code>의 variant는 모양이 아니라 버튼이 하는 일로 고르세요. <code dir="auto">primary</code>는 한 섹션의 주된 동작이며
+많아야 하나입니다. <code dir="auto">outline</code>은 그 밖에 단독으로 놓인 동작, <code dir="auto">ghost</code>는 아이콘이나 행·툴바 안의 동작,
+<code dir="auto">muted</code>는 조용한 채움 버튼(행마다 있는 스테퍼, 툴바의 스크린샷과 공유), <code dir="auto">destructive</code>는 삭제입니다. 켜진
+상태로 남는 버튼은 <code dir="auto">pressed</code>를 쓰며, 그러면 accent 색이 됩니다. <code dir="auto">secondary</code>는 앱 안의 동작에 쓰지
+않습니다. 구매 링크처럼 다른 곳으로 이어지는 것을 표시합니다.</li>
+<li>모션의 길이는 두 가지입니다. 제자리에서 상태가 바뀔 때는 <code dir="auto">duration-(--motion-fast)</code>(150ms), 무언가
+이동하거나 나타날 때는 <code dir="auto">duration-(--motion-slow)</code>(250ms)를 씁니다. Svelte 트랜지션은
+<code dir="auto">#lib/utils/motion.svelte.js</code>의 <code dir="auto">MOTION_FAST</code>나 <code dir="auto">MOTION_SLOW</code>를 받습니다.</li>
 </ul>
 <p>색상은 <code dir="auto">text-zinc-500</code> 같은 고정 팔레트 값이 아니라 항상 의미 토큰(<code dir="auto">bg-base-100</code>,
 <code dir="auto">text-muted</code>, <code dir="auto">border-line</code>, <code dir="auto">text-primary</code> 등)을 거치게 하세요. 그래야 운영자 테마가 일관되게 유지됩니다.</p>

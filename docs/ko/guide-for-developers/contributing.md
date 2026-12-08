@@ -117,6 +117,14 @@ UI는 HTML 요소를 그대로 쓰지 말고 `src/lib/components/atoms/`의 래�
   24px부터 `--control-lg` 40px까지)에서 정해지므로, 한 줄에 놓인 컨트롤의 높이가 맞습니다. 모서리는
   요소의 종류를 따릅니다: 컨트롤은 `rounded-md`, 떠 있는 패널이나 카드는 `rounded-lg`, 다이얼로그는
   `rounded-xl`.
+- `Button`의 variant는 모양이 아니라 버튼이 하는 일로 고르세요. `primary`는 한 섹션의 주된 동작이며
+  많아야 하나입니다. `outline`은 그 밖에 단독으로 놓인 동작, `ghost`는 아이콘이나 행·툴바 안의 동작,
+  `muted`는 조용한 채움 버튼(행마다 있는 스테퍼, 툴바의 스크린샷과 공유), `destructive`는 삭제입니다. 켜진
+  상태로 남는 버튼은 `pressed`를 쓰며, 그러면 accent 색이 됩니다. `secondary`는 앱 안의 동작에 쓰지
+  않습니다. 구매 링크처럼 다른 곳으로 이어지는 것을 표시합니다.
+- 모션의 길이는 두 가지입니다. 제자리에서 상태가 바뀔 때는 `duration-(--motion-fast)`(150ms), 무언가
+  이동하거나 나타날 때는 `duration-(--motion-slow)`(250ms)를 씁니다. Svelte 트랜지션은
+  `#lib/utils/motion.svelte.js`의 `MOTION_FAST`나 `MOTION_SLOW`를 받습니다.
 
 색상은 `text-zinc-500` 같은 고정 팔레트 값이 아니라 항상 의미 토큰(`bg-base-100`,
 `text-muted`, `border-line`, `text-primary` 등)을 거치게 하세요. 그래야 운영자 테마가 일관되게 유지됩니다.

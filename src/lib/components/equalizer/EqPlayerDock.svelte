@@ -10,15 +10,9 @@
 	/** The tour step that frames the dock, where the panel wants it framed. */
 	let {
 		tutorialTarget,
-		cover = false,
 		sheetHeight = $bindable(0)
 	}: {
 		tutorialTarget?: string;
-		/**
-		 * The panel is short, as on a phone: the sheet may grow over all of it. Otherwise it
-		 * stops short of the panel's header and tab strip.
-		 */
-		cover?: boolean;
 		/**
 		 * The sheet's height as last measured: how much of the panel it lies over, up from the
 		 * bar, while it is open. It keeps its last value once the sheet is gone.
@@ -65,8 +59,11 @@
 	and slides upward. The panel pads its scrollers by its height, so what the sheet hides can
 	be scrolled out from under it, and makes inert what cannot.
 
-	In a tall panel the cap leaves 12rem for the header, the tab strip and a couple of rows of tab
-	content. With `cover` that would leave a track list a sliver, so the cap is the panel itself.
+	The cap shares the panel's height out in turn: the sheet takes up to 26rem first, room for its
+	controls and a track list; the panel keeps up to 24rem above it, for the header, the tab strip
+	and a few rows of tab content; the sheet takes the rest. A phone's panel, which shares the
+	screen with the graph, is used up by the first share, so the sheet may cover all of it; a
+	desktop's full-height panel keeps its 24rem. Neither share shrinks as the panel grows.
 -->
 <section
 	aria-label={m.equalizer_player_label()}
@@ -81,7 +78,7 @@
 			id={sheetId}
 			class="absolute inset-x-0 z-10 flex flex-col overflow-y-auto border-t border-line-strong bg-base-200 shadow-[0_-6px_16px_-8px_rgb(0_0_0/0.25)]"
 			style:bottom="{barHeight}px"
-			style:max-height="calc(100% - {barHeight}px{cover ? '' : ' - 12rem'})"
+			style:max-height="max(min(100% - {barHeight}px, 26rem), 100% - {barHeight}px - 24rem)"
 			data-tutorial-target={tutorialTarget}
 			in:slideOrFade={{ duration: MOTION_SLOW }}
 			out:slideOrFade={{ duration: MOTION_FAST }}

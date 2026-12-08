@@ -304,7 +304,29 @@
 		outline-offset: 6px;
 	}
 
-	/* A roomy slider's box is its padding too: the ring goes where it would around the bare track. */
+	/*
+	 * A roomy slider's box is 28px tall and transparent: the 4px track is the engine's own track
+	 * element. Painting it as the input's background, clipped to a padded content box, squeezes
+	 * the corner radius into a point.
+	 */
+	input[type='range'].appearance-none[data-roomy]::-webkit-slider-runnable-track {
+		height: 0.25rem;
+		border-radius: 9999px;
+		background: var(--color-line-control);
+	}
+
+	input[type='range'].appearance-none[data-roomy]::-moz-range-track {
+		height: 0.25rem;
+		border-radius: 9999px;
+		background: var(--color-line-control);
+	}
+
+	/* WebKit hangs the thumb from the track's top edge; Gecko centres it. */
+	input[type='range'].appearance-none[data-roomy]::-webkit-slider-thumb {
+		margin-top: -0.375rem;
+	}
+
+	/* The ring goes where it would around the bare track, not around the whole box. */
 	input[type='range'].appearance-none[data-roomy]:focus-visible {
 		outline-offset: -6px;
 	}

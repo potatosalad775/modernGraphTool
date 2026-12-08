@@ -89,14 +89,14 @@
 		return `${hz < DECIMAL_BELOW_HZ ? hz.toFixed(1) : hz} Hz`;
 	});
 
-	/** A slider end's frequency, short enough for the row's 36 px cell: 20, 1.5k, 20k. */
+	/** A slider end's frequency, short enough for the row's 28 px cell: 20, 1.5k, 20k. */
 	function formatHzShort(hz: number): string {
 		return hz >= 1000 ? `${+(hz / 1000).toFixed(1)}k` : `${Math.round(hz)}`;
 	}
 
 	/** Every slider row: a cell, the slider, a cell, so the three sliders share their edges. */
 	const sliderRow =
-		'grid min-h-7 grid-cols-[36px_minmax(0,1fr)_36px] items-center gap-2 text-xs text-muted tabular-nums';
+		'grid min-h-7 grid-cols-[28px_minmax(0,1fr)_32px] items-center gap-2 text-xs text-muted tabular-nums';
 
 	const hasTracks = $derived(audioPlayerService.tracks.length > 0);
 	const nowPlaying = $derived(audioPlayerService.currentTrack);
@@ -135,7 +135,7 @@
 	Every level can shrink, so in a sheet held to a height the track list is what scrolls.
 -->
 <div class="@container flex min-h-0 flex-col">
-	<div class="flex min-h-0 flex-col gap-2.5 @2xl:flex-row @2xl:gap-4">
+	<div class="flex min-h-0 flex-col gap-2 @2xl:flex-row @2xl:gap-4">
 		<!-- Hidden, not unmounted, while empty: the track list hands focus on after its last track goes. -->
 		<div class={hasTracks ? 'flex min-h-0 flex-col @2xl:min-w-0 @2xl:flex-1' : 'hidden'}>
 			{#if audioPlayerService.audioSource === 'file'}
@@ -143,11 +143,7 @@
 			{/if}
 		</div>
 
-		<div
-			class="flex shrink-0 flex-col {hasTracks
-				? '@2xl:box-content @2xl:w-80 @2xl:border-l @2xl:border-line-strong @2xl:pl-4'
-				: '@2xl:flex-1'}"
-		>
+		<div class="flex shrink-0 flex-col {hasTracks ? '@2xl:box-content @2xl:w-80' : '@2xl:flex-1'}">
 			<!--
 				Beside a list taller than the controls, the room above them: the track that is playing
 				goes there. It lies over the room instead of taking part in the column's height, so
@@ -185,7 +181,7 @@
 				</div>
 			{/if}
 
-			<div class="flex shrink-0 flex-col gap-2.5">
+			<div class="flex shrink-0 flex-col gap-2">
 				<!-- Tone controls (only when tone selected) -->
 				{#if audioPlayerService.audioSource === 'tone'}
 					<div>
@@ -422,7 +418,7 @@
 				</div>
 
 				<!-- Source select, and beside it the picker for the file source -->
-				<div class="flex items-center gap-2">
+				<div class="mt-1 flex items-center gap-2">
 					<NativeSelect
 						size="md"
 						aria-label={m.equalizer_player_source_label()}

@@ -34,13 +34,6 @@
 	let width = $state(0);
 	// Measured rather than a container query, so the tab list and its ARIA state follow the layout.
 	const wide = $derived(width >= 720);
-	let height = $state(0);
-	/**
-	 * Under this the player's sheet may grow over the whole panel: on a phone, stopping short of
-	 * the header and the tabs would leave a track list a sliver.
-	 */
-	const PLAYER_COVERS_BELOW_PX = 640;
-	const playerCovers = $derived(height > 0 && height < PLAYER_COVERS_BELOW_PX);
 
 	/** The tabs and, wide, the filter list: what the sheet lies over first, from the bottom up. */
 	let bodyHeight = $state(0);
@@ -77,7 +70,6 @@
 	class="relative flex h-full flex-col"
 	style:--player-sheet="{sheetHeight}px"
 	bind:clientWidth={width}
-	bind:clientHeight={height}
 >
 	<div
 		class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-strong bg-base-200 px-3 py-1"
@@ -178,11 +170,7 @@
 		the History tab only where it sits right under that tab: wide, the box around both would
 		take in the filter list's column too.
 	-->
-	<EqPlayerDock
-		tutorialTarget={wide ? undefined : 'eq_listen'}
-		cover={playerCovers}
-		bind:sheetHeight={sheetMeasured}
-	/>
+	<EqPlayerDock tutorialTarget={wide ? undefined : 'eq_listen'} bind:sheetHeight={sheetMeasured} />
 </div>
 
 {#snippet filterList()}

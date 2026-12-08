@@ -25,11 +25,16 @@
 	let catalogState = $state<'idle' | 'loading' | 'ready' | 'failed'>('idle');
 	/** Catalog entry being fetched — its row shows a spinner-free "Loading…" label. */
 	let pendingId = $state<string | null>(null);
+	/** Counts the dialog's closings, so a pick can tell it was made in an earlier opening. */
+	let session = 0;
 
 	// The search box only makes sense while the panel is open; reset it on close
 	// so the next open starts from the full list.
 	$effect(() => {
-		if (!open) query = '';
+		if (!open) {
+			query = '';
+			session++;
+		}
 	});
 
 	// The database is only fetched once someone opens the picker. The client
@@ -115,11 +120,12 @@
 	async function selectEntry(entry: IndexEntry) {
 		if (pendingId) return;
 		pendingId = entry.id;
+		const picked = session;
 		const { eqcapsClient } = await import('#lib/services/eqcaps-client.js');
 		const profile = await eqcapsClient().loadProfile(entry.id);
 		pendingId = null;
-		// Dismissed while it loaded: the pick was withdrawn.
-		if (!open) return;
+		// Dismissed while it loaded: the pick was withdrawn, and reopening does not bring it back.
+		if (picked !== session) return;
 		if (!profile) {
 			toast.error(m.eq_constraint_load_failed({ label: entryLabel(entry) }));
 			return;

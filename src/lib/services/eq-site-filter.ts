@@ -113,20 +113,25 @@ export function resolveSiteFilters(
 
 /**
  * `next` with the site filters of `previous` put back on the bands that still are them. A list
- * that went through a device or the uniPEQ link comes back as plain bands.
+ * that went through a device or the uniPEQ link comes back as plain bands. Where an ordinary band
+ * has a site filter's type, frequency and Q, the one with the filter's gain is taken for it, and
+ * the first of them where none has: the gain may have changed on the way.
  */
 export function carrySiteFilters(
 	previous: readonly EQFilter[],
 	next: readonly EQFilter[],
 	defs: readonly EqSiteFilterDef[]
 ): EQFilter[] {
-	const waiting = [...siteFiltersIn(previous, defs).values()];
-	return next.map((band) => {
-		const at = band.siteFilter === undefined ? waiting.findIndex((def) => isBandOf(band, def)) : -1;
-		if (at < 0) return band;
-		const [def] = waiting.splice(at, 1);
-		return { ...band, siteFilter: def.id };
-	});
+	const named = new Map<number, string>();
+	for (const [index, def] of siteFiltersIn(previous, defs)) {
+		const free = (band: EQFilter, i: number) =>
+			band.siteFilter === undefined && !named.has(i) && isBandOf(band, def);
+		const gain = previous[index].gain;
+		let at = next.findIndex((band, i) => free(band, i) && band.gain === gain);
+		if (at < 0) at = next.findIndex(free);
+		if (at >= 0) named.set(at, def.id);
+	}
+	return next.map((band, i) => (named.has(i) ? { ...band, siteFilter: named.get(i) } : band));
 }
 
 /** A site filter as it is added: on, for both ears, at 0 dB. */

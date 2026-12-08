@@ -706,6 +706,23 @@ describe('eqCommands', () => {
 				expect(eqStore.filters[0].gain).toBe(6);
 			});
 
+			// 3.3 on the device's 0.5 dB grid is 3.5, past the site's own limit.
+			it('keep their gain inside their own range where the device’s step would round past it', () => {
+				const stepped = parametricPreset('stepped', { gain: { min: -12, max: 12, step: 0.5 } });
+				eqConstraintsStore.presets = [stepped];
+				eqConstraintsStore.activeId = stepped.id;
+				siteFilters.value = [{ ...EAR_FILTER, max: 3.3, step: 0.1 }];
+				eqStore.filters = [{ ...bass, type: 'PK', freq: 2750, q: 1, siteFilter: 'ear' }];
+
+				eqCommands.updateBand(0, { gain: 3.3 });
+				eqCommands.flushBand(0);
+				expect(eqStore.filters[0].gain).toBe(3);
+
+				eqCommands.updateBand(0, { gain: 2.4 });
+				eqCommands.flushBand(0);
+				expect(eqStore.filters[0].gain).toBe(2.5);
+			});
+
 			// At 0 dB a band does nothing, and eqcaps checks none that does nothing.
 			it('are added as the site defines them, flagged once turned up, and Fit makes one an ordinary band', () => {
 				expect(eqCommands.addSiteFilter(BASS_FILTER)).toBe(true);

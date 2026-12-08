@@ -238,7 +238,7 @@ const CONFIG = {
 	// list always wins. EQCAPS_URL points Hardware EQ and the constraint picker at a
 	// mirror of the eqcaps EQ database (default: the official /v1/ channel).
 	// FILTERS are site filters: named shelves and peaks a visitor adds to the EQ from
-	// its Add menu; only their gain changes, within min/max (default: none). Entries are shaped like
+	// the menu beside Add; only their gain changes, within min/max (default: none). Entries are shaped like
 	// TARGET_CUSTOMIZER.FILTERS, without TILT.
 	// To use one list in both, declare it above `const CONFIG` (const SITE_FILTERS = [...];) and set FILTERS: SITE_FILTERS in each.
 	// → docs: EQUALIZER

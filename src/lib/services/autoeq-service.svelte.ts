@@ -106,7 +106,9 @@ function replacedIndices(scope: EqChannelScope): Set<number> {
  * How many bands to ask the optimizer for. A non-empty stack still wins, so
  * "add five bands, then Run" keeps working as the way to pick a count by
  * hand; the default only covers the empty case, which used to resolve to a
- * single band and made AutoEQ look broken on first use.
+ * single band and made AutoEQ look broken on first use. 0 when the bands the
+ * run leaves alone already fill the preset's cap: a band fitted then would
+ * push one of them, a site filter included, off the end of the list.
  */
 function resolveBandCount(replaced: Set<number>, kept: KeptBand[]): number {
 	// Counted within the bands being replaced — the shared bands aren't
@@ -127,7 +129,7 @@ function resolveBandCount(replaced: Set<number>, kept: KeptBand[]): number {
 			...eqStore.filters.filter((_, i) => !replaced.has(i)),
 			...kept.map((k) => k.filter)
 		];
-		count = Math.min(count, Math.max(1, max - countBandsPerOutput(untouched)));
+		count = Math.min(count, Math.max(0, max - countBandsPerOutput(untouched)));
 	}
 	// A preset saying "unlimited" still has to name a number here: every band
 	// is three more variables for the solver, and past this the fit stops
@@ -345,13 +347,18 @@ class AutoEqService {
 			activeGraphicBands().length > 0
 				? []
 				: keptBands(eqStore.filters.filter((_, i) => replaced.has(i)));
+		const bandCount = resolveBandCount(replaced, kept);
+		if (bandCount === 0) {
+			toast.error(m.equalizer_filter_list_band_limit());
+			return false;
+		}
 		const session: Session = {
 			source: sourceUUID,
 			sample: eqStore.sourceSample,
 			target: targetUUID,
 			scope,
 			kept,
-			bandCount: resolveBandCount(replaced, kept),
+			bandCount,
 			presetId: eqConstraintsStore.activeId,
 			inputs: null,
 			written: null,

@@ -24,6 +24,7 @@
 		index,
 		def,
 		onUpdate,
+		onRestoreGain,
 		onRemove
 	}: {
 		filter: EQFilter;
@@ -31,6 +32,8 @@
 		index: number;
 		def: EqSiteFilterDef;
 		onUpdate: (partial: Partial<EQFilter>) => void;
+		/** Puts back a gain the band held, as it was: `onUpdate` would move one off the site's grid onto it. */
+		onRestoreGain: (gain: number) => void;
 		onRemove: () => void;
 	} = $props();
 
@@ -91,7 +94,7 @@
 		if (e.key === 'Enter') {
 			input.blur();
 		} else if (e.key === 'Escape') {
-			if (focusGain !== null && focusGain !== gain) onUpdate({ gain: focusGain });
+			if (focusGain !== null && focusGain !== gain) onRestoreGain(focusGain);
 			input.value = shown(focusGain ?? gain);
 			input.blur();
 		} else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {

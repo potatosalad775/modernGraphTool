@@ -401,6 +401,23 @@ describe('autoEqService', () => {
 			expect(source[0][1]).toBeCloseTo(6, 1);
 		});
 
+		it('does not run when the site filters fill the cap, and says so', () => {
+			setSiteFilters([BASS_FILTER]);
+			eqConstraintsStore.presets = [
+				...BUILTIN_PRESETS,
+				parametricPreset('one-band', { maxBands: 1, gain: { min: -20, max: 20 } })
+			];
+			eqConstraintsStore.activeId = 'one-band';
+			eqStore.filters = [BASS];
+			seedPair();
+
+			expect(autoEqService.run()).toBe(false);
+
+			expect(runInWorker).not.toHaveBeenCalled();
+			expect(toast.error).toHaveBeenCalledOnce();
+			expect(eqStore.filters).toEqual([BASS]);
+		});
+
 		it('keeps the site filters, after the bands it fitted', async () => {
 			setSiteFilters([BASS_FILTER]);
 			replaceFilters.mockRestore();

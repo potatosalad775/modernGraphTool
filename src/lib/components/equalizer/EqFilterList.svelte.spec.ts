@@ -728,6 +728,19 @@ describe('EqFilterList', () => {
 			await expect.element(gainBox()).toHaveValue(25.3);
 		});
 
+		it('puts back the gain it held, off the site’s grid or not, when Escape undoes arrow steps', async () => {
+			eqStore.filters = [{ ...bass, gain: 1.23 }];
+			await render(EqFilterList);
+			const box = gainBox().element() as HTMLInputElement;
+			box.focus();
+
+			box.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+			await vi.waitFor(() => expect(eqStore.filters[0].gain).toBe(1.5));
+			box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+			await vi.waitFor(() => expect(eqStore.filters[0].gain).toBe(1.23));
+		});
+
 		it('lists them apart from the bands, in every channel view', async () => {
 			eqStore.filters = [makeFilter({ freq: 100 }), bass, makeFilter({ freq: 200, channel: 'R' })];
 			eqStore.channelScope = 'R';

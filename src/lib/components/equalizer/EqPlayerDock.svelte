@@ -20,6 +20,7 @@
 	);
 
 	let sheetEl = $state<HTMLElement>();
+	let barHeight = $state(0);
 
 	/**
 	 * Escape from inside the sheet closes it. Heard on the window, after bits-ui's Escape layer on
@@ -44,26 +45,32 @@
 <!--
 	The sheet opens upward in flow rather than over the tabs, so the bands stay editable while
 	it is open and nothing focusable hides under it. On a short panel the cap leaves 12rem for
-	the header, the tab strip and a couple of rows of tab content.
+	the header, the tab strip and a couple of rows of tab content. The bar's height is the floor:
+	a panel shorter than that cap would otherwise push the bar out of the dock and out of sight.
 -->
 <section
 	aria-label={m.equalizer_player_label()}
-	class="flex max-h-[min(70%,calc(100%_-_12rem))] shrink-0 flex-col"
+	class="flex max-h-[min(70%,calc(100%-12rem))] shrink-0 flex-col"
+	style:min-height="{barHeight}px"
 	data-tutorial-target={tutorialTarget}
 >
 	{#if eqPanelStore.playerOpen}
 		<div
 			bind:this={sheetEl}
 			id={sheetId}
-			class="min-h-0 overflow-y-auto border-t border-line-strong p-3"
+			class="min-h-0 overflow-y-auto border-t border-line-strong"
 			in:slideOrFade={{ duration: MOTION_SLOW }}
 			out:slideOrFade={{ duration: MOTION_FAST }}
 		>
-			<EqAudioPlayer />
+			<!-- The padding is inside the scroller, so the sheet can give all its height up to the bar. -->
+			<div class="p-3"><EqAudioPlayer /></div>
 		</div>
 	{/if}
 
-	<div class="flex shrink-0 items-center gap-2 border-t border-line-strong bg-base-200 px-3 py-2">
+	<div
+		class="flex shrink-0 items-center gap-2 border-t border-line-strong bg-base-200 px-3 py-2"
+		bind:offsetHeight={barHeight}
+	>
 		<div
 			class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-base-300 text-muted"
 		>

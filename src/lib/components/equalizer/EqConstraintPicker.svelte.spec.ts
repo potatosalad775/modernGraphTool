@@ -189,6 +189,28 @@ describe('EqConstraintPicker', () => {
 			expect(eqConstraintsStore.maxBands).toBe(5);
 		});
 
+		it('drops a pick whose dialog was closed while it loaded, though it is open again', async () => {
+			let deliver = (): void => {};
+			const profile = { ...hardwareProfile('moondrop-quark2', { bandCount: 5 }) };
+			client.loadProfile.mockImplementation(
+				() => new Promise((resolve) => (deliver = () => resolve(profile)))
+			);
+			const screen = await open();
+			await page.getByRole('button', { name: /Moondrop Quark2/ }).click();
+			await vi.waitFor(() => expect(client.loadProfile).toHaveBeenCalled());
+
+			await page.getByRole('button', { name: m.eq_constraint_close() }).click();
+			await vi.waitFor(() => expect(search().elements()).toHaveLength(0));
+			await screen.rerender({ open: true });
+			await expect.element(search()).toBeVisible();
+			deliver();
+			await new Promise((resolve) => setTimeout(resolve, 50));
+
+			expect(eqConstraintsStore.activeId).toBe(DEFAULT_CONSTRAINT_ID);
+			expect(reclamp).not.toHaveBeenCalled();
+			await expect.element(search()).toBeVisible();
+		});
+
 		it('keeps the current constraint when the profile can’t be fetched', async () => {
 			client.loadProfile.mockResolvedValue(null);
 			await open();

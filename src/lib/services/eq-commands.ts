@@ -9,6 +9,7 @@ import {
 import { eqHistoryStore } from '#lib/stores/eq-history-store.svelte.js';
 import { frStore } from '#lib/stores/fr-store.svelte.js';
 import { eqFiltersEqual, type EQFilter } from '#lib/utils/equalizer.js';
+import { filterGainRange } from '#lib/utils/filter-range.js';
 import { assignSlots, conformFilters, projectFilter } from '#lib/utils/eq-constraint.js';
 import { countBandsPerOutput } from '#lib/utils/eq-channel.js';
 import type { EqChannelScope } from '#lib/utils/eq-channel.js';
@@ -328,6 +329,32 @@ function projectInPlace(filters: EQFilter[], index: number, band: EQFilter): EQF
 	return projectFilter(band, profile, assignSlots(list, profile)[index]);
 }
 
+/**
+ * The gain a site filter's band ends on: `projected`, the device's answer to `band.gain`, where
+ * that is still inside the site's limits. A device step coarser than the site's can round past
+ * them (3.3 onto a 0.5 grid is 3.5), so from there the site's steps are tried inward until the
+ * device's answer fits. Null when the two share no gain.
+ */
+function siteGainOnDevice(
+	index: number,
+	band: EQFilter,
+	def: EqSiteFilterDef,
+	projected: number | null
+): number | null {
+	const { min, max, step } = filterGainRange(def);
+	const inside = (gain: number) => gain >= min && gain <= max;
+	if (projected === null || band.gain === null || inside(projected)) return projected;
+	const inward = projected > max ? -step : step;
+	const steps = Math.ceil((max - min) / step);
+	for (let n = 1; n <= steps; n++) {
+		const asked = Number((band.gain + n * inward).toFixed(3));
+		if (asked < min || asked > max) break;
+		const answer = projectInPlace(eqStore.filters, index, { ...band, gain: asked }).gain;
+		if (answer !== null && inside(answer)) return answer;
+	}
+	return null;
+}
+
 // ─── Public API ──────────────────────────────────────────────────────────────
 
 /** Whether a band leaves the curve untouched: disabled, or no gain yet. */
@@ -356,7 +383,9 @@ export const eqCommands = {
 		const edit = site ? siteFilterEdit(site, partial) : partial;
 		const merged: EQFilter = { ...cur, ...edit };
 		const projected = projectInPlace(eqStore.filters, index, merged);
-		const clamped = site ? { ...merged, gain: projected.gain } : projected;
+		const clamped = site
+			? { ...merged, gain: siteGainOnDevice(index, merged, site, projected.gain) ?? cur.gain }
+			: projected;
 		// Translate the clamped result back into a partial diff so the coalescer
 		// only commits what actually changed.
 		const diff: Partial<EQFilter> = {};
@@ -376,6 +405,16 @@ export const eqCommands = {
 		// The first gain on an all-flat list is a fresh start, like the first band added to an
 		// empty one: a picked graphic preset leaves its bands flat, never an empty list.
 		if (wasFlat && !isFlat(clamped)) eqCommands.ensureEnabled();
+	},
+
+	/**
+	 * Put back a gain the band at `index` held, exactly: a field's Escape undoing its own steps.
+	 * `updateBand` would move it onto the constraint's grid, or a site filter's, though the band
+	 * held it before the steps.
+	 */
+	restoreBandGain(index: number, gain: number): void {
+		const cur = filterAt(index);
+		if (cur && cur.gain !== gain) coalescer.updateBand(index, { gain });
 	},
 
 	/** Force-commit any pending burst for `index` (no-op if none pending). */

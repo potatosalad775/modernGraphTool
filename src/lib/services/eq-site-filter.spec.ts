@@ -158,6 +158,14 @@ describe('carrySiteFilters', () => {
 		expect(carrySiteFilters(previous, next, DEFS)).toEqual([siteBand(BASS, { gain: 5 }), PEAK]);
 	});
 
+	// An ordinary band can sit on a site filter's type, frequency and Q, and come first.
+	it('names the band with the filter’s gain, not an ordinary band shaped like it', () => {
+		const twin = plain(siteBand(EAR, { gain: -5 }));
+		const previous = [twin, siteBand(EAR, { gain: 3 })];
+		const next = [twin, plain(siteBand(EAR, { gain: 3 }))];
+		expect(carrySiteFilters(previous, next, DEFS)).toEqual(previous);
+	});
+
 	it('names each filter once, and none that was not one before', () => {
 		const next = [plain(siteBand(BASS)), plain(siteBand(BASS)), plain(siteBand(EAR))];
 		expect(carrySiteFilters([siteBand(BASS)], next, DEFS)).toEqual([

@@ -117,6 +117,17 @@ describe('eqPreampToast', () => {
 		expect(toast.info).not.toHaveBeenCalled();
 	});
 
+	it('drops a burst still waiting when another panel’s change moves the preamp on', async () => {
+		await drag([3]);
+		menuStore.currentPanel = 'graph';
+
+		await drag([6]);
+		await wait(1200);
+
+		expect(eqStore.preamp).toBe(-6);
+		expect(toast.info).not.toHaveBeenCalled();
+	});
+
 	describe('while linked with uniPEQ', () => {
 		it('stays quiet when a fixed preamp lowers it', async () => {
 			fromUnipeq([makeFilter()], 0, true);

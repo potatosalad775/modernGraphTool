@@ -51,8 +51,13 @@ class EqPreampToast {
 				const before = this.#last;
 				this.#last = next;
 				// Only for edits made with the Equalizer open: a global undo or a uniPEQ change
-				// that lands under another panel is not announced.
-				if (untrack(() => menuStore.currentPanel) !== 'equalizer') return;
+				// that lands under another panel is not announced, and ends a burst still waiting,
+				// which would otherwise report where that change left the preamp.
+				if (untrack(() => menuStore.currentPanel) !== 'equalizer') {
+					clearTimeout(this.#timer);
+					this.#before = null;
+					return;
+				}
 				this.#before ??= before;
 				clearTimeout(this.#timer);
 				this.#timer = setTimeout(() => this.#announce(), SETTLE_MS);

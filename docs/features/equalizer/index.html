@@ -247,17 +247,26 @@ back to a constraint it fits, or rebuild it under the new one.</p>
 shows the cover and title of what is playing, <strong>EQ on</strong> or <strong>EQ off</strong> for whether you hear the EQ,
 <strong>Play</strong> or <strong>Pause</strong>, and a chevron. With two or more audio files in the list, <strong>Previous track</strong>
 and <strong>Next track</strong> sit either side of <strong>Play</strong>.</p>
-<p>The chevron opens a sheet above the bar with the rest: the source select (<strong>White Noise</strong>, <strong>Pink
-Noise</strong>, <strong>Tone Generator</strong>, <strong>Sine Sweep</strong> or <strong>Audio File</strong>), the controls of that source, the
-seek bar, the volume, and the <strong>Playback options</strong>: <strong>EQ Effect</strong>, <strong>Fixed Headroom</strong>, <strong>Spectrum</strong>
-and <strong>Frequency Range</strong>. The bands stay editable while it is open. The chevron, or Escape inside the
-sheet, closes it.</p>
+<p>The chevron opens a sheet above the bar with the rest. From the bottom up: the source select
+(<strong>White Noise</strong>, <strong>Pink Noise</strong>, <strong>Tone Generator</strong>, <strong>Sine Sweep</strong> or <strong>Audio File</strong>), the
+volume, and the controls of that source with the seek bar, under the track list. In a sheet wide
+enough, the track list sits to the left of everything else, and the track that is playing is shown
+above the controls with its cover art, artist and album when the list leaves room. The button at
+the end of the source row opens the <strong>Playback options</strong>: <strong>EQ Effect</strong>, <strong>Fixed Headroom</strong>,
+<strong>Spectrum</strong> and <strong>Frequency Range</strong>.</p>
+<p>The sheet lies over the panel and is only as tall as what it holds, so with a tone or one file
+most of the panel stays in view and the bands stay editable; scroll a tab to bring its last rows
+out from under the sheet. A long track list grows the sheet, up to about 420 px. A panel shorter
+than that, as on a phone, can be covered whole; a tall one lets the sheet grow further, as long
+as about 380 px of the panel stays in view above it. Where the sheet leaves less than a row of a
+tab in view, what is under it can’t be used: close the sheet to edit the bands again. The chevron,
+or Escape inside the sheet, closes it.</p>
 <p>There is no Stop button: press <strong>Pause</strong>. For what the player does while a device applies the EQ,
 and for Fixed Headroom, see <a href="/modernGraphTool/docs/guide-for-users/equalizing/#audio-preview">Audio preview</a>.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="audio-files">Audio files</h3><a class="sl-anchor-link" href="#audio-files"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Audio files”</span></a></div>
-<p>With <strong>Audio File</strong> as the source, <strong>Add files</strong> opens a file picker that takes several files at
-once, and <strong>Add folder</strong> adds every audio file in a folder. <strong>Add folder</strong> shows only in browsers
-that can open a folder.</p>
+<p>With <strong>Audio File</strong> as the source, <strong>Add</strong> opens a menu: <strong>Add files</strong> opens a file picker that
+takes several files at once, and <strong>Add folder</strong> adds every audio file in a folder. In a browser
+that cannot open a folder there is no menu, and the button is <strong>Add files</strong>.</p>
 <ul>
 <li>The list holds up to 50 tracks. Files past that are left out, and a message says how many.</li>
 <li>Each batch goes at the end of the list in name order, with numbers by value: <code dir="auto">2 Intro</code> comes

@@ -87,7 +87,7 @@ once. Each app keeps its own undo history, and a change made in the other app is
 - While uniPEQ's device is reconnecting, the list can't be edited.
 - When you started uniPEQ with **Open uniPEQ**, it runs on this machine, so the
   [audio player](../guide-for-users/equalizing.mdx#audio-preview) leaves the EQ to its device.
-  **Apply it here instead**, above the player's **Playback options**, takes it back, for a device
+  **Apply it here instead**, above the player's volume slider, takes it back, for a device
   this browser's sound doesn't play through.
 - When uniPEQ joined by QR code or typed code, it may be on another machine, so the player keeps
   applying the EQ. If this browser's sound plays through the linked device, choose

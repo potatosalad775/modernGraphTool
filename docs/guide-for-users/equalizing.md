@@ -110,7 +110,7 @@ AutoEQ follows the channel switch: on **L+R** it works from the averaged curve, 
 
 ## Audio preview
 
-The audio player is docked at the bottom of the Equalizer panel. Open its sheet with the chevron on its bar, pick a source — noise, a tone, a sweep, or your own audio files — and press **Play**. The **EQ Effect** switch under **Playback options** turns the EQ off in the player only, a quick way to A/B the corrected and uncorrected sound. See [The audio player](../features/equalizer.mdx#the-audio-player) for every control and for playing your own files.
+The audio player is docked at the bottom of the Equalizer panel. Open its sheet with the chevron on its bar, pick a source — noise, a tone, a sweep, or your own audio files — and press **Play**. The **EQ Effect** switch in **Playback options**, the button at the end of the source row, turns the EQ off in the player only, a quick way to A/B the corrected and uncorrected sound. See [The audio player](../features/equalizer.mdx#the-audio-player) for every control and for playing your own files.
 
 :::caution[Browser autoplay]
 Most browsers block audio from starting automatically until you interact with the page. If the player seems dead when you hit play, click anywhere on the page first, then try again. This is a browser policy, not a tool bug.
@@ -125,7 +125,7 @@ iOS, the media notification on Android, and the media overlay and media keys on 
 can pause or resume it from there, or with your headphones' play/pause button, and skip between
 your audio files. On iPhone and iPad it also plays with the silent switch on.
 
-When a [Hardware EQ](../features/device-peq.mdx) device is connected in this browser, the player leaves the EQ to it: the device already applies the list to whatever it plays, and applying it here too would play it twice. The player's **EQ Effect** switch turns off, and a line above **Playback options** names the device. **Apply it here instead** takes the EQ back for the player, for when your sound doesn't go through that device. If the device doesn't hold your latest edits yet, the line says so, and what you hear is what the device holds. Holding <kbd>\\</kbd> can't lift the device's EQ, so while the player plays it only shows a message; use **Device EQ** to hear the sound without it.
+When a [Hardware EQ](../features/device-peq.mdx) device is connected in this browser, the player leaves the EQ to it: the device already applies the list to whatever it plays, and applying it here too would play it twice. The player's **EQ Effect** switch turns off, and a line above the volume slider names the device. **Apply it here instead** takes the EQ back for the player, for when your sound doesn't go through that device. If the device doesn't hold your latest edits yet, the line says so, and what you hear is what the device holds. Holding <kbd>\\</kbd> can't lift the device's EQ, so while the player plays it only shows a message; use **Device EQ** to hear the sound without it.
 
 A device linked through [uniPEQ](../features/unipeq-link.mdx) is treated the same way when you started uniPEQ with **Open uniPEQ**, since it then runs on this machine. Joined by QR code or typed code, it may be on another machine, so the player keeps applying the EQ and asks whether you're listening through it. Choose **Leave the EQ to the device** if you are. The answer is remembered for that device until you reload the page.
 

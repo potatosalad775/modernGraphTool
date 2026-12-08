@@ -15,7 +15,8 @@ EQ app for Android and the web that writes EQ to a device connected to it. You e
 and AutoEQ here, and uniPEQ writes every change to the device: a phone dongle you can't plug into
 the computer, say, or a device the browser can't reach.
 
-It sits in the Equalizer panel's [Hardware EQ](./device-peq.mdx) section, under the connect buttons.
+It sits on the Equalizer panel's **Device** tab, under the [Hardware EQ](./device-peq.mdx) connect
+buttons.
 Hardware EQ holds one connection at a time, so the link is hidden while a device is connected in
 this browser, and the connect buttons are hidden while the link is on. **Disconnect** or
 **Unlink** to switch.
@@ -86,8 +87,8 @@ once. Each app keeps its own undo history, and a change made in the other app is
 - While uniPEQ's device is reconnecting, the list can't be edited.
 - When you started uniPEQ with **Open uniPEQ**, it runs on this machine, so the
   [audio player](../guide-for-users/equalizing.mdx#audio-preview) leaves the EQ to its device.
-  **Apply it here instead** under the player's switches takes it back, for a device this browser's
-  sound doesn't play through.
+  **Apply it here instead**, above the player's **Playback options**, takes it back, for a device
+  this browser's sound doesn't play through.
 - When uniPEQ joined by QR code or typed code, it may be on another machine, so the player keeps
   applying the EQ. If this browser's sound plays through the linked device, choose
   **Leave the EQ to the device** there, or the EQ is applied twice.

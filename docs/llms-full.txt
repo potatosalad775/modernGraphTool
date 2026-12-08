@@ -863,7 +863,7 @@ Each URL is tried in order and the first one that returns a valid document wins,
 
 Hardware EQ (formerly Device PEQ) reads and writes EQ directly on supported audio hardware — DACs, dongles, streamers and some headphones — from the browser, with no extra software. Once written, the EQ lives in the device’s own memory and keeps working away from the computer.
 
-It sits in the Equalizer panel, together with [Link with uniPEQ](/modernGraphTool/docs/features/unipeq-link/), which reaches a device through the uniPEQ app instead. Hardware EQ holds one connection at a time: once you connect a device here or start a link, the other way in is hidden until you disconnect or unlink. For the workflow, see [Equalizing audio](/modernGraphTool/docs/guide-for-users/equalizing/#device-peq).
+It sits on the Equalizer panel’s **Device** tab, together with [Link with uniPEQ](/modernGraphTool/docs/features/unipeq-link/), which reaches a device through the uniPEQ app instead. Hardware EQ holds one connection at a time: once you connect a device here or start a link, the other way in is hidden until you disconnect or unlink. For the workflow, see [Equalizing audio](/modernGraphTool/docs/guide-for-users/equalizing/#device-peq).
 
 ## Connecting
 
@@ -995,7 +995,20 @@ This page covers the behavior worth knowing in detail. For a walkthrough of the 
 
 ## The panel tour
 
-The first time the panel opens, a five-step tour points out the source picker, the band list, AutoEQ, the audio player with History & Compare, and Hardware EQ. If the welcome tour is still showing, it waits for that one to close. Replay it with the **?** button at the right end of the panel’s top bar; **Show tutorial again** in the Misc panel replays the welcome tour.
+The first time the panel opens, a five-step tour points out the switch and the device picker, the filter list, AutoEQ, the **History** tab with the audio player, and Hardware EQ on the **Device** tab. Each step opens the tab it points at. If the welcome tour is still showing, it waits for that one to close. Replay it with the **?** button at the right end of the panel’s top bar; **Show tutorial again** in the Misc panel replays the welcome tour.
+
+## Tabs
+
+Under the top bar are four tabs, and a gear at the end of the tab bar that opens **Settings**:
+
+* **Filters**, the band list. See [The filter list](#the-filter-list).
+* **AutoEQ**, the target to fit and the AutoEQ options.
+* **History**, earlier versions of your EQ to go back to or compare. See [History & Compare](#history-and-compare).
+* **Device**, [Hardware EQ](/modernGraphTool/docs/features/device-peq/) and [Link with uniPEQ](/modernGraphTool/docs/features/unipeq-link/).
+
+On a panel 720 px wide or more, the filter list stays in a column of its own on the left, and the tabs beside it are **AutoEQ**, **History** and **Device**, so you can edit bands while AutoEQ or History is open. On desktop, drag the divider between the graph and the panel to widen it. The [audio player](#the-audio-player) is docked at the bottom of the panel, under both columns.
+
+The panel keeps its tab while you switch to another panel. A reload opens it on **Filters**.
 
 ## The Equalizer toggle
 
@@ -1009,14 +1022,37 @@ Nothing in the panel reaches the graph or the audio player until the master **Eq
 
 Other edits to bands you already have do not touch the switch. Turning EQ off to compare against the raw curve while you tweak is a deliberate workflow — hold `\` for a momentary A/B flip in either direction — so nothing re-enables it under you. While the audio player plays through a hardware device that is applying the EQ itself, the hold can’t reach that sound and only shows a message; see [Audio preview](/modernGraphTool/docs/guide-for-users/equalizing/#audio-preview).
 
+## The filter list
+
+From the top, the filter list has a title row, the **Channel** switch, the bands, and the buttons for filter files.
+
+* **The title row** shows the **Preamp** and two buttons. **Add** adds a Peak band to the channel in view; on a site with [site filters](#site-filters) it opens a menu instead. The **⋯** button (More filter actions) opens a menu: **Sort bands** orders the bands by frequency within each channel, **EQ constraint** opens the [constraint picker](#eq-constraints), and **Delete all bands** removes every band, the left- and right-only ones included, after asking. Undo brings them back.
+* **The bands** are one list, with a header row that names its columns: **Type**, **Frequency (Hz)**, **Gain (dB)** and **Q**. A row starts with the band’s switch and ends with a chevron and an **×**. The chevron opens the band’s type, **Applied Channel** and sliders; the **×** removes that band. Under an EQ constraint with a band limit, the number of bands in use shows above the list, such as `3 of 10`.
+* **Import EQ** reads a filter file: see [Importing filter files](#importing-filter-files). **Export EQ** opens a menu: **Export as Parametric EQ** saves the bands as an Equalizer APO text file, and **Export as Graphic EQ (Wavelet)** saves one curve for both ears.
+
+With a graphic-EQ preset active, the bands are fixed: **Add**, **Sort bands** and **Delete all bands** are unavailable, a row has no **×**, and each row has its gain slider in it.
+
+## Site filters
+
+A site can offer its own named filters, set by its admin under [`EQUALIZER.FILTERS`](/modernGraphTool/docs/guide-for-admins/customize-page/#filters). On such a site, the arrow beside **Add** opens a menu: a **Peak**, **Low Shelf** or **High Shelf** band under **Bands**, then the site’s filters under **Site filters**. **Add** itself still adds a Peak band straight away, and a site with no site filters has no arrow.
+
+A site filter is a band with a name and a fixed type, frequency and Q. It is added at 0 dB, for both ears whichever channel is in view, and listed by name under **Site filters**, above your other bands. Its row has a switch, the name, an info button with the admin’s description if there is one, the type and frequency, the gain and an **×**. Only the gain changes, in the steps and within the limits the admin set.
+
+* Each site filter can be in the list once. While it is, its menu item says **Already in the list**.
+* Everywhere else it is a band: on the graph, in the audio player, in History and on a device. It counts toward a device’s band limit.
+* An export writes it as an ordinary filter line, so importing that file brings it back as an ordinary band.
+* A share link carries it. Opened on a site without that filter, or after the admin changed its type, frequency or Q, the link brings it back as an ordinary band.
+* AutoEQ leaves site filters as they are. It fits the other bands to the target without them, and the site filters stay on top of the result. They don’t count toward [AutoEQ’s band count](#autoeq-band-count).
+* If the active [EQ constraint](#eq-constraints) can’t take a site filter’s type, frequency or Q, the filter is marked, and **Fit** turns it into an ordinary band that the constraint accepts.
+
 ## Per-channel EQ
 
-At the top of the filter list is a **Channel** switch with three positions — **L+R**, **L** and **R**. It chooses which bands the list below is editing:
+Under the filter list’s title row is a **Channel** switch with three positions — **L+R**, **L** and **R**. It chooses which bands the list below is editing:
 
 * **L+R** — shared bands. They apply to both ears, which is how every EQ behaved before this existed, and it preserves whatever channel imbalance the unit has.
 * **L** / **R** — bands for that ear alone, stacked on top of the shared ones.
 
-The count beside each label is how many bands live in that bucket. While scoped to one ear the list shows only that ear’s bands, with a line underneath reporting how many shared bands also reach it. A band’s **Applies to** control (expand the band to see it) moves it between buckets.
+The count beside each label is how many bands live in that bucket. While scoped to one ear the list shows only that ear’s bands, with a line underneath reporting how many shared bands also reach it. A band’s **Applied Channel** control (open the band with its chevron to see it) moves it between buckets.
 
 What each ear actually plays is *shared + that ear’s own bands*. The preamp is a single number sized for whichever ear needs the most headroom, and the on-graph average is recomputed as the mean of the two equalized channels — so a left-only correction visibly moves the average too.
 
@@ -1037,7 +1073,7 @@ The pick belongs to the variant it was made on. Switch the device to another var
 
 ## EQ constraints
 
-An EQ constraint limits the band list to what a particular EQ engine accepts — a DAC’s hardware EQ, a music player’s equalizer, a fixed 10-band graphic EQ. The **constraint** button at the end of the band list’s toolbar picks one:
+An EQ constraint limits the band list to what a particular EQ engine accepts — a DAC’s hardware EQ, a music player’s equalizer, a fixed 10-band graphic EQ. **EQ constraint** in the filter list’s **⋯** menu opens the picker, a dialog with a search box:
 
 * **Built-in** — *Default (unlimited)*, which constrains nothing, and a generic 10-band graphic EQ.
 * **Connected device** — the device [Hardware EQ](/modernGraphTool/docs/features/device-peq/) is connected to, while it is.
@@ -1054,7 +1090,7 @@ Importing a filter file switches back to *Default (unlimited)* first, so the fil
 
 ## History & Compare
 
-The **History & Compare** section of the panel keeps earlier versions of your EQ so you can go back to one, keep it, or listen to two side by side.
+The **History** tab keeps earlier versions of your EQ so you can go back to one, keep it, or listen to two side by side. It has two lists, **History** and **Bookmarks**.
 
 * **History** logs your edits automatically. A burst of changes — dragging a slider — becomes one entry. It lasts for the session and starts over when you pick another source device. The trash button clears it; an entry’s **⋯** menu deletes just that one.
 * **Bookmarks** keep an entry for good. Star a History entry to bookmark it; it is named after its strongest band and the date, and **⋯ → Rename** changes that. Bookmarks are stored in this browser only, separately on each site, and are listed for every device — your current device’s come first. They are removed one at a time from the Bookmarks tab, never by clearing History, and a browser keeps at most 200.
@@ -1071,6 +1107,25 @@ To keep an entry on the graph for longer, **⋯ → Add to graph** inserts it as
 ### Entries that don’t fit the constraint
 
 An entry made under a looser [EQ constraint](#eq-constraints) — more bands, or values outside the active one’s ranges — is marked **Doesn’t fit** with the constraint’s name, and its A/B buttons are unavailable. Nothing reshapes it to fit: applying it would silently change what you saved. Switch back to a constraint it fits, or rebuild it under the new one.
+
+## The audio player
+
+The audio player is docked at the bottom of the panel, so it stays in reach from every tab. Its bar shows the cover and title of what is playing, **EQ on** or **EQ off** for whether you hear the EQ, **Play** or **Pause**, and a chevron. With two or more audio files in the list, **Previous track** and **Next track** sit either side of **Play**.
+
+The chevron opens a sheet above the bar with the rest: the source select (**White Noise**, **Pink Noise**, **Tone Generator**, **Sine Sweep** or **Audio File**), the controls of that source, the seek bar, the volume, and the **Playback options**: **EQ Effect**, **Fixed Headroom**, **Spectrum** and **Frequency Range**. The bands stay editable while it is open. The chevron, or Escape inside the sheet, closes it.
+
+There is no Stop button: press **Pause**. For what the player does while a device applies the EQ, and for Fixed Headroom, see [Audio preview](/modernGraphTool/docs/guide-for-users/equalizing/#audio-preview).
+
+### Audio files
+
+With **Audio File** as the source, **Add files** opens a file picker that takes several files at once, and **Add folder** adds every audio file in a folder. **Add folder** shows only in browsers that can open a folder.
+
+* The list holds up to 50 tracks. Files past that are left out, and a message says how many.
+* Each batch goes at the end of the list in name order, with numbers by value: `2 Intro` comes before `10 Outro`.
+* A track shows its title, artist and cover from the file’s tags. A file without tags shows its file name.
+* Pick a track to switch to it. Its **×** removes it from the list. A file the browser can’t decode is removed with a message once it becomes the current track.
+* At the end of a track, the next one plays. **Previous track** goes back to the start of a track that has played for more than 3 seconds, and to the track before otherwise. Your system’s media controls go to the previous and next track too.
+* Nothing is kept after a reload: add the files again.
 
 ## Importing filter files
 
@@ -1090,7 +1145,7 @@ Filter: ON PK Fc 45 Hz BW Oct 0.7 Gain 4.5 dB
 
 ## AutoEQ band count
 
-**Run AutoEQ** generates as many bands as the filter list already holds, so adding five bands before running is how you ask for a five-band result. With an empty list it falls back to **8** bands.
+**Run AutoEQ** generates as many bands as the filter list already holds, not counting [site filters](#site-filters), so adding five bands before running is how you ask for a five-band result. With an empty list it falls back to **8** bands.
 
 Operators can change that fallback with `EQUALIZER.AUTOEQ_DEFAULT_BAND_COUNT` — see [Customizing the Page](/modernGraphTool/docs/guide-for-admins/customize-page/#equalizer). Either way, the active [constraint](#eq-constraints)’s band cap wins: a connected 5-band device gets 5, and a constraint with no cap at all is held to 32. AutoEQ also stays inside the constraint’s frequency, Q and gain ranges, gives the shelves their own gain range where the constraint does, and leaves the shelves out where it has no slot for them.
 
@@ -1343,7 +1398,7 @@ All of it is set under [`TARGET_CUSTOMIZER`](/modernGraphTool/docs/guide-for-adm
 
 **Link with uniPEQ** shares the Equalizer panel’s band list with [uniPEQ](https://unipeq.com), an EQ app for Android and the web that writes EQ to a device connected to it. You edit with the graph and AutoEQ here, and uniPEQ writes every change to the device: a phone dongle you can’t plug into the computer, say, or a device the browser can’t reach.
 
-It sits in the Equalizer panel’s [Hardware EQ](/modernGraphTool/docs/features/device-peq/) section, under the connect buttons. Hardware EQ holds one connection at a time, so the link is hidden while a device is connected in this browser, and the connect buttons are hidden while the link is on. **Disconnect** or **Unlink** to switch.
+It sits on the Equalizer panel’s **Device** tab, under the [Hardware EQ](/modernGraphTool/docs/features/device-peq/) connect buttons. Hardware EQ holds one connection at a time, so the link is hidden while a device is connected in this browser, and the connect buttons are hidden while the link is on. **Disconnect** or **Unlink** to switch.
 
 ## What uniPEQ is
 
@@ -1376,7 +1431,7 @@ There is one band list, and both apps edit it live. uniPEQ holds it and writes t
 * A device that keeps its presets as a list shows them under its own names, and [**New**, **Rename** and **Delete**](/modernGraphTool/docs/features/device-peq/#adding-renaming-and-deleting-presets) act on uniPEQ too. So do the device’s [settings](/modernGraphTool/docs/features/device-peq/#device-settings), each row showing what uniPEQ reads from the device. Like left- and right-only bands, these need a recent uniPEQ.
 * A device with [more than one EQ](/modernGraphTool/docs/features/device-peq/#devices-with-more-than-one-eq) gets the **EQ** row, and picking an EQ there switches the one uniPEQ edits. Unlike a device connected in this browser, uniPEQ reads the EQ you pick into the band list. While the list has changes the device doesn’t have yet, it doesn’t switch: **Write** them, or **Read** to drop them, first. An older uniPEQ doesn’t name the device’s EQs, so only the one picked in uniPEQ shows.
 * While uniPEQ’s device is reconnecting, the list can’t be edited.
-* When you started uniPEQ with **Open uniPEQ**, it runs on this machine, so the [audio player](/modernGraphTool/docs/guide-for-users/equalizing/#audio-preview) leaves the EQ to its device. **Apply it here instead** under the player’s switches takes it back, for a device this browser’s sound doesn’t play through.
+* When you started uniPEQ with **Open uniPEQ**, it runs on this machine, so the [audio player](/modernGraphTool/docs/guide-for-users/equalizing/#audio-preview) leaves the EQ to its device. **Apply it here instead**, above the player’s **Playback options**, takes it back, for a device this browser’s sound doesn’t play through.
 * When uniPEQ joined by QR code or typed code, it may be on another machine, so the player keeps applying the EQ. If this browser’s sound plays through the linked device, choose **Leave the EQ to the device** there, or the EQ is applied twice.
 * If uniPEQ stops answering — the phone asleep, uniPEQ closed — the panel says so, and the link picks up again by itself when it answers. If Android paused uniPEQ in the background, the panel says for how long.
 
@@ -2371,6 +2426,59 @@ Defaults for the Equalizer panel. See [Equalizer](/modernGraphTool/docs/features
 
 * `AUTOEQ_DEFAULT_BAND_COUNT`: How many filter bands **Run AutoEQ** generates when the filter list is empty. Defaults to `8`. A non-empty list always wins, so users can still pick a count by adding or removing bands before running. Values below `1` are ignored, and the active EQ constraint’s band cap still applies — a connected 5-band device gets 5.
 * `EQCAPS_URL`: Where [Hardware EQ](/modernGraphTool/docs/features/device-peq/) and the [EQ constraint](/modernGraphTool/docs/features/equalizer/#eq-constraints) picker read device and app EQ limits from — a copy of the [eqcaps](https://github.com/potatosalad775/eqcaps) `/v1/` channel. Defaults to the official one on GitHub Pages; set it for a mirror or a self-hosted copy. The URL must serve `index.json` and `profiles/` with CORS. If it can’t be reached, the built-in constraints still work and devices from known makers still connect.
+* `FILTERS`: Site filters, described below. None by default.
+
+#### `FILTERS`
+
+```javascript
+EQUALIZER: {
+  FILTERS: [
+    { id: "bass", name: "Bass", type: "LSQ", freq: 105, q: 0.707,
+      description: "Low shelf at 105 Hz.", min: -6, max: 12 },
+    { id: "ear", name: "Ear gain", type: "PK", freq: 2750, q: 1, min: -6, max: 6, step: 0.1 },
+  ],
+},
+```
+
+Site filters are named filters you define for visitors to add to their EQ. With `FILTERS` set, an arrow beside the Equalizer’s **Add** button opens a menu: a **Peak**, **Low Shelf** or **High Shelf** band, then your filters under **Site filters**. **Add** itself adds a Peak band straight away. Without `FILTERS`, which is the default, there is no arrow and no menu.
+
+A site filter is added at 0 dB as a band for both ears, at its `type`, `freq` and `q`. It is listed by name above the visitor’s other bands, and only its gain can be changed. Everywhere else it is a band like any other: on the graph, in the audio player, in exports, History and share links, and in Hardware EQ, where it counts toward the device’s band limit.
+
+Each entry has the same fields as a target customizer filter:
+
+* `id` — Unique identifier. Share links carry it, so a link to a filter whose `id`, `type`, `freq` or `q` has since changed opens with an ordinary band in its place.
+* `name` — The name visitors see, shown as written.
+* `type` — `LSQ` (Low Shelf), `HSQ` (High Shelf) or `PK` (Peaking). `TILT` is a slope across the whole curve, not a band, so it is not accepted here.
+* `freq` — Center or corner frequency in Hz, above 0.
+* `q` — Q factor, above 0.
+* `description` — Optional. Text shown behind an info button next to the name.
+* `min`, `max`, `step` — Optional. The gain’s limits and step in dB, with the defaults and rules of a [target customizer filter](#target_customizer): -20 to 20 in steps of 0.5, a range that includes 0, and a step that divides both limits.
+
+An entry with another `type`, a `freq` or `q` that is not a number above 0, or an `id` already used is skipped. A `min`, `max` or `step` that breaks the rules falls back to its default. Both are reported once in the browser console, with the filter’s `id`.
+
+One list for both
+
+`config.js` is plain JavaScript, so to offer the same filters in the target customizer, declare the list once above `const CONFIG` and use it in both places. Keep `TILT` out of the shared list and add it to the target customizer’s own:
+
+```javascript
+const SITE_FILTERS = [
+  { id: "bass", name: "Bass", type: "LSQ", freq: 105, q: 0.707 },
+  { id: "ear", name: "Ear gain", type: "PK", freq: 2750, q: 1 },
+];
+
+
+const CONFIG = {
+  // ...
+  TARGET_CUSTOMIZER: {
+    CUSTOMIZABLE_TARGETS: ["KEMAR DF (KB006x) Target"],
+    FILTERS: [{ id: "tilt", name: "Tilt", type: "TILT", freq: 0, q: 0 }, ...SITE_FILTERS],
+  },
+  EQUALIZER: {
+    FILTERS: SITE_FILTERS,
+  },
+  // ...
+};
+```
 
 ### `UNIPEQ_LINK`
 
@@ -4587,26 +4695,27 @@ modernGraphTool’s EQ panel works on measurements, not on arbitrary audio files
 Opening the Equalizer panel (third menu icon, or press **3** on desktop) shows you:
 
 * A **master enable switch** at the top — flip it off to temporarily disable the whole EQ without losing your filters.
-* A **phone/target selector** next to the switch — tells the EQ which loaded curve to modify.
-* A **filter list** — the actual EQ bands, headed by a **channel switch** (**L+R**, **L** or **R**) that chooses which ear the list edits.
-* Three collapsible sections underneath: **AutoEQ**, **Audio player**, and **Hardware EQ**.
+* A **device selector** next to the switch — tells the EQ which loaded curve to modify.
+* Four tabs underneath: **Filters**, **AutoEQ**, **History** and **Device**, with a gear for **Settings** at the end. On a panel 720 px wide or more, the filter list stays on the left and the tabs beside it are AutoEQ, History and Device. See [Tabs](/modernGraphTool/docs/features/equalizer/#tabs).
+* The **filter list** — the actual EQ bands, under a **channel switch** (**L+R**, **L** or **R**) that chooses which ear the list edits.
+* The **audio player**, docked at the bottom of the panel.
 
 ## Building an EQ by hand
 
-In the filter list, click to add a filter. Each filter has:
+In the filter list, press **Add** to add a filter. Each filter has:
 
 * **Type** — Peaking (a bump or dip centered on a frequency), Low Shelf (everything below a corner), High Shelf (everything above a corner).
 * **Frequency** — where on the X axis the filter is centered.
 * **Gain** — positive values boost, negative values cut (in dB).
 * **Q** — how wide or narrow the effect is. Higher Q = narrower.
 
-The buttons above the list add a band, remove the last one, sort the bands by frequency, and delete all of them at once. Deleting all bands asks first, and removes the left- and right-only bands along with the shared ones; undo brings them back.
+The **×** at the end of a row removes that band. The **⋯** menu beside **Add** sorts the bands by frequency or deletes all of them at once. Deleting all bands asks first, and removes the left- and right-only bands along with the shared ones; undo brings them back. If the site offers its own filters, **Add** opens a menu that lists them: see [Site filters](/modernGraphTool/docs/features/equalizer/#site-filters).
 
 As you adjust, the graph updates live — you’ll see a new curve appear showing the device-plus-EQ combination, so you can compare the corrected curve against your target in real time. Preamp gain is calculated automatically to prevent digital clipping when you add lots of boosts.
 
 The minimum viable workflow is:
 
-1. Pick a loaded phone in the phone selector.
+1. Pick a loaded device in the device selector.
 2. Flip the enable switch on.
 3. Add a filter, set it to Peaking, drag it to the frequency you want to fix, and set the gain.
 4. Check the graph to see the corrected curve land on (or close to) the target.
@@ -4620,12 +4729,12 @@ That’s what the **channel switch** at the top of the filter list is for:
 * **L+R** — bands that apply to both ears. This is the default and what every EQ did before this feature existed.
 * **L** or **R** — bands for that ear only, applied *on top of* the shared ones.
 
-Switching to **L** or **R** shows only that ear’s bands, with a note underneath telling you how many shared bands also reach it. If the graph was showing the averaged curve, it expands to draw L and R separately so you can see what you’re doing. To move an existing band between buckets, expand it and use **Applies to**.
+Switching to **L** or **R** shows only that ear’s bands, with a note underneath telling you how many shared bands also reach it. If the graph was showing the averaged curve, it expands to draw L and R separately so you can see what you’re doing. To move an existing band between buckets, open it with its chevron and use **Applied Channel**.
 
 ### Correcting channel imbalance
 
 1. Load your headphone and select it in the Equalizer panel.
-2. Pick a target in the **AutoEQ** section.
+2. Pick a target on the **AutoEQ** tab.
 3. Switch the channel selector to **L**, run AutoEQ. Switch to **R**, run it again.
 
 Each run only replaces its own bucket, so the two solutions coexist. Both ears now land on the target and the imbalance is gone.
@@ -4638,11 +4747,11 @@ The graph, the audio preview and the exported filter file all carry the full per
 
 ## AutoEQ
 
-If you don’t want to hand-design filters, open the **AutoEQ** accordion section. It walks through three steps:
+If you don’t want to hand-design filters, open the **AutoEQ** tab:
 
-1. **Pick a target** to match (any loaded target).
-2. **Click the AutoEQ button**, which analyzes the difference between the device and the target and generates a set of filters that minimizes it.
-3. **Apply** the filters to the filter list. Tweak further from there if you want.
+1. **Pick a target** to match in the selector at the top of the tab (any loaded target).
+2. Press **Run AutoEQ**. It analyzes the difference between the device and the target and puts a set of filters that minimizes it in the filter list.
+3. Tweak the filters from there if you want.
 
 AutoEQ can optionally include Low Shelf / High Shelf filters in its output as well as Peaking, which usually produces a flatter match with fewer bands. The two shelves count against the band total, so a ten-band run with shelves on is eight peaking filters plus the pair.
 
@@ -4656,7 +4765,7 @@ AutoEQ follows the channel switch: on **L+R** it works from the averaged curve, 
 
 ## Audio preview
 
-Open the **Audio player** section to listen to the EQ applied to a test audio sample. Play/pause and a mute toggle give you a quick way to A/B the corrected vs uncorrected sound.
+The audio player is docked at the bottom of the Equalizer panel. Open its sheet with the chevron on its bar, pick a source — noise, a tone, a sweep, or your own audio files — and press **Play**. The **EQ Effect** switch under **Playback options** turns the EQ off in the player only, a quick way to A/B the corrected and uncorrected sound. See [The audio player](/modernGraphTool/docs/features/equalizer/#the-audio-player) for every control and for playing your own files.
 
 Browser autoplay
 
@@ -4664,11 +4773,11 @@ Most browsers block audio from starting automatically until you interact with th
 
 The player uses the Web Audio API, so CPU usage goes up slightly while it’s running — particularly with many EQ bands.
 
-Playback continues across panel switches — switching to the Graph or Device panel won’t stop the audio. Return to the Equalizer panel and use the player’s stop button when you’re done.
+Playback continues across panel switches — switching to the Graph or Device panel won’t stop the audio. Return to the Equalizer panel and press **Pause** on the player’s bar when you’re done.
 
-The player also shows up in your system’s media controls — Control Center and the lock screen on iOS, the media notification on Android, and the media overlay and media keys on desktop — so you can pause or resume it from there, or with your headphones’ play/pause button. On iPhone and iPad it also plays with the silent switch on.
+The player also shows up in your system’s media controls — Control Center and the lock screen on iOS, the media notification on Android, and the media overlay and media keys on desktop — so you can pause or resume it from there, or with your headphones’ play/pause button, and skip between your audio files. On iPhone and iPad it also plays with the silent switch on.
 
-When a [Hardware EQ](/modernGraphTool/docs/features/device-peq/) device is connected in this browser, the player leaves the EQ to it: the device already applies the list to whatever it plays, and applying it here too would play it twice. The player’s **EQ Effect** switch turns off, and a line under the switches names the device. **Apply it here instead** takes the EQ back for the player, for when your sound doesn’t go through that device. If the device doesn’t hold your latest edits yet, the line says so, and what you hear is what the device holds. Holding `\` can’t lift the device’s EQ, so while the player plays it only shows a message; use **Device EQ** to hear the sound without it.
+When a [Hardware EQ](/modernGraphTool/docs/features/device-peq/) device is connected in this browser, the player leaves the EQ to it: the device already applies the list to whatever it plays, and applying it here too would play it twice. The player’s **EQ Effect** switch turns off, and a line above **Playback options** names the device. **Apply it here instead** takes the EQ back for the player, for when your sound doesn’t go through that device. If the device doesn’t hold your latest edits yet, the line says so, and what you hear is what the device holds. Holding `\` can’t lift the device’s EQ, so while the player plays it only shows a message; use **Device EQ** to hear the sound without it.
 
 A device linked through [uniPEQ](/modernGraphTool/docs/features/unipeq-link/) is treated the same way when you started uniPEQ with **Open uniPEQ**, since it then runs on this machine. Joined by QR code or typed code, it may be on another machine, so the player keeps applying the EQ and asks whether you’re listening through it. Choose **Leave the EQ to the device** if you are. The answer is remembered for that device until you reload the page.
 
@@ -4685,11 +4794,11 @@ The preamp follows your bands: raise one band’s boost and the preamp drops, so
 
 ## Hardware EQ — push EQ to a device
 
-Some USB DACs, Bluetooth adapters, and even a few headphones have **onboard parametric EQ slots** that apply EQ in hardware instead of in software. The **Hardware EQ** section lets modernGraphTool talk directly to those devices — over USB, Bluetooth or your local network — and push your filter list into the device’s own EQ memory, or pull the device’s current EQ into the filter list. Unplug your computer and the EQ stays loaded.
+Some USB DACs, Bluetooth adapters, and even a few headphones have **onboard parametric EQ slots** that apply EQ in hardware instead of in software. **Hardware EQ**, on the **Device** tab, lets modernGraphTool talk directly to those devices — over USB, Bluetooth or your local network — and push your filter list into the device’s own EQ memory, or pull the device’s current EQ into the filter list. Unplug your computer and the EQ stays loaded.
 
 Once connected, the device’s limits — band count, gain range and so on — become the EQ constraint: bands it can’t hold are marked, and before anything is written you see what the device will actually get.
 
-It needs a Chromium-based browser — **Chrome, Edge or Opera**. Firefox and Safari lack the device APIs it relies on, so the section shows a compatibility notice there instead. Supported devices and connection types are in [Hardware EQ](/modernGraphTool/docs/features/device-peq/).
+It needs a Chromium-based browser — **Chrome, Edge or Opera**. Firefox and Safari lack the device APIs it relies on, so the tab shows a compatibility notice there instead. Supported devices and connection types are in [Hardware EQ](/modernGraphTool/docs/features/device-peq/).
 
 ## Import and export
 
@@ -4699,11 +4808,11 @@ You can **export** your current filter set as a text file (compatible with commo
 * Keeping a library of presets for different headphones.
 * Moving an EQ between modernGraphTool and a system-wide EQ application.
 
-The import/export controls live inside the filter list. See [Importing filter files](/modernGraphTool/docs/features/equalizer/#importing-filter-files) for format details.
+**Import EQ** and **Export EQ** sit under the filter list. **Export EQ** is a menu with two formats, **Export as Parametric EQ** and **Export as Graphic EQ (Wavelet)**. See [Importing filter files](/modernGraphTool/docs/features/equalizer/#importing-filter-files) for format details.
 
 Per-channel bands survive the round trip. The exported file uses Equalizer APO’s `Channel:` syntax — a `Channel: ALL` section for the shared bands, then `Channel: L` and `Channel: R` — and import reads it back into the same buckets. An EQ with no per-channel bands exports without any `Channel:` lines at all, exactly as before, so existing presets and other tools are unaffected.
 
-The **Graphic EQ** export is a single curve for both ears, with no channel syntax and no way to switch a band off. It writes only the shared bands that are turned on: disabled bands are left out, and so are `L` / `R` bands, with a warning saying how many were dropped. The button is unavailable until at least one shared band is on.
+The **Graphic EQ** export is a single curve for both ears, with no channel syntax and no way to switch a band off. It writes only the shared bands that are turned on: disabled bands are left out, and so are `L` / `R` bands, with a warning saying how many were dropped. Its menu item is unavailable until at least one shared band is on.
 
 ***
 
@@ -4777,7 +4886,7 @@ If you boost a frequency by +6 dB digitally, the whole signal is 6 dB closer to 
 
 ### Can I send an EQ directly to my DAC/headphone hardware?
 
-If the device is supported, yes — open the **Hardware EQ** section inside the Equalizer panel. It needs a Chromium-based browser (Chrome, Edge or Opera); Safari and Firefox don’t support the underlying Web APIs at all. Full details, including a list of supported devices, at [Hardware EQ](/modernGraphTool/docs/features/device-peq/).
+If the device is supported, yes — open the **Device** tab of the Equalizer panel and use **Hardware EQ** there. It needs a Chromium-based browser (Chrome, Edge or Opera); Safari and Firefox don’t support the underlying Web APIs at all. Full details, including a list of supported devices, at [Hardware EQ](/modernGraphTool/docs/features/device-peq/).
 
 ## squig.link
 
@@ -5808,6 +5917,11 @@ Everything that isn’t the app bundle itself (data, config, theme, Preference B
 ### v2.3.9
 
 * Feat: The audio player has a **Fixed Headroom** switch. With it on, the player plays 12 dB below full level instead of following the automatic preamp, so changing one band no longer changes the volume of everything else. An EQ that boosts more than 12 dB still plays at the lower preamp it needs. It is off by default and affects the player only. See [Fixed headroom](/modernGraphTool/docs/guide-for-users/equalizing/#fixed-headroom). (#148)
+* Feat: The Equalizer panel’s sections are now tabs, **Filters**, **AutoEQ**, **History** and **Device**, instead of an accordion. On a panel at least 720 px wide, the filter list stays in a column of its own beside the tabs. The EQ **Settings** open from the gear button at the end of the tab bar.
+* Feat: The band list is one bordered list, with a header row that names its columns. Above it are **Add** and a **…** menu with **Sort bands**, **EQ constraint** and **Delete all bands**. **Export EQ** is a menu of the Parametric EQ and Graphic EQ files. Under an EQ constraint with a band limit, the list shows how many bands are in use, such as `3 of 10`. The constraint picker opens as a dialog.
+* Feat: The audio player is docked at the bottom of the Equalizer panel, so it stays in reach from every tab. Play, pause, previous and next are on its bar, and the volume and the other options open in a sheet above it. The **Stop** button is gone: pause instead, and previous returns to the start of a track that has played for more than 3 seconds.
+* Feat: The audio player takes up to 50 files at a time, with **Add files** and, in browsers that can open a folder, **Add folder**. It shows each track’s title, artist and cover from its tags, plays on into the next track, and goes to the previous or next track from its own buttons or the operating system’s media controls. (#149)
+* Feat: A site can offer named filters that visitors add to their EQ, set in the new `EQUALIZER.FILTERS`. On a site that sets them, an arrow beside **Add** opens a menu: a Peak, Low Shelf or High Shelf band, then **Site filters**. **Add** itself adds a Peak band as before, and a site that sets none has no arrow. A site filter is listed by name above the bands, with its description behind an info button, and only its gain moves, in the steps and limits the site set. It applies to both ears, and everywhere else it is a band: on the graph, in the audio player, in exports, History and share links, and in Hardware EQ, where it counts toward the device’s band limit. AutoEQ leaves site filters as they are and fits the other bands without them. If an EQ constraint can’t take a site filter’s type, frequency or Q, the filter is marked, and **Fit** turns it into an ordinary band the constraint accepts. A share link opened on a site without that filter brings it back as an ordinary band. See [`FILTERS`](/modernGraphTool/docs/guide-for-admins/customize-page/#filters). (#153)
 
 ### v2.3.8
 

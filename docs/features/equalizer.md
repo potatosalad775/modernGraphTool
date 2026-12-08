@@ -16,10 +16,28 @@ This page covers the behavior worth knowing in detail. For a walkthrough of the 
 
 ## The panel tour
 
-The first time the panel opens, a five-step tour points out the source picker, the band list,
-AutoEQ, the audio player with History & Compare, and Hardware EQ. If the welcome tour is still
-showing, it waits for that one to close. Replay it with the **?** button at the right end of the
-panel's top bar; **Show tutorial again** in the Misc panel replays the welcome tour.
+The first time the panel opens, a five-step tour points out the switch and the device picker, the
+filter list, AutoEQ, the **History** tab with the audio player, and Hardware EQ on the **Device**
+tab. Each step opens the tab it points at. If the welcome tour is still showing, it waits for that
+one to close. Replay it with the **?** button at the right end of the panel's top bar; **Show
+tutorial again** in the Misc panel replays the welcome tour.
+
+## Tabs
+
+Under the top bar are four tabs, and a gear at the end of the tab bar that opens **Settings**:
+
+- **Filters**, the band list. See [The filter list](#the-filter-list).
+- **AutoEQ**, the target to fit and the AutoEQ options.
+- **History**, earlier versions of your EQ to go back to or compare. See
+  [History & Compare](#history-and-compare).
+- **Device**, [Hardware EQ](./device-peq.mdx) and [Link with uniPEQ](./unipeq-link.mdx).
+
+On a panel 720 px wide or more, the filter list stays in a column of its own on the left, and the
+tabs beside it are **AutoEQ**, **History** and **Device**, so you can edit bands while AutoEQ or
+History is open. On desktop, drag the divider between the graph and the panel to widen it. The
+[audio player](#the-audio-player) is docked at the bottom of the panel, under both columns.
+
+The panel keeps its tab while you switch to another panel. A reload opens it on **Filters**.
 
 ## The Equalizer toggle
 
@@ -39,10 +57,61 @@ either direction — so nothing re-enables it under you. While the audio player 
 hardware device that is applying the EQ itself, the hold can't reach that sound and only shows a
 message; see [Audio preview](../guide-for-users/equalizing.mdx#audio-preview).
 
+## The filter list
+
+From the top, the filter list has a title row, the **Channel** switch, the bands, and the buttons
+for filter files.
+
+- **The title row** shows the **Preamp** and two buttons. **Add** adds a Peak band to the channel
+  in view; on a site with [site filters](#site-filters) it opens a menu instead. The **⋯** button
+  (More filter actions) opens a menu: **Sort bands** orders the bands by frequency within each
+  channel, **EQ constraint** opens the [constraint picker](#eq-constraints), and **Delete all
+  bands** removes every band, the left- and right-only ones included, after asking. Undo brings
+  them back.
+- **The bands** are one list, with a header row that names its columns: **Type**, **Frequency
+  (Hz)**, **Gain (dB)** and **Q**. A row starts with the band's switch and ends with a chevron and
+  an **×**. The chevron opens the band's type, **Applied Channel** and sliders; the **×** removes
+  that band. Under an EQ constraint with a band limit, the number of bands in use shows above the
+  list, such as `3 of 10`.
+- **Import EQ** reads a filter file: see [Importing filter files](#importing-filter-files).
+  **Export EQ** opens a menu: **Export as Parametric EQ** saves the bands as an Equalizer APO
+  text file, and **Export as Graphic EQ (Wavelet)** saves one curve for both ears.
+
+With a graphic-EQ preset active, the bands are fixed: **Add**, **Sort bands** and **Delete all
+bands** are unavailable, a row has no **×**, and each row has its gain slider in it.
+
+## Site filters
+
+A site can offer its own named filters, set by its admin under
+[`EQUALIZER.FILTERS`](../guide-for-admins/customize-page.mdx#filters). On such a site, the arrow
+beside **Add** opens a menu: a **Peak**, **Low Shelf** or **High Shelf** band under **Bands**, then
+the site's filters under **Site filters**. **Add** itself still adds a Peak band straight away, and
+a site with no site filters has no arrow.
+
+A site filter is a band with a name and a fixed type, frequency and Q. It is added at 0 dB, for
+both ears whichever channel is in view, and listed by name under **Site filters**, above your
+other bands. Its row has a switch, the name, an info button with the admin's description if there
+is one, the type and frequency, the gain and an **×**. Only the gain changes, in the steps and
+within the limits the admin set.
+
+- Each site filter can be in the list once. While it is, its menu item says **Already in the
+  list**.
+- Everywhere else it is a band: on the graph, in the audio player, in History and on a device. It
+  counts toward a device's band limit.
+- An export writes it as an ordinary filter line, so importing that file brings it back as an
+  ordinary band.
+- A share link carries it. Opened on a site without that filter, or after the admin changed its
+  type, frequency or Q, the link brings it back as an ordinary band.
+- AutoEQ leaves site filters as they are. It fits the other bands to the target without them, and
+  the site filters stay on top of the result. They don't count toward
+  [AutoEQ's band count](#autoeq-band-count).
+- If the active [EQ constraint](#eq-constraints) can't take a site filter's type, frequency or Q,
+  the filter is marked, and **Fit** turns it into an ordinary band that the constraint accepts.
+
 ## Per-channel EQ
 
-At the top of the filter list is a **Channel** switch with three positions — **L+R**, **L** and **R**.
-It chooses which bands the list below is editing:
+Under the filter list's title row is a **Channel** switch with three positions — **L+R**, **L** and
+**R**. It chooses which bands the list below is editing:
 
 - **L+R** — shared bands. They apply to both ears, which is how every EQ behaved before this
   existed, and it preserves whatever channel imbalance the unit has.
@@ -50,7 +119,8 @@ It chooses which bands the list below is editing:
 
 The count beside each label is how many bands live in that bucket. While scoped to one ear the list
 shows only that ear's bands, with a line underneath reporting how many shared bands also reach it.
-A band's **Applies to** control (expand the band to see it) moves it between buckets.
+A band's **Applied Channel** control (open the band with its chevron to see it) moves it between
+buckets.
 
 What each ear actually plays is *shared + that ear's own bands*. The preamp is a single number sized
 for whichever ear needs the most headroom, and the on-graph average is recomputed as the mean of the
@@ -89,8 +159,8 @@ don't record the source at all, so a shared EQ opens on the average.
 ## EQ constraints
 
 An EQ constraint limits the band list to what a particular EQ engine accepts — a DAC's hardware EQ,
-a music player's equalizer, a fixed 10-band graphic EQ. The **constraint** button at the end of the
-band list's toolbar picks one:
+a music player's equalizer, a fixed 10-band graphic EQ. **EQ constraint** in the filter list's **⋯**
+menu opens the picker, a dialog with a search box:
 
 - **Built-in** — *Default (unlimited)*, which constrains nothing, and a generic 10-band graphic EQ.
 - **Connected device** — the device [Hardware EQ](./device-peq.mdx) is connected to, while it is.
@@ -118,8 +188,8 @@ Importing a filter file switches back to *Default (unlimited)* first, so the fil
 
 ## History & Compare \{#history-and-compare\}
 
-The **History & Compare** section of the panel keeps earlier versions of your EQ so you can go back
-to one, keep it, or listen to two side by side.
+The **History** tab keeps earlier versions of your EQ so you can go back to one, keep it, or listen
+to two side by side. It has two lists, **History** and **Bookmarks**.
 
 - **History** logs your edits automatically. A burst of changes — dragging a slider — becomes one
   entry. It lasts for the session and starts over when you pick another source device. The trash
@@ -154,6 +224,40 @@ active one's ranges — is marked **Doesn't fit** with the constraint's name, an
 unavailable. Nothing reshapes it to fit: applying it would silently change what you saved. Switch
 back to a constraint it fits, or rebuild it under the new one.
 
+## The audio player
+
+The audio player is docked at the bottom of the panel, so it stays in reach from every tab. Its bar
+shows the cover and title of what is playing, **EQ on** or **EQ off** for whether you hear the EQ,
+**Play** or **Pause**, and a chevron. With two or more audio files in the list, **Previous track**
+and **Next track** sit either side of **Play**.
+
+The chevron opens a sheet above the bar with the rest: the source select (**White Noise**, **Pink
+Noise**, **Tone Generator**, **Sine Sweep** or **Audio File**), the controls of that source, the
+seek bar, the volume, and the **Playback options**: **EQ Effect**, **Fixed Headroom**, **Spectrum**
+and **Frequency Range**. The bands stay editable while it is open. The chevron, or Escape inside the
+sheet, closes it.
+
+There is no Stop button: press **Pause**. For what the player does while a device applies the EQ,
+and for Fixed Headroom, see [Audio preview](../guide-for-users/equalizing.mdx#audio-preview).
+
+### Audio files
+
+With **Audio File** as the source, **Add files** opens a file picker that takes several files at
+once, and **Add folder** adds every audio file in a folder. **Add folder** shows only in browsers
+that can open a folder.
+
+- The list holds up to 50 tracks. Files past that are left out, and a message says how many.
+- Each batch goes at the end of the list in name order, with numbers by value: `2 Intro` comes
+  before `10 Outro`.
+- A track shows its title, artist and cover from the file's tags. A file without tags shows its
+  file name.
+- Pick a track to switch to it. Its **×** removes it from the list. A file the browser can't
+  decode is removed with a message once it becomes the current track.
+- At the end of a track, the next one plays. **Previous track** goes back to the start of a track
+  that has played for more than 3 seconds, and to the track before otherwise. Your system's media
+  controls go to the previous and next track too.
+- Nothing is kept after a reload: add the files again.
+
 ## Importing filter files
 
 **Import EQ** reads Equalizer APO's parametric format, the text AutoEq, squig.link tools and APO
@@ -178,8 +282,9 @@ Filter: ON PK Fc 45 Hz BW Oct 0.7 Gain 4.5 dB
 
 ## AutoEQ band count
 
-**Run AutoEQ** generates as many bands as the filter list already holds, so adding five bands before
-running is how you ask for a five-band result. With an empty list it falls back to **8** bands.
+**Run AutoEQ** generates as many bands as the filter list already holds, not counting
+[site filters](#site-filters), so adding five bands before running is how you ask for a five-band
+result. With an empty list it falls back to **8** bands.
 
 Operators can change that fallback with `EQUALIZER.AUTOEQ_DEFAULT_BAND_COUNT` — see
 [Customizing the Page](../guide-for-admins/customize-page.mdx#equalizer). Either way, the active

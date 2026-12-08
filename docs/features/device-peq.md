@@ -12,7 +12,7 @@ draft: false
 
 Hardware EQ (formerly Device PEQ) reads and writes EQ directly on supported audio hardware — DACs, dongles, streamers and some headphones — from the browser, with no extra software. Once written, the EQ lives in the device's own memory and keeps working away from the computer.
 
-It sits in the Equalizer panel, together with [Link with uniPEQ](./unipeq-link.mdx), which reaches a device through the uniPEQ app instead. Hardware EQ holds one connection at a time: once you connect a device here or start a link, the other way in is hidden until you disconnect or unlink. For the workflow, see [Equalizing audio](../guide-for-users/equalizing.mdx#device-peq).
+It sits on the Equalizer panel's **Device** tab, together with [Link with uniPEQ](./unipeq-link.mdx), which reaches a device through the uniPEQ app instead. Hardware EQ holds one connection at a time: once you connect a device here or start a link, the other way in is hidden until you disconnect or unlink. For the workflow, see [Equalizing audio](../guide-for-users/equalizing.mdx#device-peq).
 
 ## Connecting
 

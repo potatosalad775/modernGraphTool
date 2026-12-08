@@ -65,23 +65,24 @@
 <p>이퀄라이저 패널(세 번째 메뉴 아이콘을 클릭하거나 데스크톱에서 <strong>3</strong> 누름)을 열면 다음 항목이 표시됩니다.</p>
 <ul>
 <li>상단의 <strong>마스터 활성화 스위치</strong> — 설정한 필터를 유지한 채 전체 EQ를 일시적으로 끄고 싶을 때 사용합니다.</li>
-<li>스위치 옆의 <strong>폰/타겟 선택기</strong> — EQ로 수정할 대상 곡선을 지정합니다.</li>
-<li><strong>필터 목록</strong> — 실제 EQ 대역들입니다. 맨 위에는 어느 쪽 귀를 편집할지 고르는 <strong>채널 스위치</strong>(<strong>L+R</strong>, <strong>L</strong>, <strong>R</strong>)가 있습니다.</li>
-<li>하단의 접을 수 있는 세 가지 섹션: <strong>AutoEQ</strong>, <strong>Audio player</strong>, <strong>하드웨어 EQ</strong>.</li>
+<li>스위치 옆의 <strong>기기 선택기</strong> — EQ로 수정할 곡선을 지정합니다.</li>
+<li>그 아래의 네 탭: <strong>필터</strong>, <strong>AutoEQ</strong>, <strong>기록</strong>, <strong>기기</strong>. 탭 줄 끝에는 <strong>설정</strong>을 여는 톱니바퀴가 있습니다. 패널 너비가 720 px 이상이면 필터 목록이 왼쪽에 고정되고, 그 옆의 탭은 AutoEQ, 기록, 기기가 됩니다. <a href="/modernGraphTool/docs/ko/features/equalizer/#tabs">탭</a>을 참고하세요.</li>
+<li><strong>필터 목록</strong> — 실제 EQ 밴드들입니다. 위쪽에는 어느 쪽 귀를 편집할지 고르는 <strong>채널 스위치</strong>(<strong>L+R</strong>, <strong>L</strong>, <strong>R</strong>)가 있습니다.</li>
+<li>패널 맨 아래에 붙어 있는 <strong>오디오 플레이어</strong>.</li>
 </ul>
 <div class="sl-heading-wrapper level-h2"><h2 id="직접-eq-만들기">직접 EQ 만들기</h2><a class="sl-anchor-link" href="#직접-eq-만들기"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>섹션 제목: “직접 EQ 만들기”</span></a></div>
-<p>필터 목록을 클릭하여 필터를 추가합니다. 각 필터는 다음 항목을 갖습니다.</p>
+<p>필터 목록에서 <strong>추가</strong>를 눌러 필터를 추가합니다. 각 필터는 다음 항목을 갖습니다.</p>
 <ul>
 <li><strong>유형</strong> — Peaking (특정 주파수를 중심으로 솟아오르거나 파이는 형태), Low Shelf (지정 주파수 아래의 모든 대역), High Shelf (지정 주파수 위의 모든 대역).</li>
 <li><strong>주파수</strong> — 필터의 중심이 되는 X축 위치입니다.</li>
 <li><strong>게인</strong> — 양수는 증폭, 음수는 감소를 의미합니다(dB 단위).</li>
 <li><strong>Q</strong> — 효과가 적용되는 대역폭을 결정합니다. Q값이 클수록 폭이 좁아집니다.</li>
 </ul>
-<p>목록 위의 버튼으로 밴드를 추가하거나, 마지막 밴드를 제거하거나, 주파수 순으로 정렬하거나, 모든 밴드를 한 번에 삭제할 수 있습니다. 모든 밴드 삭제는 먼저 확인을 요청하며, 공통 밴드와 함께 왼쪽/오른쪽 전용 밴드도 지웁니다. 실행 취소로 되돌릴 수 있습니다.</p>
+<p>줄 끝의 <strong>×</strong> 버튼은 그 밴드를 지웁니다. <strong>추가</strong> 옆의 <strong>⋯</strong> 메뉴로는 밴드를 주파수 순으로 정렬하거나 모든 밴드를 한 번에 삭제할 수 있습니다. 모든 밴드 삭제는 먼저 확인을 요청하며, 공통 밴드와 함께 왼쪽/오른쪽 전용 밴드도 지웁니다. 실행 취소로 되돌릴 수 있습니다. 사이트가 자체 필터를 제공한다면 <strong>추가</strong>를 눌렀을 때 그 필터가 담긴 메뉴가 열립니다. <a href="/modernGraphTool/docs/ko/features/equalizer/#site-filters">사이트 필터</a>를 참고하세요.</p>
 <p>값을 조정하면 그래프가 실시간으로 갱신됩니다. 기기와 EQ가 결합된 새로운 곡선이 나타나므로, 보정된 곡선과 타겟을 실시간으로 비교할 수 있습니다. 다수의 대역을 증폭할 때 생기는 디지털 클리핑을 막으려고 프리앰프 게인이 자동으로 계산됩니다.</p>
 <p>최소한의 작업 흐름은 다음과 같습니다.</p>
 <ol>
-<li>폰/타겟 선택기에서 불러온 폰을 선택합니다.</li>
+<li>기기 선택기에서 불러온 기기를 선택합니다.</li>
 <li>마스터 활성화 스위치를 켭니다.</li>
 <li>필터를 추가하여 Peaking으로 설정한 후, 수정할 주파수로 드래그하고 게인을 조절합니다.</li>
 <li>그래프를 확인하여 보정된 곡선이 타겟과 일치하거나 근접하는지 확인합니다.</li>
@@ -98,12 +99,12 @@
 </ul>
 <p><strong>L</strong> 또는 <strong>R</strong>로 전환하면 그 귀의 밴드만 표시되고, 아래에 이 귀에 함께 적용되는 공용 밴드가 몇 개인지
 안내가 나타납니다. 그래프가 평균 곡선을 보여주고 있었다면 L과 R을 따로 그리도록 펼쳐지므로, 지금 무엇을
-하고 있는지 눈으로 확인할 수 있습니다. 이미 있는 밴드를 다른 묶음으로 옮기려면 밴드를 펼치고 **적용
-대상(Applies to)**을 사용하세요.</p>
+하고 있는지 눈으로 확인할 수 있습니다. 이미 있는 밴드를 다른 묶음으로 옮기려면 펼침 버튼으로 밴드를
+펼치고 <strong>적용 채널</strong>을 사용하세요.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="correcting-channel-imbalance">좌우 편차 보정하기</h3><a class="sl-anchor-link" href="#correcting-channel-imbalance"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>섹션 제목: “좌우 편차 보정하기”</span></a></div>
 <ol>
 <li>헤드폰을 불러오고 이퀄라이저 패널에서 선택합니다.</li>
-<li><strong>AutoEQ</strong> 섹션에서 타겟을 고릅니다.</li>
+<li><strong>AutoEQ</strong> 탭에서 타겟을 고릅니다.</li>
 <li>채널 선택기를 <strong>L</strong>로 두고 AutoEQ를 실행한 뒤, <strong>R</strong>로 바꿔 한 번 더 실행합니다.</li>
 </ol>
 <p>각 실행은 자기 묶음만 교체하므로 두 결과가 함께 유지됩니다. 이제 양쪽 귀 모두 타겟에 도달하고 좌우
@@ -115,11 +116,11 @@
 건너뛴 좌·우 밴드가 몇 개인지 알려줍니다. 귀마다 밴드 세트를 따로 가진 일부 기기는 전체를 받습니다.
 <a href="/modernGraphTool/docs/ko/features/device-peq/#left-and-right">하드웨어 EQ</a>를 참고하세요.</p></div></aside>
 <div class="sl-heading-wrapper level-h2"><h2 id="autoeq">AutoEQ</h2><a class="sl-anchor-link" href="#autoeq"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>섹션 제목: “AutoEQ”</span></a></div>
-<p>필터를 직접 디자인하고 싶지 않다면, <strong>AutoEQ</strong> 섹션을 엽니다. 다음 세 단계로 진행됩니다.</p>
+<p>필터를 직접 디자인하고 싶지 않다면 <strong>AutoEQ</strong> 탭을 엽니다.</p>
 <ol>
-<li>일치시킬 <strong>타겟을 선택</strong>합니다(미리 불러온 타겟만 가능).</li>
-<li><strong>AutoEQ 버튼을 클릭</strong>하면 기기와 타겟 간의 차이를 분석해 이를 최소화하는 필터 세트를 자동으로 생성합니다.</li>
-<li>필터 목록에 필터를 <strong>적용</strong>합니다. 원한다면 추가로 세밀하게 조정할 수 있습니다.</li>
+<li>탭 맨 위의 선택기에서 일치시킬 <strong>타겟을 선택</strong>합니다(불러온 타겟이면 무엇이든 됩니다).</li>
+<li><strong>AutoEQ 실행</strong>을 누릅니다. 기기와 타겟 간의 차이를 분석해, 이를 최소화하는 필터 세트를 필터 목록에 넣습니다.</li>
+<li>원한다면 거기서 필터를 세밀하게 조정합니다.</li>
 </ol>
 <p>AutoEQ는 결과물에 Peaking 외에 Low Shelf나 High Shelf 필터도 포함하며, 이를 활용하면 보통 더 적은 필터 대역으로 더욱 평탄한 일치 결과를 얻습니다. 두 Shelf도 전체 밴드 수에 포함되므로, Shelf를 켠 10밴드 실행은 Peaking 필터 8개와 Shelf 한 쌍입니다.</p>
 <p>맞춤 방식은 두 가지입니다. 기본값인 <strong>완전 일치</strong>는 그래프에 보이는 그대로 20 kHz까지의 곡선 모양 전체를 맞추는 반면, <strong>고음 보존</strong>은 고음역을 넓게 조정하는 조심스러운 접근 방식으로, 착용 상태와 신체 구조에 의한 오차를 최소화합니다. 어느 쪽을 고를지는 <a href="/modernGraphTool/docs/ko/features/equalizer/#fit-mode">맞춤 방식</a>을 참고하세요.</p>
@@ -127,15 +128,16 @@
 <p>그래픽 EQ 프리셋이 활성화되어 있으면 AutoEQ는 고정된 각 밴드의 게인만 최적화합니다. 주파수와 Q는 프리셋이 정하므로 해당 입력란은 사라집니다.</p>
 <p>AutoEQ는 채널 스위치를 따릅니다. <strong>L+R</strong>에서는 평균 곡선을 기준으로 동작하고, 한쪽 귀로 범위를 좁히면 그 귀의 측정값을 기준으로 동작하며 그 귀의 밴드만 교체합니다.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="audio-preview">오디오 미리 듣기</h2><a class="sl-anchor-link" href="#audio-preview"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>섹션 제목: “오디오 미리 듣기”</span></a></div>
-<p><strong>Audio player</strong> 섹션을 열면 테스트 오디오 샘플에 적용된 EQ 소리를 들어볼 수 있습니다. 재생/일시정지와 음소거 토글로 보정 전후의 소리를 빠르게 비교합니다.</p>
+<p>오디오 플레이어는 이퀄라이저 패널 맨 아래에 붙어 있습니다. 플레이어 바의 펼침 버튼으로 시트를 열고, 음원(노이즈, 톤, 스윕, 또는 내 오디오 파일)을 고른 뒤 <strong>재생</strong>을 누르세요. <strong>재생 옵션</strong>의 <strong>EQ 효과</strong> 스위치는 플레이어에서만 EQ를 끄므로, 보정 전후의 소리를 빠르게 비교할 수 있습니다. 모든 컨트롤과 내 파일을 재생하는 방법은 <a href="/modernGraphTool/docs/ko/features/equalizer/#the-audio-player">오디오 플레이어</a>를 참고하세요.</p>
 <aside aria-label="브라우저 자동 재생" class="starlight-aside starlight-aside--caution"><p class="starlight-aside__title" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="starlight-aside__icon"><path d="M12 16a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm10.67 1.47-8.05-14a3 3 0 0 0-5.24 0l-8 14A3 3 0 0 0 3.94 22h16.12a3 3 0 0 0 2.61-4.53Zm-1.73 2a1 1 0 0 1-.88.51H3.94a1 1 0 0 1-.88-.51 1 1 0 0 1 0-1l8-14a1 1 0 0 1 1.78 0l8.05 14a1 1 0 0 1 .05 1.02v-.02ZM12 8a1 1 0 0 0-1 1v4a1 1 0 0 0 2 0V9a1 1 0 0 0-1-1Z"></path></svg>브라우저 자동 재생</p><div class="starlight-aside__content"><p>대부분의 브라우저는 사용자가 페이지와 상호 작용할 때까지 오디오 자동 재생을 차단합니다. 재생 버튼을 눌러도 반응이 없다면, 페이지 아무 곳이나 먼저 클릭한 후 다시 시도하십시오. 이는 브라우저 정책이며 툴의 버그가 아닙니다.</p></div></aside>
 <p>플레이어는 Web Audio API를 사용하므로, 실행 중일 때(특히 다수의 EQ 대역이 활성화된 경우) CPU 사용량이 약간 늘어납니다.</p>
-<p>패널을 전환하더라도 오디오 플레이어는 계속해서 동작합니다. 그래프 및 기기 패널을 열더라도 재생 중인 오디오는 멈추지 않으므로, 필요하다면 EQ 패널로 돌아와서 플레이어의 정지 버튼을 눌러 재생을 종료해야 합니다.</p>
+<p>패널을 전환하더라도 오디오 플레이어는 계속해서 동작합니다. 그래프 및 기기 패널을 열더라도 재생 중인 오디오는 멈추지 않으므로, 다 들었다면 EQ 패널로 돌아와 플레이어 바의 <strong>일시 정지</strong>를 누르세요.</p>
 <p>오디오 플레이어는 시스템 미디어 컨트롤에도 표시됩니다. iOS의 제어 센터와 잠금 화면, Android의 미디어
-알림, 데스크톱의 미디어 오버레이와 미디어 키에서 재생을 일시정지하거나 다시 시작할 수 있고, 헤드폰의
-재생/일시정지 버튼으로도 조작할 수 있습니다. iPhone과 iPad에서는 무음 모드에서도 소리가 재생됩니다.</p>
-<p>이 브라우저에 <a href="/modernGraphTool/docs/ko/features/device-peq/">하드웨어 EQ</a> 기기가 연결되어 있으면 플레이어는 EQ를 기기에 맡깁니다. 기기가 이미 목록을 재생 중인 소리에 적용하므로, 여기서도 적용하면 EQ가 두 번 걸리기 때문입니다. 플레이어의 <strong>EQ 효과</strong> 스위치는 꺼지고, 스위치 아래에 기기 이름이 표시됩니다. 소리가 그 기기를 거치지 않는다면 <strong>Apply it here instead</strong>로 플레이어가 EQ를 다시 적용하게 할 수 있습니다. 기기에 최신 편집 내용이 아직 기록되지 않았다면 그렇게 안내하며, 이때 들리는 소리는 기기에 저장된 EQ가 적용된 소리입니다. <kbd>\</kbd> 키를 누르고 있어도 기기의 EQ는 해제되지 않으므로, 플레이어가 재생 중일 때는 안내 메시지만 표시됩니다. EQ가 꺼진 소리를 들으려면 <strong>기기 내장 EQ</strong>를 사용하세요.</p>
-<p><a href="/modernGraphTool/docs/ko/features/unipeq-link/">uniPEQ</a>로 연결한 기기도 <strong>uniPEQ 열기</strong>로 uniPEQ를 시작했다면 같은 방식으로 다룹니다. uniPEQ가 이 기기에서 실행 중이기 때문입니다. QR 코드나 코드 입력으로 참여한 경우에는 다른 기기에 있을 수도 있으므로, 플레이어는 EQ를 계속 적용하고 그 기기로 듣고 있는지 묻습니다. 그렇다면 <strong>Leave the EQ to the device</strong>를 고르세요. 답은 페이지를 새로 고치기 전까지 그 기기에 대해 기억됩니다.</p>
+알림, 데스크톱의 미디어 오버레이와 미디어 키에서 재생을 일시정지하거나 다시 시작하고 오디오 파일 사이를
+건너뛸 수 있으며, 헤드폰의 재생/일시정지 버튼으로도 조작할 수 있습니다. iPhone과 iPad에서는 무음
+모드에서도 소리가 재생됩니다.</p>
+<p>이 브라우저에 <a href="/modernGraphTool/docs/ko/features/device-peq/">하드웨어 EQ</a> 기기가 연결되어 있으면 플레이어는 EQ를 기기에 맡깁니다. 기기가 이미 목록을 재생 중인 소리에 적용하므로, 여기서도 적용하면 EQ가 두 번 걸리기 때문입니다. 플레이어의 <strong>EQ 효과</strong> 스위치는 꺼지고, <strong>재생 옵션</strong> 위의 한 줄에 기기 이름이 표시됩니다. 소리가 그 기기를 거치지 않는다면 <strong>여기에 대신 적용하기</strong>로 플레이어가 EQ를 다시 적용하게 할 수 있습니다. 기기에 최신 편집 내용이 아직 기록되지 않았다면 그렇게 안내하며, 이때 들리는 소리는 기기에 저장된 EQ가 적용된 소리입니다. <kbd>\</kbd> 키를 누르고 있어도 기기의 EQ는 해제되지 않으므로, 플레이어가 재생 중일 때는 안내 메시지만 표시됩니다. EQ가 꺼진 소리를 들으려면 <strong>기기 내장 EQ</strong>를 사용하세요.</p>
+<p><a href="/modernGraphTool/docs/ko/features/unipeq-link/">uniPEQ</a>로 연결한 기기도 <strong>uniPEQ 열기</strong>로 uniPEQ를 시작했다면 같은 방식으로 다룹니다. uniPEQ가 이 기기에서 실행 중이기 때문입니다. QR 코드나 코드 입력으로 참여한 경우에는 다른 기기에 있을 수도 있으므로, 플레이어는 EQ를 계속 적용하고 그 기기로 듣고 있는지 묻습니다. 그렇다면 <strong>연결 장비에만 EQ 적용하기</strong>를 고르세요. 답은 페이지를 새로 고치기 전까지 그 기기에 대해 기억됩니다.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="fixed-headroom">고정 헤드룸</h3><a class="sl-anchor-link" href="#fixed-headroom"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>섹션 제목: “고정 헤드룸”</span></a></div>
 <p>프리앰프는 밴드를 따라 움직입니다. 한 밴드의 부스트를 올리면 프리앰프가 내려가고, 나머지 대역은 전부 작아집니다. 내보낼 EQ에는 맞는 동작이지만, 작은 변화를 귀로 판단하기는 어렵게 만듭니다. 플레이어에서 <strong>고정 헤드룸</strong>을 켜면 자동 프리앰프 값과 관계없이 항상 12 dB 낮춘 음량으로 재생하므로, 조정한 밴드만 달라집니다. 밴드가 없는 EQ와 <strong>EQ 효과</strong> 스위치로 EQ를 끈 소리도 같은 음량으로 재생됩니다.</p>
 <ul>
@@ -147,9 +149,9 @@
 <li>선택은 이 브라우저에 저장됩니다.</li>
 </ul>
 <div class="sl-heading-wrapper level-h2"><h2 id="device-peq">하드웨어 EQ — 기기로 EQ 전송</h2><a class="sl-anchor-link" href="#device-peq"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>섹션 제목: “하드웨어 EQ — 기기로 EQ 전송”</span></a></div>
-<p>일부 USB DAC, 블루투스 어댑터, 그리고 소수의 헤드폰에는 소프트웨어가 아닌 하드웨어 안에서 직접 EQ를 처리하는 <strong>내장 파라메트릭 EQ 슬롯</strong>이 있습니다. <strong>하드웨어 EQ</strong> 섹션에서 modernGraphTool이 USB, 블루투스, 로컬 네트워크를 통해 이러한 기기들과 직접 통신하여 기기 자체의 EQ 메모리에 필터 목록을 저장하거나, 기기의 현재 EQ를 필터 목록으로 읽어옵니다. 이렇게 전송된 EQ는 컴퓨터 연결을 끊어도 기기에 그대로 남습니다.</p>
+<p>일부 USB DAC, 블루투스 어댑터, 그리고 소수의 헤드폰에는 소프트웨어가 아닌 하드웨어 안에서 직접 EQ를 처리하는 <strong>내장 파라메트릭 EQ 슬롯</strong>이 있습니다. <strong>기기</strong> 탭의 <strong>하드웨어 EQ</strong>로 modernGraphTool이 USB, 블루투스, 로컬 네트워크를 통해 이러한 기기들과 직접 통신하여 기기 자체의 EQ 메모리에 필터 목록을 저장하거나, 기기의 현재 EQ를 필터 목록으로 읽어옵니다. 이렇게 전송된 EQ는 컴퓨터 연결을 끊어도 기기에 그대로 남습니다.</p>
 <p>연결하면 기기의 제약 조건(밴드 수, 게인 범위 등)이 EQ 제약 조건이 됩니다. 기기가 담을 수 없는 밴드는 표시되고, 기기에 쓰기 전에 무엇이 바뀌는지 먼저 보여 줍니다.</p>
-<p>이 기능은 <strong>Chrome, Edge, Opera</strong> 같은 Chromium 기반 브라우저가 필요합니다. Firefox와 Safari에는 필요한 기기 API가 없어서, 이 섹션 대신 호환성 안내가 표시됩니다. 지원 기기와 연결 방식은 <a href="/modernGraphTool/docs/ko/features/device-peq/">하드웨어 EQ</a> 문서를 참조하십시오.</p>
+<p>이 기능은 <strong>Chrome, Edge, Opera</strong> 같은 Chromium 기반 브라우저가 필요합니다. Firefox와 Safari에는 필요한 기기 API가 없어서, 이 탭에는 대신 호환성 안내가 표시됩니다. 지원 기기와 연결 방식은 <a href="/modernGraphTool/docs/ko/features/device-peq/">하드웨어 EQ</a> 문서를 참조하십시오.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="가져오기-및-내보내기">가져오기 및 내보내기</h2><a class="sl-anchor-link" href="#가져오기-및-내보내기"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>섹션 제목: “가져오기 및 내보내기”</span></a></div>
 <p>현재 구성한 필터 세트를 텍스트 파일(일반적인 EQ 형식과 호환)로 <strong>내보내기</strong>하거나 나중에 다시 <strong>가져오기</strong> 합니다. 다음 상황에서 유용합니다.</p>
 <ul>
@@ -157,8 +159,8 @@
 <li>여러 헤드폰의 프리셋 라이브러리를 보관할 때.</li>
 <li>modernGraphTool과 시스템 전역 EQ 애플리케이션 사이에서 EQ 설정을 옮길 때.</li>
 </ul>
-<p>가져오기/내보내기 기능은 필터 목록 안에 있습니다. 지원하는 형식의 세부 정보는 <a href="/modernGraphTool/docs/ko/features/equalizer/#importing-filter-files">필터 파일 가져오기</a>를 참조하십시오.</p>
+<p><strong>EQ 불러오기</strong>와 <strong>EQ 내보내기</strong>는 필터 목록 아래에 있습니다. <strong>EQ 내보내기</strong>는 <strong>파라메트릭 EQ로 내보내기</strong>와 <strong>그래픽 EQ로 내보내기 (Wavelet)</strong> 두 형식 중 하나를 고르는 메뉴입니다. 지원하는 형식의 세부 정보는 <a href="/modernGraphTool/docs/ko/features/equalizer/#importing-filter-files">필터 파일 가져오기</a>를 참조하십시오.</p>
 <p>채널별 밴드는 내보내고 다시 가져와도 그대로 유지됩니다. 내보낸 파일은 Equalizer APO의 <code dir="auto">Channel:</code> 문법을 사용합니다. 공용 밴드는 <code dir="auto">Channel: ALL</code> 구획에, 나머지는 <code dir="auto">Channel: L</code>과 <code dir="auto">Channel: R</code> 구획에 기록되며, 가져오기는 이를 읽어 같은 묶음으로 되돌립니다. 채널별 밴드가 하나도 없는 EQ는 예전과 똑같이 <code dir="auto">Channel:</code> 줄 없이 내보내지므로, 기존 프리셋이나 다른 도구에는 아무 영향이 없습니다.</p>
-<p><strong>Graphic EQ</strong> 내보내기는 양쪽 귀에 적용되는 단일 곡선 형식으로, 채널 문법도 밴드를 끄는 방법도 없습니다. 따라서 켜져 있는 공용 밴드만 기록합니다. 꺼진 밴드는 제외되며, <code dir="auto">L</code> / <code dir="auto">R</code> 밴드도 제외되고 몇 개가 빠졌는지 경고로 알려 줍니다. 켜진 공용 밴드가 하나도 없으면 버튼을 사용할 수 없습니다.</p>
+<p><strong>Graphic EQ</strong> 내보내기는 양쪽 귀에 적용되는 단일 곡선 형식으로, 채널 문법도 밴드를 끄는 방법도 없습니다. 따라서 켜져 있는 공용 밴드만 기록합니다. 꺼진 밴드는 제외되며, <code dir="auto">L</code> / <code dir="auto">R</code> 밴드도 제외되고 몇 개가 빠졌는지 경고로 알려 줍니다. 켜진 공용 밴드가 하나도 없으면 이 메뉴 항목을 사용할 수 없습니다.</p>
 <hr>
 <p>다음: <a href="/modernGraphTool/docs/ko/guide-for-users/sharing-and-exporting/">공유 및 내보내기</a>.</p></div><footer class="sl-flex" data-astro-cid-ddtxxk7k><div class="meta sl-flex" data-astro-cid-ddtxxk7k><a href="https://github.com/potatosalad775/modernGraphTool/tree/main/docs/src/content/docs/ko/guide-for-users/equalizing.mdx" class="sl-flex print:hidden" data-astro-cid-qlekgd3o><svg data-astro-cid-qlekgd3o="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.2em;" data-astro-cid-hkc32dio><path d="M22 7.24a1 1 0 0 0-.29-.71l-4.24-4.24a1 1 0 0 0-1.1-.22 1 1 0 0 0-.32.22l-2.83 2.83L2.29 16.05a1 1 0 0 0-.29.71V21a1 1 0 0 0 1 1h4.24a1 1 0 0 0 .76-.29l10.87-10.93L21.71 8c.1-.1.17-.2.22-.33a1 1 0 0 0 0-.24v-.14l.07-.05ZM6.83 20H4v-2.83l9.93-9.93 2.83 2.83L6.83 20ZM18.17 8.66l-2.83-2.83 1.42-1.41 2.82 2.82-1.41 1.42Z"/></svg>페이지 편집</a></div><div class="pagination-links print:hidden" dir="ltr" data-astro-cid-b5raizh3><a href="/modernGraphTool/docs/ko/guide-for-users/targets-and-preferences/" rel="prev" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span data-astro-cid-b5raizh3>이전 페이지<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>타겟과 선호도</span></span></a><a href="/modernGraphTool/docs/ko/guide-for-users/sharing-and-exporting/" rel="next" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span data-astro-cid-b5raizh3>다음 페이지<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>공유 및 내보내기</span></span></a></div></footer></div></div></main></div></div></div></div></body></html>

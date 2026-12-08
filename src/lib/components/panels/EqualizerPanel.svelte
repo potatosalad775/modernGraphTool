@@ -36,13 +36,22 @@
 	const wide = $derived(width >= 720);
 	let height = $state(0);
 	/**
-	 * Under this the open player has the panel to itself: on a phone, what the dock's in-flow
-	 * sheet could take without crowding out the tabs is too short to hold a track list.
+	 * Under this the player's sheet may grow over the whole panel: on a phone, stopping short of
+	 * the header and the tabs would leave a track list a sliver.
 	 */
 	const PLAYER_COVERS_BELOW_PX = 640;
 	const playerCovers = $derived(height > 0 && height < PLAYER_COVERS_BELOW_PX);
-	/** Under the player's sheet, so out of reach of the keyboard and of assistive technology too. */
-	const covered = $derived(playerCovers && eqPanelStore.playerOpen);
+
+	/** The tabs and, wide, the filter list: what the sheet lies over first, from the bottom up. */
+	let bodyHeight = $state(0);
+	/** As the dock last measured it: it is not reset when the sheet closes. */
+	let sheetMeasured = $state(0);
+	const sheetHeight = $derived(eqPanelStore.playerOpen ? sheetMeasured : 0);
+	/** The tab strip and most of a row: with less in view there is nothing to work on. */
+	const BODY_USABLE_PX = 60;
+	/** Under the sheet, so out of reach of the keyboard and of assistive technology too. */
+	const bodyCovered = $derived(sheetHeight > 0 && bodyHeight - sheetHeight < BODY_USABLE_PX);
+	const headerCovered = $derived(sheetHeight > 0 && sheetHeight > bodyHeight);
 	/** Held here so it outlives the filter list, which remounts when `wide` flips. */
 	let expandedBand = $state<number | null>(null);
 
@@ -60,12 +69,20 @@
 	const shownTab = $derived(wide && eqPanelStore.tab === 'filters' ? 'autoeq' : eqPanelStore.tab);
 </script>
 
-<!-- Positioned: the dock's sheet is placed against it when it covers the panel. -->
-<div class="relative flex h-full flex-col" bind:clientWidth={width} bind:clientHeight={height}>
+<!--
+	Positioned: the dock's sheet is placed against it. `--player-sheet` is the room the scrollers
+	leave at their foot, so their last rows can be scrolled out from under the sheet.
+-->
+<div
+	class="relative flex h-full flex-col"
+	style:--player-sheet="{sheetHeight}px"
+	bind:clientWidth={width}
+	bind:clientHeight={height}
+>
 	<div
 		class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-strong bg-base-200 px-3 py-1"
 		data-tutorial-target="eq_source"
-		inert={covered}
+		inert={headerCovered}
 	>
 		<!-- EQ Enable toggle -->
 		<Switch
@@ -93,9 +110,9 @@
 		</Button>
 	</div>
 
-	<div class="flex min-h-0 flex-1" inert={covered}>
+	<div class="flex min-h-0 flex-1" inert={bodyCovered} bind:clientHeight={bodyHeight}>
 		{#if wide}
-			<div class="min-w-0 flex-1 overflow-y-auto border-r border-line-strong">
+			<div class="min-w-0 flex-1 overflow-y-auto border-r border-line-strong pb-(--player-sheet)">
 				{@render filterList()}
 			</div>
 		{/if}
@@ -104,7 +121,7 @@
 			items={tabs}
 			label={m.equalizer_tabs_label()}
 			class="min-w-0 flex-1"
-			contentClass="mt-0 min-h-0 flex-1 overflow-y-auto"
+			contentClass="mt-0 min-h-0 flex-1 overflow-y-auto pb-(--player-sheet)"
 		>
 			{#snippet panel(tab)}
 				{#if tab === 'filters'}
@@ -161,7 +178,11 @@
 		the History tab only where it sits right under that tab: wide, the box around both would
 		take in the filter list's column too.
 	-->
-	<EqPlayerDock tutorialTarget={wide ? undefined : 'eq_listen'} cover={playerCovers} />
+	<EqPlayerDock
+		tutorialTarget={wide ? undefined : 'eq_listen'}
+		cover={playerCovers}
+		bind:sheetHeight={sheetMeasured}
+	/>
 </div>
 
 {#snippet filterList()}

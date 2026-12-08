@@ -3,8 +3,8 @@
  * while the `\` key is held is the user's decision about the EQ afterwards, so it has to survive
  * the release instead of being reverted by it. The tabs' rules: a panel 720 px wide or more keeps
  * the filter list in a column of its own instead of a tab, and the picked tab outlives the panel,
- * which unmounts on every panel switch. The player's rule: in a panel under 640 px tall its open
- * sheet covers the switch and the tabs, which are inert for as long.
+ * which unmounts on every panel switch. The player's rule: what its open sheet covers is inert,
+ * and the rest stays usable, with room at the foot of the scrollers to bring rows out from under it.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -12,6 +12,9 @@ import { page } from 'vitest/browser';
 import EqualizerPanel from './EqualizerPanel.svelte';
 import { eqStore } from '#lib/stores/eq-store.svelte.js';
 import { eqPanelStore } from '#lib/stores/eq-panel-store.svelte.js';
+import { audioPlayerService } from '#lib/services/audio-player-service.svelte.js';
+import { clearTracks } from '#lib/services/audio-player-service.fixtures.js';
+import { silentWav } from '#lib/utils/__fixtures__/audio-files.js';
 import { frStore } from '#lib/stores/fr-store.svelte.js';
 import type { FRDataObject } from '#lib/types/data-types.js';
 import * as m from '#lib/paraglide/messages.js';
@@ -138,53 +141,68 @@ describe('EqualizerPanel under the open player', () => {
 	const hosts: HTMLElement[] = [];
 
 	/**
-	 * Specs load no Tailwind, so the panel's `h-full` is spelled out here: it fills a host of the
-	 * given height, as it fills the controls region in the app.
+	 * Specs load no Tailwind, so the one thing the rule needs is spelled out here: the tabs' region
+	 * (the panel's `flex-1` row) is 300 px tall. The sheet is as tall as what it holds.
 	 */
-	async function renderIn(heightPx: number) {
+	async function renderPanel() {
 		const style = document.createElement('style');
-		style.textContent = '.h-full { height: 100%; }';
-		const host = document.createElement('div');
-		host.style.height = `${heightPx}px`;
-		document.body.append(style, host);
-		hosts.push(style, host);
-		await render(EqualizerPanel, { target: host });
+		style.textContent = '.min-h-0.flex-1 { height: 300px; overflow: hidden; }';
+		document.body.append(style);
+		hosts.push(style);
+		await render(EqualizerPanel);
 		await expect.element(masterSwitch()).toBeVisible();
 	}
 
 	const isInert = (el: Element) => el.closest('[inert]') !== null;
 	const tablist = () => page.getByRole('tablist', { name: m.equalizer_tabs_label() }).element();
+	const sheetRoom = () =>
+		masterSwitch()
+			.element()
+			.closest<HTMLElement>('[style*="--player-sheet"]')!
+			.style.getPropertyValue('--player-sheet');
 
-	beforeEach(reset);
+	beforeEach(() => {
+		reset();
+		clearTracks();
+		audioPlayerService.setAudioSource('');
+	});
 	afterEach(() => {
 		reset();
+		clearTracks();
+		audioPlayerService.setAudioSource('');
 		for (const el of hosts.splice(0)) el.remove();
 	});
 
-	it('gives a short panel over to the player: the switch and the tabs it covers are inert', async () => {
-		await renderIn(400);
-		expect(isInert(masterSwitch().element())).toBe(false);
+	it('stays usable above a short sheet, and leaves its scrollers room to clear it', async () => {
+		await renderPanel();
+		expect(sheetRoom()).toBe('0px');
 
 		eqPanelStore.playerOpen = true;
 
-		await expect.poll(() => isInert(masterSwitch().element())).toBe(true);
-		expect(isInert(tablist())).toBe(true);
 		await expect.element(page.getByRole('combobox', { name: 'Audio source' })).toBeVisible();
+		await expect.poll(() => parseFloat(sheetRoom())).toBeGreaterThan(0);
+		expect(parseFloat(sheetRoom())).toBeLessThan(200);
+		expect(isInert(masterSwitch().element())).toBe(false);
+		expect(isInert(tablist())).toBe(false);
 
 		eqPanelStore.playerOpen = false;
 
-		await expect.poll(() => isInert(tablist())).toBe(false);
-		expect(isInert(masterSwitch().element())).toBe(false);
+		await expect.poll(sheetRoom).toBe('0px');
 	});
 
-	it('leaves a tall panel usable above the player', async () => {
-		await renderIn(900);
-
+	it('is inert where a long track list has the sheet cover it, and usable again once it shrinks', async () => {
+		await renderPanel();
 		eqPanelStore.playerOpen = true;
+		audioPlayerService.setAudioSource('file');
+		audioPlayerService.addFiles(Array.from({ length: 30 }, (_, i) => silentWav(`${i}.wav`)));
 
-		await expect.element(page.getByRole('combobox', { name: 'Audio source' })).toBeVisible();
+		await expect.poll(() => isInert(tablist())).toBe(true);
+		expect(isInert(masterSwitch().element())).toBe(true);
+
+		clearTracks();
+
+		await expect.poll(() => isInert(tablist())).toBe(false);
 		expect(isInert(masterSwitch().element())).toBe(false);
-		expect(isInert(tablist())).toBe(false);
 	});
 });
 

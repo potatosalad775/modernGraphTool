@@ -10,14 +10,20 @@
 	/** The tour step that frames the dock, where the panel wants it framed. */
 	let {
 		tutorialTarget,
-		cover = false
+		cover = false,
+		sheetHeight = $bindable(0)
 	}: {
 		tutorialTarget?: string;
 		/**
-		 * The panel is too short to share: the open sheet lies over everything above the bar
-		 * instead of taking a part of it. The panel makes what it covers inert.
+		 * The panel is short, as on a phone: the sheet may grow over all of it. Otherwise it
+		 * stops short of the panel's header and tab strip.
 		 */
 		cover?: boolean;
+		/**
+		 * The sheet's height as last measured: how much of the panel it lies over, up from the
+		 * bar, while it is open. It keeps its last value once the sheet is gone.
+		 */
+		sheetHeight?: number;
 	} = $props();
 
 	const uid = $props.id();
@@ -53,45 +59,39 @@
 <svelte:window onkeydown={onWindowKeydown} />
 
 <!--
-	The sheet opens upward in flow rather than over the tabs, so the bands stay editable while
-	it is open and nothing focusable hides under it. On a short panel the cap leaves 12rem for
-	the header, the tab strip and a couple of rows of tab content. The bar's height is the floor:
-	a panel shorter than that cap would otherwise push the bar out of the dock and out of sight.
+	The sheet lies over the panel instead of taking a part of it, and is only as tall as what it
+	holds: a tone's slider leaves most of the tabs in view, a long track list covers them. It is
+	placed against the panel, the nearest positioned ancestor, and pinned by its foot, so it grows
+	and slides upward. The panel pads its scrollers by its height, so what the sheet hides can
+	be scrolled out from under it, and makes inert what cannot.
 
-	With `cover`, that cap would leave the player a sliver, so the sheet lies over the panel
-	instead, from its top down to the bar. It is placed against the panel, the nearest positioned
-	ancestor, and pinned by its foot with a height of its own, so the slide still grows upward.
+	In a tall panel the cap leaves 12rem for the header, the tab strip and a couple of rows of tab
+	content. With `cover` that would leave a track list a sliver, so the cap is the panel itself.
 -->
 <section
 	aria-label={m.equalizer_player_label()}
-	class="flex shrink-0 flex-col {cover ? '' : 'max-h-[min(70%,calc(100%-12rem))]'}"
-	style:min-height="{barHeight}px"
+	class="shrink-0"
 	data-tutorial-target={tutorialTarget}
 >
 	{#if eqPanelStore.playerOpen}
+		<!-- A flex column held to a height, so the player's track list shrinks and scrolls inside it. -->
 		<div
 			bind:this={sheetEl}
+			bind:offsetHeight={sheetHeight}
 			id={sheetId}
-			class="overflow-y-auto {cover
-				? 'absolute inset-x-0 z-10 bg-base-100'
-				: 'min-h-0 border-t border-line-strong'}"
-			style:bottom={cover ? `${barHeight}px` : undefined}
-			style:height={cover ? `calc(100% - ${barHeight}px)` : undefined}
+			class="absolute inset-x-0 z-10 flex flex-col overflow-y-auto rounded-t-lg border-t border-line-strong bg-base-100 shadow-[0_-6px_16px_-6px_rgb(0_0_0/0.3)]"
+			style:bottom="{barHeight}px"
+			style:max-height="calc(100% - {barHeight}px{cover ? '' : ' - 12rem'})"
+			data-tutorial-target={tutorialTarget}
 			in:slideOrFade={{ duration: MOTION_SLOW }}
 			out:slideOrFade={{ duration: MOTION_FAST }}
 		>
-			<!--
-				The padding is inside the scroller, so the sheet can give all its height up to the bar.
-				Covering, the player is at least as tall as the sheet, and its track list takes the rest.
-			-->
-			<div class={cover ? 'flex min-h-full flex-col p-3' : 'p-3'}>
-				<EqAudioPlayer fill={cover} />
-			</div>
+			<div class="flex min-h-0 flex-col p-3"><EqAudioPlayer /></div>
 		</div>
 	{/if}
 
 	<div
-		class="flex shrink-0 items-center gap-2 border-t border-line-strong bg-base-200 px-3 py-2"
+		class="flex items-center gap-2 border-t border-line-strong bg-base-200 px-3 py-2"
 		bind:offsetHeight={barHeight}
 	>
 		<div

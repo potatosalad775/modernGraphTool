@@ -304,6 +304,11 @@
 		outline-offset: 6px;
 	}
 
+	/* A roomy slider's box is its padding too: the ring goes where it would around the bare track. */
+	input[type='range'].appearance-none[data-roomy]:focus-visible {
+		outline-offset: -6px;
+	}
+
 	/* ─── Scrollbar styling ──────────────────────────────────────────────────── */
 	/*
 	 * `scrollbar-color` inherits, so one declaration on :root reaches every nested scroller.

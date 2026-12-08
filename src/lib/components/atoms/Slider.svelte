@@ -11,8 +11,15 @@
 	 */
 	let {
 		class: className,
+		roomy = false,
 		...restProps
 	}: Omit<HTMLInputAttributes, 'type' | 'class'> & {
+		/**
+		 * A taller box around the same thin track, for a slider worked by a finger: the track
+		 * alone is 4 px to aim at. The padding takes the press, and the track is still all that
+		 * is painted.
+		 */
+		roomy?: boolean;
 		/** Merged over the defaults with tailwind-merge. Width is the caller's: `w-full`, `flex-1`. */
 		class?: string;
 	} = $props();
@@ -22,7 +29,9 @@
 <input
 	type="range"
 	{...restProps}
+	data-roomy={roomy || undefined}
 	class={twMerge(
+		roomy && 'box-content bg-clip-content py-3',
 		'h-1 min-w-0 cursor-pointer appearance-none rounded-full bg-line-control accent-accent disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
 		className
 	)}

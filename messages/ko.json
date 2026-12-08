@@ -162,7 +162,7 @@
 	"equalizer_player_sweep_to_label": "끝",
 	"equalizer_player_sweep_duration_label": "길이",
 	"equalizer_player_sweep_loop_label": "반복",
-	"equalizer_player_tone_freq_label": "주파수: ",
+	"equalizer_player_tone_freq_label": "주파수",
 	"equalizer_player_source_label": "음원",
 	"equalizer_player_tone_slider_label": "톤 주파수",
 	"equalizer_player_seek_label": "시점 조절",

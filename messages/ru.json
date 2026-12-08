@@ -228,7 +228,7 @@
 	"equalizer_player_sweep_to_label": "До",
 	"equalizer_player_sweep_duration_label": "Продолжительность",
 	"equalizer_player_sweep_loop_label": "Зациклить",
-	"equalizer_player_tone_freq_label": "Частота: ",
+	"equalizer_player_tone_freq_label": "Частота",
 	"equalizer_player_source_label": "Источник звука",
 	"equalizer_player_tone_slider_label": "Частота тона",
 	"equalizer_player_seek_label": "Перемотка",

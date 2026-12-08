@@ -126,7 +126,7 @@ describe('EqAudioPlayer', () => {
 			await render(EqAudioPlayer);
 
 			await expect.element(sourceSelect()).toHaveValue('');
-			expect(page.getByText(/^Frequency:/).all()).toHaveLength(0);
+			expect(page.getByText('Frequency', { exact: true }).all()).toHaveLength(0);
 			expect(addButton().all()).toHaveLength(0);
 		});
 
@@ -149,7 +149,7 @@ describe('EqAudioPlayer', () => {
 			await render(EqAudioPlayer);
 			await sourceSelect().selectOptions('tone');
 
-			await expect.element(page.getByText(/^Frequency:/)).toBeInTheDocument();
+			await expect.element(page.getByText('Frequency', { exact: true })).toBeInTheDocument();
 			await expect.element(page.getByText('1000 Hz')).toBeInTheDocument();
 		});
 
@@ -238,6 +238,18 @@ describe('EqAudioPlayer', () => {
 			audioPlayerService.setToneFreq(40);
 			await expect.element(toneSlider()).toHaveAttribute('aria-valuetext', '40.0 Hz');
 			await expect.element(page.getByText('40.0 Hz')).toBeInTheDocument();
+		});
+
+		it('names the ends of its travel: the whole range, or the selected band', async () => {
+			const row = () => toneSlider().element().parentElement!;
+			expect(row().firstElementChild?.textContent.trim()).toBe('20');
+			expect(row().lastElementChild?.textContent.trim()).toBe('20k');
+
+			audioRangeStore.isFrequencySelectionMode = true;
+			audioRangeStore.setRange(200, 2500);
+
+			await vi.waitFor(() => expect(row().firstElementChild?.textContent.trim()).toBe('200'));
+			expect(row().lastElementChild?.textContent.trim()).toBe('2.5k');
 		});
 
 		it('remaps its travel across the selected band in frequency-selection mode', async () => {
@@ -356,7 +368,7 @@ describe('EqAudioPlayer', () => {
 			audioRangeStore.setRange(200, 6000);
 			await render(EqAudioPlayer);
 
-			await page.getByRole('button', { name: 'Reset Frequency Range' }).click();
+			await page.getByRole('button', { name: 'Reset', exact: true }).click();
 
 			expect(audioRangeStore.fromHz).toBe(20);
 			expect(audioRangeStore.toHz).toBe(20000);
@@ -606,6 +618,28 @@ describe('EqAudioPlayer', () => {
 			await expect.element(volume).toHaveAttribute('aria-valuetext', '50%');
 			await volume.fill('0.25');
 			await expect.element(volume).toHaveAttribute('aria-valuetext', '25%');
+		});
+
+		it('ends the volume row with the volume in percent', async () => {
+			await render(EqAudioPlayer);
+			const row = volumeSlider().element().parentElement!;
+			expect(row.lastElementChild?.textContent.trim()).toBe('50%');
+
+			await volumeSlider().fill('0.25');
+
+			await vi.waitFor(() => expect(row.lastElementChild?.textContent.trim()).toBe('25%'));
+		});
+
+		it('keeps Playback options on the source row, after Add', async () => {
+			await render(EqAudioPlayer);
+			await sourceSelect().selectOptions('file');
+
+			const options = page.getByRole('button', { name: 'Playback options' }).element();
+			const sourceRow = sourceSelect().element().closest('div.flex')!;
+			await expect.element(addButton()).toBeInTheDocument();
+			const buttons = [...sourceRow.querySelectorAll('button')];
+			expect(buttons.at(-1)).toBe(options);
+			expect(buttons.indexOf(addButton().element() as HTMLButtonElement)).toBe(buttons.length - 2);
 		});
 
 		it('names the tone slider and reads its position as Hz', async () => {

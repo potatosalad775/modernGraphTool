@@ -47,6 +47,7 @@ export interface AudioTrack {
 	readonly title: string;
 	/** Empty when the tags name none. */
 	readonly artist: string;
+	readonly album: string;
 	/** An object URL, revoked when the track leaves the list. */
 	readonly coverUrl: string | null;
 }
@@ -981,6 +982,7 @@ class AudioPlayerService {
 				file,
 				title: file.name,
 				artist: '',
+				album: '',
 				coverUrl: null
 			}));
 		if (files.length > added.length) {
@@ -1117,7 +1119,9 @@ class AudioPlayerService {
 				continue;
 			}
 			this.#tracks = this.#tracks.map((t) =>
-				t.id === id ? { ...t, title: tags.title || t.title, artist: tags.artist, coverUrl } : t
+				t.id === id
+					? { ...t, title: tags.title || t.title, artist: tags.artist, album: tags.album, coverUrl }
+					: t
 			);
 		}
 	}

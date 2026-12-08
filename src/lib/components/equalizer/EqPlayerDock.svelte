@@ -79,7 +79,7 @@
 			bind:this={sheetEl}
 			bind:offsetHeight={sheetHeight}
 			id={sheetId}
-			class="absolute inset-x-0 z-10 flex flex-col overflow-y-auto rounded-t-lg border-t border-line-strong bg-base-100 shadow-[0_-6px_16px_-6px_rgb(0_0_0/0.3)]"
+			class="absolute inset-x-0 z-10 flex flex-col overflow-y-auto border-t border-line-strong bg-base-200 shadow-[0_-6px_16px_-8px_rgb(0_0_0/0.25)]"
 			style:bottom="{barHeight}px"
 			style:max-height="calc(100% - {barHeight}px{cover ? '' : ' - 12rem'})"
 			data-tutorial-target={tutorialTarget}
@@ -90,8 +90,11 @@
 		</div>
 	{/if}
 
+	<!-- Under an open sheet the bar's edge is a hairline: the two are one surface. -->
 	<div
-		class="flex items-center gap-2 border-t border-line-strong bg-base-200 px-3 py-2"
+		class="flex items-center gap-2 border-t bg-base-200 px-3 py-2 {eqPanelStore.playerOpen
+			? 'border-line-subtle'
+			: 'border-line-strong'}"
 		bind:offsetHeight={barHeight}
 	>
 		<div

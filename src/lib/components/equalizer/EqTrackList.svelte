@@ -54,7 +54,7 @@
 		bind:this={listEl}
 		role="list"
 		aria-label={m.equalizer_player_tracks_label()}
-		class="min-h-11 divide-y divide-line-subtle overflow-y-auto rounded-lg border border-line"
+		class="min-h-11 divide-y divide-line-subtle overflow-y-auto rounded-lg border border-line bg-base-100"
 	>
 		{#each audioPlayerService.tracks as item (item.id)}
 			{@const current = item.id === audioPlayerService.trackId}

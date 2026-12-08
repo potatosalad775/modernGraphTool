@@ -49,11 +49,12 @@ export interface AudioTags {
 	/** Empty when the tags name none. */
 	title: string;
 	artist: string;
+	album: string;
 	cover: Blob | null;
 }
 
 /**
- * The title, artist and cover a file's tags give. The tag reader is a chunk of its own, loaded
+ * The title, artist, album and cover a file's tags give. The tag reader is a chunk of its own, loaded
  * on the first call. Rejects on a file whose format it doesn't know.
  */
 export async function readAudioTags(file: File): Promise<AudioTags> {
@@ -63,6 +64,7 @@ export async function readAudioTags(file: File): Promise<AudioTags> {
 	return {
 		title: common.title ?? '',
 		artist: common.artist ?? '',
+		album: common.album ?? '',
 		cover: picture ? new Blob([picture.data.slice()], { type: picture.format }) : null
 	};
 }

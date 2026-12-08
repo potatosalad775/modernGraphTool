@@ -5,15 +5,21 @@ import { silentWav, TINY_PNG } from './__fixtures__/audio-files.js';
 const named = (name: string) => new File([], name);
 
 describe('readAudioTags', () => {
-	it('reads the title, the artist and the cover', async () => {
+	it('reads the title, the artist, the album and the cover', async () => {
 		const file = silentWav('take-5.wav', {
-			tags: { title: 'Take Five', artist: 'The Dave Brubeck Quartet', cover: TINY_PNG }
+			tags: {
+				title: 'Take Five',
+				artist: 'The Dave Brubeck Quartet',
+				album: 'Time Out',
+				cover: TINY_PNG
+			}
 		});
 
 		const tags = await readAudioTags(file);
 
 		expect(tags.title).toBe('Take Five');
 		expect(tags.artist).toBe('The Dave Brubeck Quartet');
+		expect(tags.album).toBe('Time Out');
 		expect(tags.cover?.type).toBe('image/png');
 		expect(new Uint8Array(await tags.cover!.arrayBuffer())).toEqual(TINY_PNG);
 	});
@@ -22,6 +28,7 @@ describe('readAudioTags', () => {
 		expect(await readAudioTags(silentWav('take-3.wav'))).toEqual({
 			title: '',
 			artist: '',
+			album: '',
 			cover: null
 		});
 	});

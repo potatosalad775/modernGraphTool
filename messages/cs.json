@@ -54,7 +54,7 @@
 	"equalizer_player_option_pink": "Růžový šum",
 	"equalizer_player_option_tone": "Generátor Tónů",
 	"equalizer_player_option_file": "Audio soubor",
-	"equalizer_player_tone_freq_label": "Frekvence: ",
+	"equalizer_player_tone_freq_label": "Frekvence",
 	"equalizer_player_filter_toggle": "EQ",
 	"equalizer_player_spectrum_toggle": "Spektrum",
 	"equalizer_device_peq_incompatible_browser_alert": "Váš prohlížeč nepodporuje potřebné API, aby se mohl připojit k zařízením. Prosím použijte kompatibliní prohlížeč (př. Chrome nebo Edge) a ujistěte se, že jste povolili potřebná oprávnění.",

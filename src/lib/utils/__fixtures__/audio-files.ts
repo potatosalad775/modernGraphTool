@@ -6,6 +6,7 @@
 export interface WavTags {
 	title?: string;
 	artist?: string;
+	album?: string;
 	/** PNG bytes. */
 	cover?: Uint8Array;
 }
@@ -47,6 +48,7 @@ function id3(tags: WavTags): Uint8Array {
 	const text = (value: string) => concat([Uint8Array.of(UTF8), utf8.encode(value)]);
 	if (tags.title) frames.push(frame('TIT2', text(tags.title)));
 	if (tags.artist) frames.push(frame('TPE1', text(tags.artist)));
+	if (tags.album) frames.push(frame('TALB', text(tags.album)));
 	if (tags.cover) {
 		// Encoding, MIME type, picture type 3 (front cover), an empty description, the image.
 		const head = concat([Uint8Array.of(UTF8), utf8.encode('image/png'), Uint8Array.of(0, 3, 0)]);

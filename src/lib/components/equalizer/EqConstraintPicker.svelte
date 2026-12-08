@@ -165,71 +165,74 @@
 			/>
 		</div>
 
-		<div class="max-h-72 min-h-0 overflow-y-auto rounded-md border border-line p-1">
-			{#each groups as group (group.id)}
-				{#if group.rows.length > 0}
-					<div role="group" aria-labelledby="{group.id}-heading">
-						<div
-							id="{group.id}-heading"
-							class="px-2 py-1 text-2xs font-semibold tracking-wider text-muted uppercase"
-						>
-							{group.heading}
+		<!-- Clipped from outside: Chrome draws a scroller's scrollbar over its own corners. -->
+		<div class="flex max-h-72 min-h-0 flex-col overflow-hidden rounded-md border border-line">
+			<div class="overflow-y-auto p-1">
+				{#each groups as group (group.id)}
+					{#if group.rows.length > 0}
+						<div role="group" aria-labelledby="{group.id}-heading">
+							<div
+								id="{group.id}-heading"
+								class="px-2 py-1 text-2xs font-semibold tracking-wider text-muted uppercase"
+							>
+								{group.heading}
+							</div>
+							{#each group.rows as row (row.kind === 'preset' ? row.preset.id : row.entry.id)}
+								{#if row.kind === 'preset'}
+									{@const selected = row.preset.id === eqConstraintsStore.activeId}
+									<button
+										type="button"
+										aria-pressed={selected}
+										onclick={() => selectPreset(row.preset.id)}
+										class="{rowClass} {selected ? 'font-medium text-accent' : ''}"
+									>
+										<span class="truncate">{row.preset.label}</span>
+										{#if selected}
+											<Check class="size-3 shrink-0" />
+										{/if}
+									</button>
+								{:else}
+									<button
+										type="button"
+										aria-pressed={false}
+										aria-busy={pendingId === row.entry.id}
+										disabled={pendingId !== null}
+										onclick={() => selectEntry(row.entry)}
+										class={rowClass}
+									>
+										<span class="truncate">{entryLabel(row.entry)}</span>
+										{#if pendingId === row.entry.id}
+											<span class="shrink-0 text-2xs text-muted">
+												{m.eq_constraint_loading()}
+											</span>
+										{:else if row.entry.status === 'draft'}
+											<span
+												class="shrink-0 rounded-md border border-line-strong px-1 text-2xs text-muted"
+												title={m.eq_constraint_draft_title()}
+											>
+												{m.eq_constraint_draft()}
+											</span>
+										{/if}
+									</button>
+								{/if}
+							{/each}
 						</div>
-						{#each group.rows as row (row.kind === 'preset' ? row.preset.id : row.entry.id)}
-							{#if row.kind === 'preset'}
-								{@const selected = row.preset.id === eqConstraintsStore.activeId}
-								<button
-									type="button"
-									aria-pressed={selected}
-									onclick={() => selectPreset(row.preset.id)}
-									class="{rowClass} {selected ? 'font-medium text-accent' : ''}"
-								>
-									<span class="truncate">{row.preset.label}</span>
-									{#if selected}
-										<Check class="size-3 shrink-0" />
-									{/if}
-								</button>
-							{:else}
-								<button
-									type="button"
-									aria-pressed={false}
-									aria-busy={pendingId === row.entry.id}
-									disabled={pendingId !== null}
-									onclick={() => selectEntry(row.entry)}
-									class={rowClass}
-								>
-									<span class="truncate">{entryLabel(row.entry)}</span>
-									{#if pendingId === row.entry.id}
-										<span class="shrink-0 text-2xs text-muted">
-											{m.eq_constraint_loading()}
-										</span>
-									{:else if row.entry.status === 'draft'}
-										<span
-											class="shrink-0 rounded-md border border-line-strong px-1 text-2xs text-muted"
-											title={m.eq_constraint_draft_title()}
-										>
-											{m.eq_constraint_draft()}
-										</span>
-									{/if}
-								</button>
-							{/if}
-						{/each}
+					{/if}
+				{/each}
+				{#if catalogState === 'loading'}
+					<div class="px-2 py-2 text-center text-xs text-muted">
+						{m.eq_constraint_catalog_loading()}
+					</div>
+				{:else if catalogState === 'failed'}
+					<div class="px-2 py-2 text-center text-xs text-muted">
+						{m.eq_constraint_catalog_failed()}
+					</div>
+				{:else if isEmpty}
+					<div class="px-2 py-2 text-center text-xs text-muted">
+						{m.eq_constraint_no_results()}
 					</div>
 				{/if}
-			{/each}
-			{#if catalogState === 'loading'}
-				<div class="px-2 py-2 text-center text-xs text-muted">
-					{m.eq_constraint_catalog_loading()}
-				</div>
-			{:else if catalogState === 'failed'}
-				<div class="px-2 py-2 text-center text-xs text-muted">
-					{m.eq_constraint_catalog_failed()}
-				</div>
-			{:else if isEmpty}
-				<div class="px-2 py-2 text-center text-xs text-muted">
-					{m.eq_constraint_no_results()}
-				</div>
-			{/if}
+			</div>
 		</div>
 	</div>
 	{#snippet actions()}

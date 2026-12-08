@@ -3,7 +3,8 @@
  * while the `\` key is held is the user's decision about the EQ afterwards, so it has to survive
  * the release instead of being reverted by it. The tabs' rules: a panel 720 px wide or more keeps
  * the filter list in a column of its own instead of a tab, and the picked tab outlives the panel,
- * which unmounts on every panel switch.
+ * which unmounts on every panel switch. The player's rule: what its open sheet covers is inert,
+ * and the rest stays usable, with room at the foot of the scrollers to bring rows out from under it.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -11,6 +12,9 @@ import { page } from 'vitest/browser';
 import EqualizerPanel from './EqualizerPanel.svelte';
 import { eqStore } from '#lib/stores/eq-store.svelte.js';
 import { eqPanelStore } from '#lib/stores/eq-panel-store.svelte.js';
+import { audioPlayerService } from '#lib/services/audio-player-service.svelte.js';
+import { clearTracks } from '#lib/services/audio-player-service.fixtures.js';
+import { silentWav } from '#lib/utils/__fixtures__/audio-files.js';
 import { frStore } from '#lib/stores/fr-store.svelte.js';
 import type { FRDataObject } from '#lib/types/data-types.js';
 import * as m from '#lib/paraglide/messages.js';
@@ -44,6 +48,7 @@ function reset() {
 	eqStore.momentaryRestore = null;
 	eqStore.sourcePhoneUUID = null;
 	eqPanelStore.tab = 'filters';
+	eqPanelStore.playerOpen = false;
 }
 
 /** The panel's own tabs: the History tab holds a History / Bookmarks strip of its own. */
@@ -129,6 +134,103 @@ describe('EqualizerPanel master switch', () => {
 		expect(eqStore.momentaryOverride).toBe('bypass');
 		eqStore.releaseMomentary();
 		expect(eqStore.isEnabled).toBe(true);
+	});
+});
+
+describe('EqualizerPanel under the open player', () => {
+	const hosts: HTMLElement[] = [];
+
+	/**
+	 * Specs load no Tailwind, so the one thing the rule needs is spelled out here: the tabs' region
+	 * (the panel's `flex-1` row) is 300 px tall. The sheet is as tall as what it holds.
+	 */
+	async function renderPanel() {
+		const style = document.createElement('style');
+		style.textContent = '.min-h-0.flex-1 { height: 300px; overflow: hidden; }';
+		document.body.append(style);
+		hosts.push(style);
+		await render(EqualizerPanel);
+		await expect.element(masterSwitch()).toBeVisible();
+	}
+
+	const isInert = (el: Element) => el.closest('[inert]') !== null;
+	const tablist = () => page.getByRole('tablist', { name: m.equalizer_tabs_label() }).element();
+	const sheetRoom = () =>
+		masterSwitch()
+			.element()
+			.closest<HTMLElement>('[style*="--player-sheet"]')!
+			.style.getPropertyValue('--player-sheet');
+
+	beforeEach(() => {
+		reset();
+		clearTracks();
+		audioPlayerService.setAudioSource('');
+	});
+	afterEach(() => {
+		reset();
+		clearTracks();
+		audioPlayerService.setAudioSource('');
+		for (const el of hosts.splice(0)) el.remove();
+	});
+
+	it('stays usable above a short sheet, and leaves its scrollers room to clear it', async () => {
+		await renderPanel();
+		expect(sheetRoom()).toBe('0px');
+
+		eqPanelStore.playerOpen = true;
+
+		await expect.element(page.getByRole('combobox', { name: 'Audio source' })).toBeVisible();
+		await expect.poll(() => parseFloat(sheetRoom())).toBeGreaterThan(0);
+		expect(parseFloat(sheetRoom())).toBeLessThan(200);
+		expect(isInert(masterSwitch().element())).toBe(false);
+		expect(isInert(tablist())).toBe(false);
+
+		eqPanelStore.playerOpen = false;
+
+		await expect.poll(sheetRoom).toBe('0px');
+	});
+
+	it('scrolls a control that takes keyboard focus under the sheet out from under it', async () => {
+		// A column scrolls, with the sheet's room at its foot, as under the app's stylesheet.
+		const style = document.createElement('style');
+		style.textContent =
+			'.flex-1.flex-1.overflow-y-auto { height: 200px; overflow-y: auto; padding-bottom: var(--player-sheet); }';
+		document.body.append(style);
+		hosts.push(style);
+		eqStore.filters = Array.from({ length: 12 }, (_, i) => ({
+			type: 'PK' as const,
+			freq: 100 * (i + 1),
+			q: 1,
+			gain: 1,
+			enabled: true
+		}));
+		await renderPanel();
+		eqPanelStore.playerOpen = true;
+		await expect.poll(() => parseFloat(sheetRoom())).toBeGreaterThan(0);
+
+		const body = tablist().closest<HTMLElement>('.min-h-0.flex-1')!;
+		const sheetTop = () => body.getBoundingClientRect().bottom - parseFloat(sheetRoom());
+		const covered = [...body.querySelectorAll<HTMLElement>('input, button')].find(
+			(el) => el.getBoundingClientRect().top > sheetTop()
+		)!;
+		covered.focus({ focusVisible: true } as FocusOptions);
+
+		expect(covered.getBoundingClientRect().bottom).toBeLessThanOrEqual(sheetTop());
+	});
+
+	it('is inert where a long track list has the sheet cover it, and usable again once it shrinks', async () => {
+		await renderPanel();
+		eqPanelStore.playerOpen = true;
+		audioPlayerService.setAudioSource('file');
+		audioPlayerService.addFiles(Array.from({ length: 30 }, (_, i) => silentWav(`${i}.wav`)));
+
+		await expect.poll(() => isInert(tablist())).toBe(true);
+		expect(isInert(masterSwitch().element())).toBe(true);
+
+		clearTracks();
+
+		await expect.poll(() => isInert(tablist())).toBe(false);
+		expect(isInert(masterSwitch().element())).toBe(false);
 	});
 });
 

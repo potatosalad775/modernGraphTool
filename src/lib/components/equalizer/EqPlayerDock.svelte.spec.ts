@@ -244,7 +244,7 @@ describe('EqPlayerDock', () => {
 		it('closes on Escape and hands focus back to the chevron', async () => {
 			await render(EqPlayerDock);
 			await openButton().click();
-			(dock().getByRole('switch', { name: 'Spectrum' }).element() as HTMLElement).focus();
+			(dock().getByRole('slider', { name: 'Volume' }).element() as HTMLElement).focus();
 
 			await userEvent.keyboard('{Escape}');
 
@@ -273,7 +273,7 @@ describe('EqPlayerDock', () => {
 			try {
 				await render(EqPlayerDock);
 				await openButton().click();
-				(dock().getByRole('switch', { name: 'Spectrum' }).element() as HTMLElement).focus();
+				(dock().getByRole('slider', { name: 'Volume' }).element() as HTMLElement).focus();
 
 				await userEvent.keyboard('{Escape}');
 

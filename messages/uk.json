@@ -228,7 +228,7 @@
 	"equalizer_player_sweep_to_label": "До",
 	"equalizer_player_sweep_duration_label": "Тривалість",
 	"equalizer_player_sweep_loop_label": "Зациклити",
-	"equalizer_player_tone_freq_label": "Частота: ",
+	"equalizer_player_tone_freq_label": "Частота",
 	"equalizer_player_source_label": "Джерело звуку",
 	"equalizer_player_tone_slider_label": "Частота тону",
 	"equalizer_player_seek_label": "Перемотування",
@@ -274,7 +274,32 @@
 		}
 	],
 	"equalizer_player_folder_no_tracks": "У цій теці немає аудіофайлів.",
-	"equalizer_player_file_decode_error": "Не вдалося відтворити {name}. Можливо, цей браузер не підтримує його аудіоформат.",
+	"equalizer_player_file_decode_error": "Не вдалося відтворити {name}. Можливо, цей браузер не підтримує формат {format}.",
+	"equalizer_player_files_decode_error": [
+		{
+			"declarations": ["input count", "input formats", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Не вдалося відтворити {count} файл. Можливо, цей браузер не підтримує формат {formats}.",
+				"countPlural=few": "Не вдалося відтворити {count} файли. Можливо, цей браузер не підтримує формат {formats}.",
+				"countPlural=many": "Не вдалося відтворити {count} файлів. Можливо, цей браузер не підтримує формат {formats}.",
+				"countPlural=*": "Не вдалося відтворити {count} файлів. Можливо, цей браузер не підтримує формат {formats}."
+			}
+		}
+	],
+	"equalizer_player_file_decode_error_unknown": "Не вдалося відтворити {name}. Можливо, цей браузер не підтримує його аудіоформат.",
+	"equalizer_player_files_decode_error_unknown": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Не вдалося відтворити {count} файл. Можливо, цей браузер не підтримує його аудіоформат.",
+				"countPlural=few": "Не вдалося відтворити {count} файли. Можливо, цей браузер не підтримує їхній аудіоформат.",
+				"countPlural=many": "Не вдалося відтворити {count} файлів. Можливо, цей браузер не підтримує їхній аудіоформат.",
+				"countPlural=*": "Не вдалося відтворити {count} файлів. Можливо, цей браузер не підтримує їхній аудіоформат."
+			}
+		}
+	],
 	"equalizer_player_eq_on": "Екв. увімк.",
 	"equalizer_player_eq_off": "Екв. вимк.",
 	"equalizer_player_open": "Відкрити аудіоплеєр",

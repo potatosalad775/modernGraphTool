@@ -49,11 +49,12 @@ export interface AudioTags {
 	/** Empty when the tags name none. */
 	title: string;
 	artist: string;
+	album: string;
 	cover: Blob | null;
 }
 
 /**
- * The title, artist and cover a file's tags give. The tag reader is a chunk of its own, loaded
+ * The title, artist, album and cover a file's tags give. The tag reader is a chunk of its own, loaded
  * on the first call. Rejects on a file whose format it doesn't know.
  */
 export async function readAudioTags(file: File): Promise<AudioTags> {
@@ -63,6 +64,21 @@ export async function readAudioTags(file: File): Promise<AudioTags> {
 	return {
 		title: common.title ?? '',
 		artist: common.artist ?? '',
+		album: common.album ?? '',
 		cover: picture ? new Blob([picture.data.slice()], { type: picture.format }) : null
 	};
+}
+
+/**
+ * The codec the file's header names, such as `ALAC` or `MPEG-4/AAC`, read by the tag reader. Null
+ * when it can't parse the file.
+ */
+export async function readAudioCodec(file: File): Promise<string | null> {
+	try {
+		const { parseBlob } = await import('music-metadata');
+		const { format } = await parseBlob(file, { skipCovers: true });
+		return format.codec ?? null;
+	} catch {
+		return null;
+	}
 }

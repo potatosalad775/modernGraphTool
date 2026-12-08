@@ -207,7 +207,7 @@
 	"equalizer_player_sweep_to_label": "To",
 	"equalizer_player_sweep_duration_label": "Duration",
 	"equalizer_player_sweep_loop_label": "Loop",
-	"equalizer_player_tone_freq_label": "Frequency: ",
+	"equalizer_player_tone_freq_label": "Frequency",
 	"equalizer_player_source_label": "Audio source",
 	"equalizer_player_tone_slider_label": "Tone frequency",
 	"equalizer_player_seek_label": "Seek",
@@ -251,7 +251,28 @@
 		}
 	],
 	"equalizer_player_folder_no_tracks": "No audio files in that folder.",
-	"equalizer_player_file_decode_error": "Couldn't play {name}. This browser may not support its audio format.",
+	"equalizer_player_file_decode_error": "Couldn't play {name}. This browser may not support {format}.",
+	"equalizer_player_files_decode_error": [
+		{
+			"declarations": ["input count", "input formats", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Couldn't play {count} file. This browser may not support {formats}.",
+				"countPlural=*": "Couldn't play {count} files. This browser may not support {formats}."
+			}
+		}
+	],
+	"equalizer_player_file_decode_error_unknown": "Couldn't play {name}. This browser may not support its audio format.",
+	"equalizer_player_files_decode_error_unknown": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Couldn't play {count} file. This browser may not support its audio format.",
+				"countPlural=*": "Couldn't play {count} files. This browser may not support their audio format."
+			}
+		}
+	],
 	"equalizer_player_eq_on": "EQ on",
 	"equalizer_player_eq_off": "EQ off",
 	"equalizer_player_open": "Open the audio player",

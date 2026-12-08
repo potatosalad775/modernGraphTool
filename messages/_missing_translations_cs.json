@@ -15,6 +15,7 @@
 		"Whole sentence: \"key\": { \"one\": \"{count} band\", \"few\": \"{count} bands\", \"other\": \"...\" }",
 		"  (add \"plural\": \"total\" to count another input instead of {count}).",
 		"Inside a sentence, # is the number: \"Read {count, plural, one {# band} other {# bands}}\"",
+		"An exact number like \"=0\": \"No bands\" beats the forms above.",
 		"Guide: https://potatosalad775.github.io/modernGraphTool/docs/guide-for-developers/i18n/"
 	],
 	"top_nav_bar_more": "More",
@@ -175,7 +176,16 @@
 		"other": "Left out {count} files: the list holds up to {max} tracks."
 	},
 	"equalizer_player_folder_no_tracks": "No audio files in that folder.",
-	"equalizer_player_file_decode_error": "Couldn't play {name}. This browser may not support its audio format.",
+	"equalizer_player_file_decode_error": "Couldn't play {name}. This browser may not support {format}.",
+	"equalizer_player_files_decode_error": {
+		"one": "Couldn't play {count} file. This browser may not support {formats}.",
+		"other": "Couldn't play {count} files. This browser may not support {formats}."
+	},
+	"equalizer_player_file_decode_error_unknown": "Couldn't play {name}. This browser may not support its audio format.",
+	"equalizer_player_files_decode_error_unknown": {
+		"one": "Couldn't play {count} file. This browser may not support its audio format.",
+		"other": "Couldn't play {count} files. This browser may not support their audio format."
+	},
 	"equalizer_player_eq_on": "EQ on",
 	"equalizer_player_eq_off": "EQ off",
 	"equalizer_player_open": "Open the audio player",

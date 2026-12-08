@@ -8,7 +8,17 @@
 	import EqAudioPlayer from './EqAudioPlayer.svelte';
 
 	/** The tour step that frames the dock, where the panel wants it framed. */
-	let { tutorialTarget }: { tutorialTarget?: string } = $props();
+	let {
+		tutorialTarget,
+		sheetHeight = $bindable(0)
+	}: {
+		tutorialTarget?: string;
+		/**
+		 * The sheet's height as last measured: how much of the panel it lies over, up from the
+		 * bar, while it is open. It keeps its last value once the sheet is gone.
+		 */
+		sheetHeight?: number;
+	} = $props();
 
 	const uid = $props.id();
 	const sheetId = `${uid}-sheet`;
@@ -43,32 +53,45 @@
 <svelte:window onkeydown={onWindowKeydown} />
 
 <!--
-	The sheet opens upward in flow rather than over the tabs, so the bands stay editable while
-	it is open and nothing focusable hides under it. On a short panel the cap leaves 12rem for
-	the header, the tab strip and a couple of rows of tab content. The bar's height is the floor:
-	a panel shorter than that cap would otherwise push the bar out of the dock and out of sight.
+	The sheet lies over the panel instead of taking a part of it, and is only as tall as what it
+	holds: a tone's slider leaves most of the tabs in view, a long track list covers them. It is
+	placed against the panel, the nearest positioned ancestor, and pinned by its foot, so it grows
+	and slides upward. The panel pads its scrollers by its height, so what the sheet hides can
+	be scrolled out from under it, and makes inert what cannot.
+
+	The cap shares the panel's height out in turn: the sheet takes up to 26rem first, room for its
+	controls and a track list; the panel keeps up to 24rem above it, for the header, the tab strip
+	and a few rows of tab content; the sheet takes the rest. A phone's panel, which shares the
+	screen with the graph, is used up by the first share, so the sheet may cover all of it; a
+	desktop's full-height panel keeps its 24rem. Neither share shrinks as the panel grows.
 -->
 <section
 	aria-label={m.equalizer_player_label()}
-	class="flex max-h-[min(70%,calc(100%-12rem))] shrink-0 flex-col"
-	style:min-height="{barHeight}px"
+	class="shrink-0"
 	data-tutorial-target={tutorialTarget}
 >
 	{#if eqPanelStore.playerOpen}
+		<!-- A flex column held to a height, so the player's track list shrinks and scrolls inside it. -->
 		<div
 			bind:this={sheetEl}
+			bind:offsetHeight={sheetHeight}
 			id={sheetId}
-			class="min-h-0 overflow-y-auto border-t border-line-strong"
+			class="absolute inset-x-0 z-10 flex flex-col overflow-y-auto border-t border-line-strong bg-base-200 shadow-[0_-6px_16px_-8px_rgb(0_0_0/0.25)]"
+			style:bottom="{barHeight}px"
+			style:max-height="max(min(100% - {barHeight}px, 26rem), 100% - {barHeight}px - 24rem)"
+			data-tutorial-target={tutorialTarget}
 			in:slideOrFade={{ duration: MOTION_SLOW }}
 			out:slideOrFade={{ duration: MOTION_FAST }}
 		>
-			<!-- The padding is inside the scroller, so the sheet can give all its height up to the bar. -->
-			<div class="p-3"><EqAudioPlayer /></div>
+			<div class="flex min-h-0 flex-col p-3"><EqAudioPlayer /></div>
 		</div>
 	{/if}
 
+	<!-- Under an open sheet the bar's edge is a hairline: the two are one surface. -->
 	<div
-		class="flex shrink-0 items-center gap-2 border-t border-line-strong bg-base-200 px-3 py-2"
+		class="flex items-center gap-2 border-t bg-base-200 px-3 py-2 {eqPanelStore.playerOpen
+			? 'border-line-subtle'
+			: 'border-line-strong'}"
 		bind:offsetHeight={barHeight}
 	>
 		<div

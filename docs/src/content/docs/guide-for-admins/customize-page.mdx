@@ -990,14 +990,19 @@ const CONFIG = {
   // ...
   TARGET_CUSTOMIZER: {
     CUSTOMIZABLE_TARGETS: ["KEMAR DF (KB006x) Target"],
-    FILTERS: [{ id: "tilt", name: "Tilt", type: "TILT", freq: 0, q: 0 }, ...SITE_FILTERS],
+    FILTERS: [
+      { id: "tilt", name: "Tilt", type: "TILT", freq: 0, q: 0 },
+      ...SITE_FILTERS, // the three dots are required here
+    ],
   },
   EQUALIZER: {
-    FILTERS: SITE_FILTERS,
+    FILTERS: SITE_FILTERS, // no dots here
   },
   // ...
 };
 ```
+
+The three dots in `...SITE_FILTERS` are part of the code, not an omission: they add each filter of the shared list to the surrounding `[ ]`. Without them, the target customizer gets the whole list as one broken entry and shows only Tilt.
 :::
 
 ### `UNIPEQ_LINK`

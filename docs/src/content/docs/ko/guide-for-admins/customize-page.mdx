@@ -975,14 +975,19 @@ const CONFIG = {
   // ...
   TARGET_CUSTOMIZER: {
     CUSTOMIZABLE_TARGETS: ["KEMAR DF (KB006x) Target"],
-    FILTERS: [{ id: "tilt", name: "Tilt", type: "TILT", freq: 0, q: 0 }, ...SITE_FILTERS],
+    FILTERS: [
+      { id: "tilt", name: "Tilt", type: "TILT", freq: 0, q: 0 },
+      ...SITE_FILTERS, // 여기서는 점 세 개가 꼭 필요합니다
+    ],
   },
   EQUALIZER: {
-    FILTERS: SITE_FILTERS,
+    FILTERS: SITE_FILTERS, // 여기는 점 없이
   },
   // ...
 };
 ```
+
+`...SITE_FILTERS`의 점 세 개는 생략 표시가 아니라 코드의 일부입니다. 공유 목록의 필터를 하나씩 꺼내 바깥 `[ ]` 안에 넣어 줍니다. 점을 빼면 목록 전체가 잘못된 항목 하나로 들어가 타겟 커스터마이저에는 Tilt만 표시됩니다.
 :::
 
 ### `UNIPEQ_LINK`

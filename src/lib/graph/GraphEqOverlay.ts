@@ -3,6 +3,7 @@ import type { GraphEngine } from './GraphEngine.svelte.js';
 import { eqStore } from '#lib/stores/eq-store.svelte.js';
 import { frStore } from '#lib/stores/fr-store.svelte.js';
 import { eqCommands } from '#lib/services/eq-commands.js';
+import { filterGainRange } from '#lib/utils/filter-range.js';
 import { eqConstraintsStore } from '#lib/stores/eq-constraints-store.svelte.js';
 import { linkStore } from '#lib/stores/link-store.svelte.js';
 import { Equalizer, usesGain, type EQFilter } from '#lib/utils/equalizer.js';
@@ -324,8 +325,11 @@ export class GraphEqOverlay {
 		if (!filter) return;
 		if (key === 'ArrowUp' || key === 'ArrowDown') {
 			const dir = key === 'ArrowUp' ? 1 : -1;
-			const newGain = Math.max(-40, Math.min(40, (filter.gain ?? 0) + dir * 0.1 * multiplier));
-			eqCommands.updateBand(idx, { gain: Math.round(newGain * 10) / 10 });
+			// A site filter moves by its own step: 0.1 dB would round back onto the gain it has.
+			const site = eqCommands.siteFilterAt(idx);
+			const step = site ? filterGainRange(site).step : 0.1;
+			const newGain = Math.max(-40, Math.min(40, (filter.gain ?? 0) + dir * step * multiplier));
+			eqCommands.updateBand(idx, { gain: Number(newGain.toFixed(site ? 3 : 1)) });
 			eqCommands.flushBand(idx);
 		} else if (!this._freqPinned(idx)) {
 			const dir = key === 'ArrowRight' ? 1 : -1;
@@ -467,8 +471,9 @@ export class GraphEqOverlay {
 		const ys = this.graphEngine.baseYScale;
 
 		let freq = Math.max(20, Math.min(20000, this.graphEngine.xScale.invert(event.x)));
-		if (state?.freqPinned) freq = d.filter.freq;
 		if (state?.axisLock === 'v') freq = state.lockedFreq;
+		// Last, as on release: the lock holds the pointer's frequency once Shift was let go mid-drag.
+		if (state?.freqPinned) freq = d.filter.freq;
 
 		let gain: number;
 		let visualY: number;
@@ -488,7 +493,20 @@ export class GraphEqOverlay {
 			gain = usesGain(d.filter.type) ? state.lockedGain : 0;
 			visualY = state.isPK && state.baseCurveDb !== null ? ys(gain + state.baseCurveDb) : ys(gain);
 		}
-		return { freq, gain, visualY };
+		return { freq, ...this._onSiteGrid(state, d.index, gain, visualY) };
+	}
+
+	/** A site filter's node stops at the admin's limits, on its steps: the gain the band will take. */
+	private _onSiteGrid(
+		state: DragState | null,
+		index: number,
+		gain: number,
+		visualY: number
+	): { gain: number; visualY: number } {
+		const taken = eqCommands.siteGain(index, gain);
+		if (taken === null) return { gain, visualY };
+		const base = state?.isPK ? (state.baseCurveDb ?? 0) : 0;
+		return { gain: taken, visualY: this.graphEngine.baseYScale(taken + base) };
 	}
 
 	/** The gain that puts a peaking band's curve at `targetDb`, given the curve without the band. */

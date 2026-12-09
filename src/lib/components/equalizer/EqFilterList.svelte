@@ -589,6 +589,7 @@
 						{def}
 						onUpdate={(partial) => updateFilter(index, partial)}
 						onRestoreGain={(gain) => eqCommands.restoreBandGain(index, gain)}
+						onCommitGain={() => eqCommands.flushBand(index)}
 						onRemove={() => removeBand(index)}
 					/>
 				{/each}

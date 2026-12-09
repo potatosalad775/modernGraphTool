@@ -1136,17 +1136,23 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
  * shared between the two in config.js is edited apart here.
  */
 function toFilterForm(f: any): FilterForm {
+	const [min, max, step] = [f.min, f.max, f.step].map(quotedNumber);
 	return {
 		id: f.id ?? '',
 		name: f.name ?? '',
 		type: f.type ?? 'PK',
-		freq: f.freq ?? 0,
-		q: f.q ?? 0,
+		freq: quotedNumber(f.freq) ?? 0,
+		q: quotedNumber(f.q) ?? 0,
 		...(f.description ? { description: f.description } : {}),
-		...(typeof f.min === 'number' ? { min: f.min } : {}),
-		...(typeof f.max === 'number' ? { max: f.max } : {}),
-		...(typeof f.step === 'number' ? { step: f.step } : {})
+		...(Number.isFinite(min) ? { min } : {}),
+		...(Number.isFinite(max) ? { max } : {}),
+		...(Number.isFinite(step) ? { step } : {})
 	};
+}
+
+/** A number written as text (`"105"`) as the number, as the app reads a filter's; the rest as it is. */
+function quotedNumber(value: any): any {
+	return typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
 }
 
 /** Convert I18nArrayFormState back to raw config format (plain array or i18n wrapper) */

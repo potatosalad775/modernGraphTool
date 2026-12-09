@@ -600,6 +600,45 @@ describe('GraphEqOverlay', () => {
 			expect(cursors()).toEqual(['ns-resize', 'ns-resize', 'grab']);
 		});
 
+		it('keeps the node on its frequency when Shift is let go and held again mid-drag', () => {
+			const box = svgEl.getBoundingClientRect();
+			const at = (freq: number, db: number, shiftKey: boolean) => ({
+				bubbles: true,
+				cancelable: true,
+				view: window,
+				button: 0,
+				shiftKey,
+				clientX: box.left + engine.xScale(freq),
+				clientY: box.top + engine.baseYScale(db)
+			});
+			nodeOf(0).dispatchEvent(new MouseEvent('mousedown', at(105, 3, true)));
+			window.dispatchEvent(new MouseEvent('mousemove', at(105, 6, true)));
+			window.dispatchEvent(new MouseEvent('mousemove', at(800, 6, false)));
+			window.dispatchEvent(new MouseEvent('mousemove', at(800, 9, true)));
+			expect(xOf(0)).toBeCloseTo(engine.xScale(105), 3);
+
+			window.dispatchEvent(new MouseEvent('mouseup', at(800, 9, true)));
+			expect(eqStore.filters[0].freq).toBe(105);
+		});
+
+		it('stops the node at the site’s limit, where the band’s gain stops', () => {
+			setSiteFilters([{ id: 'bass', name: 'Bass', type: 'LSQ', freq: 105, q: 0.707, max: 3 }]);
+			const release = drag(0, [105, 0], [105, 10]);
+			const y = Number(/,([^)]+)\)/.exec(nodeOf(0).getAttribute('transform')!)![1]);
+			expect(y).toBeCloseTo(engine.baseYScale(3), 3);
+
+			release();
+			expect(eqStore.filters[0].gain).toBe(3);
+		});
+
+		it('steps a selected one by its own step on ArrowUp', () => {
+			eqStore.filters = [{ ...eqStore.filters[0], gain: 0 }];
+			overlay.render();
+			drag(0, [105, 0], [105, 0])(); // a click: selects the node
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+			expect(eqStore.filters[0].gain).toBe(0.5);
+		});
+
 		it('leaves an ordinary band beside them following the pointer', () => {
 			// A mouse event lands on a whole pixel, so the frequency is 3 kHz to within one.
 			const release = drag(2, [5000, 0], [3000, 4]);

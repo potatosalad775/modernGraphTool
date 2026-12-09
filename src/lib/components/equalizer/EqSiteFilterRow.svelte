@@ -30,6 +30,7 @@
 		def,
 		onUpdate,
 		onRestoreGain,
+		onCommitGain,
 		onRemove
 	}: {
 		filter: EQFilter;
@@ -39,6 +40,8 @@
 		onUpdate: (partial: Partial<EQFilter>) => void;
 		/** Puts back a gain the band held, as it was: `onUpdate` would move one off the site's grid onto it. */
 		onRestoreGain: (gain: number) => void;
+		/** The slider was let go: its drag becomes one undo entry now, not when the next edit ends. */
+		onCommitGain: () => void;
 		onRemove: () => void;
 	} = $props();
 
@@ -84,6 +87,14 @@
 		// The gain that landed, from the store: the admin's grid and the constraint both move what
 		// was asked, and a refused edit changes nothing for the `value` prop to re-render.
 		input.value = shown(eqStore.filters[index]?.gain ?? gain);
+	}
+
+	function handleSlide(e: Event & { currentTarget: HTMLInputElement }) {
+		const input = e.currentTarget;
+		onUpdate({ gain: parseFloat(input.value) });
+		// As in `commit`: the store already holds what landed, while `gain` is still the old prop. A
+		// refused or clamped edit changes nothing for `value` to re-render, so the thumb is put back.
+		input.value = String(eqStore.filters[index]?.gain ?? gain);
 	}
 
 	function handleChange(e: Event) {
@@ -167,7 +178,8 @@
 		max={range.max}
 		step={range.step}
 		value={gain}
-		oninput={(e) => onUpdate({ gain: parseFloat(e.currentTarget.value) })}
+		oninput={handleSlide}
+		onchange={onCommitGain}
 		aria-label={m.equalizer_site_filter_gain({ name: def.name })}
 		aria-valuetext="{shown(gain)} dB"
 		class="w-full {filter.enabled ? '' : 'opacity-70'}"

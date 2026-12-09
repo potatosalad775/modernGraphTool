@@ -177,7 +177,8 @@ describe('parseFilterDefs', () => {
 				{ ...bare, id: 'bare' },
 				{ ...pk, id: 'deaf', freq: 0 },
 				{ ...pk, id: 'wide', q: -1 },
-				{ ...pk, id: 'text', freq: '2750' },
+				{ ...pk, id: 'text', freq: 'high' },
+				{ ...pk, id: 'blank', q: ' ' },
 				tilt
 			],
 			KEY,
@@ -190,8 +191,19 @@ describe('parseFilterDefs', () => {
 			`[modernGraphTool] config.js: ${KEY} "bare": freq has to be a number above 0, skipping it`,
 			`[modernGraphTool] config.js: ${KEY} "deaf": freq has to be a number above 0, skipping it`,
 			`[modernGraphTool] config.js: ${KEY} "wide": q has to be a number above 0, skipping it`,
-			`[modernGraphTool] config.js: ${KEY} "text": freq has to be a number above 0, skipping it`
+			`[modernGraphTool] config.js: ${KEY} "text": freq has to be a number above 0, skipping it`,
+			`[modernGraphTool] config.js: ${KEY} "blank": q has to be a number above 0, skipping it`
 		]);
+	});
+
+	// A hand-written config.js may quote its numbers, and the curve took them so before this check.
+	it('takes a number written as text as the number, and says nothing', () => {
+		const warn = warnings();
+		const quoted = { ...pk, freq: '2750', q: '1', min: '-3', max: '3', step: '0.1' };
+		expect(parseFilterDefs([quoted], KEY, FILTER_TYPES)).toEqual([
+			{ ...pk, freq: 2750, q: 1, min: -3, max: 3, step: 0.1 }
+		]);
+		expect(warn).not.toHaveBeenCalled();
 	});
 
 	it('takes a tilt with no freq or q at all', () => {

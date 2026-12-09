@@ -142,6 +142,23 @@ function faultOf(entry: Record<string, unknown>, types: readonly FilterType[]): 
 	return null;
 }
 
+const NUMERIC_KEYS = ['freq', 'q', 'min', 'max', 'step'] as const;
+
+/**
+ * `entry` with each number written as text (`"105"`) made the number. A hand-written config.js
+ * may quote them, and the curve's maths took a quoted `freq` and `q` before filters were checked.
+ * Made the number here and not merely let through: a site filter is matched to its band by `===`.
+ */
+function withNumbers(entry: unknown): unknown {
+	if (!isRecord(entry)) return entry;
+	const numbers: Record<string, number> = {};
+	for (const key of NUMERIC_KEYS) {
+		const value = entry[key];
+		if (typeof value === 'string' && value.trim() !== '') numbers[key] = Number(value);
+	}
+	return Object.keys(numbers).length > 0 ? { ...entry, ...numbers } : entry;
+}
+
 /**
  * The filters of the config.js list at `key`, keeping only `types`. An entry the app could not
  * use is skipped: no id or name, another type, a shelf or peak without a `freq` and `q` above 0,
@@ -160,7 +177,7 @@ export function parseFilterDefs<T extends FilterType>(
 		warn('has to be an array, ignoring it');
 		return undefined;
 	}
-	const usable = raw.filter((entry: unknown, i): entry is FilterDefOf<T> => {
+	const usable = raw.map(withNumbers).filter((entry: unknown, i): entry is FilterDefOf<T> => {
 		if (!isRecord(entry) || typeof entry.id !== 'string' || !entry.id) {
 			warn(`entry ${i + 1}: id has to be a non-empty string, skipping it`);
 			return false;

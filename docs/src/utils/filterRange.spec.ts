@@ -20,7 +20,11 @@ describe('filterSkipReason', () => {
 	it.each([
 		['no ID', { id: '' }, /without an ID/],
 		['no name', { name: '' }, /without a name/],
+		['an ID that is not text', { id: 5 as unknown as string }, /without an ID/],
+		['a name that is not text', { name: true as unknown as string }, /without a name/],
 		['a Freq of 0', { freq: 0 }, /PK filter whose Freq is not above 0/],
+		['an endless Freq', { freq: Infinity }, /PK filter whose Freq is not above 0/],
+		['a Q written as text', { q: '1' as unknown as number }, /PK filter whose Q is not above 0/],
 		['a cleared Q', { q: null as unknown as number }, /PK filter whose Q is not above 0/]
 	])('names a filter with %s', (_name, keys, reason) => {
 		expect(filterSkipReason({ ...pk, ...keys }, ALL_TYPES)).toMatch(reason);

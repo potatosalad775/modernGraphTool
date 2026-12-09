@@ -114,6 +114,20 @@ describe('v2 round trip', () => {
 		expect(state.TARGET_CUSTOMIZER.FILTERS[1].max).toBe(12);
 	});
 
+	// The app reads a quoted number in a filter as the number, so the form holds it as one.
+	it('imports a filter’s numbers written as text as numbers', () => {
+		const source = `
+			const CONFIG = {
+				EQUALIZER: { FILTERS: [
+					{ id: "ear", name: "Ear", type: "PK", freq: "2750", q: "1", min: "-3", max: "3", step: "wide" },
+				] },
+			};
+			window.GRAPHTOOL_CONFIG = CONFIG;`;
+		expect(configToFormState(parseV2Config(source)).EQUALIZER.FILTERS).toEqual([
+			{ id: 'ear', name: 'Ear', type: 'PK', freq: 2750, q: 1, min: -3, max: 3 }
+		]);
+	});
+
 	it('leaves EQUALIZER.FILTERS out when there are none', () => {
 		const state = { ...createDefaultConfig(), EQUALIZER_ENABLED: true };
 		expect(parseV2Config(formStateToConfigString(state)).EQUALIZER).not.toHaveProperty('FILTERS');

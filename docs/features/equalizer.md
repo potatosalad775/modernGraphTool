@@ -90,9 +90,10 @@ a site with no site filters has no arrow.
 
 A site filter is a band with a name and a fixed type, frequency and Q. It is added at 0 dB, for
 both ears whichever channel is in view, and listed by name under **Site filters**, above your
-other bands. Its row has a switch, the name, an info button with the admin's description if there
-is one, the type and frequency, the gain and an **×**. Only the gain changes, in the steps and
-within the limits the admin set.
+other bands. Its row has a switch, the name with the type and frequency under it, an info button
+with the admin's description if there is one, a gain slider, the gain box and an **×**. Only the
+gain changes: drag the slider, or type a value in the box. Both keep to the steps and limits the
+admin set.
 
 - Each site filter can be in the list once. While it is, its menu item says **Already in the
   list**.

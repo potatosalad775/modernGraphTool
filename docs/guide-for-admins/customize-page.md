@@ -884,13 +884,14 @@ Setting `FILTERS` discards the four built-in filters entirely. If you are adding
   - `id` — Unique identifier for the filter.
   - `name` — Display name.
   - `type` — Filter type: `TILT`, `LSQ` (Low Shelf), `HSQ` (High Shelf), or `PK` (Peaking).
-  - `freq` — Center/corner frequency in Hz.
-  - `q` — Q factor (bandwidth).
+  - `freq` — Center or corner frequency in Hz, above 0. A `TILT` has none: write `0` or leave it out.
+  - `q` — Q factor (bandwidth), above 0. A `TILT` has none either.
   - `description` — Optional. Text shown behind an info button next to the slider.
   - `min`, `max`, `step` — Optional. The slider's limits and step, in dB (dB/oct for `TILT`). Each one left out keeps the default: -20 to 20 in steps of 0.5, or -2 to 2 in steps of 0.1 for `TILT`. For a filter meant for small corrections: `{ id: "hrtf", name: "HRTF", type: "PK", freq: 8000, q: 2, min: -3, max: 3, step: 0.1 }`. The limits apply to the slider only, so keep the values in `FILTER_PRESET` and `INITIAL_TARGET_FILTERS` inside them.
     - The range has to include 0, where a filter does nothing and where a newly added one starts: `min` at or below 0, `max` at or above it.
     - `step` has to be at least 0.001, no larger than `max - min`, and divide both `min` and `max` evenly, so the slider can sit on 0 and reach both ends. With `step` left out, the default is used when it fits the limits, otherwise 0.1, 0.01 or 0.001.
     - A key that breaks these rules is ignored in favour of the default, with a warning in the browser console that names the filter.
+  - A filter the app can't use is skipped, with a warning in the browser console that names it by its `id`, or by its position in the list when it has none: one without an `id` or a `name`, with another `type`, with an `id` already used, or an `LSQ`, `HSQ` or `PK` whose `freq` or `q` is not a number above 0. The curve can't take a shelf or peak without both, so its slider would move nothing. `FILTER_PRESET` and `INITIAL_TARGET_FILTERS` leave a skipped filter out.
 - `FILTER_PRESET`: Preset filter configurations selectable from a dropdown.
   - `name` — Preset display name.
   - `filter` — Object mapping filter IDs to gain values.
@@ -969,7 +970,7 @@ EQUALIZER: {
 
 Site filters are named filters you define for visitors to add to their EQ. With `FILTERS` set, an arrow beside the Equalizer's **Add** button opens a menu: a **Peak**, **Low Shelf** or **High Shelf** band, then your filters under **Site filters**. **Add** itself adds a Peak band straight away. Without `FILTERS`, which is the default, there is no arrow and no menu.
 
-A site filter is added at 0 dB as a band for both ears, at its `type`, `freq` and `q`. It is listed by name above the visitor's other bands, and only its gain can be changed. Everywhere else it is a band like any other: on the graph, in the audio player, in exports, History and share links, and in Hardware EQ, where it counts toward the device's band limit.
+A site filter is added at 0 dB as a band for both ears, at its `type`, `freq` and `q`. It is listed by name above the visitor's other bands, and only its gain can be changed, with a slider or by typing a value. Everywhere else it is a band like any other: on the graph, in the audio player, in exports, History and share links, and in Hardware EQ, where it counts toward the device's band limit.
 
 Each entry has the same fields as a target customizer filter:
 
@@ -981,7 +982,7 @@ Each entry has the same fields as a target customizer filter:
 - `description` — Optional. Text shown behind an info button next to the name.
 - `min`, `max`, `step` — Optional. The gain's limits and step in dB, with the defaults and rules of a [target customizer filter](#target_customizer): -20 to 20 in steps of 0.5, a range that includes 0, and a step that divides both limits.
 
-An entry with another `type`, a `freq` or `q` that is not a number above 0, or an `id` already used is skipped. A `min`, `max` or `step` that breaks the rules falls back to its default. Both are reported once in the browser console, with the filter's `id`.
+As in the target customizer, an entry without an `id` or a `name`, with another `type`, with a `freq` or `q` that is not a number above 0, or with an `id` already used is skipped. A `min`, `max` or `step` that breaks the rules falls back to its default. For `step`, where the default of 0.5 does not fit the limits, as with `min: -0.7` and `max: 0.7`, that is 0.1, 0.01 or 0.001 instead. Both are reported once in the browser console, with the filter's `id`, or its position in the list when it has none.
 
 :::tip[One list for both]
 `config.js` is plain JavaScript, so to offer the same filters in the target customizer, declare the list once above `const CONFIG` and use it in both places. Keep `TILT` out of the shared list and add it to the target customizer's own:
@@ -996,14 +997,21 @@ const CONFIG = {
   // ...
   TARGET_CUSTOMIZER: {
     CUSTOMIZABLE_TARGETS: ["KEMAR DF (KB006x) Target"],
-    FILTERS: [{ id: "tilt", name: "Tilt", type: "TILT", freq: 0, q: 0 }, ...SITE_FILTERS],
+    FILTERS: [
+      { id: "tilt", name: "Tilt", type: "TILT", freq: 0, q: 0 },
+      ...SITE_FILTERS, // the three dots are required here
+    ],
   },
   EQUALIZER: {
-    FILTERS: SITE_FILTERS,
+    FILTERS: SITE_FILTERS, // no dots here
   },
   // ...
 };
 ```
+
+The three dots in `...SITE_FILTERS` are part of the code, not an omission: they add each filter of the shared list to the surrounding `[ ]`. Without them, the target customizer gets the whole list as one broken entry and skips it, leaving only Tilt to add.
+
+Both `FILTERS` and `SITE_FILTERS` list the filters a visitor can add, not the sliders on screen. A target starts with a slider only for the filters named in `INITIAL_TARGET_FILTERS`; with none, as in this example, it starts with no slider and Tilt, Bass and Ear gain wait in its add-filter list.
 :::
 
 ### `UNIPEQ_LINK`

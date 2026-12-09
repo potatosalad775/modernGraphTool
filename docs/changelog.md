@@ -14,8 +14,13 @@ draft: false
 
 ### v2.4.1
 - Feat: A site filter in the Equalizer has a gain slider beside its gain box, as a Graphic EQ band has. Its type and frequency now sit under its name. See [Site filters](./features/equalizer.mdx#site-filters).
+- Feat: The audio player's sheet now better fits a phone. It lies over the panel and is only as tall as what it holds, so with a tone or a single file most of the panel stays in view and the bands stay editable. In a wide sheet, the track list sits beside the controls, with the playing track's cover art, artist and album above them. Its sliders are also easier to drag with a finger. See [The audio player](./features/equalizer.mdx#the-audio-player). (#163)
+- Feat: In the audio player, **Playback options** now open from a button at the end of the source row, and **Add files** and **Add folder** are one **Add** menu. (#163)
+- Feat: When the audio player can't play some files, one notification now counts them and names their format, such as "Couldn't play 3 files. This browser may not support ALAC." Before, each file got its own notification, which named no format. (#163)
 - Fix: A filter in `TARGET_CUSTOMIZER.FILTERS` that the app can't use is now skipped, with a warning in the browser console, as in `EQUALIZER.FILTERS`. That is a shelf or peak without a `freq` and `q` above 0, or a filter without an `id` or a `name`. Before, a shelf or peak without a `freq` or `q` got a slider that moved but changed nothing. See [`TARGET_CUSTOMIZER`](./guide-for-admins/customize-page.mdx#target_customizer).
 - Fix: Dragging a site filter's point on the graph now moves it only up and down, and its cursor shows that. Before, the point followed the pointer sideways and jumped back on release, though the frequency never changed, and a peak filter could end the drag on the wrong gain.
+- Fix: A site filter's point on the graph now stops at the filter's `min` and `max` and moves in its `step`, as the filter's gain does. The arrow keys move it by that step too. Before, they moved it by 0.1 dB, which a filter with a larger step rounded back to the gain it had.
+- Fix: A number written in quotes in `EQUALIZER.FILTERS` or `TARGET_CUSTOMIZER.FILTERS`, such as `freq: "105"`, is now read as that number, also by the [Config Editor](/config-generator). Before, `EQUALIZER.FILTERS` skipped such a filter, and a quoted `min`, `max` or `step` fell back to its default.
 
 ### v2.4.0
 - Feat: The Equalizer panel is redesigned. Its sections are now tabs (**Filters**, **AutoEQ**, **History** and **Device**) instead of an accordion, and on a wide panel the filter list stays visible beside them.

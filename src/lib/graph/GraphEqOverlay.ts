@@ -39,6 +39,8 @@ type BandDragEvent = d3.D3DragEvent<SVGGElement, BandDatum, BandDatum>;
 /** One drag of a band node, from mousedown to release. */
 interface DragState {
 	isPK: boolean;
+	/** The band's frequency is not the pointer's to move (`_freqPinned`). */
+	freqPinned: boolean;
 	baseCurveDb: number | null;
 	shiftOriginX: number;
 	shiftOriginY: number;
@@ -58,6 +60,7 @@ export class GraphEqOverlay {
 	private _dragThrottleTimers = new Map<number, ReturnType<typeof setTimeout>>();
 	private _keydownHandler: ((e: KeyboardEvent) => void) | null = null;
 	private selectedFilterIndex: number | null = null;
+	private _draggingIndex: number | null = null;
 	private eq = new Equalizer();
 
 	private static readonly CLIP_ID = 'eq-overlay-clip';
@@ -161,7 +164,6 @@ export class GraphEqOverlay {
 			.enter()
 			.append('g')
 			.attr('class', 'eq-band-node')
-			.style('cursor', 'grab')
 			.call(this._buildDragBehavior());
 
 		// Transparent hit area (larger than visible dot for easier grabbing)
@@ -227,6 +229,8 @@ export class GraphEqOverlay {
 
 		// UPDATE (entered + updated)
 		const merged = entered.merge(nodes);
+
+		merged.style('cursor', (d) => this._cursor(d.index));
 
 		merged.attr('transform', (d) => {
 			const freq = Math.max(20, Math.min(20000, d.filter.freq));
@@ -323,7 +327,7 @@ export class GraphEqOverlay {
 			const newGain = Math.max(-40, Math.min(40, (filter.gain ?? 0) + dir * 0.1 * multiplier));
 			eqCommands.updateBand(idx, { gain: Math.round(newGain * 10) / 10 });
 			eqCommands.flushBand(idx);
-		} else if (!eqConstraintsStore.isGraphic) {
+		} else if (!this._freqPinned(idx)) {
 			const dir = key === 'ArrowRight' ? 1 : -1;
 			const newFreq = Math.max(20, Math.min(20000, (filter.freq ?? 1000) + dir * multiplier));
 			eqCommands.updateBand(idx, { freq: newFreq });
@@ -422,6 +426,20 @@ export class GraphEqOverlay {
 		return curveDb - thisFilterGain;
 	}
 
+	/**
+	 * Whether the band at `index` keeps its frequency whatever the pointer does: a graphic EQ's
+	 * bands sit on preset frequencies, and a site filter's frequency is the admin's.
+	 */
+	private _freqPinned(index: number): boolean {
+		return eqConstraintsStore.isGraphic || eqCommands.isSiteFilter(index);
+	}
+
+	/** A band that only moves up and down says so before the drag, and through it. */
+	private _cursor(index: number): string {
+		if (this._freqPinned(index)) return 'ns-resize';
+		return index === this._draggingIndex ? 'grabbing' : 'grab';
+	}
+
 	/** Shift+Drag: lock to the axis the pointer left along; releasing Shift restarts from here. */
 	private _updateAxisLock(state: DragState, event: BandDragEvent, d: BandDatum): void {
 		const shiftHeld = (event.sourceEvent as MouseEvent).shiftKey;
@@ -449,8 +467,7 @@ export class GraphEqOverlay {
 		const ys = this.graphEngine.baseYScale;
 
 		let freq = Math.max(20, Math.min(20000, this.graphEngine.xScale.invert(event.x)));
-		// Graphic mode: frequency is pinned to the band's preset position.
-		if (eqConstraintsStore.isGraphic) freq = d.filter.freq;
+		if (state?.freqPinned) freq = d.filter.freq;
 		if (state?.axisLock === 'v') freq = state.lockedFreq;
 
 		let gain: number;
@@ -483,10 +500,10 @@ export class GraphEqOverlay {
 		d: BandDatum
 	): number {
 		// Recompute baseCurveDb at new freq if frequency changed significantly
-		// (the base curve shape varies across frequency) — skipped in graphic
-		// mode since freq is frozen.
+		// (the base curve shape varies across frequency) — skipped while the
+		// frequency is pinned.
 		const origFreq = d.filter.freq;
-		if (!eqConstraintsStore.isGraphic && Math.abs(freq - origFreq) / origFreq > 0.05) {
+		if (!state.freqPinned && Math.abs(freq - origFreq) / origFreq > 0.05) {
 			const newBase = this._getCurveDbExcludingFilter(freq, d.index);
 			if (newBase !== null) base = state.baseCurveDb = newBase;
 		}
@@ -511,12 +528,14 @@ export class GraphEqOverlay {
 					const node =
 						source.target instanceof Element ? source.target.closest('.eq-band-node') : null;
 					const nodeEl = d3.select(node ?? (source.currentTarget as Element));
-					nodeEl.style('cursor', 'grabbing').raise();
+					this._draggingIndex = d.index;
+					nodeEl.style('cursor', this._cursor(d.index)).raise();
 					nodeEl.select('.eq-center-dot').attr('r', 9).attr('opacity', 1);
 					nodeEl.select('.eq-q-ring').attr('opacity', 0.8);
 
 					const isPK = onCurve(d.filter);
 					const common = {
+						freqPinned: this._freqPinned(d.index),
 						shiftOriginX: _event.x,
 						shiftOriginY: _event.y,
 						lockedFreq: d.filter.freq,
@@ -567,6 +586,7 @@ export class GraphEqOverlay {
 						? Math.hypot(event.x - dragState.shiftOriginX, event.y - dragState.shiftOriginY)
 						: 0;
 					const isClick = moved < GraphEqOverlay.CLICK_DRAG_THRESHOLD;
+					this._draggingIndex = null;
 
 					if (isClick) {
 						this.selectedFilterIndex = this.selectedFilterIndex === d.index ? null : d.index;
@@ -577,7 +597,7 @@ export class GraphEqOverlay {
 
 					let freq = Math.max(20, Math.min(20000, xs.invert(event.x)));
 					if (dragState?.axisLock === 'v') freq = dragState.lockedFreq;
-					if (eqConstraintsStore.isGraphic) freq = d.filter.freq;
+					if (dragState?.freqPinned) freq = d.filter.freq;
 
 					let gain: number;
 
@@ -604,12 +624,7 @@ export class GraphEqOverlay {
 					// Flush the burst now so undo immediately undoes the whole drag.
 					eqCommands.flushBand(d.index);
 
-					const endNode = this.overlayGroup
-						.selectAll<SVGGElement, BandDatum>('.eq-band-node')
-						.filter((n) => n.index === d.index);
-					endNode.style('cursor', 'grab');
-					// Reset transient hover sizing — the real selected/unselected
-					// styling is applied on next render().
+					// Reset the drag's cursor and transient hover sizing.
 					this.render();
 
 					dragState = null;

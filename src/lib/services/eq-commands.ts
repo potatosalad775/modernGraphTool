@@ -417,6 +417,11 @@ export const eqCommands = {
 		if (cur && cur.gain !== gain) coalescer.updateBand(index, { gain });
 	},
 
+	/** Whether the band at `index` is a site filter, which takes only its switch and its gain. */
+	isSiteFilter(index: number): boolean {
+		return liveSiteFilters().has(index);
+	},
+
 	/** Force-commit any pending burst for `index` (no-op if none pending). */
 	flushBand(index: number): void {
 		coalescer.flushBand(index);

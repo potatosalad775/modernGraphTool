@@ -8,6 +8,7 @@ sidebar:
 ### v2.4.1
 - Feat: A site filter in the Equalizer has a gain slider beside its gain box, as a Graphic EQ band has. Its type and frequency now sit under its name. See [Site filters](./features/equalizer.mdx#site-filters).
 - Fix: A filter in `TARGET_CUSTOMIZER.FILTERS` that the app can't use is now skipped, with a warning in the browser console, as in `EQUALIZER.FILTERS`. That is a shelf or peak without a `freq` and `q` above 0, or a filter without an `id` or a `name`. Before, a shelf or peak without a `freq` or `q` got a slider that moved but changed nothing. See [`TARGET_CUSTOMIZER`](./guide-for-admins/customize-page.mdx#target_customizer).
+- Fix: Dragging a site filter's point on the graph now moves it only up and down, and its cursor shows that. Before, the point followed the pointer sideways and jumped back on release, though the frequency never changed, and a peak filter could end the drag on the wrong gain.
 
 ### v2.4.0
 - Feat: The Equalizer panel is redesigned. Its sections are now tabs (**Filters**, **AutoEQ**, **History** and **Device**) instead of an accordion, and on a wide panel the filter list stays visible beside them.

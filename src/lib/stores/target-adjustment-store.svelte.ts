@@ -2,7 +2,12 @@ import { browser } from '$app/env';
 import { SvelteMap } from 'svelte/reactivity';
 import { Equalizer, type EQFilter } from '#lib/utils/equalizer.js';
 import { getConfigValue, uniqueBy } from '#lib/utils/config.js';
-import { filterGainRange, formatFilterGain, type FilterDef } from '#lib/utils/filter-range.js';
+import {
+	FILTER_TYPES,
+	formatFilterGain,
+	parseFilterDefs,
+	type FilterDef
+} from '#lib/utils/filter-range.js';
 import type { ParsedFRData } from '#lib/types/data-types.js';
 
 export interface TargetFilterPreset {
@@ -91,26 +96,16 @@ class TargetAdjustmentStore {
 		const cfg = getConfigValue('TARGET_CUSTOMIZER') as
 			| {
 					CUSTOMIZABLE_TARGETS?: string[];
-					FILTERS?: FilterDef[];
+					FILTERS?: unknown;
 					FILTER_PRESET?: TargetFilterPreset[];
 					INITIAL_TARGET_FILTERS?: { name: string; filter: Record<string, number> }[];
 			  }
 			| undefined;
 
 		this.#customizableTargets = (cfg?.CUSTOMIZABLE_TARGETS ?? []).map(normalizeTargetName);
-		this.#availableFilters = uniqueBy(
-			cfg?.FILTERS ?? DEFAULT_FILTERS,
-			(def) => def.id,
-			'TARGET_CUSTOMIZER.FILTERS id'
-		);
-		// Say once, here, what a filter's range had wrong: `filterGainRange` runs on every render.
-		for (const def of this.#availableFilters) {
-			filterGainRange(def, (problem) => {
-				console.warn(
-					`[modernGraphTool] config.js: TARGET_CUSTOMIZER.FILTERS "${def.id}": ${problem}`
-				);
-			});
-		}
+		// A filter the curve could not take is skipped, rather than left as a slider that moves nothing.
+		this.#availableFilters =
+			parseFilterDefs(cfg?.FILTERS, 'TARGET_CUSTOMIZER.FILTERS', FILTER_TYPES) ?? DEFAULT_FILTERS;
 		this.#filterPresets = uniqueBy(
 			cfg?.FILTER_PRESET ?? DEFAULT_FILTER_PRESETS,
 			(preset) => preset.name,

@@ -660,6 +660,7 @@ describe('EqFilterList', () => {
 		const addMenu = () => page.getByRole('button', { name: 'Add a band or a site filter' });
 		const siteGroup = () => page.getByRole('group', { name: 'Site filters' });
 		const gainBox = () => page.getByRole('spinbutton', { name: 'Bass (dB) gain, dB' });
+		const gainSlider = () => page.getByRole('slider', { name: 'Bass (dB) gain, dB' });
 
 		beforeEach(() => setSiteFilters());
 
@@ -718,6 +719,39 @@ describe('EqFilterList', () => {
 			await typeGain('50');
 			await vi.waitFor(() => expect(eqStore.filters[0].gain).toBe(20));
 			expect((gainBox().element() as HTMLInputElement).value).toBe('20.0');
+		});
+
+		it('moves the gain with its slider, on the admin’s range and step, and the box follows', async () => {
+			setSiteFilters([{ ...BASS_FILTER, min: -6, max: 12, step: 1 }]);
+			eqStore.filters = [bass];
+			await render(EqFilterList);
+
+			const slider = gainSlider().element() as HTMLInputElement;
+			expect([slider.min, slider.max, slider.step]).toEqual(['-6', '12', '1']);
+			await expect.element(gainSlider()).toHaveAttribute('aria-valuetext', '0.0 dB');
+
+			await gainSlider().fill('3');
+
+			await vi.waitFor(() => expect(eqStore.filters[0].gain).toBe(3));
+			await expect.element(gainBox()).toHaveValue(3);
+			await expect.element(gainSlider()).toHaveAttribute('aria-valuetext', '3.0 dB');
+		});
+
+		it('makes a slider drag one undo entry as soon as the slider is let go', async () => {
+			eqStore.filters = [bass];
+			await render(EqFilterList);
+			commandHistory.clear();
+			const slider = gainSlider().element() as HTMLInputElement;
+
+			slider.value = '3';
+			slider.dispatchEvent(new Event('input', { bubbles: true }));
+			expect(slider.value).toBe('3');
+			expect(commandHistory.canUndo).toBe(false);
+
+			slider.dispatchEvent(new Event('change', { bubbles: true }));
+			expect(commandHistory.canUndo).toBe(true);
+			commandHistory.undo(frStore);
+			expect(eqStore.filters[0].gain).toBe(0);
 		});
 
 		// A share link or uniPEQ can leave a gain off the site's grid: the box shows what plays.
@@ -810,6 +844,23 @@ describe('EqFilterList', () => {
 
 				expect(eqStore.filters[0].gain).toBe(3);
 				expect((gainBox().element() as HTMLInputElement).value).toBe('3.0');
+			});
+
+			// As for the box: nothing re-renders the slider, so its thumb would rest where it was left.
+			it('put the slider back on the gain the constraint left when it refuses a dragged one', async () => {
+				eqConstraintsStore.presets = [
+					...BUILTIN_PRESETS,
+					parametricPreset('strict', { label: 'Strict 2-band', gain: { min: -3, max: 3 } })
+				];
+				eqStore.filters = [{ ...bass, gain: 3 }];
+				await render(EqFilterList);
+				const slider = gainSlider().element() as HTMLInputElement;
+
+				slider.value = '5';
+				slider.dispatchEvent(new Event('input', { bubbles: true }));
+
+				expect(eqStore.filters[0].gain).toBe(3);
+				expect(slider.value).toBe('3');
 			});
 
 			it('are flagged like a band, and Fit makes one an ordinary band it accepts', async () => {

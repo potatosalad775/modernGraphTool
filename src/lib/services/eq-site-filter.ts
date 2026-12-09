@@ -1,7 +1,6 @@
-import { getConfigValue, uniqueBy } from '#lib/utils/config.js';
+import { getConfigValue } from '#lib/utils/config.js';
 import type { EQFilter } from '#lib/utils/equalizer.js';
-import { filterGainRange, type FilterDef } from '#lib/utils/filter-range.js';
-import { isRecord } from '#lib/utils/type-guards.js';
+import { filterGainRange, parseFilterDefs, type FilterDefOf } from '#lib/utils/filter-range.js';
 
 /**
  * Site filters in the Equalizer: the admin's `EQUALIZER.FILTERS` added to the band list.
@@ -12,50 +11,16 @@ import { isRecord } from '#lib/utils/type-guards.js';
  * decided here, from the band and this site's filters, never from the id alone.
  */
 
+/**
+ * The types a site filter takes: a shelf or a peak. A `TILT` is a slope across the whole curve,
+ * not a band, so it stays the target customizer's.
+ */
+const BAND_TYPES = ['LSQ', 'HSQ', 'PK'] as const;
+
 /** A site filter as the admin defines it: a shelf or a peak with a usable frequency and Q. */
-export type EqSiteFilterDef = FilterDef & { type: 'LSQ' | 'HSQ' | 'PK' };
+export type EqSiteFilterDef = FilterDefOf<(typeof BAND_TYPES)[number]>;
 
 const KEY = 'EQUALIZER.FILTERS';
-const BAND_TYPES: readonly unknown[] = ['LSQ', 'HSQ', 'PK'];
-
-function warn(problem: string): void {
-	console.warn(`[modernGraphTool] config.js: ${KEY} ${problem}`);
-}
-
-function isPositive(value: unknown): boolean {
-	return typeof value === 'number' && Number.isFinite(value) && value > 0;
-}
-
-/** What keeps `entry` from being a band, or null when nothing does. */
-function faultOf(entry: Record<string, unknown>): string | null {
-	if (typeof entry.name !== 'string' || !entry.name) return 'name has to be a non-empty string';
-	if (!BAND_TYPES.includes(entry.type)) return 'type has to be LSQ, HSQ or PK';
-	if (!isPositive(entry.freq)) return 'freq has to be a number above 0';
-	if (!isPositive(entry.q)) return 'q has to be a number above 0';
-	return null;
-}
-
-/** The entries of `raw` that can be bands, each fault in the rest said once. */
-function parseSiteFilters(raw: unknown): EqSiteFilterDef[] {
-	if (raw == null) return [];
-	if (!Array.isArray(raw)) {
-		warn('has to be an array, ignoring it');
-		return [];
-	}
-	const bands = raw.filter((entry: unknown, i): entry is EqSiteFilterDef => {
-		if (!isRecord(entry) || typeof entry.id !== 'string' || !entry.id) {
-			warn(`entry ${i + 1}: id has to be a non-empty string, skipping it`);
-			return false;
-		}
-		const fault = faultOf(entry);
-		if (fault) warn(`"${entry.id}": ${fault}, skipping it`);
-		return fault === null;
-	});
-	const defs = uniqueBy(bands, (def) => def.id, `${KEY} id`);
-	// Said here, once: `filterGainRange` runs on every render.
-	for (const def of defs) filterGainRange(def, (problem) => warn(`"${def.id}": ${problem}`));
-	return defs;
-}
 
 let parsed: { raw: unknown; defs: EqSiteFilterDef[] } | undefined;
 
@@ -65,7 +30,9 @@ let parsed: { raw: unknown; defs: EqSiteFilterDef[] } | undefined;
  */
 export function siteFilterDefs(): readonly EqSiteFilterDef[] {
 	const raw = getConfigValue(KEY);
-	if (!parsed || parsed.raw !== raw) parsed = { raw, defs: parseSiteFilters(raw) };
+	if (!parsed || parsed.raw !== raw) {
+		parsed = { raw, defs: parseFilterDefs(raw, KEY, BAND_TYPES) ?? [] };
+	}
 	return parsed.defs;
 }
 

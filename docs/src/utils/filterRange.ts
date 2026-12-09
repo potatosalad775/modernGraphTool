@@ -1,9 +1,32 @@
 import type { FilterForm } from './configDefaults';
 
 /**
- * What the app does with a Target Customizer or site filter's `min` / `max` / `step`, restated
- * for the generator so it can say so before the config ships.
+ * What the app does with a Target Customizer or site filter, restated for the generator so it can
+ * say so before the config ships: which filters it skips (`parseFilterDefs` in the app's
+ * `src/lib/utils/filter-range.ts`), and what it makes of `min` / `max` / `step`.
  */
+
+/**
+ * Why the app would skip this filter in a list that takes `types`, or `null` when it keeps it.
+ * A duplicate id is the one reason not said here: it is a fault of the list, not of the filter.
+ */
+export function filterSkipReason(f: FilterForm, types: readonly string[]): string | null {
+	if (typeof f.id !== 'string' || !f.id) return 'The app skips a filter without an ID.';
+	if (typeof f.name !== 'string' || !f.name) return 'The app skips a filter without a name.';
+	if (!types.includes(f.type)) {
+		return `The app skips a filter of type ${f.type} here. Pick one of ${types.join(', ')}.`;
+	}
+	// A tilt is a slope across the whole curve: it has no frequency or Q.
+	if (f.type === 'TILT') return null;
+	if (!isPositive(f.freq)) return `The app skips a ${f.type} filter whose Freq is not above 0.`;
+	if (!isPositive(f.q)) return `The app skips a ${f.type} filter whose Q is not above 0.`;
+	return null;
+}
+
+/** A finite number above 0, as the app's own `isPositive` has it: an imported config can hold anything. */
+function isPositive(value: unknown): boolean {
+	return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
 
 const FINEST_STEP = 0.001;
 const FALLBACK_STEPS = [0.1, 0.01, FINEST_STEP];

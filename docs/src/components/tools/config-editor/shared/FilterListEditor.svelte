@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Icon from '../../shared/Icon.svelte';
 	import type { FilterForm } from '../../../../utils/configDefaults';
-	import { filterRangeProblem } from '../../../../utils/filterRange';
+	import { filterRangeProblem, filterSkipReason } from '../../../../utils/filterRange';
 
 	interface Props {
 		/** A filter list of the config, bound and mutated in place. */
@@ -120,10 +120,8 @@
 				</div>
 			{/each}
 		</div>
-		{#if !types.includes(f.type)}
-			<p class="ceWarnings">
-				The app skips a filter of type {f.type} here. Pick one of {types.join(', ')}.
-			</p>
+		{#if filterSkipReason(f, types)}
+			<p class="ceWarnings">{filterSkipReason(f, types)}</p>
 		{/if}
 		{#if filterRangeProblem(f)}
 			<p class="ceWarnings">

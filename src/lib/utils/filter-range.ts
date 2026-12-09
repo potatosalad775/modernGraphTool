@@ -1,12 +1,16 @@
+import { uniqueBy } from '#lib/utils/config.js';
+import { isRecord } from '#lib/utils/type-guards.js';
+
 /**
- * A filter an admin defines in config.js, and the gain range it allows. The target customizer's
- * sliders (`TARGET_CUSTOMIZER.FILTERS`) and the Equalizer's site filters (`EQUALIZER.FILTERS`)
- * share both.
+ * A filter an admin defines in config.js, how its list is read, and the gain range it allows. The
+ * target customizer's sliders (`TARGET_CUSTOMIZER.FILTERS`) and the Equalizer's site filters
+ * (`EQUALIZER.FILTERS`) share all three.
  */
 export interface FilterDef {
 	id: string;
 	name: string;
-	type: 'TILT' | 'LSQ' | 'HSQ' | 'PK';
+	type: FilterType;
+	/** Above 0 for a shelf or a peak. A `TILT` has neither, so `parseFilterDefs` ignores both. */
 	freq: number;
 	q: number;
 	description?: string;
@@ -18,6 +22,13 @@ export interface FilterDef {
 	max?: number;
 	step?: number;
 }
+
+/** A slope across the whole curve, a low shelf, a high shelf, or a peak. */
+export const FILTER_TYPES = ['TILT', 'LSQ', 'HSQ', 'PK'] as const;
+export type FilterType = (typeof FILTER_TYPES)[number];
+
+/** A filter of a list that takes only `T`, as `parseFilterDefs` hands it back. */
+export type FilterDefOf<T extends FilterType> = FilterDef & { type: T };
 
 export interface GainRange {
 	min: number;
@@ -110,6 +121,74 @@ export function filterGainRange(def: FilterDef, report?: RangeReport): GainRange
 		return base;
 	}
 	return { min, max, step };
+}
+
+function isPositive(value: unknown): boolean {
+	return isFiniteNumber(value) && value > 0;
+}
+
+/** `A`, `A or B`, `A, B or C`. */
+function oneOf(types: readonly string[]): string {
+	return types.length > 1 ? `${types.slice(0, -1).join(', ')} or ${types.at(-1)}` : types[0];
+}
+
+/** What keeps `entry` from being a filter of `types`, or null when nothing does. */
+function faultOf(entry: Record<string, unknown>, types: readonly FilterType[]): string | null {
+	if (typeof entry.name !== 'string' || !entry.name) return 'name has to be a non-empty string';
+	if (!(types as readonly unknown[]).includes(entry.type)) return `type has to be ${oneOf(types)}`;
+	if (entry.type === 'TILT') return null;
+	if (!isPositive(entry.freq)) return 'freq has to be a number above 0';
+	if (!isPositive(entry.q)) return 'q has to be a number above 0';
+	return null;
+}
+
+const NUMERIC_KEYS = ['freq', 'q', 'min', 'max', 'step'] as const;
+
+/**
+ * `entry` with each number written as text (`"105"`) made the number. A hand-written config.js
+ * may quote them, and the curve's maths took a quoted `freq` and `q` before filters were checked.
+ * Made the number here and not merely let through: a site filter is matched to its band by `===`.
+ */
+function withNumbers(entry: unknown): unknown {
+	if (!isRecord(entry)) return entry;
+	const numbers: Record<string, number> = {};
+	for (const key of NUMERIC_KEYS) {
+		const value = entry[key];
+		if (typeof value === 'string' && value.trim() !== '') numbers[key] = Number(value);
+	}
+	return Object.keys(numbers).length > 0 ? { ...entry, ...numbers } : entry;
+}
+
+/**
+ * The filters of the config.js list at `key`, keeping only `types`. An entry the app could not
+ * use is skipped: no id or name, another type, a shelf or peak without a `freq` and `q` above 0,
+ * an id already taken. Each skip and each range key `filterGainRange` drops is said once in the
+ * console, here, since the range is read again on every render. `undefined` when there is no
+ * list, so the caller picks its own default.
+ */
+export function parseFilterDefs<T extends FilterType>(
+	raw: unknown,
+	key: string,
+	types: readonly T[]
+): FilterDefOf<T>[] | undefined {
+	const warn = (problem: string) => console.warn(`[modernGraphTool] config.js: ${key} ${problem}`);
+	if (raw == null) return undefined;
+	if (!Array.isArray(raw)) {
+		warn('has to be an array, ignoring it');
+		return undefined;
+	}
+	const usable = raw.map(withNumbers).filter((entry: unknown, i): entry is FilterDefOf<T> => {
+		if (!isRecord(entry) || typeof entry.id !== 'string' || !entry.id) {
+			warn(`entry ${i + 1}: id has to be a non-empty string, skipping it`);
+			return false;
+		}
+		const fault = faultOf(entry, types);
+		if (fault) warn(`"${entry.id}": ${fault}, skipping it`);
+		return fault === null;
+	});
+	const defs = uniqueBy(usable, (def) => def.id, `${key} id`);
+	for (const def of defs) filterGainRange(def, (problem) => warn(`"${def.id}": ${problem}`));
+	return defs;
 }
 
 /** How many decimals `value` needs to print exactly, up to `MAX_DECIMALS`. */

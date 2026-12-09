@@ -1,6 +1,12 @@
-import { describe, it, expect, vi } from 'vitest';
-import { filterGainRange, formatFilterGain, type FilterDef } from './filter-range.js';
-import { resolveFilterRange } from '../../../docs/src/utils/filterRange.js';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import {
+	FILTER_TYPES,
+	filterGainRange,
+	formatFilterGain,
+	parseFilterDefs,
+	type FilterDef
+} from './filter-range.js';
+import { filterSkipReason, resolveFilterRange } from '../../../docs/src/utils/filterRange.js';
 
 const pk: FilterDef = { id: 'ear', name: 'Ear', type: 'PK', freq: 2750, q: 1 };
 const tilt: FilterDef = { id: 'tilt', name: 'Tilt', type: 'TILT', freq: 0, q: 0 };
@@ -126,6 +132,124 @@ describe('the docs generator', () => {
 						if (!same) apart.push(`${def.type} min ${min} max ${max} step ${step}`);
 					}
 		expect(apart).toEqual([]);
+	});
+});
+
+describe('parseFilterDefs', () => {
+	const KEY = 'TARGET_CUSTOMIZER.FILTERS';
+	const shelf: FilterDef = { id: 'bass', name: 'Bass', type: 'LSQ', freq: 105, q: 0.707 };
+
+	afterEach(() => vi.restoreAllMocks());
+
+	/** `console.warn` silenced, and each warning it got. */
+	function warnings() {
+		return vi.spyOn(console, 'warn').mockImplementation(() => {});
+	}
+
+	it('takes the filters as the admin wrote them, and says nothing', () => {
+		const warn = warnings();
+		const ranged = { ...pk, min: -3, max: 3, step: 0.1, description: 'Around 3 kHz.' };
+		expect(parseFilterDefs([tilt, shelf, ranged], KEY, FILTER_TYPES)).toEqual([
+			tilt,
+			shelf,
+			ranged
+		]);
+		expect(warn).not.toHaveBeenCalled();
+	});
+
+	it('leaves the default to the caller where there is no list, or no array', () => {
+		const warn = warnings();
+		expect(parseFilterDefs(undefined, KEY, FILTER_TYPES)).toBeUndefined();
+		expect(parseFilterDefs(null, KEY, FILTER_TYPES)).toBeUndefined();
+		expect(warn).not.toHaveBeenCalled();
+
+		expect(parseFilterDefs(shelf, KEY, FILTER_TYPES)).toBeUndefined();
+		expect(warn).toHaveBeenCalledOnce();
+		expect(warn.mock.calls[0][0]).toContain(`${KEY} has to be an array`);
+	});
+
+	// The curve drops a shelf or peak without a frequency and Q: its slider would move nothing.
+	it('skips a shelf or peak without a freq and q above 0, with one warning that names it', () => {
+		const warn = warnings();
+		const { freq: _freq, q: _q, ...bare } = shelf;
+		const defs = parseFilterDefs(
+			[
+				{ ...bare, id: 'bare' },
+				{ ...pk, id: 'deaf', freq: 0 },
+				{ ...pk, id: 'wide', q: -1 },
+				{ ...pk, id: 'text', freq: 'high' },
+				{ ...pk, id: 'blank', q: ' ' },
+				tilt
+			],
+			KEY,
+			FILTER_TYPES
+		);
+
+		expect(defs).toEqual([tilt]);
+		const said = warn.mock.calls.map(([message]) => String(message));
+		expect(said).toEqual([
+			`[modernGraphTool] config.js: ${KEY} "bare": freq has to be a number above 0, skipping it`,
+			`[modernGraphTool] config.js: ${KEY} "deaf": freq has to be a number above 0, skipping it`,
+			`[modernGraphTool] config.js: ${KEY} "wide": q has to be a number above 0, skipping it`,
+			`[modernGraphTool] config.js: ${KEY} "text": freq has to be a number above 0, skipping it`,
+			`[modernGraphTool] config.js: ${KEY} "blank": q has to be a number above 0, skipping it`
+		]);
+	});
+
+	// A hand-written config.js may quote its numbers, and the curve took them so before this check.
+	it('takes a number written as text as the number, and says nothing', () => {
+		const warn = warnings();
+		const quoted = { ...pk, freq: '2750', q: '1', min: '-3', max: '3', step: '0.1' };
+		expect(parseFilterDefs([quoted], KEY, FILTER_TYPES)).toEqual([
+			{ ...pk, freq: 2750, q: 1, min: -3, max: 3, step: 0.1 }
+		]);
+		expect(warn).not.toHaveBeenCalled();
+	});
+
+	it('takes a tilt with no freq or q at all', () => {
+		const { freq: _freq, q: _q, ...slope } = tilt;
+		expect(parseFilterDefs([slope], KEY, FILTER_TYPES)).toEqual([slope]);
+	});
+
+	it('skips a type the list does not take, naming the ones it does', () => {
+		const warn = warnings();
+		expect(parseFilterDefs([tilt, { ...pk, type: 'NO' }], KEY, ['LSQ', 'HSQ', 'PK'])).toEqual([]);
+		expect(warn.mock.calls.map(([message]) => String(message))).toEqual([
+			`[modernGraphTool] config.js: ${KEY} "tilt": type has to be LSQ, HSQ or PK, skipping it`,
+			`[modernGraphTool] config.js: ${KEY} "ear": type has to be LSQ, HSQ or PK, skipping it`
+		]);
+	});
+
+	it('keeps a filter whose range it corrects, and says so', () => {
+		const warn = warnings();
+		expect(parseFilterDefs([{ ...pk, min: 2 }], KEY, FILTER_TYPES)).toHaveLength(1);
+		expect(warn).toHaveBeenCalledOnce();
+		expect(warn.mock.calls[0][0]).toContain(`${KEY} "ear": min has to be`);
+	});
+});
+
+describe('the docs generator’s skipped filters', () => {
+	// docs/src/utils/filterRange.ts restates parseFilterDefs's checks, as it does the range.
+	it('skips the filters the app skips, and only those', () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const lists = [FILTER_TYPES, ['LSQ', 'HSQ', 'PK'] as const];
+		const apart: string[] = [];
+		for (const types of lists)
+			for (const type of ['TILT', 'LSQ', 'PK', 'NO'])
+				for (const freq of [-1, 0, 105])
+					for (const q of [-1, 0, 0.707])
+						for (const [id, name] of [
+							['', 'Bass'],
+							['bass', ''],
+							['bass', 'Bass']
+						]) {
+							const filter = { id, name, type, freq, q } as FilterDef;
+							const kept = parseFilterDefs([filter], 'KEY', types)!.length === 1;
+							const docsKeeps = filterSkipReason(filter, types) === null;
+							if (kept !== docsKeeps) apart.push(`${types.join('/')}: ${JSON.stringify(filter)}`);
+						}
+		expect(apart).toEqual([]);
+		vi.restoreAllMocks();
 	});
 });
 

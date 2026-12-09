@@ -19,6 +19,7 @@ import {
 	siteFilterBand,
 	siteFilterDefs,
 	siteFilterEdit,
+	siteFilterGain,
 	siteFiltersIn,
 	type EqSiteFilterDef
 } from './eq-site-filter.js';
@@ -415,6 +416,22 @@ export const eqCommands = {
 	restoreBandGain(index: number, gain: number): void {
 		const cur = filterAt(index);
 		if (cur && cur.gain !== gain) coalescer.updateBand(index, { gain });
+	},
+
+	/** Whether the band at `index` is a site filter, which takes only its switch and its gain. */
+	isSiteFilter(index: number): boolean {
+		return liveSiteFilters().has(index);
+	},
+
+	/** The site filter the band at `index` is, for the gain range and step it keeps to. */
+	siteFilterAt(index: number): EqSiteFilterDef | undefined {
+		return liveSiteFilters().get(index);
+	},
+
+	/** `gain` as a site filter at `index` would take it, on its grid; null for an ordinary band. */
+	siteGain(index: number, gain: number): number | null {
+		const site = liveSiteFilters().get(index);
+		return site ? siteFilterGain(site, gain) : null;
 	},
 
 	/** Force-commit any pending burst for `index` (no-op if none pending). */

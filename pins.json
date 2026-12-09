@@ -23,5 +23,10 @@
     "commit": "fb88aea2f204ed10f0f4b11eb370b1e84f235627",
     "loader_integrity": "sha384-O3CHtWbjRkGkehC5fmiF6imBynjdzYvwcv/FNEqp+gSvKorjUuPEJM4QBPbZsiwS",
     "boot_integrity": "sha384-ZCmLWoFz7Tfks8z4q8dcSS+xrO4n8gXMEq9/zu4qJnHBBYMT95ggH6YUW8TZV9hk"
+  },
+  "2.4.1": {
+    "commit": "5ae081aacd66ae0050283a44473099a2d6722d1f",
+    "loader_integrity": "sha384-O3CHtWbjRkGkehC5fmiF6imBynjdzYvwcv/FNEqp+gSvKorjUuPEJM4QBPbZsiwS",
+    "boot_integrity": "sha384-wOezF3BMMQ+nQ/qF6vtdCHyTquUsW7/iPDXlQunOMGMTajM/b5QC262iQUZmAhyJ"
   }
 }

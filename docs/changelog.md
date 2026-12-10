@@ -13,6 +13,8 @@ draft: false
 ---
 
 ### v2.4.2
+- Feat: On a phone, a curve's color picker, a device's channel and sample selector and a target's **Pref. Adjustment** now open as a sheet at the bottom of the screen, so the graph stays in view while you change them. Before, they were small popovers, and the sample selector covered part of the graph. A wider screen keeps the popover. See [On a phone](./guide-for-users/working-with-curves.mdx#on-a-phone).
+- Feat: On a touch screen, the checkboxes, number boxes and sliders in those three panels are larger and easier to hit with a finger.
 - Feat: A device with a description now has an info button under its color square in the Graphs panel. It opens the whole description with the device's price and links, so a visitor who opens a shared graph can read it without looking the device up in the Devices panel. See [Device info](./guide-for-users/working-with-curves.mdx#device-info). (#157)
 - Feat: In the Devices panel, a description that is cut short now has a **More** button, which opens the whole text in place, and a **Less** button to close it again. Before, the rest could only be read in the hover tooltip, which a touch screen does not show. (#157)
 - Feat: In a target's **Pref. Adjustment**, hovering a filter's name now shows the whole name with the filter's type and frequency, such as "Low Shelf, 105 Hz"; a Tilt filter shows its name alone. On a touch screen, the filter's info button holds the type and frequency. A site filter's name in the Equalizer has the same tooltip.

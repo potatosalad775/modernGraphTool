@@ -308,13 +308,6 @@
 	);
 
 	/**
-	 * The site filter list's columns, which every `EqSiteFilterRow` shares through
-	 * `grid-cols-subgrid`: switch, name, the gain slider, gain, remove. The name column is as
-	 * wide as the longest name up to 8rem, and the slider keeps at least 5rem of what is left.
-	 */
-	const siteColumns = 'grid-cols-[auto_fit-content(8rem)_minmax(5rem,1fr)_auto_auto]';
-
-	/**
 	 * Every band in every bucket, not just the one in view: the request this
 	 * answers is clearing what a dropped constraint left behind. One undo entry.
 	 */
@@ -579,9 +572,7 @@
 			disabled={linkStore.readOnly}
 			aria-labelledby="{uid}-sites"
 		>
-			<div
-				class="grid gap-x-2 divide-y divide-line-subtle overflow-hidden rounded-lg border border-line {siteColumns}"
-			>
+			<div class="divide-y divide-line-subtle overflow-hidden rounded-lg border border-line">
 				{#each siteRows as { index, def, filter } (def.id)}
 					<EqSiteFilterRow
 						{filter}

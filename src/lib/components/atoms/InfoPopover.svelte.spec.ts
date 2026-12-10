@@ -23,4 +23,12 @@ describe('InfoPopover', () => {
 		await expect.element(page.getByText('What this option does')).toBeVisible();
 		await expect.element(trigger).toHaveAttribute('aria-expanded', 'true');
 	});
+
+	it('describes its trigger with the hint', async () => {
+		await render(InfoPopover, { label: 'About Thing', hint: 'Not accepted', children: body });
+
+		await expect
+			.element(page.getByRole('button', { name: 'About Thing' }))
+			.toHaveAccessibleDescription('Not accepted');
+	});
 });

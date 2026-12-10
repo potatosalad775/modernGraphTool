@@ -6,6 +6,7 @@
 
 	let {
 		label,
+		hint,
 		size = 'xs',
 		side = 'bottom',
 		align = 'start',
@@ -15,6 +16,8 @@
 	}: {
 		/** Accessible name of the trigger. Translated — build it with `m.info_popover_about()`. */
 		label: string;
+		/** What the trigger's look marks (an error ring, say): its tooltip's second line and its description. */
+		hint?: string;
 		/** `sm` matches a row of `icon-sm` buttons; `xs` sits beside a text label. */
 		size?: 'xs' | 'sm';
 		side?: 'top' | 'bottom' | 'left' | 'right';
@@ -32,6 +35,7 @@
 		<Button
 			{...props}
 			title={label}
+			{hint}
 			variant="ghost"
 			size={size === 'sm' ? 'icon-sm' : 'icon-xs'}
 			activeOnOpen

@@ -6,11 +6,14 @@
 	import { frStore } from '#lib/stores/fr-store.svelte.js';
 	import { targetAdjustmentStore } from '#lib/stores/target-adjustment-store.svelte.js';
 	import { filterGainRange, formatFilterGain } from '#lib/utils/filter-range.js';
+	import { filterSummary } from '#lib/utils/filter-summary.js';
 	import { dataProvider } from '#lib/services/data-provider.svelte.js';
 	import type { FRDataObject } from '#lib/types/data-types.js';
 	import * as m from '#lib/paraglide/messages.js';
 	import PopoverPanel from '../atoms/PopoverPanel.svelte';
 	import InfoPopover from '../atoms/InfoPopover.svelte';
+	import Tooltip from '../atoms/Tooltip.svelte';
+	import { mergeTooltipProps } from '../atoms/tooltip-tether.js';
 	import Button from '../atoms/Button.svelte';
 	import { Settings2, X } from '@lucide/svelte';
 
@@ -120,16 +123,29 @@
 			{#each activeFilters as def (def.id)}
 				{@const range = filterGainRange(def)}
 				{@const value = adjustment.values[def.id] ?? 0}
+				{@const summary = filterSummary(def)}
 				<div class="flex items-center gap-1.5 rounded-md border border-line bg-base-100 p-1.5 pb-2">
 					<div class="flex flex-1 flex-col gap-0.25">
 						<div class="flex items-center justify-between">
 							<div class="flex items-center">
-								<label for="{uuid}-{def.id}" class="line-clamp-1 text-xs font-medium">
-									{def.name}
-								</label>
-								{#if def.description}
+								<!-- The name is cut to one line; the tooltip reads it whole, over what the filter is. -->
+								<Tooltip text={def.name} hint={summary}>
+									{#snippet trigger({ props })}
+										<label
+											{...mergeTooltipProps(
+												{ for: `${uuid}-${def.id}`, class: 'line-clamp-1 text-xs font-medium' },
+												props
+											)}
+										>
+											{def.name}
+										</label>
+									{/snippet}
+								</Tooltip>
+								<!-- What the tooltip says, for touch and the keyboard, which never open one. -->
+								{#if summary || def.description}
 									<InfoPopover label={m.info_popover_about({ topic: def.name })} class="ml-0.5">
-										<p>{def.description}</p>
+										{#if summary}<p class="font-medium">{summary}</p>{/if}
+										{#if def.description}<p>{def.description}</p>{/if}
 									</InfoPopover>
 								{/if}
 							</div>

@@ -6,6 +6,8 @@
 	import Switch from '../atoms/Switch.svelte';
 	import Button from '../atoms/Button.svelte';
 	import InfoPopover from '../atoms/InfoPopover.svelte';
+	import Tooltip from '../atoms/Tooltip.svelte';
+	import { mergeTooltipProps } from '../atoms/tooltip-tether.js';
 	import { eqConstraintsStore } from '#lib/stores/eq-constraints-store.svelte.js';
 	import { eqStore } from '#lib/stores/eq-store.svelte.js';
 	import { linkStore } from '#lib/stores/link-store.svelte.js';
@@ -13,16 +15,19 @@
 	import { isPastMaxBands, slotOf, type FilterViolation } from '#lib/utils/eq-constraint.js';
 	import { domainHint } from '#lib/utils/eq-domain-hint.js';
 	import { filterGainRange, formatFilterGain } from '#lib/utils/filter-range.js';
+	import { filterSummary } from '#lib/utils/filter-summary.js';
 	import type { EqSiteFilterDef } from '#lib/services/eq-site-filter.js';
 	import { isImeComposing } from '#lib/utils/ime.js';
 
 	/**
-	 * One site filter in the band list: the admin's filter by name, with its description behind
-	 * the info button. Only its switch and gain change; its type, frequency and Q are the admin's.
+	 * One site filter in the band list: the admin's filter by name, with what it is (type and
+	 * frequency) and the admin's description behind the info button. Only its switch and gain
+	 * change; its type, frequency and Q are the admin's.
 	 *
-	 * The gain has a slider in the row, as a graphic EQ's band has, and the box beside it for an
-	 * exact value. The row's cells sit on its list's columns (`siteColumns` in `EqFilterList`)
-	 * through `grid-cols-subgrid`, so the sliders line up from row to row.
+	 * Two lines at every width, so the name has the first to itself beside the fixed controls: on
+	 * one line with the slider it was always cut. The second line, from under the name to the row's
+	 * end, is the gain slider, as a graphic EQ's band has one. The box on the first line takes an
+	 * exact value.
 	 */
 	let {
 		filter,
@@ -48,14 +53,7 @@
 	const uid = $props.id();
 	const gainNoteId = `${uid}-gain-note`;
 
-	const typeLabels: Record<EqSiteFilterDef['type'], () => string> = {
-		PK: m.equalizer_filter_list_peak,
-		LSQ: m.equalizer_filter_list_lowshelf,
-		HSQ: m.equalizer_filter_list_highshelf
-	};
-	const summary = $derived(
-		m.equalizer_site_filter_summary({ type: typeLabels[def.type](), freq: def.freq })
-	);
+	const summary = $derived(filterSummary(def));
 
 	const constraintLabel = $derived(eqConstraintsStore.active.label);
 	const PASS: FilterViolation = { type: false, freq: false, q: false, gain: false };
@@ -122,7 +120,9 @@
 </script>
 
 <div
-	class="col-span-full grid grid-cols-subgrid items-center py-0.5 {inactive ? 'opacity-70' : ''}"
+	class="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2 py-0.5 {inactive
+		? 'opacity-70'
+		: ''}"
 	title={inactive
 		? m.eq_constraint_past_max_bands({ label: constraintLabel, max: eqConstraintsStore.maxBands })
 		: undefined}
@@ -140,50 +140,46 @@
 		{/if}
 	</span>
 
-	<!-- The name over what the filter is, so the slider keeps the row's width. -->
-	<span class="flex min-w-0 flex-col items-start">
-		<span class="flex max-w-full min-w-0 items-center gap-0.5">
-			<!-- A long name truncates on a narrow panel; the tooltip reads it whole. -->
-			<span class="truncate text-sm font-medium text-base-content" title={def.name}>
-				{def.name}
-			</span>
-			{#if def.description}
-				<InfoPopover label={m.info_popover_about({ topic: def.name })}>
-					{#snippet icon()}<Info class="size-3" />{/snippet}
-					<p>{def.description}</p>
-				</InfoPopover>
-			{/if}
-		</span>
-		<span
-			class="max-w-full truncate rounded-sm text-2xs text-muted {fixedViolation
-				? 'px-1 ring-1 ring-error'
-				: ''}"
-			title={fixedViolation
+	<span class="flex min-w-0 items-center gap-0.5">
+		<!--
+			Only a name longer than the line truncates; the tooltip reads it whole, over what it is.
+			The empty `title` keeps the row's native one from showing over the tooltip.
+		-->
+		<Tooltip text={def.name} hint={summary}>
+			{#snippet trigger({ props })}
+				<span
+					{...mergeTooltipProps(
+						{ class: 'truncate text-sm font-medium text-base-content', title: '' },
+						props
+					)}
+				>
+					{def.name}
+				</span>
+			{/snippet}
+		</Tooltip>
+		<!--
+			Every filter has one: what the filter is sits here, with or without a description. The
+			hint says the ring: the popover is closed until asked for.
+		-->
+		<InfoPopover
+			label={m.info_popover_about({ topic: def.name })}
+			hint={fixedViolation
 				? m.eq_constraint_site_filter_violation({ label: constraintLabel })
 				: undefined}
+			class={fixedViolation ? 'text-error opacity-100 ring-1 ring-error' : ''}
 		>
-			{summary}
-			{#if fixedViolation}
-				<span class="sr-only">
-					{m.eq_constraint_site_filter_violation({ label: constraintLabel })}
-				</span>
+			{#snippet icon()}<Info class="size-3" />{/snippet}
+			<p class="font-medium">{summary}</p>
+			{#if def.description}
+				<p>{def.description}</p>
 			{/if}
-		</span>
+			{#if fixedViolation}
+				<p class="text-error">
+					{m.eq_constraint_site_filter_violation({ label: constraintLabel })}
+				</p>
+			{/if}
+		</InfoPopover>
 	</span>
-
-	<!-- The admin's range and step, as the target customizer's slider has them. -->
-	<Slider
-		roomy
-		min={range.min}
-		max={range.max}
-		step={range.step}
-		value={gain}
-		oninput={handleSlide}
-		onchange={onCommitGain}
-		aria-label={m.equalizer_site_filter_gain({ name: def.name })}
-		aria-valuetext="{shown(gain)} dB"
-		class="w-full {filter.enabled ? '' : 'opacity-70'}"
-	/>
 
 	<label class="inline-flex items-baseline gap-1">
 		<NumberField
@@ -223,5 +219,22 @@
 		>
 			<X class="h-3.5 w-3.5" />
 		</Button>
+	</span>
+
+	<!-- The second line, from the name's column to the row's end. -->
+	<span class="col-[2/-1] -mt-0.5 flex min-w-0 items-center pr-2.5">
+		<!-- The admin's range and step, as the target customizer's slider has them. -->
+		<Slider
+			roomy
+			min={range.min}
+			max={range.max}
+			step={range.step}
+			value={gain}
+			oninput={handleSlide}
+			onchange={onCommitGain}
+			aria-label={m.equalizer_site_filter_gain({ name: def.name })}
+			aria-valuetext="{shown(gain)} dB"
+			class="flex-1 {filter.enabled ? '' : 'opacity-70'}"
+		/>
 	</span>
 </div>

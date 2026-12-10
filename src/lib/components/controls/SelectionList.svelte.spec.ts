@@ -102,6 +102,50 @@ describe('SelectionList', () => {
 		expect(updateYOffset).toHaveBeenCalledExactlyOnceWith('a', 1);
 	});
 
+	describe('the info button of a device with a description', () => {
+		const described: PhoneMetadata = {
+			brand: 'Alpha',
+			name: 'One',
+			identifier: 'Alpha One',
+			files: [],
+			description:
+				'Retail unit, <a href="https://example.com/note">measured twice</a><script>x</script>.',
+			price: '$99',
+			reviewLink: 'https://example.com/review'
+		};
+
+		it('opens the description, with its links and the price', async () => {
+			frStore.set('a', makeItem('a', 'Alpha One', { meta: described }));
+			await render(SelectionList);
+
+			await page.getByRole('button', { name: 'About Alpha One' }).click();
+			const card = page.getByRole('dialog', { name: 'About Alpha One' });
+			await expect.element(card.getByText('Retail unit, measured twice.')).toBeVisible();
+			await expect
+				.element(card.getByRole('link', { name: 'measured twice' }))
+				.toHaveAttribute('href', 'https://example.com/note');
+			await expect.element(card.getByText('$99')).toBeVisible();
+			await expect
+				.element(card.getByRole('link', { name: 'Review' }))
+				.toHaveAttribute('href', 'https://example.com/review');
+		});
+
+		it('is left out when the device has no description', async () => {
+			const { description: _description, ...plain } = described;
+			frStore.set('a', makeItem('a', 'Alpha One', { meta: plain }));
+			await render(SelectionList);
+
+			await expect.element(page.getByRole('button', { name: 'Remove Alpha One' })).toBeVisible();
+			await expect
+				.element(page.getByRole('button', { name: 'About Alpha One' }))
+				.not.toBeInTheDocument();
+			// "Beta Two" has no `meta` at all, as an uploaded curve.
+			await expect
+				.element(page.getByRole('button', { name: 'About Beta Two' }))
+				.not.toBeInTheDocument();
+		});
+	});
+
 	describe('a variant whose suffix repeats another', () => {
 		// As `_uniqueSuffixes` leaves a second "Foam" with a note: addressed as "Foam 2".
 		const NOTE = 'insertion depth variance';

@@ -5948,7 +5948,6 @@ Everything that isn’t the app bundle itself (data, config, theme, Preference B
 * Feat: In the Devices panel, a description that is cut short now has a **More** button, which opens the whole text in place, and a **Less** button to close it again. Before, the rest could only be read in the hover tooltip, which a touch screen does not show. (#157)
 * Feat: In a target’s **Pref. Adjustment**, hovering a filter’s name now shows the whole name with the filter’s type and frequency, such as “Low Shelf, 105 Hz”; a Tilt filter shows its name alone. On a touch screen, the filter’s info button holds the type and frequency. A site filter’s name in the Equalizer has the same tooltip.
 * Fix: A site filter’s name in the Equalizer is no longer cut short on a phone or a narrow panel. Its row now has two lines: the name and the gain box on the first, the gain slider across the second. The filter’s type and frequency moved behind its info button, which every site filter now has. Before, the slider shared the name’s line and left it little room. See [Site filters](/modernGraphTool/docs/features/equalizer/#site-filters).
-* Fix: Curves now load on a site served over plain HTTP from an address other than `localhost`, such as a development server opened from a phone on the same network. Before, the graph stayed empty there with no error message, because the browser function that gave each curve its ID exists only on HTTPS and `localhost`.
 
 ### v2.4.1
 

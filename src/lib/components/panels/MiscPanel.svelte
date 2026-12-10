@@ -234,11 +234,11 @@
 			<Button
 				title={m.tutorial_modal_replay_btn()}
 				variant="ghost"
-				size="icon-xs"
-				class="text-subtle hover:bg-base-300"
+				size="icon-sm"
+				class="px-1.25 text-subtle hover:bg-base-300"
 				onclick={() => tutorialStore.open('welcome')}
 			>
-				<GraduationCap class="size-4.5" aria-hidden="true" />
+				<GraduationCap class="h-4.5 w-4.5" aria-hidden="true" />
 			</Button>
 
 			<!-- Donate button (conditional) -->

@@ -3612,6 +3612,8 @@ Unclosed tags are closed for you, so a typo can’t leak markup into the rest of
 
 The tooltip that appears when hovering a truncated description shows the **plain text** version, with markup stripped.
 
+A description is cut to one line in the list, or to three lines once its device is loaded. A cut description has a **More** button that opens the whole text in place, markup included.
+
 #### Custom Links
 
 `shopLink` holds a single URL. When a device has several places worth pointing at — two shops, a manufacturer page, a measurement note — use `links` instead. Each entry is an object with a `label` and a `url`:
@@ -5570,7 +5572,8 @@ This page walks through every control on a single row, from left to right and to
 
 A single row contains:
 
-* **Top line:** a color picker, the device name (with a variant dropdown if the device has variants), and a cluster of action buttons on the right.
+* **Left edge:** a color picker and, for a device with a description, an info button under it.
+* **Top line:** the device name (with a variant dropdown if the device has variants), and a cluster of action buttons on the right.
 * **Bottom line:** a channel selector (for devices that have channels) and a Y-offset control.
 
 ## Color picker
@@ -5578,6 +5581,12 @@ A single row contains:
 The small colored square on the left is the curve’s **color on the graph**. Click it to open the [color picker](/modernGraphTool/docs/guide-for-users/appearance-and-language/#per-curve-color) — a small popover with a native color field, HSL inputs, dash-pattern controls, and a randomize button. Use it when you have several curves in similar hues and want to make one stand out.
 
 New curves are assigned automatic colors from a palette, so you rarely need to set them manually.
+
+## Device info
+
+A device that the site has written a description for shows a small **info button** under its color square. Click it to read the whole description, with the device’s price and its review and shop links when the site lists them. It is the same information the device has in the Devices panel, so you don’t have to look the device up there.
+
+A device without a description has no info button, and neither has a target or a curve you uploaded.
 
 ## Name and variant dropdown
 
@@ -5924,6 +5933,11 @@ Full explanation and worked examples: [Why `BASE_PATH` is almost always required
 Everything that isn’t the app bundle itself (data, config, theme, Preference Bound files) is identical between the two options. You can switch back and forth by swapping your `index.html` file and optionally adding or removing the `CDN_MODE` section from `config.js`. There’s no lock-in.
 
 # modernGraphTool v2 Changelog
+
+### v2.4.2
+
+* Feat: A device with a description now has an info button under its color square in the Graphs panel. It opens the whole description with the device’s price and links, so a visitor who opens a shared graph can read it without looking the device up in the Devices panel. See [Device info](/modernGraphTool/docs/guide-for-users/working-with-curves/#device-info). (#157)
+* Feat: In the Devices panel, a description that is cut short now has a **More** button, which opens the whole text in place, and a **Less** button to close it again. Before, the rest could only be read in the hover tooltip, which a touch screen does not show. (#157)
 
 ### v2.4.1
 

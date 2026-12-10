@@ -183,6 +183,9 @@ allowed — block-level markup (`<p>`, `<ul>`, …) is unwrapped.
 The tooltip that appears when hovering a truncated description shows the **plain
 text** version, with markup stripped.
 
+A description is cut to one line in the list, or to three lines once its device is loaded.
+A cut description has a **More** button that opens the whole text in place, markup included.
+
 #### Custom Links
 
 `shopLink` holds a single URL. When a device has several places worth pointing at —

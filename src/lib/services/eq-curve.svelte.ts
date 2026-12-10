@@ -1,4 +1,5 @@
 import { track } from '#lib/utils/track.js';
+import { randomUuid } from '#lib/utils/uuid.js';
 import {
 	CHANNELS,
 	type Channel,
@@ -157,7 +158,7 @@ class EqCurve {
 				_rawData: { channels: modified }
 			});
 		} else {
-			const uuid = crypto.randomUUID();
+			const uuid = randomUuid();
 			const frObject: FRDataObject = {
 				uuid,
 				type: 'eq',

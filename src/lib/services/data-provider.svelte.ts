@@ -45,6 +45,7 @@ import {
 	UpdateSampleDisplayCommand
 } from './commands.js';
 import FRParser from '#lib/utils/fr-parser.js';
+import { randomUuid } from '#lib/utils/uuid.js';
 import { curveVariant, variantName } from '#lib/utils/curve-name.js';
 import { sampleRunLabel } from '#lib/utils/eq-source.js';
 import { sampleKey } from '#lib/utils/sample-key.js';
@@ -81,24 +82,32 @@ class DataProvider {
 	): Promise<void> {
 		if (this.isFRDataLoaded(identifier, inputMetadata.dispSuffix)) return;
 
-		let metaData;
-		let rawData;
 		try {
-			metaData = MetadataParser.getFRMetadata(sourceType, identifier);
-			rawData = await FRParser.getFRDataFromMetadata(
-				sourceType,
-				metaData,
-				inputMetadata.dispSuffix ?? ''
-			);
-		} catch {
+			await this.#loadFR(sourceType, identifier, inputMetadata);
+		} catch (err) {
+			// Logged as well: the startup load catches whatever this throws, so a failure
+			// past the fetch used to leave an empty graph and nothing to go on.
+			console.error(`Failed to load ${identifier}`, err);
 			const label = identifier.replace(/ Target$/, '');
 			toast.error(
 				sourceType === 'target'
 					? m.selection_list_load_failed_target({ label })
 					: m.selection_list_load_failed_device({ label })
 			);
-			return;
 		}
+	}
+
+	async #loadFR(
+		sourceType: FRDataType,
+		identifier: string,
+		inputMetadata: FRInputMetadata
+	): Promise<void> {
+		const metaData = MetadataParser.getFRMetadata(sourceType, identifier);
+		const rawData = await FRParser.getFRDataFromMetadata(
+			sourceType,
+			metaData,
+			inputMetadata.dispSuffix ?? ''
+		);
 		const rawCache = this.#buildRawCache(rawData);
 		const curve = curveDataFromRaw(rawCache, sourceType);
 		const channels = Object.keys(curve.channels) as Channel[];
@@ -110,7 +119,7 @@ class DataProvider {
 		const colors = getColorForType(sourceType);
 
 		const frObject: FRDataObject = {
-			uuid: crypto.randomUUID(),
+			uuid: randomUuid(),
 			type: sourceType,
 			identifier: metaData.identifier,
 			channels: curve.channels,

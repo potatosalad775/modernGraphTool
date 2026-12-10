@@ -60,26 +60,50 @@
 
 	const watched = new WeakMap<Element, string>();
 	let cutObserver: ResizeObserver | undefined;
+	/** What the observer measured, until the next frame takes it into `cutIds`. */
+	let measured: [Element, boolean][] = [];
+
+	/** A pixel of slack on both: the two sizes of a box are rounded on their own. */
+	function isCut(el: Element): boolean {
+		// Three lines overflow downward.
+		if (!el.classList.contains('truncate')) return el.scrollHeight > el.clientHeight + 1;
+		// One line overflows sideways (`truncate`). A More button beside it has narrowed the
+		// box, so the text is held against the whole line: the button goes when the text fits
+		// without it.
+		let room = el.clientWidth;
+		const line = el.parentElement;
+		if (line && el.nextElementSibling) {
+			const style = getComputedStyle(line);
+			room = line.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+		}
+		return el.scrollWidth > room + 1;
+	}
 
 	/** Not while it is open: nothing is cut then, and the button has to stay to close it again. */
-	function measureCut(el: Element) {
+	function setCut(el: Element, cut: boolean) {
 		const id = watched.get(el);
-		if (id === undefined || expandedIds.has(id)) return;
-		// One line overflows sideways (`truncate`), three lines downward. A pixel of slack: the
-		// two heights are rounded on their own.
-		if (el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight + 1) cutIds.add(id);
+		if (id === undefined || !el.isConnected || expandedIds.has(id)) return;
+		if (cut) cutIds.add(id);
 		else cutIds.delete(id);
 	}
 
 	/**
 	 * One observer for every description. It reports after layout, on first sight and when the
 	 * box changes (a resized pane, a device loaded), so reading the scroll size costs no layout
-	 * of its own, even with a description on each of ~1500 rows.
+	 * of its own, even with a description on each of ~1500 rows. The buttons wait for the next
+	 * frame: one that narrowed its description within the observer's own pass would have the
+	 * browser raise a "ResizeObserver loop" error.
 	 */
 	function watchCut(id: string) {
 		return (el: HTMLElement) => {
 			cutObserver ??= new ResizeObserver((entries) => {
-				for (const entry of entries) measureCut(entry.target);
+				if (measured.length === 0) {
+					requestAnimationFrame(() => {
+						for (const [target, cut] of measured) setCut(target, cut);
+						measured = [];
+					});
+				}
+				for (const entry of entries) measured.push([entry.target, isCut(entry.target)]);
 			});
 			watched.set(el, id);
 			cutObserver.observe(el);
@@ -99,7 +123,38 @@
 		// observer stays silent.
 		await tick();
 		const el = document.getElementById(descId);
-		if (el) measureCut(el);
+		if (el) setCut(el, isCut(el));
+	}
+
+	/** The device whose More button has the focus. */
+	let focusedMore: string | undefined;
+
+	/**
+	 * A More button can go away while it has the focus: closed on a text that now fits, or
+	 * rendered anew on the other line when the row gains or loses its meta line. The focus
+	 * would drop to the page, so it goes to the new button, or else to the row's own.
+	 */
+	function handFocusOn(id: string) {
+		return (el: HTMLElement) => {
+			const row = el.closest('[data-ps-row]');
+			el.addEventListener('focus', () => (focusedMore = id));
+			// A browser may send a blur for the removal too; by the microtask the button is out of
+			// the document then, which tells it from the focus moving on.
+			el.addEventListener('blur', () => {
+				queueMicrotask(() => {
+					if (el.isConnected && focusedMore === id) focusedMore = undefined;
+				});
+			});
+			return () => {
+				queueMicrotask(() => {
+					if (focusedMore !== id || el.isConnected || !row?.isConnected) return;
+					focusedMore = undefined;
+					(
+						row.querySelector<HTMLElement>('[data-ps-more]') ?? row.querySelector('button')
+					)?.focus();
+				});
+			};
+		};
 	}
 
 	// ── Cross-site search (rendered by CrossSiteSearchResults) ──────────────────
@@ -322,22 +377,25 @@
 </script>
 
 <!-- Beside the row button, as the links are, so it does not toggle the device. The negative
-     margin keeps the line it sits on as tall as its text. -->
+     margin keeps the line it sits on as tall as its text. A plain button with the look of the
+     `link` variant at `xs`: a long book has one on most rows, and each `Button` brings a
+     tooltip trigger along. -->
 {#snippet moreButton(phone: PhoneRow, descId: string, expanded: boolean, className: string)}
-	<Button
-		label={expanded ? m.phone_selector_item_less() : m.phone_selector_item_more()}
+	<button
+		type="button"
+		data-ps-more
 		aria-label={expanded
 			? m.phone_selector_item_less_named({ name: phone.identifier })
 			: m.phone_selector_item_more_named({ name: phone.identifier })}
 		aria-expanded={expanded}
 		aria-controls={descId}
 		onclick={() => toggleDescription(phone.identifier, descId)}
-		variant="link"
-		size="xs"
-		class="pointer-events-auto -my-1 -mr-2 shrink-0 gap-0.5 px-1 text-xs font-normal text-muted pointer-coarse:-my-1.5 {className}"
+		{@attach handFocusOn(phone.identifier)}
+		class="pointer-events-auto -my-1 -mr-2 inline-flex h-(--control-xs) min-w-(--control-xs) shrink-0 cursor-pointer items-center justify-center gap-0.5 rounded-md px-1 text-xs text-muted underline-offset-4 select-none hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden pointer-coarse:-my-1.5 {className}"
 	>
+		{expanded ? m.phone_selector_item_less() : m.phone_selector_item_more()}
 		<ChevronDown class="size-3.5 {expanded ? 'rotate-180' : ''}" aria-hidden="true" />
-	</Button>
+	</button>
 {/snippet}
 
 {#snippet rankIndicator(display: RankDisplay)}
@@ -565,6 +623,7 @@
 					     on their blank space and plain text fall through (`pointer-events-none`,
 					     re-enabled on the anchors). -->
 					<div
+						data-ps-row
 						class="relative transition-colors {isPinBoundary
 							? 'border-b-2 border-b-line-strong'
 							: 'border-b border-line-subtle'}

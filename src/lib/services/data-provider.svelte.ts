@@ -45,6 +45,7 @@ import {
 	UpdateSampleDisplayCommand
 } from './commands.js';
 import FRParser from '#lib/utils/fr-parser.js';
+import { randomUuid } from '#lib/utils/uuid.js';
 import { curveVariant, variantName } from '#lib/utils/curve-name.js';
 import { sampleRunLabel } from '#lib/utils/eq-source.js';
 import { sampleKey } from '#lib/utils/sample-key.js';
@@ -110,7 +111,7 @@ class DataProvider {
 		const colors = getColorForType(sourceType);
 
 		const frObject: FRDataObject = {
-			uuid: crypto.randomUUID(),
+			uuid: randomUuid(),
 			type: sourceType,
 			identifier: metaData.identifier,
 			channels: curve.channels,

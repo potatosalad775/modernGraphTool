@@ -496,7 +496,13 @@ export default defineConfig(
 					property,
 					message:
 						'Build nodes or set textContent: a string at an HTML sink throws under the Trusted Types policy.'
-				}))
+				})),
+				{
+					object: 'crypto',
+					property: 'randomUUID',
+					message:
+						'Use randomUuid() from #lib/utils/uuid.js: crypto.randomUUID is missing on a page served over plain HTTP.'
+				}
 			],
 			'max-lines': ['error', { max: 1000, skipBlankLines: true, skipComments: true }]
 		}

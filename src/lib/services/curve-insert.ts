@@ -11,6 +11,7 @@ import { commandHistory } from './command-history.svelte.js';
 import { AddFRDataCommand } from './commands.js';
 import { curveDataFromRaw } from './curve-data.js';
 import { getConfigValue } from '#lib/utils/config.js';
+import { randomUuid } from '#lib/utils/uuid.js';
 import {
 	nextCurveColor,
 	parseOklch,
@@ -84,7 +85,7 @@ export function insertRawCurve(
 	const channels = Object.keys(processed) as Channel[];
 
 	const frObject: FRDataObject = {
-		uuid: crypto.randomUUID(),
+		uuid: randomUuid(),
 		type,
 		identifier,
 		channels: processed,

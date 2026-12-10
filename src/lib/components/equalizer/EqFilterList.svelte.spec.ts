@@ -13,7 +13,7 @@
  */
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import EqFilterList from './EqFilterList.svelte';
 import { eqStore, type EQFilter } from '#lib/stores/eq-store.svelte.js';
 import { frStore } from '#lib/stores/fr-store.svelte.js';
@@ -30,7 +30,7 @@ import { conformFilters } from '#lib/utils/eq-constraint.js';
 import { toast } from '#lib/services/toast.js';
 import { downloadText } from '#lib/utils/download-text.js';
 import { parametricPreset } from '#lib/utils/__fixtures__/eq-profiles.js';
-import { BASS_FILTER, setSiteFilters } from '#lib/services/eq-site-filter.fixtures.js';
+import { BASS_FILTER, EAR_FILTER, setSiteFilters } from '#lib/services/eq-site-filter.fixtures.js';
 
 vi.mock('#lib/services/toast.js', () => ({
 	toast: { info: vi.fn(), success: vi.fn(), error: vi.fn(), warning: vi.fn() }
@@ -784,6 +784,21 @@ describe('EqFilterList', () => {
 			// The R band alone among the bands; the shared one is counted below them.
 			await expect.element(page.getByText(/1 shared band/)).toBeVisible();
 			expect(document.querySelectorAll('input[type="number"]')).toHaveLength(1 + 3);
+		});
+
+		// The fixture's filters have no description: the info button is there for the summary.
+		it('says what the filter is behind its info button, and the admin’s description with it', async () => {
+			setSiteFilters([{ ...BASS_FILTER, description: 'Tilts the bass.' }, EAR_FILTER]);
+			eqStore.filters = [bass, { ...bass, type: 'PK', freq: 2750, q: 1, siteFilter: 'ear' }];
+			await render(EqFilterList);
+
+			await page.getByRole('button', { name: 'About Ear (dB)' }).click();
+			await expect.element(page.getByText('Peak, 2750 Hz')).toBeVisible();
+			await userEvent.keyboard('{Escape}');
+
+			await page.getByRole('button', { name: 'About Bass (dB)' }).click();
+			await expect.element(page.getByText('Low Shelf, 105 Hz')).toBeVisible();
+			await expect.element(page.getByText('Tilts the bass.')).toBeVisible();
 		});
 
 		it('removes one with its own X, and Undo brings it back', async () => {

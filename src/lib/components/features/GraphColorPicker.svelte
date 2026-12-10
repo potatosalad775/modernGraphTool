@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { floatingSurfaceClass } from '#lib/components/atoms/surface.js';
 	import { fieldClass, fieldSizeClass } from '#lib/components/atoms/field.js';
 	import * as m from '#lib/paraglide/messages.js';
 	import { dataProvider } from '#lib/services/data-provider.svelte.js';
@@ -15,8 +14,8 @@
 	import { getConfigValue } from '#lib/utils/config.js';
 	import { parseBounded } from '#lib/utils/number-field.js';
 	import { frStore } from '#lib/stores/fr-store.svelte.js';
-	import { Popover } from 'bits-ui';
 	import Button from '../atoms/Button.svelte';
+	import PopoverPanel from '../atoms/PopoverPanel.svelte';
 	import { Shuffle } from '@lucide/svelte';
 
 	// `name` is what a screen reader calls the curve; without it the trigger keeps its generic name.
@@ -143,6 +142,9 @@
 		localSpace = bounded(localSpace, 0, MAX_DASH) ?? space;
 	}
 
+	// A finger gets a taller box and larger digits, in the popover of a touch tablet too.
+	const numberClass = `tabular-nums pointer-coarse:h-(--control-lg) pointer-coarse:text-sm ${fieldClass} ${fieldSizeClass.xs}`;
+
 	function onRandom(): void {
 		const palette = getConfigValue('TRACE_STYLING.CURVE_COLOR_PALETTE') as string[] | undefined;
 		const used = [...frStore.entries.values()]
@@ -163,38 +165,43 @@
 	}
 </script>
 
-<Popover.Root open={isOpen} onOpenChange={handleOpenChange}>
-	<Popover.Trigger>
-		{#snippet child({ props })}
-			<button
-				{...props}
-				class="h-5 w-5 shrink-0 cursor-pointer rounded-sm border-0 transition-opacity hover:opacity-80"
-				style="background-color: {hexColor};"
-				aria-label={name ? m.graph_color_picker_pick_named({ name }) : m.graph_color_picker_pick()}
-			></button>
-		{/snippet}
-	</Popover.Trigger>
+<!-- On a phone it is a sheet under the graph, so the curve is in view as its color changes. -->
+<PopoverPanel
+	open={isOpen}
+	onOpenChange={handleOpenChange}
+	align="center"
+	contentClass="w-56 p-3"
+	sheet={{
+		title: name ?? item.identifier,
+		subtitle: m.graph_color_picker_sheet_label(),
+		color: hexColor
+	}}
+>
+	{#snippet trigger({ props })}
+		<button
+			{...props}
+			class="h-5 w-5 shrink-0 cursor-pointer rounded-sm border-0 transition-opacity hover:opacity-80"
+			style="background-color: {hexColor};"
+			aria-label={name ? m.graph_color_picker_pick_named({ name }) : m.graph_color_picker_pick()}
+		></button>
+	{/snippet}
 
-	<Popover.Portal>
-		<Popover.Content
-			sideOffset={6}
-			collisionPadding={8}
-			class="{floatingSurfaceClass} max-h-(--bits-popover-content-available-height) w-56 overflow-y-auto p-3"
-		>
-			<!-- Hex color input -->
-			<div class="mb-3">
-				<input
-					id="{uuid}-color-hex"
-					type="color"
-					aria-label={m.graph_color_picker_color_input()}
-					value={localHex}
-					oninput={onHexInput}
-					class="h-8 w-full cursor-pointer rounded-md border border-line-control p-0.5"
-				/>
-			</div>
+	{#snippet children({ sheet })}
+		<!-- Hex color input -->
+		<div class="mb-3">
+			<input
+				id="{uuid}-color-hex"
+				type="color"
+				aria-label={m.graph_color_picker_color_input()}
+				value={localHex}
+				oninput={onHexInput}
+				class="h-8 w-full cursor-pointer rounded-md border border-line-control p-0.5"
+			/>
+		</div>
 
-			<!-- OKLCH inputs -->
-			<div class="mb-3 flex items-center gap-2">
+		<!-- OKLCH inputs. In the sheet the five number fields share one row. -->
+		<div class={sheet ? 'mb-3 grid grid-cols-5 gap-1.5' : 'contents'}>
+			<div class={sheet ? 'contents' : 'mb-3 flex items-center gap-2'}>
 				<div class="flex flex-col items-center gap-0.5">
 					<label for="{uuid}-lch-l" class="text-xs text-muted">
 						{m.graph_color_picker_label_lightness()}
@@ -208,7 +215,7 @@
 						bind:value={localL}
 						oninput={onLchInput}
 						onchange={onLchCommit}
-						class="w-14 tabular-nums {fieldClass} {fieldSizeClass.xs}"
+						class="{sheet ? 'w-full text-center' : 'w-14'} {numberClass}"
 					/>
 				</div>
 				<div class="flex flex-col items-center gap-0.5">
@@ -224,7 +231,7 @@
 						bind:value={localC}
 						oninput={onLchInput}
 						onchange={onLchCommit}
-						class="w-14 tabular-nums {fieldClass} {fieldSizeClass.xs}"
+						class="{sheet ? 'w-full text-center' : 'w-14'} {numberClass}"
 					/>
 				</div>
 				<div class="flex flex-col items-center gap-0.5">
@@ -239,13 +246,13 @@
 						bind:value={localH}
 						oninput={onLchInput}
 						onchange={onLchCommit}
-						class="w-14 tabular-nums {fieldClass} {fieldSizeClass.xs}"
+						class="{sheet ? 'w-full text-center' : 'w-14'} {numberClass}"
 					/>
 				</div>
 			</div>
 
 			<!-- Dash inputs -->
-			<div class="mb-3 flex items-center gap-2">
+			<div class={sheet ? 'contents' : 'mb-3 flex items-center gap-2'}>
 				<div class="flex flex-col items-center gap-0.5">
 					<label for="{uuid}-dash-tick" class="text-xs text-muted">
 						{m.graph_color_picker_label_tick()}
@@ -258,7 +265,7 @@
 						bind:value={localTick}
 						oninput={onDashInput}
 						onchange={onDashCommit}
-						class="w-14 tabular-nums {fieldClass} {fieldSizeClass.xs}"
+						class="{sheet ? 'w-full text-center' : 'w-14'} {numberClass}"
 					/>
 				</div>
 				<div class="flex flex-col items-center gap-0.5">
@@ -273,28 +280,32 @@
 						bind:value={localSpace}
 						oninput={onDashInput}
 						onchange={onDashCommit}
-						class="w-14 tabular-nums {fieldClass} {fieldSizeClass.xs}"
+						class="{sheet ? 'w-full text-center' : 'w-14'} {numberClass}"
 					/>
 				</div>
 			</div>
+		</div>
 
-			<!-- Action buttons -->
-			<div class="flex items-center justify-between gap-2">
+		<!-- Action buttons -->
+		<div class="flex items-center justify-between gap-2">
+			<Button
+				label={m.graph_color_picker_btn_random()}
+				onclick={onRandom}
+				variant="muted"
+				size="sm"
+			>
+				<Shuffle class="ml-1 h-3 w-3" aria-hidden="true" />
+			</Button>
+
+			<!-- The sheet's header has the close button. -->
+			{#if !sheet}
 				<Button
-					label={m.graph_color_picker_btn_random()}
-					onclick={onRandom}
+					label={m.graph_color_picker_btn_close()}
+					onclick={() => handleOpenChange(false)}
 					variant="muted"
 					size="sm"
-				>
-					<Shuffle class="ml-1 h-3 w-3" aria-hidden="true" />
-				</Button>
-
-				<Popover.Close>
-					{#snippet child({ props })}
-						<Button {...props} label={m.graph_color_picker_btn_close()} variant="muted" size="sm" />
-					{/snippet}
-				</Popover.Close>
-			</div>
-		</Popover.Content>
-	</Popover.Portal>
-</Popover.Root>
+				/>
+			{/if}
+		</div>
+	{/snippet}
+</PopoverPanel>

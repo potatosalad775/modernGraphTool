@@ -6,11 +6,14 @@
 	import { frStore } from '#lib/stores/fr-store.svelte.js';
 	import { targetAdjustmentStore } from '#lib/stores/target-adjustment-store.svelte.js';
 	import { filterGainRange, formatFilterGain } from '#lib/utils/filter-range.js';
+	import { filterSummary } from '#lib/utils/filter-summary.js';
 	import { dataProvider } from '#lib/services/data-provider.svelte.js';
 	import type { FRDataObject } from '#lib/types/data-types.js';
 	import * as m from '#lib/paraglide/messages.js';
 	import PopoverPanel from '../atoms/PopoverPanel.svelte';
 	import InfoPopover from '../atoms/InfoPopover.svelte';
+	import Tooltip from '../atoms/Tooltip.svelte';
+	import { mergeTooltipProps } from '../atoms/tooltip-tether.js';
 	import Button from '../atoms/Button.svelte';
 	import { Settings2, X } from '@lucide/svelte';
 
@@ -124,9 +127,19 @@
 					<div class="flex flex-1 flex-col gap-0.25">
 						<div class="flex items-center justify-between">
 							<div class="flex items-center">
-								<label for="{uuid}-{def.id}" class="line-clamp-1 text-xs font-medium">
-									{def.name}
-								</label>
+								<!-- The name is cut to one line; the tooltip reads it whole, over what the filter is. -->
+								<Tooltip text={def.name} hint={filterSummary(def)}>
+									{#snippet trigger({ props })}
+										<label
+											{...mergeTooltipProps(
+												{ for: `${uuid}-${def.id}`, class: 'line-clamp-1 text-xs font-medium' },
+												props
+											)}
+										>
+											{def.name}
+										</label>
+									{/snippet}
+								</Tooltip>
 								{#if def.description}
 									<InfoPopover label={m.info_popover_about({ topic: def.name })} class="ml-0.5">
 										<p>{def.description}</p>

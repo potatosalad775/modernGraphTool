@@ -15,6 +15,7 @@
 	import { isPastMaxBands, slotOf, type FilterViolation } from '#lib/utils/eq-constraint.js';
 	import { domainHint } from '#lib/utils/eq-domain-hint.js';
 	import { filterGainRange, formatFilterGain } from '#lib/utils/filter-range.js';
+	import { filterSummary } from '#lib/utils/filter-summary.js';
 	import type { EqSiteFilterDef } from '#lib/services/eq-site-filter.js';
 	import { isImeComposing } from '#lib/utils/ime.js';
 
@@ -52,14 +53,7 @@
 	const uid = $props.id();
 	const gainNoteId = `${uid}-gain-note`;
 
-	const typeLabels: Record<EqSiteFilterDef['type'], () => string> = {
-		PK: m.equalizer_filter_list_peak,
-		LSQ: m.equalizer_filter_list_lowshelf,
-		HSQ: m.equalizer_filter_list_highshelf
-	};
-	const summary = $derived(
-		m.equalizer_site_filter_summary({ type: typeLabels[def.type](), freq: def.freq })
-	);
+	const summary = $derived(filterSummary(def));
 
 	const constraintLabel = $derived(eqConstraintsStore.active.label);
 	const PASS: FilterViolation = { type: false, freq: false, q: false, gain: false };

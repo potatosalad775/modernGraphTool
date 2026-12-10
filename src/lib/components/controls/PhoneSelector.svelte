@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as m from '#lib/paraglide/messages.js';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { frStore } from '#lib/stores/fr-store.svelte.js';
 	import { dataProvider } from '#lib/services/data-provider.svelte.js';
@@ -27,7 +27,7 @@
 		parseCrossSiteGroups,
 		type CrossSiteSearchHits
 	} from '#lib/services/aggregate-index-core.js';
-	import { Info, Search, X } from '@lucide/svelte';
+	import { ChevronDown, Info, Search, X } from '@lucide/svelte';
 
 	// ── Config ──────────────────────────────────────────────────────────────────
 
@@ -49,6 +49,113 @@
 	let searchQuery = $state('');
 	let showPhonePane = $state(true);
 	const loadingIds = new SvelteSet<string>();
+
+	// ── Cut descriptions ────────────────────────────────────────────────────────
+	// A description is clamped to one line, or three on a loaded device. The hover tooltip
+	// carries the rest, which a touch screen never shows: a cut description gets a More button.
+
+	/** Devices whose description does not fit its clamp, and those opened with More. */
+	const cutIds = new SvelteSet<string>();
+	const expandedIds = new SvelteSet<string>();
+
+	const watched = new WeakMap<Element, string>();
+	let cutObserver: ResizeObserver | undefined;
+	/** What the observer measured, until the next frame takes it into `cutIds`. */
+	let measured: [Element, boolean][] = [];
+
+	/** A pixel of slack on both: the two sizes of a box are rounded on their own. */
+	function isCut(el: Element): boolean {
+		// Three lines overflow downward.
+		if (!el.classList.contains('truncate')) return el.scrollHeight > el.clientHeight + 1;
+		// One line overflows sideways (`truncate`). A More button beside it has narrowed the
+		// box, so the text is held against the whole line: the button goes when the text fits
+		// without it.
+		let room = el.clientWidth;
+		const line = el.parentElement;
+		if (line && el.nextElementSibling) {
+			const style = getComputedStyle(line);
+			room = line.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+		}
+		return el.scrollWidth > room + 1;
+	}
+
+	/** Not while it is open: nothing is cut then, and the button has to stay to close it again. */
+	function setCut(el: Element, cut: boolean) {
+		const id = watched.get(el);
+		if (id === undefined || !el.isConnected || expandedIds.has(id)) return;
+		if (cut) cutIds.add(id);
+		else cutIds.delete(id);
+	}
+
+	/**
+	 * One observer for every description. It reports after layout, on first sight and when the
+	 * box changes (a resized pane, a device loaded), so reading the scroll size costs no layout
+	 * of its own, even with a description on each of ~1500 rows. The buttons wait for the next
+	 * frame: one that narrowed its description within the observer's own pass would have the
+	 * browser raise a "ResizeObserver loop" error.
+	 */
+	function watchCut(id: string) {
+		return (el: HTMLElement) => {
+			cutObserver ??= new ResizeObserver((entries) => {
+				if (measured.length === 0) {
+					requestAnimationFrame(() => {
+						for (const [target, cut] of measured) setCut(target, cut);
+						measured = [];
+					});
+				}
+				for (const entry of entries) measured.push([entry.target, isCut(entry.target)]);
+			});
+			watched.set(el, id);
+			cutObserver.observe(el);
+			return () => {
+				cutObserver?.unobserve(el);
+				cutIds.delete(id);
+			};
+		};
+	}
+
+	async function toggleDescription(id: string, descId: string) {
+		if (!expandedIds.delete(id)) {
+			expandedIds.add(id);
+			return;
+		}
+		// Closing may leave the box the size it was (the pane grew meanwhile), and then the
+		// observer stays silent.
+		await tick();
+		const el = document.getElementById(descId);
+		if (el) setCut(el, isCut(el));
+	}
+
+	/** The device whose More button has the focus. */
+	let focusedMore: string | undefined;
+
+	/**
+	 * A More button can go away while it has the focus: closed on a text that now fits, or
+	 * rendered anew on the other line when the row gains or loses its meta line. The focus
+	 * would drop to the page, so it goes to the new button, or else to the row's own.
+	 */
+	function handFocusOn(id: string) {
+		return (el: HTMLElement) => {
+			const row = el.closest('[data-ps-row]');
+			el.addEventListener('focus', () => (focusedMore = id));
+			// A browser may send a blur for the removal too; by the microtask the button is out of
+			// the document then, which tells it from the focus moving on.
+			el.addEventListener('blur', () => {
+				queueMicrotask(() => {
+					if (el.isConnected && focusedMore === id) focusedMore = undefined;
+				});
+			});
+			return () => {
+				queueMicrotask(() => {
+					if (focusedMore !== id || el.isConnected || !row?.isConnected) return;
+					focusedMore = undefined;
+					(
+						row.querySelector<HTMLElement>('[data-ps-more]') ?? row.querySelector('button')
+					)?.focus();
+				});
+			};
+		};
+	}
 
 	// ── Cross-site search (rendered by CrossSiteSearchResults) ──────────────────
 
@@ -269,6 +376,28 @@
 	});
 </script>
 
+<!-- Beside the row button, as the links are, so it does not toggle the device. The negative
+     margin keeps the line it sits on as tall as its text. A plain button with the look of the
+     `link` variant at `xs`: a long book has one on most rows, and each `Button` brings a
+     tooltip trigger along. -->
+{#snippet moreButton(phone: PhoneRow, descId: string, expanded: boolean, className: string)}
+	<button
+		type="button"
+		data-ps-more
+		aria-label={expanded
+			? m.phone_selector_item_less_named({ name: phone.identifier })
+			: m.phone_selector_item_more_named({ name: phone.identifier })}
+		aria-expanded={expanded}
+		aria-controls={descId}
+		onclick={() => toggleDescription(phone.identifier, descId)}
+		{@attach handFocusOn(phone.identifier)}
+		class="pointer-events-auto -my-1 -mr-2 inline-flex h-(--control-xs) min-w-(--control-xs) shrink-0 cursor-pointer items-center justify-center gap-0.5 rounded-md px-1 text-xs text-muted underline-offset-4 select-none hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden pointer-coarse:-my-1.5 {className}"
+	>
+		{expanded ? m.phone_selector_item_less() : m.phone_selector_item_more()}
+		<ChevronDown class="size-3.5 {expanded ? 'rotate-180' : ''}" aria-hidden="true" />
+	</button>
+{/snippet}
+
 {#snippet rankIndicator(display: RankDisplay)}
 	{#if display.kind === 'badge'}
 		<!-- Operator-supplied scale colors, so they can't come from the token
@@ -484,6 +613,8 @@
 							phone.links?.length
 						)}
 					{@const descId = `${uid}-desc-${i}`}
+					{@const expanded = expandedIds.has(phone.identifier)}
+					{@const canExpand = expanded || cutIds.has(phone.identifier)}
 					<!-- The row is a container, not a button: the toggle button, the description and
 					     the link row are siblings, because links nested in a button are invalid and
 					     hidden from assistive tech (and a disabled button disables them). The
@@ -492,6 +623,7 @@
 					     on their blank space and plain text fall through (`pointer-events-none`,
 					     re-enabled on the anchors). -->
 					<div
+						data-ps-row
 						class="relative transition-colors {isPinBoundary
 							? 'border-b-2 border-b-line-strong'
 							: 'border-b border-line-subtle'}
@@ -522,17 +654,27 @@
 							<!-- Operator-authored, so a small inline HTML subset is honored; the sanitizer
 							     drops everything else (done once per device, in `phoneIndex`). -->
 							<div
-								id={descId}
-								class="pointer-events-none relative z-10 px-3 pt-1 {hasMeta ? 'pb-0' : 'pb-1.5'}
+								class="pointer-events-none relative z-10 flex items-end gap-1 px-3 pt-1 {hasMeta
+									? 'pb-0'
+									: 'pb-1.5'}
+									{expanded ? 'flex-col' : ''}
 									{isLoaded ? 'font-medium' : ''}
 									{isLoading ? 'opacity-50' : ''}"
 							>
 								<div
-									class="ps-description min-w-0 text-xs leading-snug text-muted
-									{isLoaded ? 'line-clamp-3' : 'line-clamp-1 truncate'}"
+									id={descId}
+									{@attach watchCut(phone.identifier)}
+									class="ps-description min-w-0 flex-1 text-xs leading-snug text-muted
+									{expanded ? 'w-full' : isLoaded ? 'line-clamp-3' : 'line-clamp-1 truncate'}"
 								>
 									{@html trustedHtml(phone.descHtml)}
 								</div>
+								<!-- A row with a meta line has the button at the end of that line instead.
+								     Here it is beside a cut description, and under an open one, which
+								     keeps the full width: "Less" is a long word in some languages. -->
+								{#if canExpand && !hasMeta}
+									{@render moreButton(phone, descId, expanded, '')}
+								{/if}
 							</div>
 						{/if}
 
@@ -600,6 +742,10 @@
 										{link.label}
 									</a>
 								{/each}
+
+								{#if canExpand}
+									{@render moreButton(phone, descId, expanded, 'ml-auto')}
+								{/if}
 							</div>
 						{/if}
 					</div>

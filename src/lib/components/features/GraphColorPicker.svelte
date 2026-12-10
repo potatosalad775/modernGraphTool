@@ -169,6 +169,7 @@
 <PopoverPanel
 	open={isOpen}
 	onOpenChange={handleOpenChange}
+	align="center"
 	contentClass="w-56 p-3"
 	sheet={{
 		title: name ?? item.identifier,

@@ -83,16 +83,20 @@
 	$effect(() => {
 		const viewport = window.visualViewport;
 		if (!asSheet || !open || !viewport) return;
+		// A pinch-zoom shrinks the visual viewport as a keyboard does, with nothing to stand on.
 		const measure = () => {
-			keyboardInset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+			keyboardInset =
+				viewport.scale > 1.01
+					? 0
+					: Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
 		};
 		measure();
 		viewport.addEventListener('resize', measure);
 		viewport.addEventListener('scroll', measure);
+		// The inset is kept: the sheet slides out from where it stood, and the next open measures.
 		return () => {
 			viewport.removeEventListener('resize', measure);
 			viewport.removeEventListener('scroll', measure);
-			keyboardInset = 0;
 		};
 	});
 </script>

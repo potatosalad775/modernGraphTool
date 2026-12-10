@@ -175,7 +175,8 @@
 		</Button>
 	{/snippet}
 
-	<!--
+	{#snippet children({ sheet })}
+		<!--
 				Section 1: Channel display.
 
 				Governs more than the averaged curve, so it stays visible whatever the
@@ -183,142 +184,150 @@
 				of the deviation fill to draw off `dispChannel`, and so do the baseline,
 				the hover readout and the EQ overlay.
 			-->
-	<fieldset class="mb-0">
-		<legend class="mb-1 px-1.5 text-xs font-medium text-muted">
-			{m.selection_list_channel_header()}
-		</legend>
-		<div class="flex flex-wrap gap-x-1">
-			{#each options as opt (opt.value)}
-				<label
-					class="flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-xs hover:bg-base-300 pointer-coarse:min-h-10 pointer-coarse:gap-2"
-				>
-					<Radio
-						name="{uuid}-channel"
-						value={opt.value}
-						checked={currentChannelValue === opt.value}
-						onchange={() => handleChannelChange(opt.value)}
-						class={boxClass}
-					/>
-					{opt.label}
-				</label>
-			{/each}
-		</div>
-	</fieldset>
+		<fieldset class="mb-0">
+			<legend class="mb-1 px-1.5 text-xs font-medium text-muted">
+				{m.selection_list_channel_header()}
+			</legend>
+			<div class="flex flex-wrap gap-x-1">
+				{#each options as opt (opt.value)}
+					<label
+						class="flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-xs hover:bg-base-300 pointer-coarse:min-h-10 pointer-coarse:gap-2"
+					>
+						<Radio
+							name="{uuid}-channel"
+							value={opt.value}
+							checked={currentChannelValue === opt.value}
+							onchange={() => handleChannelChange(opt.value)}
+							class={boxClass}
+						/>
+						{opt.label}
+					</label>
+				{/each}
+			</div>
+		</fieldset>
 
-	<!-- Section 2: Sample set — one section for every kind of set -->
-	{#if sampleRows.length > 0}
-		<div class="mt-2 border-t border-line-subtle pt-2">
-			<p class="mb-1.5 px-1.5 text-xs font-medium text-muted">
-				{m.selection_list_samples_header()} ({sampleRows.length})
-			</p>
+		<!-- Section 2: Sample set — one section for every kind of set -->
+		{#if sampleRows.length > 0}
+			<div class="mt-2 border-t border-line-subtle pt-2">
+				<p class="mb-1.5 px-1.5 text-xs font-medium text-muted">
+					{m.selection_list_samples_header()} ({sampleRows.length})
+				</p>
 
-			<!-- Averaged curve -->
-			<label
-				class="flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs hover:bg-base-300 pointer-coarse:min-h-10 pointer-coarse:gap-2"
-			>
-				<Checkbox checked={showAvg} onchange={handleAvgToggle} class={boxClass} />
-				{m.selection_list_samples_avg_toggle()}
-			</label>
-
-			<!-- Deviation fill. A single run has no spread, so the toggle is hidden. -->
-			{#if sampleRows.length > 1}
+				<!-- Averaged curve -->
 				<label
 					class="flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs hover:bg-base-300 pointer-coarse:min-h-10 pointer-coarse:gap-2"
 				>
-					<Checkbox checked={showFill} onchange={handleFillToggle} class={boxClass} />
-					{m.selection_list_samples_fill_toggle()}
+					<Checkbox checked={showAvg} onchange={handleAvgToggle} class={boxClass} />
+					{m.selection_list_samples_avg_toggle()}
 				</label>
-			{/if}
 
-			<!--
+				<!-- Deviation fill. A single run has no spread, so the toggle is hidden. -->
+				{#if sampleRows.length > 1}
+					<label
+						class="flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs hover:bg-base-300 pointer-coarse:min-h-10 pointer-coarse:gap-2"
+					>
+						<Checkbox checked={showFill} onchange={handleFillToggle} class={boxClass} />
+						{m.selection_list_samples_fill_toggle()}
+					</label>
+				{/if}
+
+				<!--
 						Per-run curves, behind a disclosure. The list is capped and scrolls:
 						a set with a dozen runs used to push the popover past the viewport.
 					-->
-			<Button
-				label={m.selection_list_samples_runs_toggle()}
-				onclick={() => (runsOpen = !runsOpen)}
-				aria-expanded={runsOpen}
-				aria-controls="{uuid}-sample-runs"
-				variant="muted"
-				size="sm"
-				class="mt-1 w-full justify-start gap-1 rounded-md px-1.5 py-1 font-normal
+				<Button
+					label={m.selection_list_samples_runs_toggle()}
+					onclick={() => (runsOpen = !runsOpen)}
+					aria-expanded={runsOpen}
+					aria-controls="{uuid}-sample-runs"
+					variant="muted"
+					size="sm"
+					class="mt-1 w-full justify-start gap-1 rounded-md px-1.5 py-1 font-normal
 							 hover:bg-base-300"
-			>
-				{#snippet icon()}
-					<ChevronDown
-						class="h-3 w-3 shrink-0 transition-transform {runsOpen ? '' : '-rotate-90'}"
-					/>
-				{/snippet}
-				{#if selectedRunCount > 0}
-					<span class="ml-auto shrink-0 text-muted">{selectedRunCount}</span>
-				{/if}
-			</Button>
+				>
+					{#snippet icon()}
+						<ChevronDown
+							class="h-3 w-3 shrink-0 transition-transform {runsOpen ? '' : '-rotate-90'}"
+						/>
+					{/snippet}
+					{#if selectedRunCount > 0}
+						<span class="ml-auto shrink-0 text-muted">{selectedRunCount}</span>
+					{/if}
+				</Button>
 
-			<!--
+				<!--
 						The panel stays mounted so the trigger's `aria-controls` always
 						resolves; only its contents come and go with `runsOpen`.
 					-->
-			<div id="{uuid}-sample-runs">
-				{#if runsOpen}
-					<!-- One row per run, with a checkbox per channel that run loaded -->
-					<div class="mt-1 flex max-h-40 flex-col gap-0.5 overflow-y-auto pointer-coarse:max-h-64">
-						{#each sampleRows as row (row.index)}
-							<div class="flex items-center justify-between gap-2 px-1.5">
-								<span class="truncate text-xs text-muted">{row.label}</span>
-								<div class="flex shrink-0 gap-1.5">
-									{#each row.boxes as box (box.key)}
-										<label
-											class="flex cursor-pointer items-center gap-0.5 rounded-md px-1 text-xs hover:bg-base-300 pointer-coarse:min-h-10 pointer-coarse:min-w-11 pointer-coarse:gap-1.5"
-										>
-											<Checkbox
-												aria-label="{row.label} {box.channel}"
-												checked={box.checked}
-												onchange={() => handleSampleToggle(box.key)}
-												class={boxClass}
-											/>
-											{box.channel}
-										</label>
-									{/each}
+				<div id="{uuid}-sample-runs">
+					{#if runsOpen}
+						<!--
+						One row per run, with a checkbox per channel that run loaded. The sheet's body
+						already scrolls, so there the list has no cap of its own.
+					-->
+						<div
+							class="mt-1 flex flex-col gap-0.5 {sheet
+								? ''
+								: 'max-h-40 overflow-y-auto pointer-coarse:max-h-64'}"
+						>
+							{#each sampleRows as row (row.index)}
+								<div class="flex items-center justify-between gap-2 px-1.5">
+									<span class="truncate text-xs text-muted">{row.label}</span>
+									<div class="flex shrink-0 gap-1.5">
+										{#each row.boxes as box (box.key)}
+											<label
+												class="flex cursor-pointer items-center gap-0.5 rounded-md px-1 text-xs hover:bg-base-300 pointer-coarse:min-h-10 pointer-coarse:min-w-11 pointer-coarse:gap-1.5"
+											>
+												<Checkbox
+													aria-label="{row.label} {box.channel}"
+													checked={box.checked}
+													onchange={() => handleSampleToggle(box.key)}
+													class={boxClass}
+												/>
+												{box.channel}
+											</label>
+										{/each}
+									</div>
 								</div>
-							</div>
-						{/each}
-					</div>
+							{/each}
+						</div>
 
-					<!-- Preset buttons -->
-					<div class="mt-1.5 flex gap-1 px-1">
-						<Button
-							label={m.selection_list_samples_all_l()}
-							onclick={() => handlePreset('allL')}
-							variant="muted"
-							size="sm"
-							class="flex-1"
-						/>
-						<Button
-							label={m.selection_list_samples_all_r()}
-							onclick={() => handlePreset('allR')}
-							variant="muted"
-							size="sm"
-							class="flex-1"
-						/>
-					</div>
-					<div class="mt-1.5 flex gap-1 px-1">
-						<Button
-							label={m.selection_list_samples_all()}
-							onclick={() => handlePreset('all')}
-							variant="muted"
-							size="sm"
-							class="flex-1"
-						/>
-						<Button
-							label={m.selection_list_samples_none()}
-							onclick={() => handlePreset('none')}
-							variant="muted"
-							size="sm"
-							class="flex-1"
-						/>
-					</div>
-				{/if}
+						<!-- Preset buttons -->
+						<div class="mt-1.5 flex gap-1 px-1">
+							<Button
+								label={m.selection_list_samples_all_l()}
+								onclick={() => handlePreset('allL')}
+								variant="muted"
+								size="sm"
+								class="flex-1"
+							/>
+							<Button
+								label={m.selection_list_samples_all_r()}
+								onclick={() => handlePreset('allR')}
+								variant="muted"
+								size="sm"
+								class="flex-1"
+							/>
+						</div>
+						<div class="mt-1.5 flex gap-1 px-1">
+							<Button
+								label={m.selection_list_samples_all()}
+								onclick={() => handlePreset('all')}
+								variant="muted"
+								size="sm"
+								class="flex-1"
+							/>
+							<Button
+								label={m.selection_list_samples_none()}
+								onclick={() => handlePreset('none')}
+								variant="muted"
+								size="sm"
+								class="flex-1"
+							/>
+						</div>
+					{/if}
+				</div>
 			</div>
-		</div>
-	{/if}
+		{/if}
+	{/snippet}
 </PopoverPanel>

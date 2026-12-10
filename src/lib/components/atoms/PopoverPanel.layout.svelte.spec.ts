@@ -143,4 +143,28 @@ describe('PopoverPanel sheet mode', () => {
 		await page.getByLabelText('H', { exact: true }).fill('120');
 		await expect.poll(() => updateColors.mock.calls.length).toBeGreaterThan(0);
 	});
+
+	it('stands on the on-screen keyboard, and stays at the foot under a pinch-zoom', async () => {
+		await page.viewport(390, 844);
+		const viewport = window.visualViewport!;
+		// Both shrink the visual viewport; only a zoom changes its scale.
+		const shrinkTo = (height: number, scale: number) => {
+			Object.defineProperty(viewport, 'height', { configurable: true, get: () => height });
+			Object.defineProperty(viewport, 'scale', { configurable: true, get: () => scale });
+			viewport.dispatchEvent(new Event('resize'));
+		};
+		try {
+			await openPicker();
+			const el = sheet()!;
+
+			shrinkTo(544, 1);
+			await expect.poll(() => el.style.bottom).toBe('300px');
+
+			shrinkTo(422, 2);
+			await expect.poll(() => el.style.bottom).toBe('0px');
+		} finally {
+			Reflect.deleteProperty(viewport, 'height');
+			Reflect.deleteProperty(viewport, 'scale');
+		}
+	});
 });

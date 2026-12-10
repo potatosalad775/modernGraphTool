@@ -47,6 +47,20 @@
 	import { stripHtml } from '#lib/utils/html-sanitizer.js';
 	import * as m from '#lib/paraglide/messages.js';
 
+	// Where the graph ends in the stacked layout, for a bottom sheet (`PopoverPanel`): it grows no
+	// taller than the room under this line, so the curve stays in view. On the root because the
+	// sheet is portalled out of this tree. Unset in the side-by-side layout, where no sheet opens.
+	let mobileGraphEl = $state<HTMLElement>();
+	let mobileGraphHeight = $state(0);
+	$effect(() => {
+		const root = document.documentElement;
+		if (!mobileGraphEl || mobileGraphHeight === 0) {
+			root.style.removeProperty('--sheet-top');
+			return;
+		}
+		root.style.setProperty('--sheet-top', `${mobileGraphEl.getBoundingClientRect().bottom}px`);
+	});
+
 	// Targets of the skip links, and the regions that carry them.
 	const GRAPH_REGION_ID = 'app-graph-region';
 	const CONTROLS_REGION_ID = 'app-controls-region';
@@ -297,6 +311,8 @@
 			<!-- Graph at top, no flex-grow so it stays pinned to top -->
 			<section
 				id={GRAPH_REGION_ID}
+				bind:this={mobileGraphEl}
+				bind:offsetHeight={mobileGraphHeight}
 				tabindex="-1"
 				aria-label={m.app_shell_graph_label()}
 				class="flex flex-col overflow-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden focus-visible:ring-inset"

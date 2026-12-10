@@ -2,6 +2,7 @@
 	import NativeSelect from '#lib/components/atoms/NativeSelect.svelte';
 	import Slider from '#lib/components/atoms/Slider.svelte';
 	import { track } from '#lib/utils/track.js';
+	import { coarsePointer } from '#lib/utils/media.svelte.js';
 	import { untrack, onDestroy } from 'svelte';
 	import { frStore } from '#lib/stores/fr-store.svelte.js';
 	import { targetAdjustmentStore } from '#lib/stores/target-adjustment-store.svelte.js';
@@ -97,7 +98,16 @@
 </script>
 
 {#if isCustomizable}
-	<PopoverPanel contentClass="w-72" trapFocus={false}>
+	<!-- On a phone it is a sheet under the graph: the curve stays in view while a slider moves. -->
+	<PopoverPanel
+		contentClass="w-72"
+		trapFocus={false}
+		sheet={{
+			title: name ?? item.identifier,
+			subtitle: m.target_customizer_btn_view(),
+			color: item.colors.AVG
+		}}
+	>
 		{#snippet trigger({ props })}
 			<Button
 				{...props}
@@ -112,112 +122,121 @@
 			</Button>
 		{/snippet}
 
-		<!-- Active filters -->
-		{#if activeFilters.length === 0}
-			<p class="text-center text-xs text-muted">
-				{m.target_customizer_no_filters()}
-			</p>
-		{/if}
+		{#snippet children({ sheet })}
+			<!-- Active filters -->
+			{#if activeFilters.length === 0}
+				<p class="text-center text-xs text-muted">
+					{m.target_customizer_no_filters()}
+				</p>
+			{/if}
 
-		<div class="grid gap-1.5" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));">
-			{#each activeFilters as def (def.id)}
-				{@const range = filterGainRange(def)}
-				{@const value = adjustment.values[def.id] ?? 0}
-				{@const summary = filterSummary(def)}
-				<div class="flex items-center gap-1.5 rounded-md border border-line bg-base-100 p-1.5 pb-2">
-					<div class="flex flex-1 flex-col gap-0.25">
-						<div class="flex items-center justify-between">
-							<div class="flex items-center">
-								<!-- The name is cut to one line; the tooltip reads it whole, over what the filter is. -->
-								<Tooltip text={def.name} hint={summary}>
-									{#snippet trigger({ props })}
-										<label
-											{...mergeTooltipProps(
-												{ for: `${uuid}-${def.id}`, class: 'line-clamp-1 text-xs font-medium' },
-												props
-											)}
-										>
-											{def.name}
-										</label>
-									{/snippet}
-								</Tooltip>
-								<!-- What the tooltip says, for touch and the keyboard, which never open one. -->
-								{#if summary || def.description}
-									<InfoPopover label={m.info_popover_about({ topic: def.name })} class="ml-0.5">
-										{#if summary}<p class="font-medium">{summary}</p>{/if}
-										{#if def.description}<p>{def.description}</p>{/if}
-									</InfoPopover>
-								{/if}
-							</div>
-							<span class="min-w-8 text-right text-xs tabular-nums">
-								{formatFilterGain(def, value)}
-							</span>
-						</div>
-						<div>
-							<Slider
-								id="{uuid}-{def.id}"
-								min={range.min}
-								max={range.max}
-								step={range.step}
-								{value}
-								oninput={(e) =>
-									targetAdjustmentStore.setValue(uuid, def.id, parseFloat(e.currentTarget.value))}
-								class="w-full"
-							/>
-						</div>
-					</div>
-					<Button
-						title={m.target_customizer_btn_remove()}
-						aria-label={name
-							? m.target_customizer_btn_remove_named({ filter: def.name, name })
-							: undefined}
-						onclick={() => targetAdjustmentStore.removeFilter(uuid, def.id)}
-						variant="ghost"
-						size="icon"
+			<!-- One column in the sheet: a slider as wide as the screen is the point of it. -->
+			<div
+				class="grid gap-1.5"
+				style:grid-template-columns={sheet ? undefined : 'repeat(auto-fit, minmax(160px, 1fr))'}
+			>
+				{#each activeFilters as def (def.id)}
+					{@const range = filterGainRange(def)}
+					{@const value = adjustment.values[def.id] ?? 0}
+					{@const summary = filterSummary(def)}
+					<div
+						class="flex items-center gap-1.5 rounded-md border border-line bg-base-100 p-1.5 pb-2"
 					>
-						<X class="size-3" />
-					</Button>
-				</div>
-			{/each}
-		</div>
-
-		<!-- Add filter + Preset + Reset row -->
-		<div class="mt-2 flex flex-wrap items-center gap-1.5">
-			{#if inactiveFilters.length > 0}
-				<NativeSelect
-					aria-label={m.target_customizer_add_filter()}
-					onchange={handleAddFilterChange}
-					class="flex-1"
-				>
-					<option value="">{m.target_customizer_add_filter()}</option>
-					{#each inactiveFilters as def (def.id)}
-						<option value={def.id}>{def.name}</option>
-					{/each}
-				</NativeSelect>
-			{/if}
-
-			{#if filterPresets.length > 0}
-				<NativeSelect
-					aria-label={m.target_customizer_preset()}
-					value={adjustment.preset}
-					onchange={handlePresetChange}
-					class="flex-1"
-				>
-					<option value="">{m.target_customizer_preset()}</option>
-					{#each filterPresets as preset (preset.name)}
-						<option value={preset.name}>{preset.name}</option>
-					{/each}
-				</NativeSelect>
-			{/if}
-
-			<div class="ml-auto">
-				<Button
-					label={m.target_customizer_btn_reset()}
-					onclick={() => targetAdjustmentStore.reset(uuid)}
-					variant="destructive"
-					size="sm"
-				/>
+						<div class="flex flex-1 flex-col gap-0.25">
+							<div class="flex items-center justify-between">
+								<div class="flex items-center">
+									<!-- The name is cut to one line; the tooltip reads it whole, over what the filter is. -->
+									<Tooltip text={def.name} hint={summary}>
+										{#snippet trigger({ props })}
+											<label
+												{...mergeTooltipProps(
+													{ for: `${uuid}-${def.id}`, class: 'line-clamp-1 text-xs font-medium' },
+													props
+												)}
+											>
+												{def.name}
+											</label>
+										{/snippet}
+									</Tooltip>
+									<!-- What the tooltip says, for touch and the keyboard, which never open one. -->
+									{#if summary || def.description}
+										<InfoPopover label={m.info_popover_about({ topic: def.name })} class="ml-0.5">
+											{#if summary}<p class="font-medium">{summary}</p>{/if}
+											{#if def.description}<p>{def.description}</p>{/if}
+										</InfoPopover>
+									{/if}
+								</div>
+								<span class="min-w-8 text-right text-xs tabular-nums">
+									{formatFilterGain(def, value)}
+								</span>
+							</div>
+							<div>
+								<Slider
+									id="{uuid}-{def.id}"
+									min={range.min}
+									max={range.max}
+									step={range.step}
+									{value}
+									roomy={coarsePointer.current}
+									oninput={(e) =>
+										targetAdjustmentStore.setValue(uuid, def.id, parseFloat(e.currentTarget.value))}
+									class="w-full"
+								/>
+							</div>
+						</div>
+						<Button
+							title={m.target_customizer_btn_remove()}
+							aria-label={name
+								? m.target_customizer_btn_remove_named({ filter: def.name, name })
+								: undefined}
+							onclick={() => targetAdjustmentStore.removeFilter(uuid, def.id)}
+							variant="ghost"
+							size="icon"
+						>
+							<X class="size-3" />
+						</Button>
+					</div>
+				{/each}
 			</div>
-		</div>
+
+			<!-- Add filter + Preset + Reset row -->
+			<div class="mt-2 flex flex-wrap items-center gap-1.5">
+				{#if inactiveFilters.length > 0}
+					<NativeSelect
+						aria-label={m.target_customizer_add_filter()}
+						onchange={handleAddFilterChange}
+						class="flex-1"
+					>
+						<option value="">{m.target_customizer_add_filter()}</option>
+						{#each inactiveFilters as def (def.id)}
+							<option value={def.id}>{def.name}</option>
+						{/each}
+					</NativeSelect>
+				{/if}
+
+				{#if filterPresets.length > 0}
+					<NativeSelect
+						aria-label={m.target_customizer_preset()}
+						value={adjustment.preset}
+						onchange={handlePresetChange}
+						class="flex-1"
+					>
+						<option value="">{m.target_customizer_preset()}</option>
+						{#each filterPresets as preset (preset.name)}
+							<option value={preset.name}>{preset.name}</option>
+						{/each}
+					</NativeSelect>
+				{/if}
+
+				<div class="ml-auto">
+					<Button
+						label={m.target_customizer_btn_reset()}
+						onclick={() => targetAdjustmentStore.reset(uuid)}
+						variant="destructive"
+						size="sm"
+					/>
+				</div>
+			</div>
+		{/snippet}
 	</PopoverPanel>
 {/if}

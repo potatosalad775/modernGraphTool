@@ -882,9 +882,10 @@ describe('EqFilterList', () => {
 				eqStore.filters = [{ ...bass, gain: 4 }];
 				await render(EqFilterList);
 
+				// On the ringed info button itself, not only inside its closed popover.
 				await expect
-					.element(page.getByText(/Strict 2-band doesn't accept this filter's type/))
-					.toBeInTheDocument();
+					.element(page.getByRole('button', { name: 'About Bass (dB)' }))
+					.toHaveAccessibleDescription(/Strict 2-band doesn't accept this filter's type/);
 				await page.getByRole('button', { name: 'Fit 1 band' }).click();
 
 				await vi.waitFor(() => expect(eqStore.filters[0].type).toBe('PK'));

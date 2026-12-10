@@ -141,19 +141,31 @@
 	</span>
 
 	<span class="flex min-w-0 items-center gap-0.5">
-		<!-- Only a name longer than the line truncates; the tooltip reads it whole, over what it is. -->
+		<!--
+			Only a name longer than the line truncates; the tooltip reads it whole, over what it is.
+			The empty `title` keeps the row's native one from showing over the tooltip.
+		-->
 		<Tooltip text={def.name} hint={summary}>
 			{#snippet trigger({ props })}
 				<span
-					{...mergeTooltipProps({ class: 'truncate text-sm font-medium text-base-content' }, props)}
+					{...mergeTooltipProps(
+						{ class: 'truncate text-sm font-medium text-base-content', title: '' },
+						props
+					)}
 				>
 					{def.name}
 				</span>
 			{/snippet}
 		</Tooltip>
-		<!-- Every filter has one: what the filter is sits here, with or without a description. -->
+		<!--
+			Every filter has one: what the filter is sits here, with or without a description. The
+			hint says the ring: the popover is closed until asked for.
+		-->
 		<InfoPopover
 			label={m.info_popover_about({ topic: def.name })}
+			hint={fixedViolation
+				? m.eq_constraint_site_filter_violation({ label: constraintLabel })
+				: undefined}
 			class={fixedViolation ? 'text-error opacity-100 ring-1 ring-error' : ''}
 		>
 			{#snippet icon()}<Info class="size-3" />{/snippet}
@@ -167,12 +179,6 @@
 				</p>
 			{/if}
 		</InfoPopover>
-		{#if fixedViolation}
-			<!-- The ring on the info button, said: the popover is closed until asked for. -->
-			<span class="sr-only">
-				{m.eq_constraint_site_filter_violation({ label: constraintLabel })}
-			</span>
-		{/if}
 	</span>
 
 	<label class="inline-flex items-baseline gap-1">

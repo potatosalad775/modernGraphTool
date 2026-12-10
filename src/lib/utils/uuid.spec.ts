@@ -10,9 +10,8 @@ describe('randomUuid', () => {
 	});
 
 	it('uses the native generator where there is one', () => {
-		const native = vi
-			.spyOn(crypto, 'randomUUID')
-			.mockReturnValue('00000000-0000-4000-8000-000000000000');
+		const native = vi.fn(() => '00000000-0000-4000-8000-000000000000');
+		vi.stubGlobal('crypto', { randomUUID: native });
 
 		expect(randomUuid()).toBe('00000000-0000-4000-8000-000000000000');
 		expect(native).toHaveBeenCalledOnce();

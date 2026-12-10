@@ -4,6 +4,7 @@ import { frStore } from '#lib/stores/fr-store.svelte.js';
 import { graphStore } from '#lib/stores/graph-store.svelte.js';
 import { targetAdjustmentStore } from '#lib/stores/target-adjustment-store.svelte.js';
 import { commandHistory } from './command-history.svelte.js';
+import { toast } from '#lib/services/toast.js';
 import { baseline } from '#lib/graph/baseline.js';
 import FRParser, { type FRParseResult } from '#lib/utils/fr-parser.js';
 import MetadataParser from '#lib/utils/metadata-parser.js';
@@ -1484,6 +1485,22 @@ describe('DataProvider', () => {
 			await dataProvider.toggleFRData('phone', 'Brand Phone', true);
 
 			expect(frStore.size).toBe(0);
+		});
+
+		// The startup load catches whatever addFRData throws, so it must report its own failures.
+		it('reports a failure after the fetch instead of throwing it', async () => {
+			const failure = new TypeError('crypto.randomUUID is not a function');
+			const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+			const toasted = vi.spyOn(toast, 'error');
+			vi.spyOn(commandHistory, 'execute').mockImplementationOnce(() => {
+				throw failure;
+			});
+
+			await dataProvider.addFRData('phone', 'Brand Phone');
+
+			expect(frStore.size).toBe(0);
+			expect(logged).toHaveBeenCalledWith('Failed to load Brand Phone', failure);
+			expect(toasted).toHaveBeenCalledOnce();
 		});
 	});
 

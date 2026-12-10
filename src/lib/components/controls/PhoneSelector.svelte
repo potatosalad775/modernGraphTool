@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as m from '#lib/paraglide/messages.js';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { frStore } from '#lib/stores/fr-store.svelte.js';
 	import { dataProvider } from '#lib/services/data-provider.svelte.js';
@@ -27,7 +27,7 @@
 		parseCrossSiteGroups,
 		type CrossSiteSearchHits
 	} from '#lib/services/aggregate-index-core.js';
-	import { Info, Search, X } from '@lucide/svelte';
+	import { ChevronDown, Info, Search, X } from '@lucide/svelte';
 
 	// ── Config ──────────────────────────────────────────────────────────────────
 
@@ -49,6 +49,58 @@
 	let searchQuery = $state('');
 	let showPhonePane = $state(true);
 	const loadingIds = new SvelteSet<string>();
+
+	// ── Cut descriptions ────────────────────────────────────────────────────────
+	// A description is clamped to one line, or three on a loaded device. The hover tooltip
+	// carries the rest, which a touch screen never shows: a cut description gets a More button.
+
+	/** Devices whose description does not fit its clamp, and those opened with More. */
+	const cutIds = new SvelteSet<string>();
+	const expandedIds = new SvelteSet<string>();
+
+	const watched = new WeakMap<Element, string>();
+	let cutObserver: ResizeObserver | undefined;
+
+	/** Not while it is open: nothing is cut then, and the button has to stay to close it again. */
+	function measureCut(el: Element) {
+		const id = watched.get(el);
+		if (id === undefined || expandedIds.has(id)) return;
+		// One line overflows sideways (`truncate`), three lines downward. A pixel of slack: the
+		// two heights are rounded on their own.
+		if (el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight + 1) cutIds.add(id);
+		else cutIds.delete(id);
+	}
+
+	/**
+	 * One observer for every description. It reports after layout, on first sight and when the
+	 * box changes (a resized pane, a device loaded), so reading the scroll size costs no layout
+	 * of its own, even with a description on each of ~1500 rows.
+	 */
+	function watchCut(id: string) {
+		return (el: HTMLElement) => {
+			cutObserver ??= new ResizeObserver((entries) => {
+				for (const entry of entries) measureCut(entry.target);
+			});
+			watched.set(el, id);
+			cutObserver.observe(el);
+			return () => {
+				cutObserver?.unobserve(el);
+				cutIds.delete(id);
+			};
+		};
+	}
+
+	async function toggleDescription(id: string, descId: string) {
+		if (!expandedIds.delete(id)) {
+			expandedIds.add(id);
+			return;
+		}
+		// Closing may leave the box the size it was (the pane grew meanwhile), and then the
+		// observer stays silent.
+		await tick();
+		const el = document.getElementById(descId);
+		if (el) measureCut(el);
+	}
 
 	// ── Cross-site search (rendered by CrossSiteSearchResults) ──────────────────
 
@@ -269,6 +321,25 @@
 	});
 </script>
 
+<!-- Beside the row button, as the links are, so it does not toggle the device. The negative
+     margin keeps the line it sits on as tall as its text. -->
+{#snippet moreButton(phone: PhoneRow, descId: string, expanded: boolean, className: string)}
+	<Button
+		label={expanded ? m.phone_selector_item_less() : m.phone_selector_item_more()}
+		aria-label={expanded
+			? m.phone_selector_item_less_named({ name: phone.identifier })
+			: m.phone_selector_item_more_named({ name: phone.identifier })}
+		aria-expanded={expanded}
+		aria-controls={descId}
+		onclick={() => toggleDescription(phone.identifier, descId)}
+		variant="link"
+		size="xs"
+		class="pointer-events-auto -my-1 -mr-2 shrink-0 gap-0.5 px-1 text-xs font-normal text-muted pointer-coarse:-my-1.5 {className}"
+	>
+		<ChevronDown class="size-3.5 {expanded ? 'rotate-180' : ''}" aria-hidden="true" />
+	</Button>
+{/snippet}
+
 {#snippet rankIndicator(display: RankDisplay)}
 	{#if display.kind === 'badge'}
 		<!-- Operator-supplied scale colors, so they can't come from the token
@@ -484,6 +555,8 @@
 							phone.links?.length
 						)}
 					{@const descId = `${uid}-desc-${i}`}
+					{@const expanded = expandedIds.has(phone.identifier)}
+					{@const canExpand = expanded || cutIds.has(phone.identifier)}
 					<!-- The row is a container, not a button: the toggle button, the description and
 					     the link row are siblings, because links nested in a button are invalid and
 					     hidden from assistive tech (and a disabled button disables them). The
@@ -522,17 +595,27 @@
 							<!-- Operator-authored, so a small inline HTML subset is honored; the sanitizer
 							     drops everything else (done once per device, in `phoneIndex`). -->
 							<div
-								id={descId}
-								class="pointer-events-none relative z-10 px-3 pt-1 {hasMeta ? 'pb-0' : 'pb-1.5'}
+								class="pointer-events-none relative z-10 flex items-end gap-1 px-3 pt-1 {hasMeta
+									? 'pb-0'
+									: 'pb-1.5'}
+									{expanded ? 'flex-col' : ''}
 									{isLoaded ? 'font-medium' : ''}
 									{isLoading ? 'opacity-50' : ''}"
 							>
 								<div
-									class="ps-description min-w-0 text-xs leading-snug text-muted
-									{isLoaded ? 'line-clamp-3' : 'line-clamp-1 truncate'}"
+									id={descId}
+									{@attach watchCut(phone.identifier)}
+									class="ps-description min-w-0 flex-1 text-xs leading-snug text-muted
+									{expanded ? 'w-full' : isLoaded ? 'line-clamp-3' : 'line-clamp-1 truncate'}"
 								>
 									{@html trustedHtml(phone.descHtml)}
 								</div>
+								<!-- A row with a meta line has the button at the end of that line instead.
+								     Here it is beside a cut description, and under an open one, which
+								     keeps the full width: "Less" is a long word in some languages. -->
+								{#if canExpand && !hasMeta}
+									{@render moreButton(phone, descId, expanded, '')}
+								{/if}
 							</div>
 						{/if}
 
@@ -600,6 +683,10 @@
 										{link.label}
 									</a>
 								{/each}
+
+								{#if canExpand}
+									{@render moreButton(phone, descId, expanded, 'ml-auto')}
+								{/if}
 							</div>
 						{/if}
 					</div>

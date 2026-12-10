@@ -28,7 +28,7 @@
 	"devDependencies": {
 		"@eslint/compat": "^2.1.1",
 		"@eslint/js": "^10.0.1",
-		"@inlang/paraglide-js": "^3.5.0",
+		"@inlang/paraglide-js": "^3.5.1",
 		"@sveltejs/adapter-auto": "^10.0.0",
 		"@sveltejs/adapter-static": "^4.0.1",
 		"@sveltejs/kit": "^3.5.2",
@@ -68,7 +68,7 @@
 		"d3": "^7.9.2",
 		"d3-transition": "^3.0.2",
 		"fflate": "^0.8.4",
-		"music-metadata": "^13.2.0",
+		"music-metadata": "^13.2.2",
 		"peq-link": "github:potatosalad775/uniPEQ_link#semver:^1.5.0",
 		"svelte-sonner": "^1.2.3",
 		"tailwind-merge": "^3.7.3",

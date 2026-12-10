@@ -399,8 +399,7 @@ describe('PhoneSelector', () => {
 			expect(button.querySelector('a, .ps-description')).toBeNull();
 			expect(button.parentElement?.contains(description)).toBe(true);
 			// The button is still described by it, so a screen reader keeps the text.
-			const wrapper = description.parentElement as HTMLElement;
-			expect(button.getAttribute('aria-describedby')).toBe(wrapper.id);
+			expect(button.getAttribute('aria-describedby')).toBe(description.id);
 			expect(button.textContent.trim()).toBe('Sennheiser HD 600');
 		});
 

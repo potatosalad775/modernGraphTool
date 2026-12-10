@@ -177,7 +177,7 @@
 			<div class="flex w-5 shrink-0 flex-col items-center gap-1">
 				<GraphColorPicker {uuid} {item} {name} />
 				{#if phone?.description}
-					<DeviceInfoButton {phone} />
+					<DeviceInfoButton {phone} {name} />
 				{/if}
 			</div>
 

@@ -9,7 +9,8 @@
 	// What the Devices tab shows about a device, on request from its row in the Graphs panel: a
 	// visitor who lands on a shared graph may never open that tab. The caller renders this only
 	// for a device that has a description.
-	let { phone }: { phone: PhoneMetadata } = $props();
+	// `name` is the curve's, variant included: what every other button of the row is named with.
+	let { phone, name }: { phone: PhoneMetadata; name: string } = $props();
 
 	// Operator-authored, so the same small inline HTML subset as in the Devices tab.
 	const descHtml = $derived(sanitizeHtml(phone.description));
@@ -24,7 +25,7 @@
 	</a>
 {/snippet}
 
-<InfoPopover label={m.info_popover_about({ topic: phone.identifier })} size="sm" class="text-muted">
+<InfoPopover label={m.info_popover_about({ topic: name })} size="sm" class="text-muted">
 	{#snippet icon()}
 		<Info class="size-4" aria-hidden="true" />
 	{/snippet}

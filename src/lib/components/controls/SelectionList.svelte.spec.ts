@@ -130,6 +130,19 @@ describe('SelectionList', () => {
 				.toHaveAttribute('href', 'https://example.com/review');
 		});
 
+		it('is named with the variant, as the other buttons of its row are', async () => {
+			frStore.set('a', makeItem('a', 'Alpha One', { meta: described }));
+			frStore.set('c', makeItem('c', 'Alpha One', { meta: described, dispSuffix: 'Foam' }));
+			await render(SelectionList);
+
+			await expect
+				.element(page.getByRole('button', { name: 'About Alpha One', exact: true }))
+				.toBeVisible();
+			await expect
+				.element(page.getByRole('button', { name: 'About Alpha One Foam', exact: true }))
+				.toBeVisible();
+		});
+
 		it('is left out when the device has no description', async () => {
 			const { description: _description, ...plain } = described;
 			frStore.set('a', makeItem('a', 'Alpha One', { meta: plain }));

@@ -11,7 +11,8 @@
 	let { label, value = $bindable(), legend = false }: Props = $props();
 
 	const LOCATIONS = ['BOTTOM_LEFT', 'BOTTOM_RIGHT', 'TOP_LEFT', 'TOP_RIGHT'];
-	const WEIGHTS = ['100', '200', '300', '400', '500', '600', '700', '800', '900'];
+	/** 650 is the legend's default: its names are set against regular-weight key lines. */
+	const WEIGHTS = ['100', '200', '300', '400', '500', '600', '650', '700', '800', '900'];
 	const DIRECTIONS = ['LEFT', 'RIGHT', 'UP', 'DOWN'] as const;
 
 	const id = $props.id();
@@ -37,7 +38,7 @@
 				type="text"
 				class="ceInput ceInputSmall"
 				bind:value={value.TEXT_SIZE}
-				placeholder={legend ? '12px' : '14px'}
+				placeholder={legend ? '11px' : '14px'}
 			/>
 		</div>
 
@@ -67,7 +68,7 @@
 
 	<div class="ceFieldGroup">
 		<span class="ceLabel">
-			Position Offsets{#if legend}&nbsp;(empty: 30 in from the corner){/if}
+			Position Offsets{#if legend}&nbsp;(empty: inset from the corner){/if}
 		</span>
 		<div class="ceCardGrid">
 			{#each DIRECTIONS as dir (dir)}

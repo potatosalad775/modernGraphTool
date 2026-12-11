@@ -1,10 +1,11 @@
 import {
 	CHANNELS,
 	isTargetType,
+	type Channel,
 	type FRDataObject,
 	type FRDataPoint
 } from '#lib/types/data-types.js';
-import { curveName, curveVariant, wrapNote } from '#lib/utils/curve-name.js';
+import { curveName, curveVariant, unwrapNote, wrapNote } from '#lib/utils/curve-name.js';
 import type { EqSourceSample } from '#lib/utils/eq-source.js';
 import {
 	curveTraces,
@@ -20,15 +21,15 @@ import {
 } from './curve-traces.js';
 
 /**
- * The rows of the on-graph legend and of the pointer readout: one model, which
- * the Svelte legend (`GraphContainer`) and the d3 readout (`GraphInspection`)
- * both render. Pure: the caller reads the stores and the config.
+ * What the on-graph legend and the pointer readout say about each item on the
+ * graph (a target, a phone, an upload). Pure: the caller reads the stores and
+ * the config.
  *
- * An item (a target, a phone, an upload) is one `LegendItem`: a header row, then
- * child rows where its curves look different. The legend is compact (channels
- * in the suffix, child rows only for set runs and the EQ pair); the readout
- * lists every channel and run, each row pointing at the curve whose value it
- * prints.
+ * The Svelte legend (`GraphContainer`) draws one `LegendPill` per item: its
+ * name, then a key line with a sample and a word for each curve. The d3 readout
+ * (`GraphInspection`) draws one `LegendItem` per item: a header row, then a row
+ * per curve, each pointing at the curve whose value it prints. Both use the
+ * same words for the same curve.
  *
  * Text is English on purpose, like every label drawn in the graph SVG: graph
  * screenshots get shared beyond the site's own locale.
@@ -44,12 +45,6 @@ export interface LineSample {
 	opacity: number;
 }
 
-/** A sample set's runs side by side: one short segment per run colour. */
-export interface RampSample {
-	kind: 'ramp';
-	colors: string[];
-}
-
 /** A set's min/max band, drawn as a small filled block at the band's opacity. */
 export interface BandSample {
 	kind: 'band';
@@ -57,7 +52,7 @@ export interface BandSample {
 	opacity: number;
 }
 
-export type RowSample = LineSample | RampSample | BandSample | null;
+export type RowSample = LineSample | BandSample | null;
 
 /** The curve a readout row prints the value of, and where its dot goes. */
 export interface RowValue {
@@ -84,13 +79,36 @@ export interface LegendRow {
 	value: RowValue | null;
 }
 
-/** One item on the graph: one chip in the legend, one group in the readout. */
+/** One item in the readout: a group of rows. */
 export interface LegendItem {
 	uuid: string;
 	/** The header first, then the children. */
 	rows: LegendRow[];
-	/** The same item folded to one row (`5 runs · L · R`), for a set with run rows; else null. */
-	folded: LegendRow[] | null;
+}
+
+/** One curve in a pill's key line: a sample of its line, then the word that names it. */
+export interface LegendKey {
+	/** Unique within its pill. */
+	key: string;
+	sample: LineSample | BandSample;
+	word: string;
+}
+
+/** One item in the legend: a pill. */
+export interface LegendPill {
+	/** The item's uuid, or `MORE_KEY`. */
+	key: string;
+	/** The colour the pill is tinted in; null for a neutral pill (a target, `+N more`). */
+	tint: string | null;
+	/** A sample before the name, for a pill that is its name alone: a target with no adjustment. */
+	lead: LineSample | null;
+	name: string;
+	/** Drawn in muted regular text, not as a name: the `+N more` pill. */
+	muted: boolean;
+	/** After the name in muted text, or on a line of its own when it does not fit there. */
+	caption: string | null;
+	/** The key line: one entry per curve, or a target's sample and its adjustment summary. */
+	keys: LegendKey[];
 }
 
 /** The enabled EQ: the item it is applied to, the run picked, and the item that draws the result. */
@@ -111,9 +129,6 @@ export interface LegendInput {
 
 /** A sample is drawn at least this wide, so a 1-unit target line still shows its dash. */
 const MIN_SAMPLE_STROKE = 2;
-/** A set caption of more words than this goes on the second line. */
-const SHORT_CAPTION_WORDS = 3;
-
 /** One item as the rows see it: what it draws, and the EQ'd curve paired with it. */
 interface Entry {
 	obj: FRDataObject;
@@ -167,6 +182,9 @@ function runsByIndex(lines: LineTrace[]): RunTrace[] {
 	return [...runs.values()];
 }
 
+/** A channel as the key line and the readout name it. */
+const CHANNEL_WORD: Record<Channel, string> = { L: 'Left', R: 'Right', AVG: 'AVG' };
+
 /** `L · R`: the channels the traces span, left, right, average. */
 function channelList(channels: readonly string[]): string[] {
 	return CHANNELS.filter((c) => channels.includes(c));
@@ -200,10 +218,17 @@ function tidyRow(row: LegendRow): LegendRow {
 }
 
 function tidy(item: LegendItem): LegendItem {
-	return { ...item, rows: item.rows.map(tidyRow), folded: item.folded?.map(tidyRow) ?? null };
+	return { ...item, rows: item.rows.map(tidyRow) };
 }
 
-const isLong = (text: string) => text.trim().split(/\s+/).length > SHORT_CAPTION_WORDS;
+function tidyPill(pill: LegendPill): LegendPill {
+	return {
+		...pill,
+		name: collapse(pill.name),
+		caption: pill.caption && collapse(pill.caption),
+		keys: pill.keys.map((k) => ({ ...k, word: collapse(k.word) }))
+	};
+}
 
 /**
  * `offset +2 dB`: the item is drawn shifted by this much, so its dot and value disagree.
@@ -229,26 +254,31 @@ export function formatFrequency(hz: number): string {
 // ── Legend ─────────────────────────────────────────────────────────────────
 
 /**
- * The legend: one item per curve item, targets first. Channels go in the
- * suffix (`HD 600  L · R`); child rows only where the curves look different,
- * the runs of a sample set (under a ramp of their colours) and the EQ pair. A
- * target's adjustment summary, or a long set caption, is the subtext.
+ * The legend: one pill per curve item, targets first. A phone's key line has a
+ * sample and a word per curve: `Left` / `Right` for channels, the run labels of
+ * a sample set, `With EQ` / `Before EQ` for the EQ pair (whose channel then
+ * follows the name, as a set's caption does). A target is neutral: its sample
+ * leads its name, or sits on the key line before its adjustment summary.
  */
-export function legendItems(input: LegendInput): LegendItem[] {
+export function legendPills(input: LegendInput): LegendPill[] {
 	return entries(input)
-		.map((e) => {
-			if (isTargetType(e.obj)) {
-				const [trace] = listedTraces(e.traces);
-				const row = header(e, lineSample(e, trace, input.style), null);
-				return {
-					uuid: e.obj.uuid,
-					rows: [{ ...row, subtext: e.obj.adjustmentLabel || null }],
-					folded: null
-				};
-			}
-			return phoneItem(e, input.style);
-		})
-		.map(tidy);
+		.map((e) => (isTargetType(e.obj) ? targetPill(e, input.style) : phonePill(e, input.style)))
+		.map(tidyPill);
+}
+
+function targetPill(e: Entry, style: TraceStyle): LegendPill {
+	const [trace] = listedTraces(e.traces);
+	const sample = lineSample(e, trace, style);
+	const summary = e.obj.adjustmentLabel || null;
+	return {
+		key: e.obj.uuid,
+		tint: null,
+		lead: summary ? null : sample,
+		name: curveName(e.obj),
+		muted: false,
+		caption: null,
+		keys: summary ? [{ key: 'adjustment', sample, word: summary }] : []
+	};
 }
 
 function header(e: Entry, sample: RowSample, suffix: string | null): LegendRow {
@@ -267,7 +297,7 @@ function child(key: string, sample: RowSample, name: string): LegendRow {
 	return { key, sample, name, suffix: null, subtext: null, child: true, value: null };
 }
 
-/** The main trace a one-line sample stands for: the first channel as the suffix lists them. */
+/** The main trace that stands for an EQ pair's curve: the first channel as the caption lists them. */
 function firstMain(traces: readonly CurveTrace[]): MainTrace | undefined {
 	const mains = traces.filter((t): t is MainTrace => t.kind === 'main');
 	return mains.sort((a, b) => CHANNELS.indexOf(a.channel) - CHANNELS.indexOf(b.channel))[0];
@@ -281,100 +311,84 @@ function beforeTraces(e: Entry): MainTrace[] {
 	return e.traces.filter((t): t is MainTrace => t.kind === 'main' && t.ghost);
 }
 
+/** The word for a main trace: its channel, or the run that stands in for the average. */
+const mainWord = (t: MainTrace) => (t.fromRun && t.runLabel ? t.runLabel : CHANNEL_WORD[t.channel]);
+
 /** `With EQ`, then `Before EQ`, for an EQ source drawn with its EQ curve; else nothing. */
-function eqPair(e: Entry, style: TraceStyle): LegendRow[] {
+function eqPairKeys(e: Entry, style: TraceStyle): LegendKey[] {
 	if (!e.withEq) return [];
-	const pair: LegendRow[] = [];
+	const pair: LegendKey[] = [];
 	const eqd = firstMain(listedTraces(e.withEq.traces));
 	const before = firstMain(beforeTraces(e));
-	if (eqd) pair.push(child('with-eq', lineSample(e.withEq, eqd, style), 'With EQ'));
-	if (before) pair.push(child('before-eq', lineSample(e, before, style), 'Before EQ'));
+	if (eqd) pair.push({ key: 'with-eq', sample: lineSample(e.withEq, eqd, style), word: 'With EQ' });
+	if (before)
+		pair.push({ key: 'before-eq', sample: lineSample(e, before, style), word: 'Before EQ' });
 	return pair;
 }
 
-/** The sample of an item drawn as one line (its first channel), or as its band alone. */
-function oneSample(e: Entry, lines: LineTrace[], style: TraceStyle): RowSample {
-	const main = firstMain(lines);
-	if (main) return lineSample(e, main, style);
-	const fill = e.traces.find((t): t is FillTrace => t.kind === 'fill');
-	return fill ? bandSample(e, fill, style) : null;
-}
-
-function phoneItem(e: Entry, style: TraceStyle): LegendItem {
+function phonePill(e: Entry, style: TraceStyle): LegendPill {
 	const lines = listedTraces(e.traces);
-	const runs = runsByIndex(lines);
+	const pair = eqPairKeys(e, style);
+	// Muted text beside a bold name needs no parentheses to set it apart.
 	const caption = setCaption(e);
-	const channels = channelList(lines.length > 0 ? lines.map((t) => t.channel) : e.obj.dispChannel);
-	const shortCaption = caption && !isLong(caption) ? caption : null;
-	const subtext = caption && isLong(caption) ? caption : null;
-	// The EQ source run drawn in the average's place: which run it is. Named even
-	// when that run is also listed as a run row.
-	const standIn = beforeTraces(e).find((t) => t.fromRun)?.runLabel;
+	// Left before right, whatever order the channels were picked in.
+	const mains = lines
+		.filter((t): t is MainTrace => t.kind === 'main')
+		.sort((a, b) => CHANNELS.indexOf(a.channel) - CHANNELS.indexOf(b.channel));
+	const keys: LegendKey[] = [
+		...pair,
+		// With its EQ curve, an item's own main traces are the "before" curves the pair lists.
+		...(pair.length > 0 ? [] : mains).map((t) => ({
+			key: t.key,
+			sample: lineSample(e, t, style),
+			word: mainWord(t)
+		})),
+		...runsByIndex(lines).map((t) => ({
+			key: `run${t.index}`,
+			sample: lineSample(e, t, style),
+			word: t.label
+		}))
+	];
+	// A set drawing its band alone still gets a key.
+	const fill = e.traces.find((t): t is FillTrace => t.kind === 'fill');
+	if (keys.length === 0 && fill) {
+		keys.push({ key: 'fill', sample: bandSample(e, fill, style), word: 'Range' });
+	}
 
-	const pair = eqPair(e, style);
-	const runRows = runs.map((t) => child(`run${t.index}`, lineSample(e, t, style), t.label));
-	const sample: RowSample =
-		runs.length > 0
-			? { kind: 'ramp', colors: runs.map((t) => t.color) }
-			: pair.length > 0
-				? null
-				: oneSample(e, lines, style);
-
-	const top = { ...header(e, sample, joined([shortCaption, standIn, ...channels])), subtext };
-	const folded =
-		runs.length > 0
+	// The pair's key line says which curve is which, so its channel and the run
+	// the EQ is applied to follow the name.
+	const pairNote =
+		pair.length > 0
 			? [
-					{
-						...top,
-						suffix: joined([
-							shortCaption,
-							standIn,
-							`${runs.length} ${runs.length === 1 ? 'run' : 'runs'}`,
-							...channels
-						])
-					},
-					...pair
+					beforeTraces(e).find((t) => t.fromRun)?.runLabel,
+					...channelList(lines.length > 0 ? lines.map((t) => t.channel) : e.obj.dispChannel)
 				]
-			: null;
-	return { uuid: e.obj.uuid, rows: [top, ...pair, ...runRows], folded };
+			: [];
+	return {
+		key: e.obj.uuid,
+		tint: keys[0]?.sample.color ?? null,
+		lead: null,
+		name: curveName(e.obj),
+		muted: false,
+		caption: joined([caption && unwrapNote(caption), ...pairNote]),
+		keys
+	};
 }
 
-/** How many rows `rows` take against `MAX_ROWS`: a subtext line counts as half. */
-export function rowWeight(rows: LegendRow[]): number {
-	return rows.reduce((sum, row) => sum + (row.subtext ? 1.5 : 1), 0);
-}
+/** The key of the `+N more` pill, and of the readout's `+N more` row. */
+export const MORE_KEY = 'more';
 
-export interface FoldedLegend {
-	items: LegendItem[];
-	/** How many items were left out; a `+N more` line ends the list when this is above 0. */
-	more: number;
-}
-
-/**
- * Fit `items` in `maxRows`. Sample sets fold to one row first, the last one
- * first, until the list fits. If it still does not, items are left out from
- * the end, keeping one row for the `+N more` line. The first item always
- * stays, even when it alone is over `maxRows`.
- */
-export function foldLegend(items: LegendItem[], maxRows: number): FoldedLegend {
-	const rows = items.map((item) => item.rows);
-	let total = rows.reduce((sum, r) => sum + rowWeight(r), 0);
-	for (let i = items.length - 1; i >= 0 && total > maxRows; i--) {
-		const folded = items[i].folded;
-		if (!folded) continue;
-		total += rowWeight(folded) - rowWeight(rows[i]);
-		rows[i] = folded;
-	}
-	const shown = items.map((item, i) => ({ ...item, rows: rows[i] }));
-	if (total <= maxRows) return { items: shown, more: 0 };
-
-	let used = 0;
-	let kept = 0;
-	while (kept < shown.length && (kept === 0 || used + rowWeight(rows[kept]) + 1 <= maxRows)) {
-		used += rowWeight(rows[kept]);
-		kept++;
-	}
-	return { items: shown.slice(0, kept), more: shown.length - kept };
+/** The neutral pill that ends a legend cut short. */
+export function morePill(more: number): LegendPill {
+	return {
+		key: MORE_KEY,
+		tint: null,
+		lead: null,
+		name: `+${more} more`,
+		muted: true,
+		caption: null,
+		keys: []
+	};
 }
 
 export interface FoldedReadout {
@@ -398,15 +412,12 @@ export function foldReadout(items: LegendItem[], maxRows: number): FoldedReadout
 	return { rows: rows.slice(0, kept), more: rows.slice(kept).filter((row) => row.value).length };
 }
 
-/** The key of the `+N more` row; it is drawn muted, in the name column. */
-export const MORE_KEY = 'more';
-
 /** Children and the `+N more` line are drawn muted, at weight 500; headers in the label colour. */
 export function isMutedRow(row: LegendRow): boolean {
 	return row.child || row.key === MORE_KEY;
 }
 
-/** The line that ends a list `foldLegend` cut short. */
+/** The row that ends a readout cut short; it is drawn muted, in the name column. */
 export function moreRow(more: number): LegendRow {
 	return {
 		key: MORE_KEY,
@@ -419,7 +430,7 @@ export function moreRow(more: number): LegendRow {
 	};
 }
 
-/** The dash of every line the graph draws: the samples share one width that fits the longest. */
+/** The dash of every line the graph draws: the readout's samples share one width that fits the longest. */
 export function drawnDashes(input: LegendInput): string[] {
 	const all = entries(input).flatMap((e) => (e.withEq ? [e, e.withEq] : [e]));
 	return all.flatMap((e) =>
@@ -427,11 +438,11 @@ export function drawnDashes(input: LegendInput): string[] {
 	);
 }
 
-/** The widest a sample gets, in em. */
+/** The widest a readout sample gets, in em. */
 export const MAX_SAMPLE_EM = 3.5;
 
 /**
- * The width every sample shares, in em: 2 while every curve is solid, otherwise
+ * The width every readout sample shares, in em: 2 while every curve is solid, otherwise
  * the longest dash period on the graph (so each sample shows its whole pattern),
  * up to 3.5. `dashes` are in graph units, as `size` is.
  */
@@ -443,8 +454,8 @@ export function sampleWidthEm(dashes: string[], size: number): number {
 // ── Readout ────────────────────────────────────────────────────────────────
 
 /**
- * The pointer readout: the legend's items with every channel and run listed,
- * each on a row of its own that prints its value. A target is one row; a phone
+ * The pointer readout: the legend's items with every channel and run listed in
+ * the legend's words, each on a row of its own that prints its value. A target is one row; a phone
  * is a header with one child per curve, unless it draws only one, which then
  * takes the header's place. The adjustment summary and the y-offset note ride in
  * the suffix, cut short rather than wrapped. The dimmed EQ "before" curve gets a
@@ -462,7 +473,7 @@ const readoutItem =
 		if (isTargetType(e.obj)) {
 			const [trace] = listedTraces(e.traces);
 			const row = header(e, lineSample(e, trace, style), joined([offset, e.obj.adjustmentLabel]));
-			return [{ uuid: e.obj.uuid, rows: [{ ...row, value: valueOf(e, trace) }], folded: null }];
+			return [{ uuid: e.obj.uuid, rows: [{ ...row, value: valueOf(e, trace) }] }];
 		}
 		const eqChannel = pairChannel(e);
 		const children = readoutChildren(e, eqChannel, style);
@@ -471,11 +482,11 @@ const readoutItem =
 		if (children.length === 1 && !e.withEq) {
 			const [only] = children;
 			const row = header(e, only.sample, joined([only.name, only.suffix, offset]));
-			return [{ uuid: e.obj.uuid, rows: [{ ...row, value: only.value }], folded: null }];
+			return [{ uuid: e.obj.uuid, rows: [{ ...row, value: only.value }] }];
 		}
 		const run = beforeTraces(e).find((t) => t.fromRun)?.runLabel;
 		const top = header(e, null, joined([run, eqChannel, ownOffsets(e) ? null : offset]));
-		return [{ uuid: e.obj.uuid, rows: [top, ...children], folded: null }];
+		return [{ uuid: e.obj.uuid, rows: [top, ...children] }];
 	};
 
 /** The EQ curve is an item of its own, and is drawn at an offset its source does not share. */
@@ -521,7 +532,7 @@ function readoutChildren(e: Entry, eqChannel: string | null, style: TraceStyle):
 		const split = ownOffsets(e);
 		const eqOffset = split ? offsetNote(withEq.obj.yOffset, true) : null;
 		const offset = split ? offsetNote(e.obj.yOffset, true) : null;
-		const channelOf = (t: LineTrace) => (eqChannel ? null : t.channel);
+		const channelOf = (t: LineTrace) => (eqChannel ? null : CHANNEL_WORD[t.channel]);
 		return [
 			...eqd.map((t) => valueRow(withEq, t, 'With EQ', joined([channelOf(t), eqOffset]))),
 			...before.map((t) => valueRow(e, t, 'Before EQ', joined([channelOf(t), offset]))),
@@ -532,9 +543,9 @@ function readoutChildren(e: Entry, eqChannel: string | null, style: TraceStyle):
 }
 
 /**
- * A row per curve: a run by its label (`Center  L`); an average by its channel
- * (`L`), or as `Average  L` beside runs, so it is not read as a run's; the EQ
- * source run standing in for the average by that run's label.
+ * A row per curve: a run by its label (`Center  Left`); an average by its channel
+ * (`Left`), or as `Average  Left` beside runs, so it is not read as a run's; the
+ * EQ source run standing in for the average by that run's label.
  */
 function curveRows<T>(
 	lines: LineTrace[],
@@ -542,8 +553,11 @@ function curveRows<T>(
 ): T[] {
 	const hasRuns = lines.some((t) => t.kind === 'run');
 	return lines.map((t) => {
-		if (t.kind === 'run') return row(t, t.label, t.channel);
-		if (t.fromRun && t.runLabel) return row(t, t.runLabel, t.channel);
-		return hasRuns ? row(t, 'Average', t.channel) : row(t, t.channel, null);
+		const channel = CHANNEL_WORD[t.channel];
+		if (t.kind === 'run') return row(t, t.label, channel);
+		if (t.fromRun && t.runLabel) return row(t, t.runLabel, channel);
+		if (!hasRuns) return row(t, channel, null);
+		// A set measured as one averaged channel: `AVG` already says it.
+		return t.channel === 'AVG' ? row(t, channel, null) : row(t, 'Average', channel);
 	});
 }

@@ -1,11 +1,11 @@
 /**
- * The legend in `GraphContainer`: one chip per item, Svelte-rendered SVG, each
- * sized from its rows' measured text.
+ * The legend in `GraphContainer`: one pill per item, Svelte-rendered SVG, each
+ * laid out from its measured text.
  *
- * Measurement is batched: one animation frame reads every row's length and only
- * then writes the sizes. Writing row by row let Svelte resize a chip between
- * reads, so every later read forced a fresh layout. Runs in the `client`
- * project because text lengths need real layout.
+ * Measurement is batched: one animation frame reads every text's length off a
+ * hidden probe and only then writes the sizes. Writing text by text let Svelte
+ * resize a pill between reads, so every later read forced a fresh layout. Runs
+ * in the `client` project because text lengths need real layout.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -18,7 +18,8 @@ import { graphEngine } from '#lib/graph/GraphEngine.svelte.js';
 import { baseline } from '#lib/graph/baseline.js';
 import type { FRDataObject } from '#lib/types/data-types.js';
 
-const NAMES = ['Alpha', 'Bravo Two', 'Charlie Three Long', 'Delta', 'Echo Echo Echo Echo'];
+/** Four items of two lines each: the 8 lines `MAX_ROWS` allows by default. */
+const NAMES = ['Alpha', 'Bravo Two', 'Charlie Three Long', 'Delta'];
 
 function phone(uuid: string, identifier: string): FRDataObject {
 	return {
@@ -51,37 +52,58 @@ function baselineLabel() {
 	return document.querySelector('.fr-graph-baseline-text')?.textContent ?? null;
 }
 
-/** The legend's name lines, as they read: name, two spaces, muted suffix. */
-function rowTexts() {
-	return [...document.querySelectorAll<SVGTextElement>('.fr-graph-label-text')];
+/** The pills as they read: each one's texts in order (name, caption, words). */
+function pillTexts() {
+	return [...document.querySelectorAll('.fr-graph-label-pill')].map((pill) =>
+		[...pill.querySelectorAll('text')].map((text) => text.textContent)
+	);
 }
-/** The text with its no-break spaces read as spaces. */
-const read = (text: SVGTextElement) => text.textContent.replace(/\s/g, ' ');
+const names = () => [...document.querySelectorAll<SVGTextElement>('.fr-graph-label-name')];
+const probes = () => [...document.querySelectorAll<SVGTextElement>('.fr-graph-label-probe')];
 
 function chips() {
-	return [...document.querySelectorAll<SVGRectElement>('.fr-graph-label-chip')].map((rect) => ({
-		x: Number(rect.getAttribute('x')),
-		y: Number(rect.getAttribute('y')),
-		width: Number(rect.getAttribute('width')),
-		height: Number(rect.getAttribute('height'))
-	}));
+	return [...document.querySelectorAll<SVGRectElement>('.fr-graph-label-chip')].map((rect) => {
+		const [x, y] = (rect.parentElement!.getAttribute('transform') ?? '')
+			.replace(/[^\d.,-]/g, '')
+			.split(',')
+			.map(Number);
+		return {
+			x,
+			y,
+			width: Number(rect.getAttribute('width')),
+			height: Number(rect.getAttribute('height')),
+			fill: rect.getAttribute('fill'),
+			stroke: rect.getAttribute('stroke')
+		};
+	});
 }
 
 /** The legend's text size, in graph units. */
-const textSize = () => Number(rowTexts()[0].getAttribute('font-size'));
+const textSize = () => Number(names()[0].getAttribute('font-size'));
 
-/** A chip of one solid-sampled row: 2em of sample, 0.5em to the name, 0.5em of padding each side. */
-const chipWidthFor = (text: SVGTextElement) => text.getComputedTextLength() + 3.5 * textSize();
+/**
+ * A pill of a name over one `AVG` key: as wide as the wider line, plus 0.72em of
+ * padding each side. The key line is a 1.6em sample, 0.36em, then the word.
+ */
+function pillWidthFor(pill: Element) {
+	const size = textSize();
+	const [name, word] = [...pill.querySelectorAll('text')].map((t) => t.getComputedTextLength());
+	return Math.max(name, 1.96 * size + word) + 1.44 * size;
+}
+const pillWidths = () =>
+	[...document.querySelectorAll('.fr-graph-label-pill')].map((pill) =>
+		expect.closeTo(pillWidthFor(pill), 1)
+	);
 
-/** Count reads of row lengths, noting whether any chip was already drawn. */
-function spyOnRowReads() {
+/** Count reads of probe lengths, noting whether any pill was already drawn. */
+function spyOnProbeReads() {
 	const original = SVGTextContentElement.prototype.getComputedTextLength;
-	const reads: { noChipYet: boolean }[] = [];
+	const reads: { noPillYet: boolean }[] = [];
 	vi.spyOn(SVGTextContentElement.prototype, 'getComputedTextLength').mockImplementation(function (
 		this: SVGTextContentElement
 	) {
-		if (this.classList.contains('fr-graph-label-text')) {
-			reads.push({ noChipYet: chips().length === 0 });
+		if (this.classList.contains('fr-graph-label-probe')) {
+			reads.push({ noPillYet: chips().length === 0 });
 		}
 		return original.call(this);
 	});
@@ -93,6 +115,12 @@ async function sizeGraph(width: number) {
 	const svg = document.querySelector<SVGSVGElement>('svg[role="img"]')!;
 	svg.style.width = `${width}px`;
 	svg.style.height = `${(width * 9) / 16}px`;
+	await nextFrame();
+	await nextFrame();
+}
+
+/** A frame to measure, and one more for a `+N more` pill that only then is known. */
+async function settle() {
 	await nextFrame();
 	await nextFrame();
 }
@@ -112,63 +140,109 @@ describe('GraphContainer legend', () => {
 		frStore.clear();
 	});
 
-	it('reads every row in one frame before drawing any chip', async () => {
-		expect(rowTexts()).toHaveLength(NAMES.length);
-		const reads = spyOnRowReads();
+	it('reads every text once, in one frame, before drawing any pill', async () => {
+		// Four names and the one `AVG` they share; the ellipses were measured with the empty graph.
+		expect(
+			probes()
+				.map((p) => p.textContent)
+				.sort()
+		).toEqual([...NAMES, 'AVG'].sort());
+		expect(chips()).toHaveLength(0);
+		const reads = spyOnProbeReads();
 
 		await nextFrame();
 
-		expect(reads).toHaveLength(NAMES.length);
-		expect(reads.every((r) => r.noChipYet)).toBe(true);
+		expect(reads).toHaveLength(NAMES.length + 1);
+		expect(reads.every((r) => r.noPillYet)).toBe(true);
+		expect(probes()).toHaveLength(0);
 	});
 
-	it('draws one chip per item, sized from its row, after one frame', async () => {
+	it('draws one pill per item, sized from its text, after one frame', async () => {
 		await nextFrame();
 
-		expect(textSize()).toBe(12);
-		expect(chips().map((c) => c.width)).toEqual(
-			rowTexts().map((t) => expect.closeTo(chipWidthFor(t)))
-		);
-		expect(chips().map((c) => c.height)).toEqual(NAMES.map(() => 18));
+		expect(textSize()).toBe(11);
+		expect(pillTexts()).toEqual(NAMES.map((name) => [name, 'AVG']));
+		expect(chips().map((c) => c.width)).toEqual(pillWidths());
+		// Two lines of 1.32em and 0.38em of padding top and bottom.
+		chips().forEach((c) => expect(c.height).toBeCloseTo(37.4, 1));
 	});
 
-	it('stacks the chips up from 30 units inside the bottom-left plot corner', async () => {
+	it('stacks the pills up from 22 in and 18 up from the bottom-left plot corner', async () => {
 		await nextFrame();
 		const { xStart, yBottom } = graphEngine.graphGeometry;
 		const placed = chips();
 
-		// Content starts 30 in, so the chip (6 units of padding) at 24.
-		expect(placed.every((c) => c.x === xStart + 24)).toBe(true);
-		expect(placed.at(-1)!.y + placed.at(-1)!.height).toBeCloseTo(yBottom - 30);
-		placed.slice(1).forEach((c, i) => expect(c.y).toBeCloseTo(placed[i].y + 18 + 2));
+		expect(placed.every((c) => c.x === xStart + 22)).toBe(true);
+		expect(placed.at(-1)!.y + placed.at(-1)!.height).toBeCloseTo(yBottom - 18);
+		placed.slice(1).forEach((c, i) => expect(c.y).toBeCloseTo(placed[i].y + 37.4 + 4.62, 1));
 	});
 
-	it('names each row in the label colour, and samples it in the curve colour', async () => {
+	it('names each pill in the label colour, never the curve colour, and keys it with a sample', async () => {
 		await nextFrame();
-		expect(rowTexts().map((t) => t.getAttribute('fill'))).toEqual(
-			NAMES.map(() => 'var(--color-graph-label)')
-		);
-		const samples = [...document.querySelectorAll('.fr-graph-label-sample')];
-		expect(samples.map((s) => s.getAttribute('stroke'))).toEqual(NAMES.map(() => '#00ff00'));
+		const first = document.querySelector('.fr-graph-label-pill')!;
+		const [name, word] = first.querySelectorAll('text');
+		expect(name.getAttribute('fill')).toBe('var(--color-graph-label)');
+		expect(name.getAttribute('font-weight')).toBe('650');
+		expect(word.getAttribute('fill')).toBe('var(--color-graph-label-muted)');
+		expect(word.getAttribute('font-weight')).toBe('400');
+		const sample = first.querySelector('.fr-graph-label-sample')!;
+		expect(sample.getAttribute('stroke')).toBe('#00ff00');
+		expect(Number(sample.getAttribute('stroke-width'))).toBeCloseTo(2.2);
+		// The word follows its sample on the key line, under the name.
+		expect(Number(word.getAttribute('x'))).toBeGreaterThan(Number(sample.getAttribute('x2')));
+		expect(Number(word.getAttribute('y'))).toBeGreaterThan(Number(name.getAttribute('y')));
 	});
 
-	it('puts the channels in a muted suffix after the name', async () => {
+	it('tints a pill in its item colour, pale colours darkened first', async () => {
+		frStore.set('p0', { ...phone('p0', 'Alpha'), colors: { AVG: '#F0E442' } });
+		await tick();
+		await nextFrame();
+		const [pale, green] = chips();
+		expect(green.fill).toBe(
+			'color-mix(in srgb, #00ff00 var(--color-graph-pill-tint, 10%), var(--color-base-100))'
+		);
+		expect(green.stroke).toContain('#00ff00 var(--color-graph-pill-border, 62%)');
+		expect(pale.fill).not.toContain('#F0E442');
+		// The sample keeps the curve's own colour.
+		expect(document.querySelector('.fr-graph-label-sample')!.getAttribute('stroke')).toBe(
+			'#F0E442'
+		);
+	});
+
+	it('keys each channel of a headphone with its own sample and word', async () => {
 		frStore.set('p0', {
 			...phone('p0', 'Alpha'),
 			dispChannel: ['R', 'L'],
+			colors: { L: '#aa0000', R: '#0000aa', AVG: '#00aa00' },
 			channels: {
 				L: phone('x', 'x').channels.AVG!,
 				R: phone('x', 'x').channels.AVG!
 			}
 		});
 		await tick();
-		expect(read(rowTexts()[0])).toBe('Alpha  L · R');
-		const suffix = rowTexts()[0].querySelector('.fr-graph-label-suffix')!;
-		expect(suffix.getAttribute('fill')).toBe('var(--color-graph-label-muted)');
-		expect(suffix.getAttribute('font-weight')).toBe('500');
+		await nextFrame();
+		expect(pillTexts()[0]).toEqual(['Alpha', 'Left', 'Right']);
+		const samples = [...document.querySelector('.fr-graph-label-pill')!.querySelectorAll('line')];
+		expect(samples.map((s) => s.getAttribute('stroke'))).toEqual(['#aa0000', '#0000aa']);
 	});
 
-	it('re-measures a row whose text changes under the same item', async () => {
+	it('leaves a target neutral, its dashed sample before its name', async () => {
+		frStore.set('t', { ...phone('t', 'Flat Target'), type: 'target', dash: '6 3' });
+		await tick();
+		await nextFrame();
+		// Targets come first.
+		expect(pillTexts()[0]).toEqual(['Flat Target']);
+		expect(chips()[0].fill).toBe('var(--color-base-100)');
+		expect(chips()[0].height).toBeCloseTo(22.9, 1);
+		const pill = document.querySelector('.fr-graph-label-pill')!;
+		const sample = pill.querySelector('line')!;
+		expect(sample.getAttribute('stroke-dasharray')).toBe('6 3');
+		expect(Number(pill.querySelector('text')!.getAttribute('x'))).toBeGreaterThan(
+			Number(sample.getAttribute('x2'))
+		);
+	});
+
+	it('re-measures a name that changes under the same item', async () => {
 		await nextFrame();
 		const before = chips()[0].width;
 
@@ -177,7 +251,7 @@ describe('GraphContainer legend', () => {
 		await nextFrame();
 
 		expect(chips()[0].width).toBeGreaterThan(before);
-		expect(chips()[0].width).toBeCloseTo(chipWidthFor(rowTexts()[0]));
+		expect(chips().map((c) => c.width)).toEqual(pillWidths());
 	});
 
 	it('drops a removed item and keeps the others sized', async () => {
@@ -188,38 +262,40 @@ describe('GraphContainer legend', () => {
 		await nextFrame();
 
 		expect(chips()).toHaveLength(NAMES.length - 1);
-		expect(chips().map((c) => c.width)).toEqual(
-			rowTexts().map((t) => expect.closeTo(chipWidthFor(t)))
-		);
+		expect(chips().map((c) => c.width)).toEqual(pillWidths());
 	});
 
-	it('re-measures every row in one batch when a web font finishes loading, chips kept', async () => {
-		await nextFrame();
-		const reads = spyOnRowReads();
+	it('re-measures every text in one batch when a web font finishes loading, pills kept', async () => {
+		await settle();
+		const shown = chips().length;
+		const reads = spyOnProbeReads();
 
 		document.fonts.dispatchEvent(new Event('loadingdone'));
 		await tick();
-		expect(chips()).toHaveLength(NAMES.length);
+		expect(chips()).toHaveLength(shown);
 		await nextFrame();
 
-		expect(reads).toHaveLength(NAMES.length);
+		// Four names, `AVG` and the three ellipses.
+		expect(reads).toHaveLength(NAMES.length + 4);
+		expect(chips()).toHaveLength(shown);
 	});
 
-	it('lists MAX_ROWS rows (8 by default), the last one +N more', async () => {
+	it('counts every line against MAX_ROWS (8 by default) and ends on a neutral +N more pill', async () => {
 		['F', 'G', 'H', 'I', 'J'].forEach((name) => frStore.set(name, phone(name, name)));
 		await tick();
+		await settle();
 
-		expect(rowTexts().map(read)).toEqual([
-			'Alpha  AVG',
-			'Bravo Two  AVG',
-			'Charlie Three Long  AVG',
-			'Delta  AVG',
-			'Echo Echo Echo Echo  AVG',
-			'F  AVG',
-			'G  AVG',
-			'+3 more'
+		// Three pills of two lines, and a line for the last: 7 of 8; a fourth pill would make 9.
+		expect(pillTexts()).toEqual([
+			['Alpha', 'AVG'],
+			['Bravo Two', 'AVG'],
+			['Charlie Three Long', 'AVG'],
+			['+6 more']
 		]);
-		expect(rowTexts().at(-1)!.getAttribute('fill')).toBe('var(--color-graph-label-muted)');
+		const more = names().at(-1)!;
+		expect(more.getAttribute('fill')).toBe('var(--color-graph-label-muted)');
+		expect(more.getAttribute('font-weight')).toBe('400');
+		expect(chips().at(-1)!.fill).toBe('var(--color-base-100)');
 	});
 
 	describe('on a phone-sized graph', () => {
@@ -227,24 +303,73 @@ describe('GraphContainer legend', () => {
 			await sizeGraph(390);
 		});
 
-		it('keeps the text 9px on screen, and lists 5 rows at most', async () => {
-			['F', 'G'].forEach((name) => frStore.set(name, phone(name, name)));
+		it('keeps the text 9px on screen and the same structure and row limit', async () => {
+			frStore.set('F', phone('F', 'F'));
 			await tick();
+			await settle();
 
 			expect(textSize() * (390 / 800)).toBeCloseTo(9);
-			expect(rowTexts().map(read).at(-1)).toBe('+3 more');
-			expect(rowTexts()).toHaveLength(5);
+			expect(pillTexts()).toEqual([
+				['Alpha', 'AVG'],
+				['Bravo Two', 'AVG'],
+				['Charlie Three Long', 'AVG'],
+				['+2 more']
+			]);
+			const sample = document.querySelector('.fr-graph-label-sample')!;
+			expect(Number(sample.getAttribute('stroke-width'))).toBeCloseTo(0.2 * textSize());
 		});
 
-		it('cuts a long name with an ellipsis within 60% of the plot', async () => {
+		it('scales a dash pattern up with the text', async () => {
+			frStore.set('t', { ...phone('t', 'Flat Target'), type: 'target', dash: '6 3' });
+			await tick();
+			await settle();
+			const k = textSize() / 11;
+			const dash = document
+				.querySelector('.fr-graph-label-sample')!
+				.getAttribute('stroke-dasharray');
+			expect(dash!.split(' ').map(Number)).toEqual([
+				expect.closeTo(6 * k, 2),
+				expect.closeTo(3 * k, 2)
+			]);
+		});
+
+		it('cuts a long name with an ellipsis, the pill within 60% of the plot', async () => {
 			frStore.set('p0', phone('p0', 'An Extraordinarily Long Headphone Name With A Variant'));
 			await tick();
-			await nextFrame();
+			await settle();
 
-			const [first] = rowTexts();
 			const { xStart, xEnd } = graphEngine.graphGeometry;
-			expect(read(first)).toMatch(/…$/);
-			expect(chips()[0].width - textSize()).toBeLessThanOrEqual(0.6 * (xEnd - xStart) + 0.5);
+			expect(pillTexts()[0][0]).toMatch(/^An Extra.*…$/);
+			expect(chips()[0].width).toBeLessThanOrEqual(0.6 * (xEnd - xStart) + 0.5);
+			expect(chips()[0].width).toBeGreaterThan(0.55 * (xEnd - xStart));
+		});
+
+		it('moves a caption that does not fit beside the name to a smaller line under it', async () => {
+			const channel = phone('x', 'x').channels.AVG!;
+			const band = { upper: channel.data, lower: channel.data };
+			frStore.set('p0', {
+				...phone('p0', 'Demo Sample Sets Pad Positions'),
+				samples: [{ label: 'Center', AVG: channel }],
+				envelope: { L: band, R: band, AVG: band },
+				showFill: true,
+				sampleDescription: '(Positional Variance Across Five Reseats)'
+			});
+			await tick();
+			await settle();
+			const pill = document.querySelector('.fr-graph-label-pill')!;
+			const sub = pill.querySelector('.fr-graph-label-subtext')!;
+			expect(sub.textContent).toBe('Positional Variance Across Five Reseats');
+			expect(Number(sub.getAttribute('font-size'))).toBeCloseTo(0.88 * textSize());
+			expect(pill.querySelector('.fr-graph-label-caption')).toBeNull();
+
+			// On a wide graph the same caption follows the name on its line.
+			await sizeGraph(1200);
+			await settle();
+			const wide = document.querySelector('.fr-graph-label-pill')!;
+			const caption = wide.querySelector('.fr-graph-label-caption')!;
+			expect(caption.textContent).toBe('Positional Variance Across Five Reseats');
+			expect(caption.getAttribute('y')).toBe(wide.querySelector('text')!.getAttribute('y'));
+			expect(wide.querySelector('.fr-graph-label-subtext')).toBeNull();
 		});
 	});
 });
@@ -275,10 +400,11 @@ describe('GraphContainer legend for the EQ', () => {
 		eqStore.sourceSample = { index: 0, variant: '' };
 		await tick();
 
-		expect(rowTexts().map(read)).toEqual(['Alpha  Center · AVG']);
+		// Polled: a web font landing mid-test has the texts measured once more.
+		await expect.poll(pillTexts).toEqual([['Alpha', 'Center']]);
 	});
 
-	it('pairs the EQ curve with its source: With EQ, then Before EQ', async () => {
+	it('pairs the EQ curve with its source: the channel after the name, With EQ, then Before EQ', async () => {
 		frStore.set('p', phone('p', 'Alpha'));
 		frStore.set('eq', { ...phone('eq', 'Alpha'), type: 'eq', dispSuffix: '(EQ)' });
 		eqStore.isEnabled = true;
@@ -286,7 +412,7 @@ describe('GraphContainer legend for the EQ', () => {
 		eqStore.eqCurveUUID = 'eq';
 		await tick();
 
-		expect(rowTexts().map(read)).toEqual(['Alpha  AVG', 'With EQ', 'Before EQ']);
+		await expect.poll(pillTexts).toEqual([['Alpha', 'AVG', 'With EQ', 'Before EQ']]);
 		const samples = [...document.querySelectorAll('.fr-graph-label-sample')];
 		expect(samples.map((s) => s.getAttribute('opacity'))).toEqual([null, '0.35']);
 	});

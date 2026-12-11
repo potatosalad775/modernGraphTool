@@ -21,28 +21,34 @@
 	import { preferenceBoundStore } from '#lib/stores/preference-bound-store.svelte.js';
 	import { baseline } from '#lib/graph/baseline.js';
 	import {
-		drawnDashes,
-		foldLegend,
-		isMutedRow,
-		legendItems,
-		moreRow,
-		sampleWidthEm,
-		MORE_KEY,
+		legendPills,
+		morePill,
 		type LegendInput,
-		type LegendRow
+		type LegendPill
 	} from '#lib/graph/curve-label-rows.js';
 	import { liveEq } from '#lib/graph/eq-source-context.js';
 	import { readLegendConfig } from '#lib/graph/legend-config.js';
 	import {
-		layoutLegend,
+		dashScale,
+		estimatedLines,
+		foldPills,
+		layoutPill,
 		legendCorner,
-		legendMaxRows,
 		legendScale,
-		legendTextCap,
+		MUTED_WEIGHT,
+		pillColors,
+		pillMaxWidth,
+		pillMetrics,
+		pillProbes,
+		probeKey,
+		probeList,
+		stackPills,
 		SUBTEXT_SCALE,
-		type ChipInput
+		type PillLayout,
+		type PillOptions,
+		type TextProbe
 	} from '#lib/graph/legend-layout.js';
-	import { cutLine, fitText, SUFFIX_GAP, type TextFit } from '#lib/graph/svg-text-fit.js';
+	import { ELLIPSIS, fitText, type TextFit } from '#lib/graph/svg-text-fit.js';
 	import { getConfigValue } from '#lib/utils/config.js';
 	import GraphWatermark from './GraphWatermark.svelte';
 	import GraphXAxis from './GraphXAxis.svelte';
@@ -51,13 +57,11 @@
 	let svgEl = $state<SVGSVGElement | undefined>(undefined);
 
 	// ── Legend (Svelte-managed) ─────────────────────────────────────────────
-	// One chip per item, in plain SVG so the export keeps it. The rows are
-	// `legendItems` (the readout in `GraphInspection` renders the same model), the
-	// geometry is `layoutLegend`; only the text widths are measured here.
+	// One pill per item, in plain SVG so the export keeps it. What a pill says is
+	// `legendPills`, where everything goes is `layoutPill` and `stackPills`; only
+	// the text widths are measured here, on hidden probes.
 	const legendConfig = readLegendConfig();
 	const plotWidth = graphEngine.graphGeometry.xEnd - graphEngine.graphGeometry.xStart;
-	/** `--color-line`, which Tailwind keeps out of the runtime variables. */
-	const LINE_COLOR = 'color-mix(in oklab, var(--color-base-content) 15%, transparent)';
 
 	const legendInput = $derived.by((): LegendInput | null => {
 		if (!graphEngine.isInitialized) return null;
@@ -70,87 +74,117 @@
 		};
 	});
 
-	const legendSize = $derived(
-		legendScale(legendConfig.textSize, graphEngine.renderedWidth, graphEngine.viewBoxWidth)
-	);
-
-	/** The chips to draw, folded to `MAX_ROWS` and ending on `+N more`; not yet measured. */
-	const legend = $derived.by(() => {
-		if (!legendInput) return null;
-		const { size, narrow } = legendSize;
-		const maxRows = legendMaxRows(legendConfig.maxRows, narrow);
-		const { items, more } = foldLegend(legendItems(legendInput), maxRows);
-		const chips: ChipInput[] = items.map((item) => ({ key: item.uuid, rows: item.rows }));
-		if (more > 0) chips.push({ key: MORE_KEY, rows: [moreRow(more)] });
-		const sampleWidth = sampleWidthEm(drawnDashes(legendInput), size) * size;
-		return { chips, size, narrow, sampleWidth };
+	const legendOptions = $derived.by((): PillOptions => {
+		const { textSize, weight } = legendConfig;
+		const { size } = legendScale(textSize, graphEngine.renderedWidth, graphEngine.viewBoxWidth);
+		return {
+			size,
+			weight,
+			maxWidth: pillMaxWidth(plotWidth),
+			dashScale: dashScale(size, textSize)
+		};
 	});
 
-	/** Where a row's text is cut, and the key its measurement is kept under: all its width depends on. */
-	function rowFit(row: LegendRow, size: number, sampleWidth: number, narrow: boolean) {
-		const cap = legendTextCap(plotWidth, size, sampleWidth, row.child);
-		const parts = [size, cap, narrow, isMutedRow(row), row.name, row.suffix, row.subtext];
-		return { cap, key: parts.join('␟') };
-	}
-
-	interface RowMeasure {
-		line: TextFit;
-		sub: TextFit | null;
-	}
-	/** Every drawn row's measurement, by `rowFit` key. A row without one is drawn uncut and measured. */
-	const fits = new SvelteMap<string, RowMeasure>();
+	/** Every text's measurement, by `probeKey`. A text without one sits in the probe group until measured. */
+	const fits = new SvelteMap<string, TextFit>();
 	/**
-	 * The measurements from before a web font loaded. The chips keep their size
-	 * from these for the frame the rows are measured again in, rather than vanish
+	 * The measurements from before a web font loaded. The pills keep their size
+	 * from these for the frame the texts are measured again in, rather than vanish
 	 * for it. It only changes in the turns `fits` does, so it need not be reactive.
 	 */
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
-	const staleFits = new Map<string, RowMeasure>();
+	const staleFits = new Map<string, TextFit>();
 	let fontEpoch = $state(0);
 	let legendEl = $state<SVGGElement | undefined>(undefined);
 
+	const fitOf = (probe: TextProbe) => {
+		const key = probeKey(probe);
+		return fits.get(key) ?? staleFits.get(key);
+	};
+
+	/** An ellipsis in each font a text can be cut in: what the cut adds to its width. */
+	const ellipsisProbes = $derived.by((): TextProbe[] => {
+		const { size, weight } = legendOptions;
+		const sub = size * SUBTEXT_SCALE;
+		return [
+			{ text: ELLIPSIS, size, weight, cap: null },
+			{ text: ELLIPSIS, size, weight: MUTED_WEIGHT, cap: null },
+			{ text: ELLIPSIS, size: sub, weight: MUTED_WEIGHT, cap: null }
+		];
+	});
+	const ellipsisKey = (size: number, weight: string) =>
+		probeKey({ text: ELLIPSIS, size, weight, cap: null });
+
 	/**
-	 * Measure every row not measured yet, all reads before any write, in an
-	 * animation frame: out of the microtask Svelte renders in, where some browsers
-	 * return stale lengths. A row too wide for its cap is cut, and drawn cut once
-	 * `fits` has it.
+	 * The pills to draw, laid out and cut to `MAX_ROWS` lines, and every text they
+	 * are made of. A line count needs the widths (a caption or a key wraps), so
+	 * every item's texts are measured, the ones left out included.
+	 */
+	const legend = $derived.by(() => {
+		if (!legendInput) return null;
+		const options = legendOptions;
+		const pills = legendPills(legendInput);
+		const layouts = pills.map((pill) => layoutPill(pill, options, fitOf));
+		const lines = pills.map((pill, i) => layouts[i]?.lines ?? estimatedLines(pill));
+		const { kept, more } = foldPills(lines, legendConfig.maxRows);
+		const shown: LegendPill[] = pills.slice(0, kept);
+		const drawn: (PillLayout | null)[] = layouts.slice(0, kept);
+		if (more > 0) {
+			const last = morePill(more);
+			shown.push(last);
+			drawn.push(layoutPill(last, options, fitOf));
+		}
+		const probes = [
+			...ellipsisProbes,
+			...[...pills, ...shown.slice(kept)].flatMap((pill) => probeList(pillProbes(pill, options)))
+		];
+		return { size: options.size, layouts: drawn.filter((pill) => pill !== null), probes };
+	});
+
+	/** The texts still to measure, once each. */
+	const pendingProbes = $derived.by(() => {
+		const all = (legend?.probes ?? []).map((probe) => ({ key: probeKey(probe), probe }));
+		return all.filter(
+			({ key }, i) => !fits.has(key) && all.findIndex((other) => other.key === key) === i
+		);
+	});
+
+	/**
+	 * Measure every pending probe, all reads before any write, in an animation
+	 * frame: out of the microtask Svelte renders in, where some browsers return
+	 * stale lengths. A text too wide for its cap is cut, and drawn cut once `fits`
+	 * has it.
 	 */
 	function measureLegend(group: SVGGElement, keep: Set<string>) {
-		const probe = group.querySelector<SVGTextElement>('.fr-graph-label-probe');
-		const ellipsis = probe ? probe.getComputedTextLength() : 0;
-		const subtexts = Array.from(group.querySelectorAll<SVGTextElement>('text[data-fit-sub]'));
-		const measured: [string, RowMeasure][] = [];
-		for (const node of group.querySelectorAll<SVGTextElement>('text[data-fit]')) {
-			const key = node.dataset.fit ?? '';
-			if (fits.has(key) || measured.some(([k]) => k === key)) continue;
-			const cap = Number(node.dataset.cap);
-			const line = fitText(node, cap, ellipsis);
-			const subNode = subtexts.find((sub) => sub.dataset.fitSub === key);
-			const sub = subNode ? fitText(subNode, cap, ellipsis * SUBTEXT_SCALE) : null;
-			measured.push([key, { line, sub }]);
+		const nodes = Array.from(group.querySelectorAll<SVGTextElement>('text[data-fit]'));
+		const measured: Partial<Record<string, TextFit>> = {};
+		// The ellipses first: a cut is sized with the one in its own font.
+		for (const node of nodes) {
+			if (node.dataset.cap) continue;
+			measured[node.dataset.fit ?? ''] = { kept: null, width: node.getComputedTextLength() };
+		}
+		for (const node of nodes) {
+			if (!node.dataset.cap) continue;
+			const key = ellipsisKey(Number(node.dataset.size), node.dataset.weight ?? '');
+			const ellipsis = (measured[key] ?? fits.get(key))?.width ?? 0;
+			measured[node.dataset.fit ?? ''] = fitText(node, Number(node.dataset.cap), ellipsis);
 		}
 		staleFits.clear();
-		for (const [key, fit] of measured) fits.set(key, fit);
+		for (const [key, fit] of Object.entries(measured)) if (fit) fits.set(key, fit);
 		for (const key of Array.from(fits.keys())) if (!keep.has(key)) fits.delete(key);
 	}
 
 	$effect(() => {
-		const current = legend;
 		const group = legendEl;
-		track(fontEpoch);
-		if (!current || !group) return;
-		const { size, sampleWidth, narrow } = current;
-		const keep = new Set(
-			current.chips.flatMap((chip) =>
-				chip.rows.map((row) => rowFit(row, size, sampleWidth, narrow).key)
-			)
-		);
+		track(fontEpoch, pendingProbes);
+		if (!legend || !group) return;
+		const keep = new Set(legend.probes.map(probeKey));
 		const frame = requestAnimationFrame(() => measureLegend(group, keep));
 		return () => cancelAnimationFrame(frame);
 	});
 
 	// A web font that finishes loading after the first measurement (its faces use
-	// `font-display: swap`) changes every width, leaving the chips sized for the
+	// `font-display: swap`) changes every width, leaving the pills sized for the
 	// fallback font. `loadingdone` rather than `fonts.ready`: ready has often
 	// already resolved by mount, before the swapped-in face is requested.
 	$effect(() => {
@@ -164,43 +198,16 @@
 		return () => fonts.removeEventListener('loadingdone', remeasure);
 	});
 
-	/** The chips laid out from the corner, with each row's text cut where it was measured too wide. */
-	const legendChips = $derived.by(() => {
+	/** The pills stacked from the corner, each with its fill and border. */
+	const legendPillsPlaced = $derived.by(() => {
 		if (!legend) return [];
-		const { size, sampleWidth, narrow } = legend;
 		// `LOCATION` is operator config and may name no corner.
 		const positions: Partial<typeof graphEngine.labelPosition> = graphEngine.labelPosition;
 		const anchor = positions[legendConfig.location] ?? graphEngine.labelPosition.BOTTOM_LEFT;
-		const fitOf = (row: LegendRow) => rowFit(row, size, sampleWidth, narrow);
-		const sized = (row: LegendRow) => {
-			const { key } = fitOf(row);
-			return fits.get(key) ?? staleFits.get(key);
-		};
-		const chips = layoutLegend(legend.chips, {
-			corner: legendCorner(anchor, legendConfig.offsets),
-			size,
-			sampleWidth,
-			widths: (_, row) => {
-				const fit = sized(row);
-				return { line: fit?.line.width ?? 0, subtext: fit?.sub?.width ?? 0 };
-			}
-		});
-		return chips.map((chip) => ({
-			...chip,
-			measured: chip.rows.every(({ row }) => sized(row) !== undefined),
-			rows: chip.rows.map((placed) => {
-				const { key, cap } = fitOf(placed.row);
-				const fit = fits.get(key);
-				const { subtext } = placed.row;
-				return {
-					...placed,
-					fitKey: key,
-					cap,
-					muted: isMutedRow(placed.row),
-					line: cutLine(placed.row.name, placed.row.suffix, fit?.line.kept ?? null),
-					subtext: subtext === null ? null : cutLine(subtext, null, fit?.sub?.kept ?? null).name
-				};
-			})
+		const corner = legendCorner(anchor, legendConfig.offsets);
+		return stackPills(legend.layouts, corner, legend.size).map((pill) => ({
+			...pill,
+			colors: pillColors(pill.tint)
 		}));
 	});
 
@@ -359,7 +366,7 @@
 
 	// Notify GraphInspection when the legend changes (hides it while inspection is active)
 	$effect(() => {
-		track(legendChips);
+		track(legendPillsPlaced);
 		if (graphEngine.isInitialized) {
 			graphEngine.graphInspection.onLabelsUpdated();
 		}
@@ -504,36 +511,38 @@
 		/>
 	{/if}
 	<!-- Legend (Svelte-managed) -->
-	{#if legend && legendChips.length > 0}
-		{@const size = legend.size}
+	{#if legend}
 		<g class="fr-graph-label" bind:this={legendEl}>
-			<!-- What an ellipsis adds to a cut row, measured in the legend's own font. -->
-			<text
-				class="fr-graph-label-probe"
-				visibility="hidden"
-				font-size={size}
-				font-weight={legendConfig.weight}
-			>
-				…
-			</text>
-			{#each legendChips as chip (chip.key)}
-				{#if chip.measured}
+			<!-- Texts not measured yet, as they will be drawn. -->
+			<g visibility="hidden" aria-hidden="true">
+				{#each pendingProbes as { key, probe } (key)}
+					<text
+						class="fr-graph-label-probe"
+						font-size={probe.size}
+						font-weight={probe.weight}
+						data-fit={key}
+						data-cap={probe.cap}
+						data-size={probe.size}
+						data-weight={probe.weight}
+					>
+						{probe.text}
+					</text>
+				{/each}
+			</g>
+			{#each legendPillsPlaced as pill (pill.key)}
+				<g class="fr-graph-label-pill" transform="translate({pill.x}, {pill.y})">
 					<rect
 						class="fr-graph-label-chip"
-						x={chip.x}
-						y={chip.y}
-						width={chip.width}
-						height={chip.height}
-						rx={size / 3}
-						fill="var(--color-base-100)"
-						fill-opacity="0.9"
-						stroke={LINE_COLOR}
+						width={pill.width}
+						height={pill.height}
+						rx={pillMetrics(legend.size).radius}
+						fill={pill.colors.fill}
+						fill-opacity="0.95"
+						stroke={pill.colors.stroke}
 						stroke-width="1"
 						vector-effect="non-scaling-stroke"
 					/>
-				{/if}
-				{#each chip.rows as row (row.row.key)}
-					{#each row.shapes as shape, i (i)}
+					{#each pill.samples as shape, i (i)}
 						{#if shape.kind === 'line'}
 							<line
 								class="fr-graph-label-sample"
@@ -558,40 +567,19 @@
 							/>
 						{/if}
 					{/each}
-					<text
-						class="fr-graph-label-text"
-						x={row.textX}
-						y={row.baseline}
-						text-anchor={row.anchor}
-						font-size={size}
-						font-weight={row.muted ? 500 : legendConfig.weight}
-						fill={row.muted ? 'var(--color-graph-label-muted)' : 'var(--color-graph-label)'}
-						data-fit={row.fitKey}
-						data-cap={row.cap}
-					>
-						{row.line.name}{#if row.line.suffix}<tspan
-								class="fr-graph-label-suffix"
-								fill="var(--color-graph-label-muted)"
-								font-weight="500"
-							>
-								{SUFFIX_GAP}{row.line.suffix}
-							</tspan>{/if}
-					</text>
-					{#if row.subtext !== null}
+					{#each pill.texts as text, i (i)}
 						<text
-							class="fr-graph-label-subtext"
-							x={row.textX}
-							y={row.subBaseline}
-							text-anchor={row.anchor}
-							font-size={size * SUBTEXT_SCALE}
-							font-weight="500"
-							fill="var(--color-graph-label-muted)"
-							data-fit-sub={row.fitKey}
+							class="fr-graph-label-{text.role}"
+							x={text.x}
+							y={text.y}
+							font-size={text.size}
+							font-weight={text.weight}
+							fill={text.muted ? 'var(--color-graph-label-muted)' : 'var(--color-graph-label)'}
 						>
-							{row.subtext}
+							{text.text}
 						</text>
-					{/if}
-				{/each}
+					{/each}
+				</g>
 			{/each}
 		</g>
 	{/if}

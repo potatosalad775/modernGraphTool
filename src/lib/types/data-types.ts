@@ -372,9 +372,9 @@ export interface LabelConfig {
 	TEXT_WEIGHT: string;
 }
 
-/** The legend's label config: the shared one, plus how many rows it lists before folding. */
+/** The legend's label config: the shared one, plus how many lines it lists. */
 export interface LegendLabelConfig extends LabelConfig {
-	/** Rows the legend lists before it folds sample sets and ends on `+N more`; 5 at most on a phone. */
+	/** Lines the legend lists, every line of every pill counted, before it ends on `+N more`. */
 	MAX_ROWS: number;
 }
 

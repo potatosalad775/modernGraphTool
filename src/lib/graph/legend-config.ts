@@ -9,11 +9,14 @@ export interface LegendConfig {
 	offsets: LegendOffsets;
 	/** In graph units, like the old `'14px'`. */
 	textSize: number;
+	/** The pointer readout's: `TEXT_SIZE` too, but its card is drawn for 12 where that is unset. */
+	readoutTextSize: number;
 	weight: string;
 	maxRows: number;
 }
 
-export const DEFAULT_TEXT_SIZE = 12;
+export const DEFAULT_TEXT_SIZE = 11;
+export const DEFAULT_READOUT_TEXT_SIZE = 12;
 export const DEFAULT_MAX_ROWS = 8;
 
 const read = (key: string) => getConfigValue(`VISUALIZATION.LABEL.${key}`);
@@ -46,6 +49,7 @@ const positive = (value: number | undefined, fallback: number) =>
 	value !== undefined && value > 0 ? value : fallback;
 
 export function readLegendConfig(): LegendConfig {
+	const textSize = pixelSize(textAt('TEXT_SIZE'));
 	return {
 		location: textAt('LOCATION') ?? 'BOTTOM_LEFT',
 		offsets: {
@@ -54,8 +58,9 @@ export function readLegendConfig(): LegendConfig {
 			up: numberAt('POSITION.UP'),
 			down: numberAt('POSITION.DOWN')
 		},
-		textSize: positive(pixelSize(textAt('TEXT_SIZE')), DEFAULT_TEXT_SIZE),
-		weight: textAt('TEXT_WEIGHT') ?? '600',
+		textSize: positive(textSize, DEFAULT_TEXT_SIZE),
+		readoutTextSize: positive(textSize, DEFAULT_READOUT_TEXT_SIZE),
+		weight: textAt('TEXT_WEIGHT') ?? '650',
 		maxRows: Math.floor(positive(numberAt('MAX_ROWS'), DEFAULT_MAX_ROWS)) || DEFAULT_MAX_ROWS
 	};
 }

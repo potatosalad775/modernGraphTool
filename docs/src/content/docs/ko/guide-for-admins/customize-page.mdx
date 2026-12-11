@@ -125,7 +125,7 @@ docs 사이트에는 실시간 **[Theme Generator](/theme-generator)**가 함께
 	--color-graph-baseline: rgba(0, 0, 0, 0.25); /* Baseline indicator */
 	--color-graph-compare: rgba(0, 0, 0, 0.55); /* History & Compare A/B ghost trace */
 	--color-graph-label: var(--color-base-content); /* Legend and readout names */
-	--color-graph-label-muted: color-mix(in oklab, var(--color-base-content) 80%, transparent); /* Their suffixes and second lines */
+	--color-graph-label-muted: color-mix(in oklab, var(--color-base-content) 80%, transparent); /* Their captions and key lines */
 }
 
 .dark {
@@ -139,6 +139,8 @@ docs 사이트에는 실시간 **[Theme Generator](/theme-generator)**가 함께
 ```
 
 범례와 포인터 값 표시의 글자는 곡선 색이 아니라 `--color-graph-label`과 `--color-graph-label-muted`를 사용하므로, 옅은 색 곡선도 이름은 잘 읽힙니다. 두 변수는 모든 모드에서 `--color-base-content`를 따르기 때문에 `.dark` 값이 없습니다. 다크 테마에 다른 색을 주려면 `.dark`에 값을 지정하세요. 이 변수가 없는 `theme.css`에서도 같은 값을 사용합니다.
+
+범례의 알약 모양 칸은 `--color-base-100` 위에 곡선 색을 옅게 입혀 그립니다. 색을 얼마나 섞을지는 채움의 경우 `--color-graph-pill-tint`(`10%`, `.dark`에서는 `18%`), 테두리의 경우 `--color-graph-pill-border`(`62%`, `.dark`에서는 `55%`)로 정합니다. 두 변수는 `theme.css`에 들어 있지 않으며, 값을 바꾸려면 `theme.css`에 추가하세요.
 
 [uniPEQ 연결](../features/unipeq-link.mdx)의 QR 코드에는 변수가 두 개 더 있습니다. 일부러 `.dark` 값을 두지 않았습니다. 반전된 QR 코드를 모든 카메라 앱이 읽지는 못하므로, 두 모드 모두에서 밝은 바탕에 어두운 코드로 유지합니다. 이 변수가 없는 `theme.css`에서는 기본 콘텐츠 색과 배경색을 사용합니다.
 
@@ -293,10 +295,10 @@ VISUALIZATION: {
   LABEL: {
     LOCATION: "BOTTOM_LEFT",
     POSITION: {
-      LEFT: "0", RIGHT: "30", UP: "30", DOWN: "0",
+      LEFT: "0", RIGHT: "22", UP: "18", DOWN: "0",
     },
-    TEXT_SIZE: "12px",
-    TEXT_WEIGHT: "600",
+    TEXT_SIZE: "11px",
+    TEXT_WEIGHT: "650",
     MAX_ROWS: 8,
   },
   BASELINE_LABEL: {
@@ -328,16 +330,16 @@ Y축(dB)의 기본 표시 범위를 설정합니다.
 
 #### `LABEL`
 
-그래프 위에 표시되는 범례(legend)의 위치, 크기, 굵기, 최대 줄 수를 설정합니다. 범례는 Phone/Target마다 칩 하나로, 선 샘플과 이름, 채널을 보여줍니다. 생략 가능하며, 생략하면 아래 기본값이 적용됩니다.
+그래프 위에 표시되는 범례(legend)의 위치, 크기, 굵기, 최대 줄 수를 설정합니다. 범례는 Phone/Target마다 알약 모양 칸 하나로, 이름과 그 아래에 각 선의 샘플 및 그 선을 가리키는 단어(`Left`, `Right`, 샘플 측정값의 라벨)를 보여줍니다. 생략 가능하며, 생략하면 아래 기본값이 적용됩니다.
 
 - `LOCATION` : 범례 위치 — 기본값 `BOTTOM_LEFT`
   - `BOTTOM_LEFT`, `BOTTOM_RIGHT`, `TOP_LEFT`, `TOP_RIGHT` 중 선택. 오른쪽 모서리에서는 칩이 오른쪽에 맞춰 정렬되고, 각 줄은 이름, 샘플 순서로 표시됩니다.
-- `POSITION` : 범례 위치 세부 조정값 — 기본적으로 모서리에서 양쪽으로 30 단위 안쪽에 놓입니다.
+- `POSITION` : 범례 위치 세부 조정값 — 기본적으로 모서리에서 옆으로 22 단위, 위아래로 18 단위 안쪽에 놓입니다.
   - `x + RIGHT - LEFT`, `y + DOWN - UP` 으로, `LOCATION`이 가리키는 모서리를 기준으로 적용됩니다.
   - 생략한 항목은 그래프 안쪽 방향이면 30, 바깥쪽 방향이면 0이 됩니다. 입력한 항목은 `"0"`을 포함해 입력한 값 그대로 적용됩니다.
-- `TEXT_SIZE` : 범례 글자 크기 (px 단위) — 기본값 `"12px"`. 600px보다 좁게 그려진 그래프에서는 화면에서 최소 9px 높이로 유지됩니다.
-- `TEXT_WEIGHT` : 이름 굵기 (100 ~ 900 중 백 단위 숫자) — 기본값 `"600"`.
-- `MAX_ROWS` : 범례에 표시할 최대 줄 수 — 기본값 `8`. 600px보다 좁게 그려진 그래프에서는 최대 `5`. 타겟의 보정 내용 줄은 반 줄로 셉니다. 한도를 넘으면 샘플 세트가 먼저 한 줄로 접히고, 그래도 넘으면 마지막에 `+N more` 줄이 붙습니다.
+- `TEXT_SIZE` : 범례 글자 크기 (px 단위) — 기본값 `"11px"`. 600px보다 좁게 그려진 그래프에서는 화면에서 최소 9px 높이로 유지됩니다. 포인터 값 표시도 같은 크기를 사용하며, 이 값을 지정하지 않으면 `12px`입니다.
+- `TEXT_WEIGHT` : 이름 굵기 (100 ~ 900 사이의 숫자) — 기본값 `"650"`.
+- `MAX_ROWS` : 범례에 표시할 최대 줄 수 — 기본값 `8`. 그래프 너비와 관계없이 같습니다. 칸 안의 모든 줄을 셉니다: 이름, 이름 아래로 내려간 설명, 샘플이 놓인 각 줄. 칸은 통째로 표시되거나 빠지며, 한도를 넘으면 마지막에 `+N more` 칸이 붙습니다.
 
 #### `BASELINE_LABEL`
 

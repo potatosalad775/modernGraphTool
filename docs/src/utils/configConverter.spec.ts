@@ -251,8 +251,8 @@ describe('VISUALIZATION.LABEL', () => {
 	it('leaves empty POSITION keys out, so the legend keeps its default inset', () => {
 		expect(written(createDefaultConfig())).toEqual({
 			LOCATION: 'BOTTOM_LEFT',
-			TEXT_SIZE: '12px',
-			TEXT_WEIGHT: '600',
+			TEXT_SIZE: '11px',
+			TEXT_WEIGHT: '650',
 			MAX_ROWS: 8
 		});
 	});
@@ -548,8 +548,8 @@ describe('CrinGraph import', () => {
 		const { output } = convertCrinGraphToV2(parseCrinGraphConfig(crinSource));
 		expect(parseV2Config(output).VISUALIZATION.LABEL).toEqual({
 			LOCATION: 'BOTTOM_LEFT',
-			TEXT_SIZE: '12px',
-			TEXT_WEIGHT: '600',
+			TEXT_SIZE: '11px',
+			TEXT_WEIGHT: '650',
 			MAX_ROWS: 8
 		});
 	});

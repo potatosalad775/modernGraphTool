@@ -26,7 +26,7 @@
 	"phone_selector_item_shop": "Купить",
 	"phone_selector_item_more": "Ещё",
 	"phone_selector_item_less": "Свернуть",
-	"phone_selector_item_more_named": "Ещё из описания {name}",
+	"phone_selector_item_more_named": "Показать описание {name} полностью",
 	"phone_selector_item_less_named": "Свернуть описание {name}",
 	"phone_selector_clear_brands_btn": "Сбросить бренды",
 	"phone_selector_no_results": "Ничего не найдено.",

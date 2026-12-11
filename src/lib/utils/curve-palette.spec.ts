@@ -221,12 +221,35 @@ describe('nextCurveColor', () => {
 		expect(nextCurveColor([])).toMatch(/^oklch\(/);
 	});
 
-	it('assigns a fixed neutral grey to targets', () => {
+	it('gives the first target the neutral grey, whatever the palette', () => {
 		// Targets must not consume a palette slot or drift between deployments.
 		expect(nextCurveColor([], palette, { isTarget: true })).toBe(formatOklch(0.65, 0, 0));
 		expect(nextCurveColor(['oklch(0.68 0.16 240)'], undefined, { isTarget: true })).toBe(
 			formatOklch(0.65, 0, 0)
 		);
+	});
+
+	it('gives each further target its own muted shade', () => {
+		const used: string[] = [];
+		for (let i = 0; i < 12; i++) used.push(nextCurveColor(used, palette, { isTarget: true }));
+
+		expect(new Set(used).size).toBe(12);
+		for (const color of used) {
+			const [L, C] = parseOklch(color);
+			// Far below a measurement's chroma, and readable on a light and a dark background.
+			expect(C).toBeLessThanOrEqual(0.07);
+			expect(L).toBeGreaterThanOrEqual(0.55);
+			expect(L).toBeLessThanOrEqual(0.75);
+		}
+	});
+
+	it('skips a target shade a curve on the graph already has', () => {
+		const grey = formatOklch(0.65, 0, 0);
+		const second = nextCurveColor([grey], undefined, { isTarget: true });
+
+		expect(second).not.toBe(grey);
+		// The grey is free again once its target is removed.
+		expect(nextCurveColor([second], undefined, { isTarget: true })).toBe(grey);
 	});
 
 	it('takes the first palette entry when nothing is in use', () => {

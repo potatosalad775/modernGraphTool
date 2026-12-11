@@ -751,10 +751,11 @@ TRACE_STYLING: {
   ],
   CURVE_COLOR_PALETTE_RANDOMIZE: false,
   TARGET_TRACE_DASH: [{ name: "KEMAR DF (KB006x)", dash: "10 10" }],
+  TARGET_TRACE_COLOR: [{ name: "KEMAR DF (KB006x)", color: "#7a8ea8" }],
 },
 ```
 
-Sets the thickness, dash style, color palette, etc., of graph lines. You can also specify different line styles for specific targets.
+Sets the thickness, dash style, color palette, etc., of graph lines. You can also specify different line styles and colors for specific targets.
 
 - `PHONE_TRACE_THICKNESS` : Sets the thickness of Phone (measurement data) graph lines (in px).
 - `TARGET_TRACE_THICKNESS` : Sets the thickness of Target (target curve) graph lines (in px).
@@ -773,6 +774,11 @@ Sets the thickness, dash style, color palette, etc., of graph lines. You can als
     - Accepts values according to the 'stroke-dasharray' attribute. For a detailed explanation, refer to the [MDN documentation](https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/stroke-dasharray).
     - Setting to `0 1` will not display the line.
     - Setting to `null` will display the line as solid.
+- `TARGET_TRACE_COLOR` : Sets the color a specific target starts with.
+  - The `name` field specifies the target's name, written as in `TARGET_TRACE_DASH`.
+  - The `color` field accepts an opaque color: `#rgb` or `#rrggbb`, `oklch(L C H)` with plain numbers, `rgb(...)`, `hsl(...)` or a CSS color name. A value with transparency, or one that is not a color, is ignored and the target gets its default color.
+  - A target without an entry gets a default color. The first target on the graph is a neutral gray, and each further one takes a different muted shade (blue-gray, ochre, green-gray and so on), so several targets can be told apart. These shades are far less saturated than `CURVE_COLOR_PALETTE`, so a target does not look like a measurement, and they never use up a palette entry.
+  - A visitor can still change a target's color in the color picker.
 
 ### `TOPBAR`
 

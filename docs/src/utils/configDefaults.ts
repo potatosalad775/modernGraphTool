@@ -69,6 +69,7 @@ export interface ConfigFormState {
 		CURVE_COLOR_PALETTE: string[];
 		CURVE_COLOR_PALETTE_RANDOMIZE: boolean;
 		TARGET_TRACE_DASH: Array<{ name: string; dash: string }>;
+		TARGET_TRACE_COLOR: Array<{ name: string; color: string }>;
 	};
 	TOPBAR: {
 		TITLE: {
@@ -334,7 +335,8 @@ export function createDefaultConfig(): ConfigFormState {
 				'#F0E442'
 			],
 			CURVE_COLOR_PALETTE_RANDOMIZE: false,
-			TARGET_TRACE_DASH: []
+			TARGET_TRACE_DASH: [],
+			TARGET_TRACE_COLOR: []
 		},
 		TOPBAR: {
 			TITLE: {

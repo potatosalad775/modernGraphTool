@@ -116,7 +116,7 @@ class DataProvider {
 		const first = metaData.files.at(0);
 		const dispSuffix = inputMetadata.dispSuffix ?? (first && 'suffix' in first ? first.suffix : '');
 
-		const colors = getColorForType(sourceType);
+		const colors = getColorForType(sourceType, metaData.identifier);
 
 		const frObject: FRDataObject = {
 			uuid: randomUuid(),

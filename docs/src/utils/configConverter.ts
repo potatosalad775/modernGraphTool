@@ -267,7 +267,8 @@ export function convertV1ToV2(
 			'#F0E442'
 		],
 		CURVE_COLOR_PALETTE_RANDOMIZE: true,
-		TARGET_TRACE_DASH: []
+		TARGET_TRACE_DASH: [],
+		TARGET_TRACE_COLOR: []
 	};
 
 	v2.TOPBAR = v1Config.TOPBAR ?? {
@@ -507,7 +508,8 @@ export function convertCrinGraphToV2(crin: Record<string, any>): ConversionResul
 			'#F0E442'
 		],
 		CURVE_COLOR_PALETTE_RANDOMIZE: false,
-		TARGET_TRACE_DASH: crin.targetDashed ? [] : []
+		TARGET_TRACE_DASH: crin.targetDashed ? [] : [],
+		TARGET_TRACE_COLOR: []
 	};
 
 	// TOPBAR
@@ -1026,7 +1028,9 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 				raw.TRACE_STYLING?.CURVE_COLOR_PALETTE_RANDOMIZE ??
 				defaults.TRACE_STYLING.CURVE_COLOR_PALETTE_RANDOMIZE,
 			TARGET_TRACE_DASH:
-				raw.TRACE_STYLING?.TARGET_TRACE_DASH ?? defaults.TRACE_STYLING.TARGET_TRACE_DASH
+				raw.TRACE_STYLING?.TARGET_TRACE_DASH ?? defaults.TRACE_STYLING.TARGET_TRACE_DASH,
+			TARGET_TRACE_COLOR:
+				raw.TRACE_STYLING?.TARGET_TRACE_COLOR ?? defaults.TRACE_STYLING.TARGET_TRACE_COLOR
 		},
 		TOPBAR: {
 			TITLE: {

@@ -31,6 +31,16 @@ function numberAt(key: string): number | undefined {
 	return Number.isFinite(value) ? value : undefined;
 }
 
+/**
+ * A text size in graph units: a bare number or `px`. Another unit (`em`, `%`)
+ * has no meaning in graph units, so it reads as unset.
+ */
+export function pixelSize(text: string | undefined): number | undefined {
+	return text !== undefined && /^\s*(\d+\.?\d*|\.\d+)\s*(px)?\s*$/i.test(text)
+		? parseFloat(text)
+		: undefined;
+}
+
 /** A number above 0, else `fallback`. */
 const positive = (value: number | undefined, fallback: number) =>
 	value !== undefined && value > 0 ? value : fallback;
@@ -44,7 +54,7 @@ export function readLegendConfig(): LegendConfig {
 			up: numberAt('POSITION.UP'),
 			down: numberAt('POSITION.DOWN')
 		},
-		textSize: positive(numberAt('TEXT_SIZE'), DEFAULT_TEXT_SIZE),
+		textSize: positive(pixelSize(textAt('TEXT_SIZE')), DEFAULT_TEXT_SIZE),
 		weight: textAt('TEXT_WEIGHT') ?? '600',
 		maxRows: Math.floor(positive(numberAt('MAX_ROWS'), DEFAULT_MAX_ROWS)) || DEFAULT_MAX_ROWS
 	};

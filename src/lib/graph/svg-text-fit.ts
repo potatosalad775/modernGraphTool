@@ -36,10 +36,19 @@ export function fitText(node: SVGTextElement, cap: number, ellipsisWidth: number
 
 const trimEnd = (text: string) => text.replace(/[\s·]+$/u, '');
 
+/** The first `count` UTF-16 units of `text`, as SVG counts characters, never half a surrogate pair. */
+function head(text: string, count: number): string {
+	const code = text.charCodeAt(count - 1);
+	const split = count > 0 && count < text.length && code >= 0xd800 && code <= 0xdbff;
+	return text.slice(0, split ? count - 1 : count);
+}
+
 /**
  * A row's name and suffix, drawn as `name`, `SUFFIX_GAP`, `suffix`, cut after
  * `kept` characters of that line. A cut inside the suffix keeps the name whole;
- * a cut inside the name drops the suffix.
+ * a cut inside the name drops the suffix. `kept` counts the text as rendered, so
+ * the strings must hold no runs of spaces for SVG to collapse (`legendItems` and
+ * `readoutItems` collapse them).
  */
 export function cutLine(
 	name: string,
@@ -48,8 +57,8 @@ export function cutLine(
 ): { name: string; suffix: string | null } {
 	if (kept === null) return { name, suffix };
 	if (kept <= name.length || !suffix) {
-		return { name: trimEnd(name.slice(0, kept)) + ELLIPSIS, suffix: null };
+		return { name: trimEnd(head(name, kept)) + ELLIPSIS, suffix: null };
 	}
-	const rest = trimEnd(suffix.slice(0, Math.max(0, kept - name.length - SUFFIX_GAP.length)));
+	const rest = trimEnd(head(suffix, Math.max(0, kept - name.length - SUFFIX_GAP.length)));
 	return rest ? { name, suffix: rest + ELLIPSIS } : { name: name + ELLIPSIS, suffix: null };
 }

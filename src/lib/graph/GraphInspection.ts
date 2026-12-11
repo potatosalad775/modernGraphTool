@@ -6,7 +6,7 @@ import { baseline, compensateAt } from './baseline.js';
 import { lookupFRValueAtFreq } from '#lib/utils/fr-lookup.js';
 import {
 	drawnDashes,
-	foldLegend,
+	foldReadout,
 	formatFrequency,
 	formatLevel,
 	isMutedRow,
@@ -23,6 +23,7 @@ import {
 	legendScale,
 	readoutMaxRows,
 	readoutNameCap,
+	readoutSize,
 	type SampleShape
 } from './legend-layout.js';
 import { cutLine, fitText, SUFFIX_GAP, type TextFit } from './svg-text-fit.js';
@@ -78,6 +79,13 @@ class GraphInspection {
 	private _frame: number | null = null;
 	private _pendingEvent: MouseEvent | null = null;
 	private _config: LegendConfig;
+	/**
+	 * A web font that finishes loading changes every width: the names are written
+	 * out whole and measured again on the next render, as the legend's are.
+	 */
+	private _onFontsLoaded = () => {
+		for (const row of this._rows) row.nameKey = '';
+	};
 
 	constructor(graphEngine: GraphEngine) {
 		this.graphEngine = graphEngine;
@@ -88,6 +96,7 @@ class GraphInspection {
 		this.bisector = (array, x, lo, hi) => byFrequency.left(array, x, lo, hi);
 
 		this._setupInspectionElements();
+		document.fonts.addEventListener('loadingdone', this._onFontsLoaded);
 	}
 
 	_setupInspectionElements() {
@@ -236,19 +245,16 @@ class GraphInspection {
 	_updateReadout(frequency: number, mouseX: number) {
 		const engine = this.graphEngine;
 		const g = engine.graphGeometry;
-		const { size, narrow } = legendScale(
-			this._config.textSize,
-			engine.renderedWidth,
-			engine.viewBoxWidth
-		);
+		const legend = legendScale(this._config.textSize, engine.renderedWidth, engine.viewBoxWidth);
+		const { narrow } = legend;
+		const size = readoutSize(legend.size, g.xEnd - g.xStart);
 		const input: LegendInput = {
 			items: Array.from(frStore.entries.values()),
 			eq: liveEq(),
 			style: engine.traceStyle()
 		};
 		const maxRows = readoutMaxRows(g.yBottom - g.yTop, size, narrow);
-		const { items, more } = foldLegend(readoutItems(input), maxRows);
-		const rows = items.flatMap((item) => item.rows);
+		const { rows, more } = foldReadout(readoutItems(input), maxRows);
 		if (more > 0) rows.push(moreRow(more));
 		const levels = rows.map((row) => (row.value ? this._levelAt(row.value.data, frequency) : null));
 		const sampleWidth = sampleWidthEm(drawnDashes(input), size) * size;
@@ -317,18 +323,28 @@ class GraphInspection {
 				drawShapes(node.sample, place.shapes);
 			}
 		});
-		this._updateDots(rows, levels, mouseX, size);
+		this._updateDots(rows, levels, frequency, mouseX, size);
 
 		this.inspectionGroup.style('opacity', 1);
 	}
 
-	/** A dot where the pointer line crosses each listed curve, on the curve as drawn (offset and all). */
-	private _updateDots(rows: LegendRow[], levels: (number | null)[], x: number, size: number) {
+	/**
+	 * A dot where the pointer line crosses each listed curve, on the curve as drawn
+	 * (offset and all). None past the ends of a curve's data: the value is held
+	 * there, but no line is drawn for the dot to sit on.
+	 */
+	private _updateDots(
+		rows: LegendRow[],
+		levels: (number | null)[],
+		frequency: number,
+		x: number,
+		size: number
+	) {
 		const g = this.graphEngine.graphGeometry;
 		const k = size / 12;
 		const dots = rows.flatMap((row, i) => {
 			const level = levels[i];
-			if (!row.value?.dot || level === null) return [];
+			if (!row.value?.dot || level === null || !spans(row.value.data, frequency)) return [];
 			const y = this.graphEngine.yScale(level + row.value.yOffset);
 			return y >= g.yTop && y <= g.yBottom ? [{ y, color: row.value.color }] : [];
 		});
@@ -378,12 +394,16 @@ class GraphInspection {
 		return compensateAt(splValue, frequency, baseline.channelData);
 	}
 
+	/**
+	 * With `visibility`, not `display: none`: the legend measures its text while
+	 * hidden, and text that is not rendered measures 0 wide.
+	 */
 	_hideLabels() {
-		this.graphEngine.svg.selectAll('.fr-graph-label').style('display', 'none');
+		this.graphEngine.svg.selectAll('.fr-graph-label').style('visibility', 'hidden');
 	}
 
 	_showLabels() {
-		this.graphEngine.svg.selectAll('.fr-graph-label').style('display', 'block');
+		this.graphEngine.svg.selectAll('.fr-graph-label').style('visibility', null);
 	}
 
 	onLabelsUpdated() {
@@ -394,8 +414,20 @@ class GraphInspection {
 
 	destroy() {
 		this._disableMouseTracking();
+		document.fonts.removeEventListener('loadingdone', this._onFontsLoaded);
 		this.inspectionGroup.remove();
 	}
+}
+
+/**
+ * Whether `data` (sorted by frequency) has a curve at `frequency`, both ends
+ * included. The pointer's frequency comes off a log scale, hence the tolerance.
+ */
+function spans(data: FRDataPoint[], frequency: number): boolean {
+	const TOLERANCE = 1e-6;
+	const first = data[0][0];
+	const last = data[data.length - 1][0];
+	return frequency >= first * (1 - TOLERANCE) && frequency <= last * (1 + TOLERANCE);
 }
 
 /** A row's name and its muted suffix, as the legend draws them. */

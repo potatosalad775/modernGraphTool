@@ -512,7 +512,9 @@ describe('dashPeriod', () => {
 		['24 6 3 6', 39],
 		['4,2', 6],
 		['5', 10],
-		['6 2 3', 22]
+		['6 2 3', 22],
+		['4px 2px', 6],
+		['4PX,2', 6]
 	])('reads %j as %d', (dash, period) => {
 		expect(dashPeriod(dash)).toBe(period);
 	});

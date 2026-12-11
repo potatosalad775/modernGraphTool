@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
 	drawnDashes,
 	foldLegend,
+	foldReadout,
 	formatFrequency,
 	formatLevel,
 	legendItems,
@@ -99,6 +100,12 @@ describe('legendItems', () => {
 			width: 2,
 			opacity: 1
 		});
+	});
+
+	it('writes runs of spaces as one, as SVG draws them', () => {
+		const obj = phone({ identifier: ' Phone  A ', dispChannel: ['L'] });
+		expect(legendItems(input([obj]))[0].rows[0].name).toBe('Phone A');
+		expect(readoutItems(input([obj]))[0].rows[0].name).toBe('Phone A');
 	});
 
 	it('lists targets first, whatever the store order', () => {
@@ -291,6 +298,53 @@ describe('foldLegend', () => {
 		expect(foldLegend(items, 5).more).toBe(0);
 		expect(foldLegend(items, 4)).toMatchObject({ more: 1 });
 	});
+
+	it('keeps the first item even when it alone is over the limit', () => {
+		const items = legendItems(input([target({ adjustmentLabel: 'Bass +6.0 dB' }), phone()]));
+		const { items: shown, more } = foldLegend(items, 1);
+		expect(shown.map((item) => item.uuid)).toEqual(['t']);
+		expect(more).toBe(1);
+		expect(foldLegend(items.slice(0, 1), 1)).toEqual({ items: items.slice(0, 1), more: 0 });
+	});
+});
+
+describe('foldReadout', () => {
+	const readoutLines = (items: FRDataObject[], maxRows: number) => {
+		const { rows, more } = foldReadout(readoutItems(input(items)), maxRows);
+		return { lines: rows.map(line), more };
+	};
+	const one = (uuid: string) => phone({ uuid, identifier: uuid, dispChannel: ['L'] });
+
+	it('leaves rows that fit as they are', () => {
+		expect(readoutLines([phone()], 3)).toEqual({ lines: ['Phone A', 'L', 'R'], more: 0 });
+	});
+
+	it('leaves rows out from the end, counting the curves left out', () => {
+		expect(readoutLines(['A', 'B', 'C', 'D'].map(one), 3)).toEqual({
+			lines: ['A  L', 'B  L'],
+			more: 2
+		});
+	});
+
+	it('keeps the header and the rows that fit of an item too long, even the only one', () => {
+		const set = sampleSet({
+			dispChannel: ['L', 'R'],
+			dispSamples: ['sample0_L', 'sample1_L', 'sample0_R', 'sample1_R']
+		});
+		expect(readoutLines([set], 5)).toEqual({
+			lines: ['Phone A', 'Average  L', 'Average  R', 'Center  L'],
+			more: 3
+		});
+	});
+
+	it('does not end on a header, and always keeps the first curve', () => {
+		// Three rows of budget would end on Phone A's header.
+		expect(readoutLines([one('A'), one('B'), phone()], 4)).toEqual({
+			lines: ['A  L', 'B  L'],
+			more: 2
+		});
+		expect(readoutLines([phone(), one('B')], 1)).toEqual({ lines: ['Phone A', 'L'], more: 2 });
+	});
 });
 
 describe('sampleWidthEm', () => {
@@ -382,6 +436,58 @@ describe('readoutItems', () => {
 			'Before EQ  L',
 			'Before EQ  R'
 		]);
+	});
+
+	describe('the EQ pair of a run', () => {
+		const eqCurve = phone({ uuid: 'eq', type: 'eq', dispChannel: ['AVG'] });
+		const eq: LiveEq = { sourceUuid: 'a', sample: { index: 1, variant: '' }, curveUuid: 'eq' };
+
+		it('names the run on the header', () => {
+			const items = readoutItems(input([sampleSet({ showAvg: false }), eqCurve], eq));
+			expect(items[0].rows.map(line)).toEqual(['Phone A  Front · AVG', 'With EQ', 'Before EQ']);
+		});
+
+		it('keeps Before EQ, without a dot, when that run is also drawn as a run', () => {
+			const set = sampleSet({ showAvg: false, dispSamples: ['sample1_AVG'] });
+			const [item] = readoutItems(input([set, eqCurve], eq));
+			expect(item.rows.map(line)).toEqual([
+				'Phone A  Front · AVG',
+				'With EQ',
+				'Before EQ',
+				'Front  AVG'
+			]);
+			expect(item.rows.map((row) => row.value?.dot ?? null)).toEqual([null, true, false, true]);
+		});
+	});
+
+	describe('the EQ pair at different offsets', () => {
+		const pair = (sourceOffset: number, eqOffset: number) =>
+			readoutItems(
+				input(
+					[
+						phone({ dispChannel: ['AVG'], yOffset: sourceOffset }),
+						phone({ uuid: 'eq', type: 'eq', dispChannel: ['AVG'], yOffset: eqOffset })
+					],
+					{ sourceUuid: 'a', sample: null, curveUuid: 'eq' }
+				)
+			)[0].rows.map(line);
+
+		it('notes a shared offset once, on the header', () => {
+			expect(pair(2, 2)).toEqual(['Phone A  AVG · offset +2 dB', 'With EQ', 'Before EQ']);
+		});
+
+		it('notes each curve its own, 0 dB included', () => {
+			expect(pair(2, 0)).toEqual([
+				'Phone A  AVG',
+				'With EQ  offset 0 dB',
+				'Before EQ  offset +2 dB'
+			]);
+			expect(pair(0, -3)).toEqual([
+				'Phone A  AVG',
+				'With EQ  offset −3 dB',
+				'Before EQ  offset 0 dB'
+			]);
+		});
 	});
 
 	it('names the EQ source run standing in for the average by the run', () => {

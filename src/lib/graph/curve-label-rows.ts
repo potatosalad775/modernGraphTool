@@ -187,12 +187,31 @@ function setCaption(e: Entry): string | null {
 	return note && wrapNote(note) === wrapNote(caption) ? null : caption;
 }
 
+/** Runs of spaces as one, as SVG draws them: `cutLine` counts characters in the text as rendered. */
+const collapse = (text: string) => text.replace(/[ \t\r\n]+/g, ' ').trim();
+
+function tidyRow(row: LegendRow): LegendRow {
+	return {
+		...row,
+		name: collapse(row.name),
+		suffix: row.suffix && collapse(row.suffix),
+		subtext: row.subtext && collapse(row.subtext)
+	};
+}
+
+function tidy(item: LegendItem): LegendItem {
+	return { ...item, rows: item.rows.map(tidyRow), folded: item.folded?.map(tidyRow) ?? null };
+}
+
 const isLong = (text: string) => text.trim().split(/\s+/).length > SHORT_CAPTION_WORDS;
 
-/** `offset +2 dB`: the item is drawn shifted by this much, so its dot and value disagree. */
-export function offsetNote(yOffset = 0): string | null {
+/**
+ * `offset +2 dB`: the item is drawn shifted by this much, so its dot and value disagree.
+ * No offset is no note, or `offset 0 dB` with `zero`, for a row beside one that is shifted.
+ */
+export function offsetNote(yOffset = 0, zero = false): string | null {
 	const magnitude = Number(Math.abs(yOffset).toFixed(2));
-	if (!magnitude) return null;
+	if (!magnitude) return zero ? 'offset 0 dB' : null;
 	return `offset ${yOffset > 0 ? '+' : '−'}${magnitude} dB`;
 }
 
@@ -216,18 +235,20 @@ export function formatFrequency(hz: number): string {
  * target's adjustment summary, or a long set caption, is the subtext.
  */
 export function legendItems(input: LegendInput): LegendItem[] {
-	return entries(input).map((e) => {
-		if (isTargetType(e.obj)) {
-			const [trace] = listedTraces(e.traces);
-			const row = header(e, lineSample(e, trace, input.style), null);
-			return {
-				uuid: e.obj.uuid,
-				rows: [{ ...row, subtext: e.obj.adjustmentLabel || null }],
-				folded: null
-			};
-		}
-		return phoneItem(e, input.style);
-	});
+	return entries(input)
+		.map((e) => {
+			if (isTargetType(e.obj)) {
+				const [trace] = listedTraces(e.traces);
+				const row = header(e, lineSample(e, trace, input.style), null);
+				return {
+					uuid: e.obj.uuid,
+					rows: [{ ...row, subtext: e.obj.adjustmentLabel || null }],
+					folded: null
+				};
+			}
+			return phoneItem(e, input.style);
+		})
+		.map(tidy);
 }
 
 function header(e: Entry, sample: RowSample, suffix: string | null): LegendRow {
@@ -252,13 +273,20 @@ function firstMain(traces: readonly CurveTrace[]): MainTrace | undefined {
 	return mains.sort((a, b) => CHANNELS.indexOf(a.channel) - CHANNELS.indexOf(b.channel))[0];
 }
 
+/**
+ * The ghosted "before" curves of an EQ source. From all its traces: `listedTraces`
+ * drops a ghost the run rows already list.
+ */
+function beforeTraces(e: Entry): MainTrace[] {
+	return e.traces.filter((t): t is MainTrace => t.kind === 'main' && t.ghost);
+}
+
 /** `With EQ`, then `Before EQ`, for an EQ source drawn with its EQ curve; else nothing. */
 function eqPair(e: Entry, style: TraceStyle): LegendRow[] {
 	if (!e.withEq) return [];
 	const pair: LegendRow[] = [];
 	const eqd = firstMain(listedTraces(e.withEq.traces));
-	// From all the traces: `listedTraces` drops a ghost the run rows already list.
-	const before = firstMain(e.traces.filter((t) => t.ghost));
+	const before = firstMain(beforeTraces(e));
 	if (eqd) pair.push(child('with-eq', lineSample(e.withEq, eqd, style), 'With EQ'));
 	if (before) pair.push(child('before-eq', lineSample(e, before, style), 'Before EQ'));
 	return pair;
@@ -324,25 +352,49 @@ export interface FoldedLegend {
 /**
  * Fit `items` in `maxRows`. Sample sets fold to one row first, the last one
  * first, until the list fits. If it still does not, items are left out from
- * the end, keeping one row for the `+N more` line.
+ * the end, keeping one row for the `+N more` line. The first item always
+ * stays, even when it alone is over `maxRows`.
  */
 export function foldLegend(items: LegendItem[], maxRows: number): FoldedLegend {
 	const rows = items.map((item) => item.rows);
-	const total = () => rows.reduce((sum, r) => sum + rowWeight(r), 0);
-	for (let i = items.length - 1; i >= 0 && total() > maxRows; i--) {
+	let total = rows.reduce((sum, r) => sum + rowWeight(r), 0);
+	for (let i = items.length - 1; i >= 0 && total > maxRows; i--) {
 		const folded = items[i].folded;
-		if (folded) rows[i] = folded;
+		if (!folded) continue;
+		total += rowWeight(folded) - rowWeight(rows[i]);
+		rows[i] = folded;
 	}
 	const shown = items.map((item, i) => ({ ...item, rows: rows[i] }));
-	if (total() <= maxRows) return { items: shown, more: 0 };
+	if (total <= maxRows) return { items: shown, more: 0 };
 
 	let used = 0;
 	let kept = 0;
-	while (kept < shown.length && used + rowWeight(rows[kept]) + 1 <= maxRows) {
+	while (kept < shown.length && (kept === 0 || used + rowWeight(rows[kept]) + 1 <= maxRows)) {
 		used += rowWeight(rows[kept]);
 		kept++;
 	}
 	return { items: shown.slice(0, kept), more: shown.length - kept };
+}
+
+export interface FoldedReadout {
+	rows: LegendRow[];
+	/** How many curves were left out; a `+N more` line ends the card when this is above 0. */
+	more: number;
+}
+
+/**
+ * Fit the readout's rows in `maxRows`. Rows are left out from the end, keeping
+ * one for the `+N more` line, which counts the curves (the rows with a value)
+ * left out. An item too long to fit keeps its header and the rows that do; a
+ * header is not left as the last row, and the first curve always stays.
+ */
+export function foldReadout(items: LegendItem[], maxRows: number): FoldedReadout {
+	const rows = items.flatMap((item) => item.rows);
+	if (rows.length <= maxRows) return { rows, more: 0 };
+	let kept = Math.max(0, maxRows - 1);
+	if (kept > 0 && !rows[kept - 1].value) kept--;
+	if (kept === 0) kept = rows[0].value ? 1 : 2;
+	return { rows: rows.slice(0, kept), more: rows.slice(kept).filter((row) => row.value).length };
 }
 
 /** The key of the `+N more` row; it is drawn muted, in the name column. */
@@ -374,6 +426,9 @@ export function drawnDashes(input: LegendInput): string[] {
 	);
 }
 
+/** The widest a sample gets, in em. */
+export const MAX_SAMPLE_EM = 3.5;
+
 /**
  * The width every sample shares, in em: 2 while every curve is solid, otherwise
  * the longest dash period on the graph (so each sample shows its whole pattern),
@@ -381,7 +436,7 @@ export function drawnDashes(input: LegendInput): string[] {
  */
 export function sampleWidthEm(dashes: string[], size: number): number {
 	const longest = Math.max(0, ...dashes.map(dashPeriod));
-	return Math.min(3.5, Math.max(2, longest / size));
+	return Math.min(MAX_SAMPLE_EM, Math.max(2, longest / size));
 }
 
 // ── Readout ────────────────────────────────────────────────────────────────
@@ -392,22 +447,24 @@ export function sampleWidthEm(dashes: string[], size: number): number {
  * is a header with one child per curve, unless it draws only one, which then
  * takes the header's place. The adjustment summary and the y-offset note ride in
  * the suffix, cut short rather than wrapped. The dimmed EQ "before" curve gets a
- * value but no dot.
+ * value but no dot. An EQ pair's header names the run the EQ is applied to; its
+ * offset note moves to each row when the EQ curve is shifted differently.
  */
 export function readoutItems(input: LegendInput): LegendItem[] {
-	return entries(input).flatMap((e): LegendItem[] => {
+	return entries(input).flatMap(readoutItem(input.style)).map(tidy);
+}
+
+const readoutItem =
+	(style: TraceStyle) =>
+	(e: Entry): LegendItem[] => {
 		const offset = offsetNote(e.obj.yOffset);
 		if (isTargetType(e.obj)) {
 			const [trace] = listedTraces(e.traces);
-			const row = header(
-				e,
-				lineSample(e, trace, input.style),
-				joined([offset, e.obj.adjustmentLabel])
-			);
+			const row = header(e, lineSample(e, trace, style), joined([offset, e.obj.adjustmentLabel]));
 			return [{ uuid: e.obj.uuid, rows: [{ ...row, value: valueOf(e, trace) }], folded: null }];
 		}
 		const eqChannel = pairChannel(e);
-		const children = readoutChildren(e, eqChannel, input.style);
+		const children = readoutChildren(e, eqChannel, style);
 		// A set drawing only its band has no line to read a value off.
 		if (children.length === 0) return [];
 		if (children.length === 1 && !e.withEq) {
@@ -415,9 +472,14 @@ export function readoutItems(input: LegendInput): LegendItem[] {
 			const row = header(e, only.sample, joined([only.name, only.suffix, offset]));
 			return [{ uuid: e.obj.uuid, rows: [{ ...row, value: only.value }], folded: null }];
 		}
-		const top = header(e, null, joined([eqChannel, offset]));
+		const run = beforeTraces(e).find((t) => t.fromRun)?.runLabel;
+		const top = header(e, null, joined([run, eqChannel, ownOffsets(e) ? null : offset]));
 		return [{ uuid: e.obj.uuid, rows: [top, ...children], folded: null }];
-	});
+	};
+
+/** The EQ curve is an item of its own, and is drawn at an offset its source does not share. */
+function ownOffsets(e: Entry): boolean {
+	return !!e.withEq && offsetNote(e.withEq.obj.yOffset) !== offsetNote(e.obj.yOffset);
 }
 
 /**
@@ -426,7 +488,7 @@ export function readoutItems(input: LegendInput): LegendItem[] {
  */
 function pairChannel(e: Entry): string | null {
 	if (!e.withEq) return null;
-	const lines = [...listedTraces(e.traces), ...listedTraces(e.withEq.traces)];
+	const lines = [...listedTraces(e.traces), ...beforeTraces(e), ...listedTraces(e.withEq.traces)];
 	const channels = new Set(lines.map((t) => t.channel));
 	return channels.size === 1 ? [...channels][0] : null;
 }
@@ -451,16 +513,18 @@ function readoutChildren(e: Entry, eqChannel: string | null, style: TraceStyle):
 	const { withEq } = e;
 	if (withEq) {
 		const eqd = listedTraces(withEq.traces);
-		const before = lines.filter((t) => t.kind === 'main' && t.ghost);
+		// The run the EQ is applied to is also a row of its own when it is drawn as a run.
+		const before: LineTrace[] = beforeTraces(e);
 		const rest = lines.filter((t) => !before.includes(t));
-		// The EQ curve is an item of its own, with its own offset; noted when it differs.
-		const eqOffset =
-			(withEq.obj.yOffset ?? 0) !== (e.obj.yOffset ?? 0) ? offsetNote(withEq.obj.yOffset) : null;
+		// Offsets that differ are noted on every row, `offset 0 dB` included, not on the header.
+		const split = ownOffsets(e);
+		const eqOffset = split ? offsetNote(withEq.obj.yOffset, true) : null;
+		const offset = split ? offsetNote(e.obj.yOffset, true) : null;
 		const channelOf = (t: LineTrace) => (eqChannel ? null : t.channel);
 		return [
 			...eqd.map((t) => valueRow(withEq, t, 'With EQ', joined([channelOf(t), eqOffset]))),
-			...before.map((t) => valueRow(e, t, 'Before EQ', channelOf(t))),
-			...curveRows(rest, (t, name, suffix) => valueRow(e, t, name, suffix))
+			...before.map((t) => valueRow(e, t, 'Before EQ', joined([channelOf(t), offset]))),
+			...curveRows(rest, (t, name, suffix) => valueRow(e, t, name, joined([suffix, offset])))
 		];
 	}
 	return curveRows(lines, (t, name, suffix) => valueRow(e, t, name, suffix));

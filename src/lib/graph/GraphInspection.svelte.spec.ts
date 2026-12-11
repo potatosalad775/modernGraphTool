@@ -217,7 +217,10 @@ describe('GraphInspection', () => {
 				'block'
 			);
 			expect(host.querySelector('.mouse-tracker')).not.toBeNull();
-			expect((host.querySelector('.fr-graph-label') as SVGGElement).style.display).toBe('none');
+			// Not `display: none`: the legend still measures its text while hidden.
+			const label = host.querySelector('.fr-graph-label') as SVGGElement;
+			expect(label.style.visibility).toBe('hidden');
+			expect(label.style.display).toBe('');
 		});
 
 		it('sizes the tracker to the plot area, overhanging both x edges', () => {
@@ -242,7 +245,7 @@ describe('GraphInspection', () => {
 
 			expect(inspection.isEnabled).toBe(false);
 			expect(host.querySelector('.mouse-tracker')).toBeNull();
-			expect((host.querySelector('.fr-graph-label') as SVGGElement).style.display).toBe('block');
+			expect((host.querySelector('.fr-graph-label') as SVGGElement).style.visibility).toBe('');
 			expect((host.querySelector('.fr-graph-inspection') as SVGGElement).style.display).toBe(
 				'none'
 			);
@@ -368,6 +371,59 @@ describe('GraphInspection', () => {
 			// And the text grows to stay 9px on screen.
 			const size = Number(host.querySelector('.inspection-frequency')!.getAttribute('font-size'));
 			expect(size * (390 / 800)).toBeCloseTo(9);
+		});
+
+		it('keeps the header and the rows that fit of an item too long for the card', () => {
+			// One set alone: header, two averages and six runs, nine rows against 7.
+			frStore.delete('a');
+			const run = { L: channel(81), R: channel(79) };
+			addPhone('set', 'Set', 80, {
+				dispChannel: ['L', 'R'],
+				samples: [run, run, run],
+				dispSamples: ['sample0_L', 'sample1_L', 'sample2_L', 'sample0_R', 'sample1_R', 'sample2_R']
+			} as Partial<FRDataObject>);
+			engine.renderedWidth = 390;
+			hoverAt(1000);
+
+			const lines = readout();
+			expect(lines).toHaveLength(7);
+			expect(lines[0]).toBe('Set');
+			expect(lines[1]).toBe('Average  L = +80.0 dB');
+			expect(lines.at(-1)).toBe('+3 more');
+			expect(dots()).toHaveLength(5);
+		});
+
+		it("shrinks its text, not the legend's, where a large TEXT_SIZE would not fit beside the pointer", () => {
+			addPhone('b', 'An Extraordinarily Long Headphone Name '.repeat(4).trim(), 70);
+			(inspection as unknown as { _config: { textSize: number } })._config.textSize = 40;
+			for (const hz of [60, 632, 6000]) {
+				hoverAt(hz);
+				const { x, width } = card();
+				const pointer = engine.xScale(hz);
+				expect(x >= pointer || x + width <= pointer, `at ${hz} Hz`).toBe(true);
+			}
+			const size = Number(host.querySelector('.inspection-frequency')!.getAttribute('font-size'));
+			expect(size).toBeLessThan(40);
+		});
+
+		it('measures the names again once a web font has loaded', () => {
+			hoverAt(1000);
+			const name = rowNodes()[0].querySelector('.inspection-name') as SVGTextElement;
+			const measure = vi.spyOn(name, 'getComputedTextLength');
+
+			hoverAt(1500);
+			expect(measure).not.toHaveBeenCalled();
+
+			document.fonts.dispatchEvent(new Event('loadingdone'));
+			hoverAt(2000);
+			expect(measure).toHaveBeenCalled();
+			expect(text(name)).toBe('Phone A  AVG');
+		});
+
+		it('stops listening for fonts when destroyed', () => {
+			const remove = vi.spyOn(document.fonts, 'removeEventListener');
+			inspection.destroy();
+			expect(remove).toHaveBeenCalledWith('loadingdone', expect.any(Function));
 		});
 	});
 
@@ -567,6 +623,25 @@ describe('GraphInspection', () => {
 			expect(dots()).toEqual([{ y: engine.yScale(79 + 5), fill: '#00ff00' }]);
 		});
 
+		it('marks a curve up to both ends of its data, and not past them', () => {
+			const data: FRDataPoint[] = [
+				[100, 80],
+				[10000, 80]
+			];
+			addPhone('a', 'Phone A', 80, {
+				channels: { AVG: { data, metadata: { minFreq: 100, maxFreq: 10000 } } }
+			});
+			const at = (hz: number) => {
+				inspection._updateReadout(hz, engine.xScale(hz));
+				return dots().length;
+			};
+
+			expect([100, 1000, 10000].map(at)).toEqual([1, 1, 1]);
+			expect([50, 15000].map(at)).toEqual([0, 0]);
+			// The value is still read, held at the nearest end.
+			expect(readout()).toEqual(['Phone A  AVG = +80.0 dB']);
+		});
+
 		it('leaves out the dimmed curve before EQ, and a curve off the plot', () => {
 			addPhone('a', 'Phone A', 80);
 			addPhone('eq', 'Phone A', 85, { type: 'eq', dispSuffix: '(EQ)' });
@@ -653,15 +728,19 @@ describe('GraphInspection', () => {
 			expect(rowNodes().map((row) => row.querySelector('.inspection-name'))).toEqual(before);
 		});
 
-		it('measures every row before it moves any (one layout a frame)', () => {
+		it('writes every text, then measures every row, then moves them (one layout a frame)', () => {
 			addPhone('b', 'Phone B', 70);
-			hoverAt(1000);
+			// A cold render: no name is measured yet, so both are written and read.
 			const calls: string[] = [];
+			const measured: Element[] = [];
+			const inCard = (node: Node) => !!node.parentElement?.closest('.inspection-values');
 			const proto = SVGTextElement.prototype;
 			const measure = proto.getComputedTextLength;
 			const setAttribute = Element.prototype.setAttribute;
+			const textContent = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent')!;
 			vi.spyOn(proto, 'getComputedTextLength').mockImplementation(function (this: SVGTextElement) {
 				calls.push('read');
+				measured.push(this);
 				return measure.call(this);
 			});
 			vi.spyOn(Element.prototype, 'setAttribute').mockImplementation(function (
@@ -669,14 +748,25 @@ describe('GraphInspection', () => {
 				name: string,
 				value: string
 			) {
-				if (this.closest('.inspection-values') && (name === 'x' || name === 'y'))
-					calls.push('move');
+				if (inCard(this) && (name === 'x' || name === 'y')) calls.push('move');
 				return setAttribute.call(this, name, value);
+			});
+			vi.spyOn(Node.prototype, 'textContent', 'set').mockImplementation(function (
+				this: Node,
+				value: string | null
+			) {
+				if (inCard(this)) calls.push('text');
+				textContent.set!.call(this, value);
 			});
 
 			hoverAt(1500);
 			vi.restoreAllMocks();
 
+			const names = rowNodes().map((row) => row.querySelector('.inspection-name'));
+			expect(names).toHaveLength(2);
+			for (const name of names) expect(measured).toContain(name);
+			expect(calls).toContain('text');
+			expect(calls.lastIndexOf('text')).toBeLessThan(calls.indexOf('read'));
 			expect(calls.lastIndexOf('read')).toBeLessThan(calls.indexOf('move'));
 		});
 
@@ -765,12 +855,12 @@ describe('GraphInspection', () => {
 			const label = engine.svg.append('g').attr('class', 'fr-graph-label');
 
 			inspection.onLabelsUpdated();
-			expect(label.node()!.style.display).toBe('');
+			expect(label.node()!.style.visibility).toBe('');
 
 			inspection.setEnabled(true);
-			label.style('display', 'block');
+			label.style('visibility', null);
 			inspection.onLabelsUpdated();
-			expect(label.node()!.style.display).toBe('none');
+			expect(label.node()!.style.visibility).toBe('hidden');
 		});
 	});
 

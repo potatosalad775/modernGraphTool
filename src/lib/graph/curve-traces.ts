@@ -135,13 +135,14 @@ export function traceStroke(
 /**
  * The length of one repeat of a `stroke-dasharray`, in the same units; 0 for a
  * solid line (no gap, as `'1 0'`, or nothing to parse). An odd-length list
- * repeats twice before it starts over, as SVG draws it.
+ * repeats twice before it starts over, as SVG draws it. A `px` length is a user
+ * unit; other units are not converted.
  */
 export function dashPeriod(dash: string): number {
 	const parts = dash
 		.trim()
 		.split(/[\s,]+/)
-		.map(Number)
+		.map((part) => Number(part.replace(/px$/i, '')))
 		.filter((n) => Number.isFinite(n) && n >= 0);
 	const gaps = parts.filter((_, i) => i % 2 === 1);
 	if (parts.length === 0 || (parts.length % 2 === 0 && gaps.every((g) => g === 0))) return 0;

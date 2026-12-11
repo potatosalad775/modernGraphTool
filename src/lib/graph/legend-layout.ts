@@ -1,4 +1,4 @@
-import type { LegendRow, RowSample } from './curve-label-rows.js';
+import { MAX_SAMPLE_EM, type LegendRow, type RowSample } from './curve-label-rows.js';
 
 /**
  * Where the legend chips and the readout card put things, in graph (viewBox)
@@ -61,23 +61,35 @@ export function legendTextCap(
 /** Room kept for the value column when sizing names: `−12.3 dB` in tabular figures is about 4em. */
 const READOUT_VALUE_EM = 5;
 
+/** A readout name always has this much room, in em: `readoutSize` shrinks the text to keep it. */
+const READOUT_MIN_NAME_EM = 4;
+
+/** What a readout row takes beside its name and its sample: padding, indent, gaps and the value. */
+function readoutFixed(size: number): number {
+	const m = rowMetrics(size);
+	return 2 * m.readoutPadX + m.indent + m.sampleGap + 2 * m.readoutGap + READOUT_VALUE_EM * size;
+}
+
+/**
+ * The readout's text size: the legend's, or less where a row with the widest
+ * sample and a 4em name would not fit in half the plot (a large `TEXT_SIZE`, a
+ * very narrow phone). The legend keeps its own size.
+ */
+export function readoutSize(legendSize: number, plotWidth: number): number {
+	const rowEm = readoutFixed(1) + MAX_SAMPLE_EM + READOUT_MIN_NAME_EM;
+	return Math.min(legendSize, plotWidth / 2 / rowEm);
+}
+
 /**
  * How wide a readout name may get, suffix included, so the value column stays
  * put: 20em, or less where the card would otherwise be wider than half the
  * plot. A card that fits in half the plot always has room on one side of the
  * pointer, so it never covers the pointer line (it did on a phone, where the
- * text is large against the plot).
+ * text is large against the plot). At a `readoutSize` that leaves 4em or more.
  */
 export function readoutNameCap(plotWidth: number, size: number, sampleWidth: number): number {
-	const m = rowMetrics(size);
-	const fixed =
-		2 * m.readoutPadX +
-		m.indent +
-		sampleWidth +
-		m.sampleGap +
-		2 * m.readoutGap +
-		READOUT_VALUE_EM * size;
-	return Math.max(4 * size, Math.min(20 * size, plotWidth / 2 - fixed));
+	const room = plotWidth / 2 - readoutFixed(size) - sampleWidth;
+	return Math.max(0, Math.min(20 * size, room));
 }
 
 /** How many rows the readout lists under the frequency: as many as the plot holds, 7 on a phone. */

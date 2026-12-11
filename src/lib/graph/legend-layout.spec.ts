@@ -8,6 +8,8 @@ import {
 	legendScale,
 	legendTextCap,
 	readoutMaxRows,
+	readoutNameCap,
+	readoutSize,
 	type LegendOffsets
 } from './legend-layout.js';
 import { cutLine } from './svg-text-fit.js';
@@ -75,6 +77,26 @@ describe('legendScale', () => {
 	it('cuts a legend row at 60% of the plot, sample and indent included', () => {
 		expect(legendTextCap(770, 12, 24, false)).toBeCloseTo(462 - 24 - 6);
 		expect(legendTextCap(770, 12, 24, true)).toBeCloseTo(462 - 24 - 6 - 10.8);
+	});
+});
+
+describe('readoutSize', () => {
+	it('keeps the legend size where the card fits in half the plot', () => {
+		expect(readoutSize(12, 770)).toBe(12);
+		// A 390px phone: 9px on screen is 18.5 units.
+		expect(readoutSize(18.46, 770)).toBe(18.46);
+	});
+
+	it('shrinks where it would not, leaving a name 4em whatever the sample width', () => {
+		const size = readoutSize(40, 770);
+		expect(size).toBeLessThan(40);
+		expect(readoutNameCap(770, size, 3.5 * size)).toBeCloseTo(4 * size);
+		expect(readoutNameCap(770, size, 2 * size)).toBeCloseTo(5.5 * size);
+	});
+
+	it('never lets a name take more than the room there is', () => {
+		expect(readoutNameCap(770, 12, 24)).toBe(240);
+		expect(readoutNameCap(770, 40, 140)).toBe(0);
 	});
 });
 
@@ -290,6 +312,11 @@ describe('cutLine', () => {
 			name: 'Sennheiser…',
 			suffix: null
 		});
+	});
+
+	it('never cuts between the two halves of a surrogate pair', () => {
+		expect(cutLine('AB😀CD', null, 3)).toEqual({ name: 'AB…', suffix: null });
+		expect(cutLine('AB😀CD', null, 4)).toEqual({ name: 'AB😀…', suffix: null });
 	});
 
 	it('ends the name on the ellipsis when only the gap would survive', () => {

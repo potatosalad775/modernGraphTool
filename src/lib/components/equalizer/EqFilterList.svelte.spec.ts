@@ -895,11 +895,11 @@ describe('EqFilterList', () => {
 			await render(EqFilterList);
 
 			await page.getByRole('button', { name: 'About Ear (dB)' }).click();
-			await expect.element(page.getByText('Peak, 2750 Hz')).toBeVisible();
+			await expect.element(page.getByText('Peak, 2750 Hz, Q 1')).toBeVisible();
 			await userEvent.keyboard('{Escape}');
 
 			await page.getByRole('button', { name: 'About Bass (dB)' }).click();
-			await expect.element(page.getByText('Low Shelf, 105 Hz')).toBeVisible();
+			await expect.element(page.getByText('Low Shelf, 105 Hz, Q 0.707')).toBeVisible();
 			await expect.element(page.getByText('Tilts the bass.')).toBeVisible();
 		});
 

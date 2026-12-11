@@ -390,7 +390,7 @@ describe('TargetCustomizer', () => {
 				.click();
 
 			await expect.element(page.getByText('Low shelf at 105 Hz')).toBeInTheDocument();
-			await expect.element(page.getByText('Low Shelf, 105 Hz')).toBeInTheDocument();
+			await expect.element(page.getByText('Low Shelf, 105 Hz, Q 0.707')).toBeInTheDocument();
 		});
 
 		// The tooltip on the name is the pointer's alone: touch and the keyboard read it here.
@@ -401,7 +401,7 @@ describe('TargetCustomizer', () => {
 				.getByRole('button', { name: m.info_popover_about({ topic: 'Treble (dB)' }) })
 				.click();
 
-			await expect.element(page.getByText('High Shelf, 2500 Hz')).toBeInTheDocument();
+			await expect.element(page.getByText('High Shelf, 2500 Hz, Q 0.42')).toBeInTheDocument();
 		});
 
 		it('has no info button for a tilt without a description, which has nothing to say', async () => {

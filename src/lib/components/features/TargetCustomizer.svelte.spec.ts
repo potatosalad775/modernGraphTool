@@ -230,7 +230,7 @@ describe('TargetCustomizer', () => {
 			await vi.waitFor(() => expect(applyTargetAdjustment).toHaveBeenCalledTimes(1));
 
 			const applied = frStore.get(UUID)!;
-			expect(applied.adjustmentLabel).toBe('(Bass: +2.0dB)');
+			expect(applied.adjustmentLabel).toBe('Bass +2.0 dB');
 			expect(applied.channels).not.toEqual(item.channels);
 			expect(commandHistory.canUndo).toBe(false);
 		});
@@ -244,7 +244,7 @@ describe('TargetCustomizer', () => {
 
 			await slider('Bass').fill('5');
 			await vi.waitFor(() => expect(commandHistory.canUndo).toBe(true));
-			expect(frStore.get(UUID)!.adjustmentLabel).toBe('(Bass: +5.0dB)');
+			expect(frStore.get(UUID)!.adjustmentLabel).toBe('Bass +5.0 dB');
 
 			commandHistory.undo(frStore);
 			expect(commandHistory.canUndo).toBe(false);
@@ -263,7 +263,7 @@ describe('TargetCustomizer', () => {
 				const initial = frStore.get(UUID)!.channels;
 				await slider('Bass').fill('5');
 				await vi.waitFor(() => expect(commandHistory.canUndo).toBe(true));
-				expect(frStore.get(UUID)!.adjustmentLabel).toBe('(Bass: +5.0dB)');
+				expect(frStore.get(UUID)!.adjustmentLabel).toBe('Bass +5.0 dB');
 				return initial;
 			}
 
@@ -283,7 +283,7 @@ describe('TargetCustomizer', () => {
 
 				await expect.element(slider('Bass')).toHaveValue('2');
 				expect(targetAdjustmentStore.get(UUID).values.bass).toBe(2);
-				expect(frStore.get(UUID)!.adjustmentLabel).toBe('(Bass: +2.0dB)');
+				expect(frStore.get(UUID)!.adjustmentLabel).toBe('Bass +2.0 dB');
 				expect(frStore.get(UUID)!.channels).toEqual(initial);
 			});
 
@@ -306,7 +306,7 @@ describe('TargetCustomizer', () => {
 
 				await expect.element(slider('Bass')).toHaveValue('5');
 				expect(targetAdjustmentStore.get(UUID).values.bass).toBe(5);
-				expect(frStore.get(UUID)!.adjustmentLabel).toBe('(Bass: +5.0dB)');
+				expect(frStore.get(UUID)!.adjustmentLabel).toBe('Bass +5.0 dB');
 				expect(frStore.get(UUID)!.channels).toEqual(edited);
 				// The effect re-applies the redone record; it must leave the entry as it was.
 				await vi.waitFor(() =>
@@ -330,7 +330,7 @@ describe('TargetCustomizer', () => {
 
 				commandHistory.redo(frStore);
 				expect(targetAdjustmentStore.get(UUID).values.bass).toBe(5);
-				expect(frStore.get(UUID)!.adjustmentLabel).toBe('(Bass: +5.0dB)');
+				expect(frStore.get(UUID)!.adjustmentLabel).toBe('Bass +5.0 dB');
 			});
 		});
 	});

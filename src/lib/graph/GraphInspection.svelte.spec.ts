@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as d3 from 'd3';
 import GraphInspection from './GraphInspection.js';
 import type { GraphEngine } from './GraphEngine.svelte.js';
+import type { TraceStyle } from './curve-traces.js';
 import { frStore } from '#lib/stores/fr-store.svelte.js';
 import { eqStore } from '#lib/stores/eq-store.svelte.js';
 import { graphStore } from '#lib/stores/graph-store.svelte.js';
@@ -10,8 +11,8 @@ import { runShade } from '#lib/utils/curve-palette.js';
 
 /**
  * The inspection overlay reads `frStore` and writes SVG. It runs in the client
- * project because the layout pass measures each label with `getBBox()`, which
- * only returns real numbers for an element in the document.
+ * project because the card is sized from measured text, which only has real
+ * lengths for an element in the document.
  */
 
 const GEOMETRY = { xStart: 60, xEnd: 760, yTop: 20, yBottom: 400 };
@@ -19,7 +20,11 @@ const GEOMETRY = { xStart: 60, xEnd: 760, yTop: 20, yBottom: 400 };
 interface FakeEngine {
 	svg: d3.Selection<SVGSVGElement, unknown, null, undefined>;
 	graphGeometry: typeof GEOMETRY;
+	viewBoxWidth: number;
+	renderedWidth: number;
 	xScale: d3.ScaleLogarithmic<number, number>;
+	yScale: d3.ScaleLinear<number, number>;
+	traceStyle(): TraceStyle;
 }
 
 let host: SVGSVGElement;
@@ -35,7 +40,12 @@ function makeEngine(): FakeEngine {
 	return {
 		svg: d3.select(host),
 		graphGeometry: GEOMETRY,
-		xScale: d3.scaleLog().domain([20, 20000]).range([GEOMETRY.xStart, GEOMETRY.xEnd])
+		viewBoxWidth: 800,
+		renderedWidth: 0,
+		xScale: d3.scaleLog().domain([20, 20000]).range([GEOMETRY.xStart, GEOMETRY.xEnd]),
+		// 50 dB across the plot, centred on 75.
+		yScale: d3.scaleLinear().domain([50, 100]).range([GEOMETRY.yBottom, GEOMETRY.yTop]),
+		traceStyle: () => ({ phoneThickness: 2, targetThickness: 1, fillOpacity: 0.3 })
 	};
 }
 
@@ -60,6 +70,24 @@ function addPhone(uuid: string, identifier: string, db: number, extra: Partial<F
 		channels: { L: channel(db), R: channel(db - 2), AVG: channel(db - 1) },
 		dispChannel: ['AVG'],
 		colors: { L: '#ff0000', R: '#0000ff', AVG: '#00ff00' },
+		dash: '',
+		...extra
+	} as FRDataObject);
+}
+
+function addTarget(
+	uuid: string,
+	identifier: string,
+	db: number,
+	extra: Partial<FRDataObject> = {}
+) {
+	frStore.set(uuid, {
+		uuid,
+		type: 'target',
+		identifier,
+		channels: { AVG: channel(db) },
+		dispChannel: ['AVG'],
+		colors: { AVG: '#888888' },
 		dash: '',
 		...extra
 	} as FRDataObject);
@@ -96,9 +124,39 @@ function hoverAt(hz: number) {
 	hoverAtX(engine.xScale(hz));
 }
 
-function labels(): string[] {
-	return [...host.querySelectorAll('.inspection-values g text')].map((n) => n.textContent);
+const rowNodes = () => [...host.querySelectorAll<SVGGElement>('.inspection-row')];
+/** The text with its no-break spaces read as spaces. */
+const text = (node: Element | null) => (node?.textContent ?? '').replace(/\s/g, ' ');
+
+/** The card's rows as they read: `name  suffix`, then ` = value` for a row that has one. */
+function readout(): string[] {
+	return rowNodes().map((row) => {
+		const name = text(row.querySelector('.inspection-name'));
+		const value = text(row.querySelector('.inspection-value'));
+		return value ? `${name} = ${value}` : name;
+	});
 }
+
+const frequency = () => text(host.querySelector('.inspection-frequency'));
+
+/** The card in graph units: its group's translation and its rect's size. */
+function card() {
+	const group = host.querySelector('.inspection-values') as SVGGElement;
+	const [x, y] = (group.getAttribute('transform') ?? '').match(/-?[\d.]+/g)!.map(Number);
+	const rect = host.querySelector('.inspection-card') as SVGRectElement;
+	return {
+		x,
+		y,
+		width: Number(rect.getAttribute('width')),
+		height: Number(rect.getAttribute('height'))
+	};
+}
+
+const dots = () =>
+	[...host.querySelectorAll<SVGCircleElement>('.inspection-dot')].map((dot) => ({
+		y: Number(dot.getAttribute('cy')),
+		fill: dot.getAttribute('fill')
+	}));
 
 describe('GraphInspection', () => {
 	beforeEach(() => {
@@ -128,6 +186,7 @@ describe('GraphInspection', () => {
 		graphStore.baselineMode = 'off';
 		eqStore.isEnabled = false;
 		eqStore.sourcePhoneUUID = null;
+		eqStore.eqCurveUUID = null;
 		vi.unstubAllGlobals();
 	});
 
@@ -140,7 +199,7 @@ describe('GraphInspection', () => {
 			const line = host.querySelector('.inspection-line') as SVGLineElement;
 			expect(line.getAttribute('y1')).toBe(String(GEOMETRY.yTop));
 			expect(line.getAttribute('y2')).toBe(String(GEOMETRY.yBottom));
-			expect(line.getAttribute('stroke-dasharray')).toBe('2,2');
+			expect(line.getAttribute('stroke-dasharray')).toBe('2 3');
 		});
 
 		it('does not attach a mouse tracker until enabled', () => {
@@ -149,8 +208,8 @@ describe('GraphInspection', () => {
 	});
 
 	describe('setEnabled', () => {
-		it('shows the group, adds the tracker and hides curve labels', () => {
-			engine.svg.append('text').attr('class', 'fr-graph-label');
+		it('shows the group, adds the tracker and hides the legend', () => {
+			engine.svg.append('g').attr('class', 'fr-graph-label');
 			inspection.setEnabled(true);
 
 			expect(inspection.isEnabled).toBe(true);
@@ -158,7 +217,10 @@ describe('GraphInspection', () => {
 				'block'
 			);
 			expect(host.querySelector('.mouse-tracker')).not.toBeNull();
-			expect((host.querySelector('.fr-graph-label') as SVGTextElement).style.display).toBe('none');
+			// Not `display: none`: the legend still measures its text while hidden.
+			const label = host.querySelector('.fr-graph-label') as SVGGElement;
+			expect(label.style.visibility).toBe('hidden');
+			expect(label.style.display).toBe('');
 		});
 
 		it('sizes the tracker to the plot area, overhanging both x edges', () => {
@@ -176,14 +238,14 @@ describe('GraphInspection', () => {
 			expect(rect.getAttribute('height')).toBe(String(GEOMETRY.yBottom - GEOMETRY.yTop));
 		});
 
-		it('removes the tracker and restores labels when disabled', () => {
-			engine.svg.append('text').attr('class', 'fr-graph-label');
+		it('removes the tracker and restores the legend when disabled', () => {
+			engine.svg.append('g').attr('class', 'fr-graph-label');
 			inspection.setEnabled(true);
 			inspection.setEnabled(false);
 
 			expect(inspection.isEnabled).toBe(false);
 			expect(host.querySelector('.mouse-tracker')).toBeNull();
-			expect((host.querySelector('.fr-graph-label') as SVGTextElement).style.display).toBe('block');
+			expect((host.querySelector('.fr-graph-label') as SVGGElement).style.visibility).toBe('');
 			expect((host.querySelector('.fr-graph-inspection') as SVGGElement).style.display).toBe(
 				'none'
 			);
@@ -196,17 +258,16 @@ describe('GraphInspection', () => {
 		});
 	});
 
-	describe('frequency readout', () => {
+	describe('frequency', () => {
 		beforeEach(() => inspection.setEnabled(true));
 
-		it('reports whole Hz at every frequency, never abbreviated to kHz', () => {
+		it('reads in whole hertz with a thousands separator, never in kHz', () => {
 			// Value within 2%, not exact: the harness's clientX lands a fraction of a
 			// pixel off, which on a log axis is a constant *relative* frequency error.
 			for (const hz of [500, 5000]) {
 				hoverAt(hz);
-				const text = host.querySelector('.inspection-frequency')!.textContent;
-				expect(text).toMatch(/^\d+Hz$/);
-				expect(Math.abs(Number(text.replace('Hz', '')) / hz - 1)).toBeLessThan(0.02);
+				expect(frequency()).toMatch(/^[\d,]+ Hz$/);
+				expect(Math.abs(Number(frequency().replace(/[^\d]/g, '')) / hz - 1)).toBeLessThan(0.02);
 			}
 		});
 
@@ -215,33 +276,25 @@ describe('GraphInspection', () => {
 			// ~19870 Hz, because one unreachable pixel is a constant ~0.65% of the
 			// frequency on a log scale — 0.13 Hz at 20 Hz, but 130 Hz at 20 kHz.
 			hoverAtX(GEOMETRY.xEnd + 3);
-			expect(host.querySelector('.inspection-frequency')!.textContent).toBe('20000Hz');
+			expect(frequency()).toBe('20,000 Hz');
 
 			hoverAtX(GEOMETRY.xStart - 3);
-			expect(host.querySelector('.inspection-frequency')!.textContent).toBe('20Hz');
+			expect(frequency()).toBe('20 Hz');
+		});
+
+		it('is the first line of the card, at weight 600', () => {
+			addPhone('a', 'Phone A', 80);
+			hoverAt(1000);
+			const freq = host.querySelector('.inspection-frequency') as SVGTextElement;
+			const firstRow = rowNodes()[0].querySelector('.inspection-name') as SVGTextElement;
+			expect(Number(freq.getAttribute('y'))).toBeLessThan(Number(firstRow.getAttribute('y')));
+			expect(freq.getAttribute('font-weight')).toBe('600');
 		});
 
 		it('pins the vertical line to the plot edge inside the overhang', () => {
 			hoverAtX(GEOMETRY.xEnd + 3);
 			const line = host.querySelector('.inspection-line') as SVGLineElement;
 			expect(Number(line.getAttribute('x1'))).toBeCloseTo(GEOMETRY.xEnd, 0);
-		});
-
-		it('centres the readout in the middle of the plot', () => {
-			hoverAt(1000);
-			expect(host.querySelector('.inspection-frequency')!.getAttribute('text-anchor')).toBe(
-				'middle'
-			);
-		});
-
-		it('flips the anchor near the right and left edges', () => {
-			hoverAt(19500);
-			expect(host.querySelector('.inspection-frequency')!.getAttribute('text-anchor')).toBe('end');
-
-			hoverAt(21);
-			expect(host.querySelector('.inspection-frequency')!.getAttribute('text-anchor')).toBe(
-				'start'
-			);
 		});
 
 		it('tracks the cursor with the vertical line', () => {
@@ -252,31 +305,153 @@ describe('GraphInspection', () => {
 		});
 	});
 
-	describe('value list', () => {
+	describe('the card', () => {
+		beforeEach(() => {
+			inspection.setEnabled(true);
+			addPhone('a', 'Phone A', 80);
+		});
+
+		it('sits right of the pointer, 18 units a row, 25 from the plot top', () => {
+			hoverAt(1000);
+			const pointer = engine.xScale(1000);
+			const { x, y, height } = card();
+			expect(x).toBeGreaterThan(pointer);
+			expect(y).toBe(GEOMETRY.yTop + 10);
+			// The frequency and one row: 18 each, plus the text size.
+			expect(height).toBe(18 * 2 + 12);
+		});
+
+		it('flips left of the pointer near the right edge, and stays inside the plot', () => {
+			hoverAt(15000);
+			const { x, width } = card();
+			expect(x + width).toBeLessThan(engine.xScale(15000));
+			expect(x).toBeGreaterThanOrEqual(GEOMETRY.xStart);
+		});
+
+		it('keeps the values in one right-aligned column', () => {
+			addPhone('b', 'A Much Longer Headphone Name', 70);
+			hoverAt(1000);
+			const values = rowNodes().map((row) => row.querySelector('.inspection-value')!);
+			expect(values.map((v) => v.getAttribute('x'))).toEqual([
+				values[0].getAttribute('x'),
+				values[0].getAttribute('x')
+			]);
+			expect(values[0].getAttribute('text-anchor')).toBe('end');
+			expect((values[0] as SVGTextElement).style.fontVariantNumeric).toBe('tabular-nums');
+		});
+
+		it('cuts a name too long for the card with an ellipsis', () => {
+			addPhone('b', 'An Extraordinarily Long Headphone Name '.repeat(4).trim(), 70);
+			hoverAt(1000);
+			const name = rowNodes()[1].querySelector('.inspection-name') as SVGTextElement;
+			expect(name.textContent).toMatch(/…$/);
+			// `readoutNameCap`: at most 20 × the text size.
+			expect(name.getComputedTextLength()).toBeLessThanOrEqual(240 + 0.5);
+		});
+
+		it('never covers the pointer line, even with long names on a phone', () => {
+			addPhone('b', 'An Extraordinarily Long Headphone Name '.repeat(4).trim(), 70);
+			addTarget('t', 'A Target With A Rather Long Name Too', 70);
+			engine.renderedWidth = 390;
+			for (const hz of [60, 300, 632, 1500, 6000]) {
+				hoverAt(hz);
+				const { x, width } = card();
+				const pointer = engine.xScale(hz);
+				expect(x >= pointer || x + width <= pointer, `at ${hz} Hz`).toBe(true);
+			}
+		});
+
+		it('lists at most 7 rows on a phone, ending on +N more', () => {
+			for (const id of ['B', 'C', 'D', 'E', 'F', 'G', 'H', 'I']) addPhone(id, id, 70);
+			engine.renderedWidth = 390;
+			hoverAt(1000);
+			const lines = readout();
+			expect(lines).toHaveLength(7);
+			expect(lines.at(-1)).toBe('+3 more');
+			// And the text grows to stay 9px on screen.
+			const size = Number(host.querySelector('.inspection-frequency')!.getAttribute('font-size'));
+			expect(size * (390 / 800)).toBeCloseTo(9);
+		});
+
+		it('keeps the header and the rows that fit of an item too long for the card', () => {
+			// One set alone: header, two averages and six runs, nine rows against 7.
+			frStore.delete('a');
+			const run = { L: channel(81), R: channel(79) };
+			addPhone('set', 'Set', 80, {
+				dispChannel: ['L', 'R'],
+				samples: [run, run, run],
+				dispSamples: ['sample0_L', 'sample1_L', 'sample2_L', 'sample0_R', 'sample1_R', 'sample2_R']
+			} as Partial<FRDataObject>);
+			engine.renderedWidth = 390;
+			hoverAt(1000);
+
+			const lines = readout();
+			expect(lines).toHaveLength(7);
+			expect(lines[0]).toBe('Set');
+			expect(lines[1]).toBe('Average  L = +80.0 dB');
+			expect(lines.at(-1)).toBe('+3 more');
+			expect(dots()).toHaveLength(5);
+		});
+
+		it("shrinks its text, not the legend's, where a large TEXT_SIZE would not fit beside the pointer", () => {
+			addPhone('b', 'An Extraordinarily Long Headphone Name '.repeat(4).trim(), 70);
+			(inspection as unknown as { _config: { textSize: number } })._config.textSize = 40;
+			for (const hz of [60, 632, 6000]) {
+				hoverAt(hz);
+				const { x, width } = card();
+				const pointer = engine.xScale(hz);
+				expect(x >= pointer || x + width <= pointer, `at ${hz} Hz`).toBe(true);
+			}
+			const size = Number(host.querySelector('.inspection-frequency')!.getAttribute('font-size'));
+			expect(size).toBeLessThan(40);
+		});
+
+		it('measures the names again once a web font has loaded', () => {
+			hoverAt(1000);
+			const name = rowNodes()[0].querySelector('.inspection-name') as SVGTextElement;
+			const measure = vi.spyOn(name, 'getComputedTextLength');
+
+			hoverAt(1500);
+			expect(measure).not.toHaveBeenCalled();
+
+			document.fonts.dispatchEvent(new Event('loadingdone'));
+			hoverAt(2000);
+			expect(measure).toHaveBeenCalled();
+			expect(text(name)).toBe('Phone A  AVG');
+		});
+
+		it('stops listening for fonts when destroyed', () => {
+			const remove = vi.spyOn(document.fonts, 'removeEventListener');
+			inspection.destroy();
+			expect(remove).toHaveBeenCalledWith('loadingdone', expect.any(Function));
+		});
+	});
+
+	describe('rows', () => {
 		beforeEach(() => inspection.setEnabled(true));
 
-		it('lists one row per displayed channel, labelled with the channel', () => {
+		it('lists each channel of a phone under its name, with its level', () => {
 			addPhone('a', 'Phone A', 80, { dispChannel: ['L', 'R'] });
 			hoverAt(1000);
 
-			expect(labels()).toEqual(['Phone A (L): 80.0dB', 'Phone A (R): 78.0dB']);
+			expect(readout()).toEqual(['Phone A', 'L = +80.0 dB', 'R = +78.0 dB']);
 		});
 
-		it('omits the channel suffix for targets and shows them first', () => {
+		it('puts a phone that draws one curve on one row', () => {
 			addPhone('a', 'Phone A', 80);
-			frStore.set('t', {
-				uuid: 't',
-				type: 'target',
-				identifier: 'Harman Target',
-				channels: { AVG: channel(75) },
-				dispChannel: ['AVG'],
-				colors: { AVG: '#888888' },
-				dash: ''
-			} as FRDataObject);
+			hoverAt(1000);
+			expect(readout()).toEqual(['Phone A  AVG = +79.0 dB']);
+		});
+
+		it('lists targets first, with their adjustment summary', () => {
+			addPhone('a', 'Phone A', 80);
+			addTarget('t', 'Harman Target', 75, { adjustmentLabel: 'Tilt −0.8 dB/oct' });
 
 			hoverAt(1000);
-			expect(labels()[0]).toBe('Harman Target: 75.0dB');
-			expect(labels()[1]).toBe('Phone A (AVG): 79.0dB');
+			expect(readout()).toEqual([
+				'Harman Target  Tilt −0.8 dB/oct = +75.0 dB',
+				'Phone A  AVG = +79.0 dB'
+			]);
 		});
 
 		it('carries the variant suffix, so two variants stay distinguishable', () => {
@@ -284,29 +459,16 @@ describe('GraphInspection', () => {
 			addPhone('b', 'Phone A', 70, { dispSuffix: 'Modded' });
 
 			hoverAt(1000);
-			expect(labels()).toEqual(['Phone A Stock (AVG): 79.0dB', 'Phone A Modded (AVG): 69.0dB']);
+			expect(readout()).toEqual([
+				'Phone A Stock  AVG = +79.0 dB',
+				'Phone A Modded  AVG = +69.0 dB'
+			]);
 		});
 
-		it('carries the target adjustment summary', () => {
-			frStore.set('t', {
-				uuid: 't',
-				type: 'target',
-				identifier: 'Harman Target',
-				adjustmentLabel: '(Tilt: -0.8dB/oct)',
-				channels: { AVG: channel(75) },
-				dispChannel: ['AVG'],
-				colors: { AVG: '#888888' },
-				dash: ''
-			} as FRDataObject);
-
+		it('prints a level below zero with a real minus sign', () => {
+			addPhone('a', 'Phone A', -2);
 			hoverAt(1000);
-			expect(labels()[0]).toBe('Harman Target (Tilt: -0.8dB/oct): 75.0dB');
-		});
-
-		it('does not leave a double space when the suffix is empty', () => {
-			addPhone('a', 'Phone A', 80, { dispSuffix: '' });
-			hoverAt(1000);
-			expect(labels()[0]).toBe('Phone A (AVG): 79.0dB');
+			expect(readout()).toEqual(['Phone A  AVG = −3.0 dB']);
 		});
 
 		it('skips hidden curves', () => {
@@ -314,33 +476,31 @@ describe('GraphInspection', () => {
 			addPhone('b', 'Phone B', 70, { hidden: true });
 
 			hoverAt(1000);
-			expect(labels()).toHaveLength(1);
-			expect(labels()[0]).toContain('Phone A');
+			expect(readout()).toEqual(['Phone A  AVG = +79.0 dB']);
 		});
 
-		it('renders a backdrop behind every row', () => {
+		it('names the header in the label colour and the channels muted', () => {
 			addPhone('a', 'Phone A', 80, { dispChannel: ['L', 'R'] });
 			hoverAt(1000);
 
-			expect(host.querySelectorAll('.inspection-values g rect')).toHaveLength(2);
-		});
-
-		it('colours each row with its channel colour', () => {
-			addPhone('a', 'Phone A', 80, { dispChannel: ['L', 'R'] });
-			hoverAt(1000);
-
-			const fills = [...host.querySelectorAll('.inspection-values g text')].map((n) =>
-				n.getAttribute('fill')
+			const fills = rowNodes().map((row) =>
+				row.querySelector('.inspection-name')!.getAttribute('fill')
 			);
-			expect(fills).toEqual(['#ff0000', '#0000ff']);
+			expect(fills).toEqual([
+				'var(--color-graph-label)',
+				'var(--color-graph-label-muted)',
+				'var(--color-graph-label-muted)'
+			]);
 		});
 
-		it('clears the previous rows on each move', () => {
-			addPhone('a', 'Phone A', 80);
+		it("draws each row's sample in its curve's colour", () => {
+			addPhone('a', 'Phone A', 80, { dispChannel: ['L', 'R'] });
 			hoverAt(1000);
-			hoverAt(2000);
 
-			expect(labels()).toHaveLength(1);
+			const strokes = rowNodes().map(
+				(row) => row.querySelector('.inspection-sample line')?.getAttribute('stroke') ?? null
+			);
+			expect(strokes).toEqual([null, '#ff0000', '#0000ff']);
 		});
 
 		it('names a run by its curator label and channel', () => {
@@ -349,15 +509,13 @@ describe('GraphInspection', () => {
 					{ label: 'Center', L: channel(81), R: channel(79) },
 					{ label: 'Front', L: channel(83), R: channel(77) }
 				],
-				dispSamples: ['sample1_L'],
-				colors: { L: '#ff0000', R: '#0000ff', AVG: '#00ff00' }
+				dispSamples: ['sample1_L']
 			} as Partial<FRDataObject>);
 
 			hoverAt(1000);
-			expect(labels()[1]).toBe('  Phone A (Front, L): 83.0dB');
-			expect([...host.querySelectorAll('.inspection-values g text')][1].getAttribute('fill')).toBe(
-				runShade('#ff0000', 1, 2)
-			);
+			expect(readout()).toEqual(['Phone A', 'Average  AVG = +79.0 dB', 'Front  L = +83.0 dB']);
+			const run = rowNodes()[2].querySelector('.inspection-sample line')!;
+			expect(run.getAttribute('stroke')).toBe(runShade('#ff0000', 1, 2));
 		});
 
 		it('falls back to a 1-based ordinal for an unlabelled run', () => {
@@ -365,53 +523,19 @@ describe('GraphInspection', () => {
 			// numbered the file.
 			addPhone('a', 'Phone A', 80, {
 				samples: [{ L: channel(81) }, { L: channel(83) }],
-				dispSamples: ['sample1_L']
-			} as Partial<FRDataObject>);
-
-			hoverAt(1000);
-			expect(labels()[1]).toBe('  Phone A (Sample 2, L): 83.0dB');
-		});
-
-		it('reports runs from a set that also draws a fill', () => {
-			// Hovering never reported these before the two sample concepts were
-			// unified — this branch only ever saw multi-sample items.
-			addPhone('a', 'Phone A', 80, {
-				samples: [{ label: 'Fit A', L: channel(81), R: channel(79), AVG: channel(80) }],
-				dispSamples: ['sample0_AVG'],
-				showFill: true
-			} as Partial<FRDataObject>);
-
-			hoverAt(1000);
-			expect(labels()[1]).toBe('  Phone A (Fit A, AVG): 80.0dB');
-		});
-
-		it('ignores run keys that do not name a real run', () => {
-			addPhone('a', 'Phone A', 80, {
-				samples: [{ L: channel(81) }],
-				dispSamples: ['AVG', 'sample9_L']
-			} as Partial<FRDataObject>);
-
-			hoverAt(1000);
-			expect(labels()).toHaveLength(1);
-		});
-
-		it('lists no average row while the average is switched off', () => {
-			// The average is not drawn, so it is not read out either.
-			addPhone('a', 'Phone A', 80, {
-				samples: [{ label: 'Center', L: channel(81) }],
-				dispSamples: ['sample0_L'],
+				dispSamples: ['sample1_L'],
 				showAvg: false
 			} as Partial<FRDataObject>);
 
 			hoverAt(1000);
-			expect(labels()).toEqual(['  Phone A (Center, L): 81.0dB']);
+			expect(readout()).toEqual(['Phone A  Sample 2 · L = +83.0 dB']);
 		});
 
-		it('lists nothing for a fill-only set', () => {
+		it('lists nothing for a set that draws only its band', () => {
 			addPhone('a', 'Phone A', 80, { showFill: true, showAvg: false });
 
 			hoverAt(1000);
-			expect(labels()).toEqual([]);
+			expect(readout()).toEqual([]);
 		});
 
 		it('reads the EQ source run in place of the average, named by the run', () => {
@@ -424,119 +548,110 @@ describe('GraphInspection', () => {
 			eqStore.sourceSample = { index: 0, variant: '' };
 
 			hoverAt(1000);
-			// A ghosted run, not "(AVG)" — and not indented, as it stands in for the average.
-			expect(labels()).toEqual(['Phone A (Center, AVG): 70.0dB']);
+			expect(readout()).toEqual(['Phone A  Center · AVG = +70.0 dB']);
 		});
 
-		it('still reads the average when the average is the EQ source', () => {
-			addPhone('a', 'Phone A', 80, {
-				samples: [{ label: 'Center', AVG: channel(70) }]
-			} as Partial<FRDataObject>);
+		it('reads the EQ pair as With EQ and Before EQ, under one name', () => {
+			addPhone('a', 'Phone A', 80);
+			addPhone('eq', 'Phone A', 85, { type: 'eq', dispSuffix: '(EQ)' });
 			eqStore.isEnabled = true;
 			eqStore.sourcePhoneUUID = 'a';
-			eqStore.sourceSample = null;
+			eqStore.eqCurveUUID = 'eq';
 
 			hoverAt(1000);
-			expect(labels()).toEqual(['Phone A (AVG): 79.0dB']);
+			expect(readout()).toEqual(['Phone A  AVG', 'With EQ = +84.0 dB', 'Before EQ = +79.0 dB']);
 		});
 
-		it('reads one row per target channel regardless of dispChannel', () => {
-			frStore.set('t', {
-				uuid: 't',
+		it('reads a target as one row whatever dispChannel says', () => {
+			addTarget('t', 'Mine', 75, {
 				type: 'inserted-target',
-				identifier: 'Mine',
 				channels: { AVG: channel(75), L: channel(70) },
-				dispChannel: ['L', 'R'],
-				colors: { AVG: '#888888' },
-				dash: ''
-			} as FRDataObject);
+				dispChannel: ['L', 'R']
+			});
 
 			hoverAt(1000);
-			expect(labels()).toEqual(['Mine: 75.0dB']);
+			expect(readout()).toEqual(['Mine = +75.0 dB']);
 		});
 
 		describe('y-offset note', () => {
-			it('appends a signed offset after the value for a positive offset', () => {
-				addPhone('a', 'Phone A', 80, { yOffset: 1 });
+			it('notes a signed offset in the suffix, leaving the value unshifted', () => {
+				addPhone('a', 'Phone A', 80, { yOffset: 2 });
+				addPhone('b', 'Phone B', 80, { yOffset: -2.5 });
 				hoverAt(1000);
-				expect(labels()).toEqual(['Phone A (AVG): 79.0dB (+1)']);
-			});
-
-			it('appends a negative offset', () => {
-				addPhone('a', 'Phone A', 80, { yOffset: -3 });
-				hoverAt(1000);
-				expect(labels()).toEqual(['Phone A (AVG): 79.0dB (-3)']);
-			});
-
-			it('keeps a fractional offset, without float noise or trailing zeros', () => {
-				addPhone('a', 'Phone A', 80, { yOffset: -2.5 });
-				addPhone('b', 'Phone B', 80, { yOffset: 0.1 + 0.2 });
-				hoverAt(1000);
-				expect(labels()).toEqual(['Phone A (AVG): 79.0dB (-2.5)', 'Phone B (AVG): 79.0dB (+0.3)']);
-			});
-
-			it.each([0, undefined])('adds nothing for an offset of %s', (yOffset) => {
-				addPhone('a', 'Phone A', 80, { yOffset });
-				hoverAt(1000);
-				expect(labels()).toEqual(['Phone A (AVG): 79.0dB']);
-			});
-
-			it('adds nothing for an offset too small to show', () => {
-				addPhone('a', 'Phone A', 80, { yOffset: 0.001 });
-				hoverAt(1000);
-				expect(labels()).toEqual(['Phone A (AVG): 79.0dB']);
-			});
-
-			it('rides on every row of the item, runs included, and only that item', () => {
-				addPhone('a', 'Phone A', 80, {
-					yOffset: 2,
-					samples: [{ label: 'Center', L: channel(81) }],
-					dispSamples: ['sample0_L']
-				} as Partial<FRDataObject>);
-				addPhone('b', 'Phone B', 70);
-				hoverAt(1000);
-				expect(labels()).toEqual([
-					'Phone A (AVG): 79.0dB (+2)',
-					'  Phone A (Center, L): 81.0dB (+2)',
-					'Phone B (AVG): 69.0dB'
+				expect(readout()).toEqual([
+					'Phone A  AVG · offset +2 dB = +79.0 dB',
+					'Phone B  AVG · offset −2.5 dB = +79.0 dB'
 				]);
 			});
 
-			it('leaves the value itself unshifted', () => {
-				addPhone('a', 'Phone A', 80, { yOffset: 5 });
+			it('rounds away float noise, and notes nothing for an offset too small to show', () => {
+				addPhone('a', 'Phone A', 80, { yOffset: 0.1 + 0.2 });
+				addPhone('b', 'Phone B', 80, { yOffset: 0.001 });
 				hoverAt(1000);
-				expect(labels()[0]).toMatch(/^Phone A \(AVG\): 79\.0dB/);
+				expect(readout()).toEqual([
+					'Phone A  AVG · offset +0.3 dB = +79.0 dB',
+					'Phone B  AVG = +79.0 dB'
+				]);
 			});
 
-			it('sizes the backdrop for the longer text', () => {
-				addPhone('a', 'Phone A', 80, { yOffset: -12.5 });
+			it("rides on the item's header when it lists several curves", () => {
+				addPhone('a', 'Phone A', 80, { yOffset: 2, dispChannel: ['L', 'R'] });
 				hoverAt(1000);
-				const backdrop = host.querySelector('.inspection-values g rect') as SVGRectElement;
-				const text = host.querySelector('.inspection-values g text') as SVGTextElement;
-				// Padding is 10 each side; the box must cover the whole string, suffix included.
-				expect(Number(backdrop.getAttribute('width'))).toBeGreaterThanOrEqual(
-					text.getBBox().width + 20 - 0.5
-				);
+				expect(readout()).toEqual(['Phone A  offset +2 dB', 'L = +80.0 dB', 'R = +78.0 dB']);
 			});
 		});
+	});
 
-		it('places the list to the right of the cursor when there is room', () => {
+	describe('dots', () => {
+		beforeEach(() => inspection.setEnabled(true));
+
+		it('marks where the pointer crosses each curve, in its colour', () => {
+			addPhone('a', 'Phone A', 80, { dispChannel: ['L', 'R'] });
+			hoverAt(1000);
+			expect(dots()).toEqual([
+				{ y: engine.yScale(80), fill: '#ff0000' },
+				{ y: engine.yScale(78), fill: '#0000ff' }
+			]);
+			const dot = host.querySelector('.inspection-dot')!;
+			expect(dot.getAttribute('r')).toBe('2.6');
+			expect(dot.getAttribute('stroke')).toBe('var(--color-base-100)');
+		});
+
+		it('sits on the curve as drawn, offset included', () => {
+			addPhone('a', 'Phone A', 80, { yOffset: 5 });
+			hoverAt(1000);
+			expect(dots()).toEqual([{ y: engine.yScale(79 + 5), fill: '#00ff00' }]);
+		});
+
+		it('marks a curve up to both ends of its data, and not past them', () => {
+			const data: FRDataPoint[] = [
+				[100, 80],
+				[10000, 80]
+			];
+			addPhone('a', 'Phone A', 80, {
+				channels: { AVG: { data, metadata: { minFreq: 100, maxFreq: 10000 } } }
+			});
+			const at = (hz: number) => {
+				inspection._updateReadout(hz, engine.xScale(hz));
+				return dots().length;
+			};
+
+			expect([100, 1000, 10000].map(at)).toEqual([1, 1, 1]);
+			expect([50, 15000].map(at)).toEqual([0, 0]);
+			// The value is still read, held at the nearest end.
+			expect(readout()).toEqual(['Phone A  AVG = +80.0 dB']);
+		});
+
+		it('leaves out the dimmed curve before EQ, and a curve off the plot', () => {
 			addPhone('a', 'Phone A', 80);
-			hoverAt(30);
+			addPhone('eq', 'Phone A', 85, { type: 'eq', dispSuffix: '(EQ)' });
+			addPhone('low', 'Phone Low', 20);
+			eqStore.isEnabled = true;
+			eqStore.sourcePhoneUUID = 'a';
+			eqStore.eqCurveUUID = 'eq';
 
-			const group = host.querySelector('.inspection-values g') as SVGGElement;
-			expect(
-				group.getAttribute('text-anchor') ??
-					group.querySelector('text')!.getAttribute('text-anchor')
-			).toBe('start');
-		});
-
-		it('flips the list to the left of the cursor near the right edge', () => {
-			addPhone('a', 'A Rather Long Headphone Name Here', 80);
-			hoverAt(19000);
-
-			const text = host.querySelector('.inspection-values g text') as SVGTextElement;
-			expect(text.getAttribute('text-anchor')).toBe('end');
+			hoverAt(1000);
+			expect(dots()).toEqual([{ y: engine.yScale(84), fill: '#00ff00' }]);
 		});
 	});
 
@@ -555,12 +670,12 @@ describe('GraphInspection', () => {
 			moveToX(engine.xScale(1000));
 
 			expect(frames).toHaveLength(1);
-			expect(labels()).toEqual([]);
-			expect(host.querySelector('.inspection-frequency')!.textContent).toBe('');
+			expect(readout()).toEqual([]);
+			expect(frequency()).toBe('');
 		});
 
 		it('renders once for many moves in a frame, at the last position', () => {
-			const render = vi.spyOn(inspection, '_updateValueDisplays');
+			const render = vi.spyOn(inspection, '_updateReadout');
 
 			for (const hz of [100, 300, 700, 2000]) moveToX(engine.xScale(hz));
 
@@ -570,7 +685,7 @@ describe('GraphInspection', () => {
 			expect(render).toHaveBeenCalledTimes(1);
 			const line = host.querySelector('.inspection-line') as SVGLineElement;
 			expect(Math.abs(Number(line.getAttribute('x1')) - engine.xScale(2000))).toBeLessThan(1);
-			expect(labels()).toEqual(['Phone A (AVG): 79.0dB']);
+			expect(readout()).toEqual(['Phone A  AVG = +79.0 dB']);
 		});
 
 		it('asks for a new frame on the first move after one has rendered', () => {
@@ -585,7 +700,7 @@ describe('GraphInspection', () => {
 		});
 
 		it('drops the pending frame on mouseleave and dims the readout', () => {
-			const render = vi.spyOn(inspection, '_updateValueDisplays');
+			const render = vi.spyOn(inspection, '_updateReadout');
 			moveToX(engine.xScale(1000));
 			leave();
 
@@ -606,36 +721,77 @@ describe('GraphInspection', () => {
 		it('keeps the row nodes between moves instead of rebuilding them', () => {
 			addPhone('b', 'Phone B', 70);
 			hoverAt(1000);
-			const before = [...host.querySelectorAll('.inspection-values g')];
+			const before = rowNodes().map((row) => row.querySelector('.inspection-name'));
 			expect(before).toHaveLength(2);
 
 			hoverAt(2000);
-			const after = [...host.querySelectorAll('.inspection-values g')];
-			expect(after).toEqual(before);
+			expect(rowNodes().map((row) => row.querySelector('.inspection-name'))).toEqual(before);
+		});
+
+		it('writes every text, then measures every row, then moves them (one layout a frame)', () => {
+			addPhone('b', 'Phone B', 70);
+			// A cold render: no name is measured yet, so both are written and read.
+			const calls: string[] = [];
+			const measured: Element[] = [];
+			const inCard = (node: Node) => !!node.parentElement?.closest('.inspection-values');
+			const proto = SVGTextElement.prototype;
+			const measure = proto.getComputedTextLength;
+			const setAttribute = Element.prototype.setAttribute;
+			const textContent = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent')!;
+			vi.spyOn(proto, 'getComputedTextLength').mockImplementation(function (this: SVGTextElement) {
+				calls.push('read');
+				measured.push(this);
+				return measure.call(this);
+			});
+			vi.spyOn(Element.prototype, 'setAttribute').mockImplementation(function (
+				this: Element,
+				name: string,
+				value: string
+			) {
+				if (inCard(this) && (name === 'x' || name === 'y')) calls.push('move');
+				return setAttribute.call(this, name, value);
+			});
+			vi.spyOn(Node.prototype, 'textContent', 'set').mockImplementation(function (
+				this: Node,
+				value: string | null
+			) {
+				if (inCard(this)) calls.push('text');
+				textContent.set!.call(this, value);
+			});
+
+			hoverAt(1500);
+			vi.restoreAllMocks();
+
+			const names = rowNodes().map((row) => row.querySelector('.inspection-name'));
+			expect(names).toHaveLength(2);
+			for (const name of names) expect(measured).toContain(name);
+			expect(calls).toContain('text');
+			expect(calls.lastIndexOf('text')).toBeLessThan(calls.indexOf('read'));
+			expect(calls.lastIndexOf('read')).toBeLessThan(calls.indexOf('move'));
 		});
 
 		it('adds and removes rows as the item count changes', () => {
 			hoverAt(1000);
-			expect(host.querySelectorAll('.inspection-values g')).toHaveLength(1);
+			expect(rowNodes()).toHaveLength(1);
 
 			addPhone('b', 'Phone B', 70);
 			hoverAt(1000);
-			expect(host.querySelectorAll('.inspection-values g')).toHaveLength(2);
+			expect(rowNodes()).toHaveLength(2);
 
 			frStore.delete('a');
 			frStore.delete('b');
 			hoverAt(1000);
-			expect(host.querySelectorAll('.inspection-values g')).toHaveLength(0);
+			expect(rowNodes()).toHaveLength(0);
 		});
 
 		it('updates a kept row when its value changes', () => {
 			hoverAt(1000);
-			expect(labels()).toEqual(['Phone A (AVG): 79.0dB']);
+			expect(readout()).toEqual(['Phone A  AVG = +79.0 dB']);
 
 			frStore.delete('a');
 			addPhone('a', 'Phone A', 60);
 			hoverAt(1000);
-			expect(labels()).toEqual(['Phone A (AVG): 59.0dB']);
+			expect(readout()).toEqual(['Phone A  AVG = +59.0 dB']);
 		});
 	});
 
@@ -651,7 +807,7 @@ describe('GraphInspection', () => {
 		it('subtracts the baseline from every reported value', () => {
 			addPhone('a', 'Phone A', 80);
 			hoverAt(1000);
-			expect(labels()[0]).toBe('Phone A (AVG): 74.0dB');
+			expect(readout()).toEqual(['Phone A  AVG = +74.0 dB']);
 		});
 
 		it('reports raw values when no baseline is set', () => {
@@ -660,14 +816,14 @@ describe('GraphInspection', () => {
 
 			addPhone('a', 'Phone A', 80);
 			hoverAt(1000);
-			expect(labels()[0]).toBe('Phone A (AVG): 79.0dB');
+			expect(readout()).toEqual(['Phone A  AVG = +79.0 dB']);
 		});
 
 		it('reports raw values while the baseline item is absent (dormant)', () => {
 			addPhone('a', 'Phone A', 80);
 			frStore.delete('baseline');
 			hoverAt(1000);
-			expect(labels()[0]).toBe('Phone A (AVG): 79.0dB');
+			expect(readout()).toEqual(['Phone A  AVG = +79.0 dB']);
 		});
 	});
 
@@ -695,16 +851,16 @@ describe('GraphInspection', () => {
 	});
 
 	describe('onLabelsUpdated', () => {
-		it('re-hides labels only while inspection is on', () => {
-			const label = engine.svg.append('text').attr('class', 'fr-graph-label');
+		it('re-hides the legend only while inspection is on', () => {
+			const label = engine.svg.append('g').attr('class', 'fr-graph-label');
 
 			inspection.onLabelsUpdated();
-			expect(label.node()!.style.display).toBe('');
+			expect(label.node()!.style.visibility).toBe('');
 
 			inspection.setEnabled(true);
-			label.style('display', 'block');
+			label.style('visibility', null);
 			inspection.onLabelsUpdated();
-			expect(label.node()!.style.display).toBe('none');
+			expect(label.node()!.style.visibility).toBe('hidden');
 		});
 	});
 

@@ -154,6 +154,8 @@
 		--color-graph-grid-text: rgba(0, 0, 0, 0.58);
 		--color-graph-baseline: rgba(0, 0, 0, 0.25);
 		--color-graph-compare: rgba(0, 0, 0, 0.55);
+		--color-graph-label: var(--color-base-content);
+		--color-graph-label-muted: color-mix(in oklab, var(--color-base-content) 80%, transparent);
 
 		/* uniPEQ link QR code */
 		--color-qr-dark: oklch(20% 0.042 265.755);
@@ -509,6 +511,8 @@ html [data-sonner-toaster] [data-sonner-toast] [data-cancel] {
 		--color-graph-grid-text: CanvasText;
 		--color-graph-baseline: CanvasText;
 		--color-graph-compare: CanvasText;
+		--color-graph-label: CanvasText;
+		--color-graph-label-muted: CanvasText;
 	}
 }
 

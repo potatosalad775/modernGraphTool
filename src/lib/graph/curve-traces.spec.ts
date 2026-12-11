@@ -2,8 +2,10 @@ import { describe, it, expect } from 'vitest';
 import {
 	combineEnvelopes,
 	curveTraces,
+	dashPeriod,
 	listedTraces,
 	selectEnvelope,
+	traceStroke,
 	type CurveTrace
 } from './curve-traces.js';
 import type {
@@ -63,6 +65,12 @@ function sampleSet(extra: Partial<FRDataObject> = {}): FRDataObject {
 }
 
 const summary = (traces: CurveTrace[]) => traces.map((t) => `${t.kind}:${t.key}`);
+/** Which curve a trace is, as the legend and the readout name it: the run, then the channel. */
+const named = (t: CurveTrace) => {
+	if (t.kind === 'run') return `${t.label}, ${t.channel}`;
+	if (t.kind === 'main') return t.runLabel ? `${t.runLabel}, ${t.channel}` : t.channel;
+	return null;
+};
 
 describe('curveTraces', () => {
 	describe('an item with no sample set', () => {
@@ -70,7 +78,7 @@ describe('curveTraces', () => {
 			const traces = curveTraces(item({ dispChannel: ['R', 'L'] }), null);
 
 			expect(summary(traces)).toEqual(['main:R', 'main:L']);
-			expect(traces.map((t) => t.name)).toEqual(['Phone A (R)', 'Phone A (L)']);
+			expect(traces.map(named)).toEqual(['R', 'L']);
 			expect(traces.map((t) => t.color)).toEqual(['#0000ff', '#ff0000']);
 			expect(traces.every((t) => !t.ghost)).toBe(true);
 		});
@@ -104,7 +112,6 @@ describe('curveTraces', () => {
 			const fill = traces[0];
 			expect(fill.kind === 'fill' && fill.channel).toBeNull();
 			expect(fill.color).toBe('#00ff00');
-			expect(fill.name).toBe('Phone A');
 			expect(fill.kind === 'fill' && fill.envelope.upper.length).toBeGreaterThan(0);
 		});
 
@@ -115,7 +122,7 @@ describe('curveTraces', () => {
 			);
 
 			expect(summary(traces)).toEqual(['run:sample0_L', 'run:sample1_R']);
-			expect(traces.map((t) => t.name)).toEqual(['Phone A (Center, L)', 'Phone A (Front, R)']);
+			expect(traces.map(named)).toEqual(['Center, L', 'Front, R']);
 			expect(traces.every((t) => !t.ghost)).toBe(true);
 		});
 
@@ -167,7 +174,7 @@ describe('curveTraces', () => {
 		it('labels an unlabelled run with a 1-based ordinal', () => {
 			const phone = item({ samples: [{ L: channel(81) }, { L: channel(83) }], showAvg: false });
 			phone.dispSamples = ['sample1_L'];
-			expect(curveTraces(phone, null)[0].name).toBe('Phone A (Sample 2, L)');
+			expect(named(curveTraces(phone, null)[0])).toBe('Sample 2, L');
 		});
 
 		it('draws no fill without an envelope, or when the picked envelope is empty', () => {
@@ -215,7 +222,7 @@ describe('curveTraces', () => {
 			expect(summary(traces)).toEqual(['fill:fill', 'run:sample0_AVG', 'main:AVG']);
 			expect(traces.map((t) => t.ghost)).toEqual([true, false, true]);
 			const main = traces[2];
-			expect(main.name).toBe('Phone A (AVG)');
+			expect(named(main)).toBe('AVG');
 			expect(main.kind === 'main' && main.fromRun).toBe(false);
 		});
 
@@ -223,7 +230,7 @@ describe('curveTraces', () => {
 			const phone = sampleSet({ dispChannel: ['L', 'R'] });
 			const traces = curveTraces(phone, { sample: { index: 1, variant: '' } });
 
-			expect(traces.map((t) => t.name)).toEqual(['Phone A (Front, L)', 'Phone A (Front, R)']);
+			expect(traces.map(named)).toEqual(['Front, L', 'Front, R']);
 			expect(traces.every((t) => t.ghost && t.kind === 'main' && t.fromRun)).toBe(true);
 			const [l] = traces;
 			expect(l.kind === 'main' && l.data).toBe(phone.samples![1].L!.data);
@@ -235,13 +242,13 @@ describe('curveTraces', () => {
 			});
 			expect(summary(traces)).toEqual(['main:AVG']);
 			expect(traces[0].ghost).toBe(true);
-			expect(traces[0].name).toBe('Phone A (Center, AVG)');
+			expect(named(traces[0])).toBe('Center, AVG');
 		});
 
 		it('names an unlabelled source run by its ordinal', () => {
 			const phone = item({ samples: [{ AVG: channel(70) }, { AVG: channel(71) }] });
 			const [trace] = curveTraces(phone, { sample: { index: 1, variant: '' } });
-			expect(trace.name).toBe('Phone A (Sample 2, AVG)');
+			expect(named(trace)).toBe('Sample 2, AVG');
 		});
 
 		it('skips a channel the source run lacks, rather than drawing the average there', () => {
@@ -260,7 +267,7 @@ describe('curveTraces', () => {
 			expect(traces).toHaveLength(1);
 			expect(traces[0].ghost).toBe(true);
 			expect(traces[0].kind === 'main' && traces[0].data).toBe(phone.channels.AVG!.data);
-			expect(traces[0].name).toBe('Phone A Modded (AVG)');
+			expect(named(traces[0])).toBe('AVG');
 		});
 
 		it('leaves the average-off set empty for a stale pick', () => {
@@ -293,7 +300,7 @@ describe('curveTraces', () => {
 	});
 
 	describe('targets', () => {
-		it('draws one AVG main trace, named without a channel tag', () => {
+		it('draws one AVG main trace in the target colour', () => {
 			const traces = curveTraces(
 				item({
 					type: 'target',
@@ -306,7 +313,6 @@ describe('curveTraces', () => {
 			);
 
 			expect(summary(traces)).toEqual(['main:AVG']);
-			expect(traces[0].name).toBe('Harman (Tilt: -1dB/oct)');
 			expect(traces[0].color).toBe('#666666');
 		});
 
@@ -329,7 +335,6 @@ describe('curveTraces', () => {
 				null
 			);
 			expect(summary(traces)).toEqual(['main:AVG']);
-			expect(traces[0].name).toBe('Mine');
 		});
 
 		it('ignores sample-set fields', () => {
@@ -357,7 +362,6 @@ describe('curveTraces', () => {
 			(type) => {
 				const traces = curveTraces(item({ type, dispChannel: ['L', 'R'] }), null);
 				expect(summary(traces)).toEqual(['main:L', 'main:R']);
-				expect(traces[0].name).toBe('Phone A (L)');
 			}
 		);
 
@@ -450,5 +454,68 @@ describe('combineEnvelopes', () => {
 
 	it('is empty when nothing is usable', () => {
 		expect(combineEnvelopes([{ upper: [], lower: [] }])).toEqual({ upper: [], lower: [] });
+	});
+});
+
+describe('traceStroke', () => {
+	const style = { phoneThickness: 2, targetThickness: 1, fillOpacity: 0.3 };
+
+	/** The stroke of every trace `obj` draws, as the engine and the legend both read it. */
+	function strokes(obj: FRDataObject, eq: { sample: null } | null = null) {
+		const traces = curveTraces(obj, eq);
+		const ctx = { traces, eqSource: eq !== null };
+		return traces.map((t) => ({ key: t.key, ...traceStroke(obj, t, ctx, style) }));
+	}
+
+	it('draws a phone solid at the phone thickness', () => {
+		expect(strokes(item())).toEqual([{ key: 'AVG', width: 2, dash: '1 0', opacity: 1 }]);
+	});
+
+	it('draws a target at the target thickness with its own dash, or 4 4 when it has none', () => {
+		const target = item({ type: 'target', channels: { AVG: channel(75) } });
+		expect(strokes(target)).toEqual([{ key: 'AVG', width: 1, dash: '4 4', opacity: 1 }]);
+		expect(strokes({ ...target, dash: '24 6 3 6' })[0].dash).toBe('24 6 3 6');
+	});
+
+	it('keeps a phone dash as written', () => {
+		expect(strokes(item({ dash: '6 2' }))[0].dash).toBe('6 2');
+	});
+
+	it('draws runs thinner, at half strength behind their average', () => {
+		const set = sampleSet({ dispSamples: ['sample0_AVG'] });
+		expect(strokes(set)).toEqual([
+			{ key: 'sample0_AVG', width: 1.2, dash: '1 0', opacity: 0.5 },
+			{ key: 'AVG', width: 2, dash: '1 0', opacity: 1 }
+		]);
+	});
+
+	it('draws runs at full strength with the average off, but not as the EQ source', () => {
+		const set = sampleSet({ dispSamples: ['sample0_AVG'], showAvg: false });
+		expect(strokes(set)[0].opacity).toBe(1);
+		expect(strokes(set, { sample: null })[0].opacity).toBe(0.5);
+	});
+
+	it('dims the EQ "before" curve and its fill', () => {
+		const set = sampleSet({ showFill: true });
+		expect(strokes(set, { sample: null })).toEqual([
+			{ key: 'fill', width: 1, dash: '1 0', opacity: 0.35 },
+			{ key: 'AVG', width: 2, dash: '1 0', opacity: 0.35 }
+		]);
+	});
+});
+
+describe('dashPeriod', () => {
+	it.each([
+		['1 0', 0],
+		['', 0],
+		['4 4', 8],
+		['24 6 3 6', 39],
+		['4,2', 6],
+		['5', 10],
+		['6 2 3', 22],
+		['4px 2px', 6],
+		['4PX,2', 6]
+	])('reads %j as %d', (dash, period) => {
+		expect(dashPeriod(dash)).toBe(period);
 	});
 });

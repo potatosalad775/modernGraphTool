@@ -886,7 +886,7 @@ describe('DataProvider', () => {
 
 			await dataProvider.reSmoothAll();
 
-			expect(frStore.get(ADJUSTED)!.adjustmentLabel).toBe('(Bass: +6.0dB)');
+			expect(frStore.get(ADJUSTED)!.adjustmentLabel).toBe('Bass +6.0 dB');
 		});
 
 		// An uploaded target is a target too: it has its own unadjustedChannels
@@ -960,7 +960,7 @@ describe('DataProvider', () => {
 				dataProvider.applyTargetAdjustment(ADJUSTED, { undoable: false });
 
 				expect(frStore.get(ADJUSTED)!.channels).not.toEqual(before);
-				expect(frStore.get(ADJUSTED)!.adjustmentLabel).toBe('(Bass: +6.0dB)');
+				expect(frStore.get(ADJUSTED)!.adjustmentLabel).toBe('Bass +6.0 dB');
 				expect(commandHistory.canUndo).toBe(false);
 			});
 
@@ -979,7 +979,7 @@ describe('DataProvider', () => {
 				dataProvider.applyTargetAdjustment(ADJUSTED);
 
 				expect(frStore.get(ADJUSTED)!.channels).toEqual(before.channels);
-				expect(frStore.get(ADJUSTED)!.adjustmentLabel).toBe('(Bass: +6.0dB)');
+				expect(frStore.get(ADJUSTED)!.adjustmentLabel).toBe('Bass +6.0 dB');
 			});
 
 			it('still records an entry when the stack changed', () => {
@@ -989,7 +989,7 @@ describe('DataProvider', () => {
 				dataProvider.applyTargetAdjustment(ADJUSTED);
 
 				expect(commandHistory.canUndo).toBe(true);
-				expect(frStore.get(ADJUSTED)!.adjustmentLabel).toBe('(Bass: +3.0dB)');
+				expect(frStore.get(ADJUSTED)!.adjustmentLabel).toBe('Bass +3.0 dB');
 			});
 
 			it('still records an entry when only the label differs', () => {
@@ -999,7 +999,7 @@ describe('DataProvider', () => {
 				dataProvider.applyTargetAdjustment(ADJUSTED);
 
 				expect(commandHistory.canUndo).toBe(true);
-				expect(frStore.get(ADJUSTED)!.adjustmentLabel).toBe('(Bass: +6.0dB)');
+				expect(frStore.get(ADJUSTED)!.adjustmentLabel).toBe('Bass +6.0 dB');
 			});
 
 			it('still records an entry when the normalization changed', () => {
@@ -1038,7 +1038,7 @@ describe('DataProvider', () => {
 				commandHistory.undo(frStore);
 
 				expect(frStore.get(ADJUSTED)!.channels).toEqual(before.channels);
-				expect(frStore.get(ADJUSTED)!.adjustmentLabel).toBe('(Bass: +2.0dB)');
+				expect(frStore.get(ADJUSTED)!.adjustmentLabel).toBe('Bass +2.0 dB');
 				expect(targetAdjustmentStore.get(ADJUSTED).values.bass).toBe(2);
 			});
 
@@ -1051,7 +1051,7 @@ describe('DataProvider', () => {
 				commandHistory.redo(frStore);
 
 				expect(frStore.get(ADJUSTED)!.channels).toEqual(edited.channels);
-				expect(frStore.get(ADJUSTED)!.adjustmentLabel).toBe('(Bass: +5.0dB)');
+				expect(frStore.get(ADJUSTED)!.adjustmentLabel).toBe('Bass +5.0 dB');
 				expect(targetAdjustmentStore.get(ADJUSTED).values.bass).toBe(5);
 			});
 
@@ -1062,11 +1062,11 @@ describe('DataProvider', () => {
 
 				commandHistory.undo(frStore);
 				expect(targetAdjustmentStore.get(ADJUSTED).values.bass).toBe(5);
-				expect(frStore.get(ADJUSTED)!.adjustmentLabel).toBe('(Bass: +5.0dB)');
+				expect(frStore.get(ADJUSTED)!.adjustmentLabel).toBe('Bass +5.0 dB');
 
 				commandHistory.undo(frStore);
 				expect(targetAdjustmentStore.get(ADJUSTED).values.bass).toBe(2);
-				expect(frStore.get(ADJUSTED)!.adjustmentLabel).toBe('(Bass: +2.0dB)');
+				expect(frStore.get(ADJUSTED)!.adjustmentLabel).toBe('Bass +2.0 dB');
 				expect(commandHistory.canUndo).toBe(false);
 			});
 
@@ -1107,7 +1107,7 @@ describe('DataProvider', () => {
 				commandHistory.undo(frStore);
 
 				expect(targetAdjustmentStore.get(ADJUSTED).values.bass).toBe(2);
-				expect(frStore.get(ADJUSTED)!.adjustmentLabel).toBe('(Bass: +2.0dB)');
+				expect(frStore.get(ADJUSTED)!.adjustmentLabel).toBe('Bass +2.0 dB');
 			});
 
 			it('remembers a record applied without an undo entry', () => {

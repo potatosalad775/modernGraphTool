@@ -3,10 +3,12 @@
 
 	interface Props {
 		label: string;
-		value: LabelFormState;
+		value: LabelFormState & { MAX_ROWS?: number };
+		/** The legend (`LABEL`): it alone has `MAX_ROWS`, and an empty offset means its inset. */
+		legend?: boolean;
 	}
 
-	let { label, value = $bindable() }: Props = $props();
+	let { label, value = $bindable(), legend = false }: Props = $props();
 
 	const LOCATIONS = ['BOTTOM_LEFT', 'BOTTOM_RIGHT', 'TOP_LEFT', 'TOP_RIGHT'];
 	const WEIGHTS = ['100', '200', '300', '400', '500', '600', '700', '800', '900'];
@@ -35,7 +37,7 @@
 				type="text"
 				class="ceInput ceInputSmall"
 				bind:value={value.TEXT_SIZE}
-				placeholder="14px"
+				placeholder={legend ? '12px' : '14px'}
 			/>
 		</div>
 
@@ -47,10 +49,26 @@
 				{/each}
 			</select>
 		</div>
+
+		{#if legend}
+			<div class="ceFieldGroup">
+				<label class="ceLabel" for="{id}-rows">Max Rows</label>
+				<input
+					id="{id}-rows"
+					type="number"
+					min="1"
+					step="1"
+					class="ceInput ceInputSmall"
+					bind:value={value.MAX_ROWS}
+				/>
+			</div>
+		{/if}
 	</div>
 
 	<div class="ceFieldGroup">
-		<span class="ceLabel">Position Offsets</span>
+		<span class="ceLabel">
+			Position Offsets{#if legend}&nbsp;(empty: 30 in from the corner){/if}
+		</span>
 		<div class="ceCardGrid">
 			{#each DIRECTIONS as dir (dir)}
 				<div style="display: flex; align-items: center; gap: 0.375rem;">
@@ -60,7 +78,7 @@
 						type="text"
 						class="ceInput ceInputSmall"
 						bind:value={value.POSITION[dir]}
-						placeholder="0"
+						placeholder={legend ? 'auto' : '0'}
 					/>
 				</div>
 			{/each}

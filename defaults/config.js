@@ -31,7 +31,8 @@ const CONFIG = {
 		RIG_DESCRIPTION: 'Measured with IEC 60318-4 (711)' // Please don't leave this line empty, pretty please?
 		// Add LABEL / BASELINE_LABEL here to move the on-graph labels. LOCATION is
 		// the anchor corner (BOTTOM_LEFT, BOTTOM_RIGHT, TOP_LEFT, TOP_RIGHT) and
-		// POSITION nudges it from there. Defaults match the layout you see now.
+		// POSITION nudges it from there (the legend sits 30 units in from its corner).
+		// LABEL.MAX_ROWS caps the legend's rows: 8 by default, 5 on a narrow graph.
 		// → docs: VISUALIZATION
 	},
 

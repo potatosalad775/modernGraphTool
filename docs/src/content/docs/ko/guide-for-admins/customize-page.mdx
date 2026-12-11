@@ -293,10 +293,11 @@ VISUALIZATION: {
   LABEL: {
     LOCATION: "BOTTOM_LEFT",
     POSITION: {
-      LEFT: "0", RIGHT: "0", UP: "0", DOWN: "0",
+      LEFT: "0", RIGHT: "30", UP: "30", DOWN: "0",
     },
-    TEXT_SIZE: "20px",
+    TEXT_SIZE: "12px",
     TEXT_WEIGHT: "600",
+    MAX_ROWS: 8,
   },
   BASELINE_LABEL: {
     LOCATION: "TOP_LEFT",
@@ -327,20 +328,22 @@ Y축(dB)의 기본 표시 범위를 설정합니다.
 
 #### `LABEL`
 
-그래프 위에 표시되는 Phone/Target 이름 라벨의 위치, 크기, 굵기 등을 설정합니다.
+그래프 위에 표시되는 범례(legend)의 위치, 크기, 굵기, 최대 줄 수를 설정합니다. 범례는 Phone/Target마다 칩 하나로, 선 샘플과 이름, 채널을 보여줍니다. 생략 가능하며, 생략하면 아래 기본값이 적용됩니다.
 
-- `LOCATION` : 이름 라벨 위치
-  - `BOTTOM_LEFT`, `BOTTOM_RIGHT`, `TOP_LEFT`, `TOP_RIGHT` 중 선택.
-- `POSITION` : 이름 라벨 위치 세부 조정값
-  - `LEFT`, `RIGHT`, `UP`, `DOWN` 항목 별 조정값 입력 가능.
-- `TEXT_SIZE` : 이름 라벨 크기 (px 단위).
-- `TEXT_WEIGHT` : 이름 라벨 굵기 (100 ~ 900 중 백 단위 숫자).
+- `LOCATION` : 범례 위치 — 기본값 `BOTTOM_LEFT`
+  - `BOTTOM_LEFT`, `BOTTOM_RIGHT`, `TOP_LEFT`, `TOP_RIGHT` 중 선택. 오른쪽 모서리에서는 칩이 오른쪽에 맞춰 정렬되고, 각 줄은 이름, 샘플 순서로 표시됩니다.
+- `POSITION` : 범례 위치 세부 조정값 — 기본적으로 모서리에서 양쪽으로 30 단위 안쪽에 놓입니다.
+  - `x + RIGHT - LEFT`, `y + DOWN - UP` 으로, `LOCATION`이 가리키는 모서리를 기준으로 적용됩니다.
+  - 생략한 항목은 그래프 안쪽 방향이면 30, 바깥쪽 방향이면 0이 됩니다. 입력한 항목은 `"0"`을 포함해 입력한 값 그대로 적용됩니다.
+- `TEXT_SIZE` : 범례 글자 크기 (px 단위) — 기본값 `"12px"`. 600px보다 좁게 그려진 그래프에서는 화면에서 최소 9px 높이로 유지됩니다.
+- `TEXT_WEIGHT` : 이름 굵기 (100 ~ 900 중 백 단위 숫자) — 기본값 `"600"`.
+- `MAX_ROWS` : 범례에 표시할 최대 줄 수 — 기본값 `8`. 600px보다 좁게 그려진 그래프에서는 최대 `5`. 타겟의 보정 내용 줄은 반 줄로 셉니다. 한도를 넘으면 샘플 세트가 먼저 한 줄로 접히고, 그래도 넘으면 마지막에 `+N more` 줄이 붙습니다.
 
 #### `BASELINE_LABEL`
 
 베이스라인(보정) 타겟이 활성화되어 있을 때 그래프에 표시되는 베이스라인 라벨의 위치, 크기, 굵기 등을 설정합니다.
 
-- 위의 `LABEL`과 동일한 옵션을 사용할 수 있습니다.
+- `MAX_ROWS`를 제외하고 위의 `LABEL`과 동일한 옵션을 사용할 수 있습니다.
 
 #### `RIG_DESCRIPTION`
 

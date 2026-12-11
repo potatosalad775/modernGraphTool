@@ -307,8 +307,9 @@ function phoneItem(e: Entry, style: TraceStyle): LegendItem {
 	const channels = channelList(lines.length > 0 ? lines.map((t) => t.channel) : e.obj.dispChannel);
 	const shortCaption = caption && !isLong(caption) ? caption : null;
 	const subtext = caption && isLong(caption) ? caption : null;
-	// The EQ source run drawn in the average's place: which run it is.
-	const standIn = lines.find((t): t is MainTrace => t.kind === 'main' && t.fromRun)?.runLabel;
+	// The EQ source run drawn in the average's place: which run it is. Named even
+	// when that run is also listed as a run row.
+	const standIn = beforeTraces(e).find((t) => t.fromRun)?.runLabel;
 
 	const pair = eqPair(e, style);
 	const runRows = runs.map((t) => child(`run${t.index}`, lineSample(e, t, style), t.label));

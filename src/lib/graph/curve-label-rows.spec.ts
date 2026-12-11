@@ -235,6 +235,14 @@ describe('legendItems', () => {
 			expect(item.rows.map(line)).toEqual(['Phone A  Front · AVG']);
 		});
 
+		it('keeps the source run on the header when that run is also drawn as a run', () => {
+			const run: LiveEq = { sourceUuid: 'a', sample: { index: 1, variant: '' }, curveUuid: null };
+			const set = sampleSet({ showAvg: false, dispSamples: ['sample1_AVG'] });
+			const [item] = legendItems(input([set], run));
+			expect(item.rows.map(line)).toEqual(['Phone A  Front · AVG', 'Front']);
+			expect(item.folded?.map(line)).toEqual(['Phone A  Front · 1 run · AVG']);
+		});
+
 		it('lists the EQ curve as an item of its own while its source is hidden', () => {
 			const items = legendItems(input([phone({ hidden: true }), eqCurve], eq));
 			expect(items.map((item) => item.uuid)).toEqual(['eq']);

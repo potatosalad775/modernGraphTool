@@ -374,7 +374,7 @@ export interface LabelConfig {
 
 /** The legend's label config: the shared one, plus how many lines it lists. */
 export interface LegendLabelConfig extends LabelConfig {
-	/** Lines the legend lists, every line of every pill counted, before it ends on `+N more`. */
+	/** Lines the legend lists, every line of every pill counted, before it ends on `+N more`; the first pill always stays. */
 	MAX_ROWS: number;
 }
 

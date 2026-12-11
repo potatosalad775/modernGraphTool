@@ -124,6 +124,8 @@ These drive the SVG rendering where Tailwind classes cannot be used:
 	--color-graph-grid-text: rgba(0, 0, 0, 0.58); /* Grid value labels */
 	--color-graph-baseline: rgba(0, 0, 0, 0.25); /* Baseline indicator */
 	--color-graph-compare: rgba(0, 0, 0, 0.55); /* History & Compare A/B ghost trace */
+	--color-graph-label: var(--color-base-content); /* Legend and readout names */
+	--color-graph-label-muted: color-mix(in oklab, var(--color-base-content) 80%, transparent); /* Their suffixes and second lines */
 }
 
 .dark {
@@ -135,6 +137,8 @@ These drive the SVG rendering where Tailwind classes cannot be used:
 	--color-graph-compare: rgba(255, 255, 255, 0.55);
 }
 ```
+
+The text of the legend and the pointer readout takes `--color-graph-label` and `--color-graph-label-muted`, never the curve colour, so a pale curve still has a readable name. They follow `--color-base-content` in every mode, which is why they have no `.dark` value; set one in `.dark` to give the dark theme its own. A `theme.css` without them falls back to the same values.
 
 The [uniPEQ Link](../features/unipeq-link.mdx) QR code has two more. They have no `.dark` value on purpose: the code stays dark on light in both modes, since not every camera app reads an inverted one. A `theme.css` without them falls back to the base content and background colors.
 

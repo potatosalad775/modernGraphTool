@@ -124,6 +124,8 @@ docs 사이트에는 실시간 **[Theme Generator](/theme-generator)**가 함께
 	--color-graph-grid-text: rgba(0, 0, 0, 0.58); /* Grid value labels */
 	--color-graph-baseline: rgba(0, 0, 0, 0.25); /* Baseline indicator */
 	--color-graph-compare: rgba(0, 0, 0, 0.55); /* History & Compare A/B ghost trace */
+	--color-graph-label: var(--color-base-content); /* Legend and readout names */
+	--color-graph-label-muted: color-mix(in oklab, var(--color-base-content) 80%, transparent); /* Their suffixes and second lines */
 }
 
 .dark {
@@ -135,6 +137,8 @@ docs 사이트에는 실시간 **[Theme Generator](/theme-generator)**가 함께
 	--color-graph-compare: rgba(255, 255, 255, 0.55);
 }
 ```
+
+범례와 포인터 값 표시의 글자는 곡선 색이 아니라 `--color-graph-label`과 `--color-graph-label-muted`를 사용하므로, 옅은 색 곡선도 이름은 잘 읽힙니다. 두 변수는 모든 모드에서 `--color-base-content`를 따르기 때문에 `.dark` 값이 없습니다. 다크 테마에 다른 색을 주려면 `.dark`에 값을 지정하세요. 이 변수가 없는 `theme.css`에서도 같은 값을 사용합니다.
 
 [uniPEQ 연결](../features/unipeq-link.mdx)의 QR 코드에는 변수가 두 개 더 있습니다. 일부러 `.dark` 값을 두지 않았습니다. 반전된 QR 코드를 모든 카메라 앱이 읽지는 못하므로, 두 모드 모두에서 밝은 바탕에 어두운 코드로 유지합니다. 이 변수가 없는 `theme.css`에서는 기본 콘텐츠 색과 배경색을 사용합니다.
 

@@ -171,14 +171,16 @@ const CONFIG = {
 		}
 	],
 
-	// Curve thickness, color palette and target dash patterns. Defaults to the
-	// colorblind-safe Okabe-Ito palette. → docs: TRACE_STYLING
+	// Curve thickness, color palette and per-target dash patterns and colors.
+	// Defaults to the colorblind-safe Okabe-Ito palette, and to a muted shade
+	// per target. → docs: TRACE_STYLING
 	// TRACE_STYLING: {
 	//   PHONE_TRACE_THICKNESS: 2,
 	//   TARGET_TRACE_THICKNESS: 1,
 	//   CURVE_COLOR_PALETTE: ['#0072B2', '#E69F00', '#009E73', '#CC79A7'],
 	//   CURVE_COLOR_PALETTE_RANDOMIZE: true,
 	//   TARGET_TRACE_DASH: [{ name: 'KEMAR DF (KB006x)', dash: '10 10' }],
+	//   TARGET_TRACE_COLOR: [{ name: 'KEMAR DF (KB006x)', color: '#7a8ea8' }],
 	// },
 
 	// Sample sets — variants measured more than once (repeat runs, pad swaps,

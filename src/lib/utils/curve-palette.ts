@@ -319,47 +319,83 @@ export interface NextCurveColorOptions {
 	isTarget?: boolean;
 }
 
+type Oklch = [number, number, number];
+
+const CURVE_GEN_STEPS: [number, number][] = [
+	[DEFAULT_GEN_L, DEFAULT_GEN_C],
+	[DEFAULT_GEN_L - 0.1, DEFAULT_GEN_C],
+	[DEFAULT_GEN_L + 0.1, DEFAULT_GEN_C - 0.04],
+	[DEFAULT_GEN_L - 0.2, DEFAULT_GEN_C - 0.04]
+];
+
+/**
+ * Chroma of a target's default shade: enough to tell two targets apart, far below a
+ * measurement's ({@link DEFAULT_GEN_C}), so a target never reads as one.
+ */
+const TARGET_SHADE_C = 0.07;
+
+/**
+ * The shades targets take in order. The first is the neutral grey every target used to share,
+ * so a graph with one target looks as it did. Lightness stays readable on both themes, and
+ * every pair is further apart than {@link TARGET_DEDUP_THRESHOLD}.
+ */
+const TARGET_SHADES: Oklch[] = [
+	[0.65, 0, 0],
+	[0.62, TARGET_SHADE_C, 250],
+	[0.68, TARGET_SHADE_C, 70],
+	[0.62, TARGET_SHADE_C, 160],
+	[0.66, TARGET_SHADE_C, 340],
+	[0.7, TARGET_SHADE_C, 205],
+	[0.58, TARGET_SHADE_C, 300],
+	[0.6, TARGET_SHADE_C, 30]
+];
+const TARGET_DEDUP_THRESHOLD = 0.05;
+const TARGET_GEN_STEPS: [number, number][] = [
+	[0.65, TARGET_SHADE_C],
+	[0.55, TARGET_SHADE_C],
+	[0.75, TARGET_SHADE_C - 0.01],
+	[0.6, TARGET_SHADE_C / 2]
+];
+
+/**
+ * The color a newly added curve gets. A measurement walks `palette` (Okabe-Ito without one); a
+ * target walks {@link TARGET_SHADES} and ignores `palette`, so it never takes a palette slot.
+ * Either way an entry is skipped while a color in use is too close to it, and once none is left
+ * the color is generated. Deterministic, so undo / redo and screenshots stay stable.
+ */
 export function nextCurveColor(
 	usedColors: string[],
 	palette?: string[],
 	opts: NextCurveColorOptions = {}
 ): string {
-	if (opts.isTarget) return formatOklch(0.65, 0, 0);
-
 	const usedOklch = usedColors.map(parseOklch);
-	const paletteSource = palette && palette.length > 0 ? palette.map(parseOklch) : okabeItoOklch();
+	const minDistTo = (candidate: Oklch) =>
+		usedOklch.length ? Math.min(...usedOklch.map((u) => oklabDistance(candidate, u))) : Infinity;
 
-	// Tier 1: palette — first entry far enough from every used color.
-	for (const candidate of paletteSource) {
-		const minDist = usedOklch.length
-			? Math.min(...usedOklch.map((u) => oklabDistance(candidate, u)))
-			: Infinity;
-		if (minDist > PALETTE_DEDUP_THRESHOLD) {
-			return formatOklch(...candidate);
-		}
+	const source = opts.isTarget
+		? TARGET_SHADES
+		: palette && palette.length > 0
+			? palette.map(parseOklch)
+			: okabeItoOklch();
+	const threshold = opts.isTarget ? TARGET_DEDUP_THRESHOLD : PALETTE_DEDUP_THRESHOLD;
+
+	// Tier 1: the list — first entry far enough from every used color.
+	for (const candidate of source) {
+		if (minDistTo(candidate) > threshold) return formatOklch(...candidate);
 	}
 
 	// Tier 2: OKLCH golden-angle generation, farthest-point selection.
 	const baseHue =
 		usedOklch.length > 0 ? (usedOklch[usedOklch.length - 1][2] + GOLDEN_ANGLE_DEG) % 360 : 0;
+	const lcSteps = opts.isTarget ? TARGET_GEN_STEPS : CURVE_GEN_STEPS;
 
-	const lcSteps: [number, number][] = [
-		[DEFAULT_GEN_L, DEFAULT_GEN_C],
-		[DEFAULT_GEN_L - 0.1, DEFAULT_GEN_C],
-		[DEFAULT_GEN_L + 0.1, DEFAULT_GEN_C - 0.04],
-		[DEFAULT_GEN_L - 0.2, DEFAULT_GEN_C - 0.04]
-	];
-
-	let best: [number, number, number] = [DEFAULT_GEN_L, DEFAULT_GEN_C, baseHue];
+	let best: Oklch = [lcSteps[0][0], lcSteps[0][1], baseHue];
 	let bestMinDist = -Infinity;
 
 	for (const [L, C] of lcSteps) {
 		for (let i = 0; i < 24; i++) {
-			const H = (baseHue + i * GOLDEN_ANGLE_DEG) % 360;
-			const candidate: [number, number, number] = [L, C, H];
-			const minDist = usedOklch.length
-				? Math.min(...usedOklch.map((u) => oklabDistance(candidate, u)))
-				: Infinity;
+			const candidate: Oklch = [L, C, (baseHue + i * GOLDEN_ANGLE_DEG) % 360];
+			const minDist = minDistTo(candidate);
 			if (minDist > bestMinDist) {
 				bestMinDist = minDist;
 				best = candidate;

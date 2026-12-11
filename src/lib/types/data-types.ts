@@ -502,6 +502,8 @@ export interface TraceStylingConfig {
 	PHONE_TRACE_THICKNESS: number;
 	TARGET_TRACE_THICKNESS: number;
 	TARGET_TRACE_DASH: { name: string; dash: string }[];
+	/** A target's starting color, by name. Any CSS color. */
+	TARGET_TRACE_COLOR?: { name: string; color: string }[];
 }
 
 /**

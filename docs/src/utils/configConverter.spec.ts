@@ -428,6 +428,24 @@ describe('array ordering', () => {
 	});
 });
 
+describe('per-target trace styling', () => {
+	it('round-trips TARGET_TRACE_DASH and TARGET_TRACE_COLOR', () => {
+		const base = createDefaultConfig();
+		const state: ConfigFormState = {
+			...base,
+			TRACE_STYLING: {
+				...base.TRACE_STYLING,
+				TARGET_TRACE_DASH: [{ name: 'KEMAR DF (KB006x)', dash: '10 10' }],
+				TARGET_TRACE_COLOR: [
+					{ name: 'KEMAR DF (KB006x)', color: '#7a8ea8' },
+					{ name: 'Harman IE 2019v2', color: 'oklch(0.62 0.07 250)' }
+				]
+			}
+		};
+		expect(roundTrip(state)).toEqual(state);
+	});
+});
+
 describe('the shipped defaults/config.js', () => {
 	// The generator must be able to import the file the project actually ships;
 	// if defaults/config.js gains a key shape the parser chokes on, that is a

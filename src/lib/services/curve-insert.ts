@@ -32,7 +32,34 @@ export function getChannelValue(sourceType: FRDataType, available: Channel[]): C
 	return available.includes('AVG') ? ['AVG'] : [available[0]];
 }
 
-export function getColorForType(sourceType: FRDataType): FRColors {
+/**
+ * `field` of the entry written for `identifier` in a per-target `TRACE_STYLING` list. An operator
+ * may write the name with or without the ` Target` suffix the identifier carries.
+ */
+function targetStyleValue(key: string, field: string, identifier: string): unknown {
+	const list = getConfigValue(key);
+	if (!Array.isArray(list)) return undefined;
+	const match = (list as unknown[]).find((entry): entry is Record<string, unknown> => {
+		if (typeof entry !== 'object' || entry === null) return false;
+		const name = (entry as Record<string, unknown>).name;
+		if (typeof name !== 'string') return false;
+		return (name.endsWith(' Target') ? name : name + ' Target') === identifier;
+	});
+	return match?.[field];
+}
+
+/**
+ * `identifier` picks a target's `TRACE_STYLING.TARGET_TRACE_COLOR` entry. Without one a target
+ * takes the next muted shade that no curve on the graph is using.
+ */
+export function getColorForType(sourceType: FRDataType, identifier?: string): FRColors {
+	if (sourceType === 'target' && identifier) {
+		const color = targetStyleValue('TRACE_STYLING.TARGET_TRACE_COLOR', 'color', identifier);
+		if (typeof color === 'string' && color.trim()) {
+			return { AVG: formatOklch(...parseOklch(color.trim())) };
+		}
+	}
+
 	const used = [...frStore.entries.values()].flatMap((e) =>
 		[e.colors.AVG, e.colors.L, e.colors.R].filter((c): c is string => Boolean(c))
 	);
@@ -54,12 +81,8 @@ export function getColorForType(sourceType: FRDataType): FRColors {
 
 export function getDashForType(sourceType: FRDataType, identifier: string): string {
 	if (sourceType !== 'target') return '1 0';
-	const list = getConfigValue('TRACE_STYLING.TARGET_TRACE_DASH') as
-		{ name: string; dash: string }[] | undefined;
-	const match = list?.find(
-		(o) => (o.name.endsWith(' Target') ? o.name : o.name + ' Target') === identifier
-	);
-	return match?.dash ?? randomDash();
+	const dash = targetStyleValue('TRACE_STYLING.TARGET_TRACE_DASH', 'dash', identifier);
+	return typeof dash === 'string' ? dash : randomDash();
 }
 
 function randomDash(): string {
@@ -92,7 +115,7 @@ export function insertRawCurve(
 		...(unadjustedChannels && { unadjustedChannels }),
 		dispChannel: inputMetadata.dispChannel ?? getChannelValue(sourceType, channels),
 		dispSuffix: inputMetadata.dispSuffix ?? '(Inserted)',
-		colors: getColorForType(sourceType),
+		colors: getColorForType(sourceType, identifier),
 		dash: getDashForType(sourceType, identifier),
 		_rawData: { channels: rawData }
 	};

@@ -1,0 +1,55 @@
+/**
+ * Cutting a graph label short with an ellipsis. The graph text is SVG, which
+ * has no `text-overflow`, so the cut is measured: `fitText` reads the full text
+ * as rendered, `cutLine` writes what is kept.
+ */
+
+export const ELLIPSIS = '…';
+/** Between a row's name and its muted suffix: two no-break spaces, which SVG does not collapse. */
+export const SUFFIX_GAP = String.fromCharCode(0xa0).repeat(2);
+
+export interface TextFit {
+	/** Characters kept before the ellipsis; null when the whole text fits. */
+	kept: number | null;
+	/** The width of what is drawn, ellipsis included. */
+	width: number;
+}
+
+/**
+ * How much of `node`'s text fits in `cap`, with room for an ellipsis
+ * `ellipsisWidth` wide. Reads only (one layout for any number of calls between
+ * two writes).
+ */
+export function fitText(node: SVGTextElement, cap: number, ellipsisWidth: number): TextFit {
+	const full = node.getComputedTextLength();
+	if (full <= cap) return { kept: null, width: full };
+	const prefix = (n: number) => (n > 0 ? node.getSubStringLength(0, n) : 0);
+	let lo = 0;
+	let hi = node.getNumberOfChars();
+	while (lo < hi) {
+		const mid = (lo + hi + 1) >> 1;
+		if (prefix(mid) + ellipsisWidth <= cap) lo = mid;
+		else hi = mid - 1;
+	}
+	return { kept: lo, width: prefix(lo) + ellipsisWidth };
+}
+
+const trimEnd = (text: string) => text.replace(/[\s·]+$/u, '');
+
+/**
+ * A row's name and suffix, drawn as `name`, `SUFFIX_GAP`, `suffix`, cut after
+ * `kept` characters of that line. A cut inside the suffix keeps the name whole;
+ * a cut inside the name drops the suffix.
+ */
+export function cutLine(
+	name: string,
+	suffix: string | null,
+	kept: number | null
+): { name: string; suffix: string | null } {
+	if (kept === null) return { name, suffix };
+	if (kept <= name.length || !suffix) {
+		return { name: trimEnd(name.slice(0, kept)) + ELLIPSIS, suffix: null };
+	}
+	const rest = trimEnd(suffix.slice(0, Math.max(0, kept - name.length - SUFFIX_GAP.length)));
+	return rest ? { name, suffix: rest + ELLIPSIS } : { name: name + ELLIPSIS, suffix: null };
+}

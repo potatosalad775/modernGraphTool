@@ -5,11 +5,10 @@ import {
 	type FRDataPoint,
 	type SampleEnvelope
 } from '#lib/types/data-types.js';
-import { curveName } from '#lib/utils/curve-name.js';
 import { runShade } from '#lib/utils/curve-palette.js';
 import { eqSourceChannels, eqSourceRun, type EqSourceSample } from '#lib/utils/eq-source.js';
 import { sampleKey } from '#lib/utils/sample-key.js';
-import { curveDisplayName, sampleKeyParts } from './curve-label.js';
+import { sampleKeyParts } from './curve-label.js';
 
 /**
  * What a curve item puts on the graph, and how each trace is stroked.
@@ -38,8 +37,6 @@ interface TraceBase {
 	/** Unique within the item: `'fill'`, a run key (`sample1_L`), or a main channel. */
 	key: string;
 	color: string;
-	/** `curveDisplayName` for runs and main traces; the bare base name for the fill. */
-	name: string;
 	/** Drawn dimmed as the EQ's "before" curve. */
 	ghost: boolean;
 }
@@ -246,7 +243,6 @@ function targetTraces(obj: FRDataObject): MainTrace[] {
 			channel: 'AVG',
 			data,
 			color: obj.colors.AVG || FALLBACK_COLOR,
-			name: curveDisplayName(obj, 'AVG'),
 			ghost: false,
 			fromRun: false,
 			runKey: null,
@@ -266,7 +262,6 @@ function fillTraces(obj: FRDataObject, ghost: boolean): FillTrace[] {
 			channel: null,
 			envelope,
 			color: obj.colors.AVG || FALLBACK_COLOR,
-			name: curveName(obj),
 			ghost
 		}
 	];
@@ -285,7 +280,6 @@ function runTraces(obj: FRDataObject): RunTrace[] {
 			channel: parts.channel,
 			data: channel.data,
 			color: runColor(obj, parts.channel, parts.index),
-			name: curveDisplayName(obj, parts.channel, parts.label),
 			ghost: false,
 			index: parts.index,
 			label: parts.label
@@ -323,7 +317,6 @@ function mainTraces(
 			channel,
 			data,
 			color: obj.colors[channel] || obj.colors.AVG || FALLBACK_COLOR,
-			name: curveDisplayName(obj, channel, runLabel ?? undefined),
 			ghost,
 			fromRun: !!runSample,
 			runKey,

@@ -51,6 +51,12 @@ class GraphEngine {
 	/** History & Compare ghost trace — set by GraphContainer, `$state` for the same reason. */
 	compareOverlay = $state<CompareOverlayApi | null>(null);
 	isInitialized = $state(false);
+	/**
+	 * How wide the plot renders, in CSS pixels; 0 until measured. Set by
+	 * GraphContainer. The legend and the readout grow their text on a narrow graph,
+	 * so it stays readable when the 800-unit viewBox is scaled down to a phone.
+	 */
+	renderedWidth = $state(0);
 
 	constructor() {
 		// Compute viewBox dimensions from configured aspect ratio
@@ -321,7 +327,7 @@ class GraphEngine {
 		this.svg.selectAll('.fr-graph-spectrum-overlay').raise();
 		this.svg.selectAll('.fr-graph-curve-container').raise();
 		this.svg.selectAll('.x-grid-text, .x-grid-text-major, .y-grid-text').raise();
-		this.svg.selectAll('.fr-graph-label, .fr-graph-label-bg').raise();
+		this.svg.selectAll('.fr-graph-label, .fr-graph-inspection').raise();
 		this.svg.selectAll('.fr-graph-eq-clip-wrapper').raise();
 		this.svg.selectAll('.fr-graph-sound-range-clip-wrapper').raise();
 		this.svg.selectAll('.y-scaler-handle').raise();

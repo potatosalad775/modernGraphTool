@@ -372,6 +372,12 @@ export interface LabelConfig {
 	TEXT_WEIGHT: string;
 }
 
+/** The legend's label config: the shared one, plus how many rows it lists before folding. */
+export interface LegendLabelConfig extends LabelConfig {
+	/** Rows the legend lists before it folds sample sets and ends on `+N more`; 5 at most on a phone. */
+	MAX_ROWS: number;
+}
+
 /** Normalization configuration */
 export interface NormalizationConfig {
 	TYPE: 'Hz' | 'Avg';
@@ -381,7 +387,7 @@ export interface NormalizationConfig {
 /** Visualization configuration */
 export interface VisualizationConfig {
 	DEFAULT_Y_SCALE: 30 | 40 | 50 | 60 | 80;
-	LABEL: LabelConfig;
+	LABEL: LegendLabelConfig;
 	BASELINE_LABEL: LabelConfig;
 	RIG_DESCRIPTION: string;
 }

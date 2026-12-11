@@ -20,185 +20,205 @@
 	import { audioRangeStore } from '#lib/stores/audio-range-store.svelte.js';
 	import { preferenceBoundStore } from '#lib/stores/preference-bound-store.svelte.js';
 	import { baseline } from '#lib/graph/baseline.js';
-	import { curveTraces } from '#lib/graph/curve-traces.js';
-	import { labelRows } from '#lib/graph/curve-label-rows.js';
-	import { eqSourceContextFor } from '#lib/graph/eq-source-context.js';
+	import {
+		drawnDashes,
+		foldLegend,
+		isMutedRow,
+		legendItems,
+		moreRow,
+		sampleWidthEm,
+		MORE_KEY,
+		type LegendInput,
+		type LegendRow
+	} from '#lib/graph/curve-label-rows.js';
+	import { liveEq } from '#lib/graph/eq-source-context.js';
+	import { readLegendConfig } from '#lib/graph/legend-config.js';
+	import {
+		layoutLegend,
+		legendCorner,
+		legendMaxRows,
+		legendScale,
+		legendTextCap,
+		SUBTEXT_SCALE,
+		type ChipInput
+	} from '#lib/graph/legend-layout.js';
+	import { cutLine, fitText, SUFFIX_GAP, type TextFit } from '#lib/graph/svg-text-fit.js';
 	import { getConfigValue } from '#lib/utils/config.js';
-	import { isTargetType } from '#lib/types/data-types.js';
 	import GraphWatermark from './GraphWatermark.svelte';
 	import GraphXAxis from './GraphXAxis.svelte';
 	import * as m from '#lib/paraglide/messages.js';
 
 	let svgEl = $state<SVGSVGElement | undefined>(undefined);
 
-	// ── FR Labels (Svelte-managed) ──────────────────────────────────────────
-	// Defaults match the layout modernGraphTool ships with, so `VISUALIZATION.LABEL`
-	// is optional in config.js. Offsets always apply as `x + RIGHT - LEFT` /
-	// `y + DOWN - UP`, whatever the anchor corner — they are not per-location.
-	const labelLocation = (getConfigValue('VISUALIZATION.LABEL.LOCATION') as string) || 'BOTTOM_LEFT';
-	const labelFontSize = (getConfigValue('VISUALIZATION.LABEL.TEXT_SIZE') as string) || '14px';
-	const labelFontPx = parseInt(labelFontSize) || 14;
-	const labelFontWeight = (getConfigValue('VISUALIZATION.LABEL.TEXT_WEIGHT') as string) || '600';
-	const labelLineHeight = labelFontPx + 8;
-	const labelBgPaddingX = 12;
-	const labelOffsetRight = parseInt(
-		(getConfigValue('VISUALIZATION.LABEL.POSITION.RIGHT') as string) || '44'
-	);
-	const labelOffsetLeft = parseInt(
-		(getConfigValue('VISUALIZATION.LABEL.POSITION.LEFT') as string) || '0'
-	);
-	const labelOffsetDown = parseInt(
-		(getConfigValue('VISUALIZATION.LABEL.POSITION.DOWN') as string) || '0'
-	);
-	const labelOffsetUp = parseInt(
-		(getConfigValue('VISUALIZATION.LABEL.POSITION.UP') as string) || '43'
+	// ── Legend (Svelte-managed) ─────────────────────────────────────────────
+	// One chip per item, in plain SVG so the export keeps it. The rows are
+	// `legendItems` (the readout in `GraphInspection` renders the same model), the
+	// geometry is `layoutLegend`; only the text widths are measured here.
+	const legendConfig = readLegendConfig();
+	const plotWidth = graphEngine.graphGeometry.xEnd - graphEngine.graphGeometry.xStart;
+	/** `--color-line`, which Tailwind keeps out of the runtime variables. */
+	const LINE_COLOR = 'color-mix(in oklab, var(--color-base-content) 15%, transparent)';
+
+	const legendInput = $derived.by((): LegendInput | null => {
+		if (!graphEngine.isInitialized) return null;
+		return {
+			// `values()` reads every entry, so a same-key update (visibility, channels,
+			// an adjustment) re-runs this too.
+			items: Array.from(frStore.entries.values()),
+			eq: liveEq(),
+			style: graphEngine.traceStyle()
+		};
+	});
+
+	const legendSize = $derived(
+		legendScale(legendConfig.textSize, graphEngine.renderedWidth, graphEngine.viewBoxWidth)
 	);
 
-	interface LabelEntry {
-		uuid: string;
-		channel: string;
-		text: string;
-		color: string;
-		index: number;
-		textY: number;
+	/** The chips to draw, folded to `MAX_ROWS` and ending on `+N more`; not yet measured. */
+	const legend = $derived.by(() => {
+		if (!legendInput) return null;
+		const { size, narrow } = legendSize;
+		const maxRows = legendMaxRows(legendConfig.maxRows, narrow);
+		const { items, more } = foldLegend(legendItems(legendInput), maxRows);
+		const chips: ChipInput[] = items.map((item) => ({ key: item.uuid, rows: item.rows }));
+		if (more > 0) chips.push({ key: MORE_KEY, rows: [moreRow(more)] });
+		const sampleWidth = sampleWidthEm(drawnDashes(legendInput), size) * size;
+		return { chips, size, narrow, sampleWidth };
+	});
+
+	/** Where a row's text is cut, and the key its measurement is kept under: all its width depends on. */
+	function rowFit(row: LegendRow, size: number, sampleWidth: number, narrow: boolean) {
+		const cap = legendTextCap(plotWidth, size, sampleWidth, row.child);
+		const parts = [size, cap, narrow, isMutedRow(row), row.name, row.suffix, row.subtext];
+		return { cap, key: parts.join('␟') };
 	}
 
-	const labelTextWidths = new SvelteMap<string, number>();
-	// The two maps below are measurement bookkeeping that markup never reads, so
-	// they stay plain Maps; only `labelTextWidths` needs to be reactive.
-	/** Every mounted label node with its current key, for re-measuring after a font loads. */
+	interface RowMeasure {
+		line: TextFit;
+		sub: TextFit | null;
+	}
+	/** Every drawn row's measurement, by `rowFit` key. A row without one is drawn uncut and measured. */
+	const fits = new SvelteMap<string, RowMeasure>();
+	/**
+	 * The measurements from before a web font loaded. The chips keep their size
+	 * from these for the frame the rows are measured again in, rather than vanish
+	 * for it. It only changes in the turns `fits` does, so it need not be reactive.
+	 */
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
-	const labelNodes = new Map<SVGTextElement, string>();
-	/** Labels waiting for the next measurement batch. */
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity
-	const pendingLabels = new Map<SVGTextElement, string>();
-	let measureFrame = 0;
+	const staleFits = new Map<string, RowMeasure>();
+	let fontEpoch = $state(0);
+	let legendEl = $state<SVGGElement | undefined>(undefined);
 
 	/**
-	 * Measure every pending label in one animation frame: all `getBBox()` reads
-	 * first, then all width writes. Measured one label per frame callback, each
-	 * write let Svelte resize a backdrop before the next read, forcing a layout per
-	 * label. The frame also keeps reads out of the microtask Svelte is mid-render in
-	 * (some browsers return a stale bbox there).
+	 * Measure every row not measured yet, all reads before any write, in an
+	 * animation frame: out of the microtask Svelte renders in, where some browsers
+	 * return stale lengths. A row too wide for its cap is cut, and drawn cut once
+	 * `fits` has it.
 	 */
-	function flushLabelMeasure() {
-		measureFrame = 0;
-		const widths: [string, number][] = [];
-		for (const [node, key] of pendingLabels) {
-			if (node.isConnected) widths.push([key, node.getBBox().width]);
+	function measureLegend(group: SVGGElement, keep: Set<string>, narrow: boolean) {
+		const probe = group.querySelector<SVGTextElement>('.fr-graph-label-probe');
+		const ellipsis = probe ? probe.getComputedTextLength() : 0;
+		const subtexts = Array.from(group.querySelectorAll<SVGTextElement>('text[data-fit-sub]'));
+		const measured: [string, RowMeasure][] = [];
+		for (const node of group.querySelectorAll<SVGTextElement>('text[data-fit]')) {
+			const key = node.dataset.fit ?? '';
+			if (fits.has(key) || measured.some(([k]) => k === key)) continue;
+			const cap = Number(node.dataset.cap);
+			const line = fitText(node, cap, ellipsis);
+			const subNode = subtexts.find((sub) => sub.dataset.fitSub === key);
+			// On a phone the subtext is cut first: it does not widen the chip past its name.
+			const subCap = narrow ? Math.min(cap, Math.max(line.width, cap / 2)) : cap;
+			const sub = subNode ? fitText(subNode, subCap, ellipsis * SUBTEXT_SCALE) : null;
+			measured.push([key, { line, sub }]);
 		}
-		pendingLabels.clear();
-		for (const [key, width] of widths) labelTextWidths.set(key, width);
+		staleFits.clear();
+		for (const [key, fit] of measured) fits.set(key, fit);
+		for (const key of Array.from(fits.keys())) if (!keep.has(key)) fits.delete(key);
 	}
 
-	function queueLabelMeasure(node: SVGTextElement, key: string) {
-		pendingLabels.set(node, key);
-		measureFrame ||= requestAnimationFrame(flushLabelMeasure);
-	}
-
-	function measureLabel(node: SVGTextElement, param: { key: string; text: string }) {
-		let currentKey = param.key;
-		labelNodes.set(node, currentKey);
-		queueLabelMeasure(node, currentKey);
-		return {
-			update(next: { key: string; text: string }) {
-				if (next.key !== currentKey) labelTextWidths.delete(currentKey);
-				currentKey = next.key;
-				labelNodes.set(node, currentKey);
-				// Re-measure on every update — key stays stable across text edits
-				// (e.g. TargetCustomizer adjustment label), so we can't rely on key
-				// change alone to trigger a recompute.
-				queueLabelMeasure(node, currentKey);
-			},
-			destroy() {
-				labelNodes.delete(node);
-				pendingLabels.delete(node);
-				labelTextWidths.delete(currentKey);
-			}
-		};
-	}
+	$effect(() => {
+		const current = legend;
+		const group = legendEl;
+		track(fontEpoch);
+		if (!current || !group) return;
+		const { size, sampleWidth, narrow } = current;
+		const keep = new Set(
+			current.chips.flatMap((chip) =>
+				chip.rows.map((row) => rowFit(row, size, sampleWidth, narrow).key)
+			)
+		);
+		const frame = requestAnimationFrame(() => measureLegend(group, keep, narrow));
+		return () => cancelAnimationFrame(frame);
+	});
 
 	// A web font that finishes loading after the first measurement (its faces use
-	// `font-display: swap`) changes every label's width, leaving the backdrops sized
-	// for the fallback font. `loadingdone` rather than `fonts.ready`: ready has often
+	// `font-display: swap`) changes every width, leaving the chips sized for the
+	// fallback font. `loadingdone` rather than `fonts.ready`: ready has often
 	// already resolved by mount, before the swapped-in face is requested.
 	$effect(() => {
 		const fonts = document.fonts;
 		const remeasure = () => {
-			for (const [node, key] of labelNodes) queueLabelMeasure(node, key);
+			for (const [key, fit] of fits) staleFits.set(key, fit);
+			fits.clear();
+			fontEpoch++;
 		};
 		fonts.addEventListener('loadingdone', remeasure);
-		return () => {
-			fonts.removeEventListener('loadingdone', remeasure);
-			cancelAnimationFrame(measureFrame);
-		};
+		return () => fonts.removeEventListener('loadingdone', remeasure);
 	});
 
-	function backdropX(width: number, anchor: string): number {
-		if (anchor === 'end') return -(width + labelBgPaddingX / 2);
-		if (anchor === 'middle') return -(width + labelBgPaddingX) / 2;
-		return -labelBgPaddingX / 2;
-	}
-
-	const labelData = $derived.by(() => {
-		if (!graphEngine.isInitialized)
-			return {
-				entries: [] as LabelEntry[],
-				startX: 0,
-				startY: 0,
-				growUp: false,
-				anchor: 'start',
-				style: null as string | null
-			};
-		// Subscribe to frStore mutations
-		for (const _ of frStore.entries) {
-			/* reactive subscription */
-		}
-
-		const pos = graphEngine.labelPosition[labelLocation];
-		const startX = pos.x + labelOffsetRight - labelOffsetLeft;
-		const startY = pos.y + labelOffsetDown - labelOffsetUp;
-
-		const raw: Omit<LabelEntry, 'textY'>[] = [];
-		let counter = 0;
-
-		Array.from(frStore.entries)
-			.sort(([, a], [, b]) => Number(isTargetType(b)) - Number(isTargetType(a)))
-			.forEach(([, obj]) => {
-				if (obj.hidden) return;
-				// What the item draws, as legend rows (`curveTraces` is shared with the
-				// engine and the hover readout).
-				for (const row of labelRows(obj, curveTraces(obj, eqSourceContextFor(obj)))) {
-					raw.push({
-						uuid: obj.uuid,
-						channel: row.key,
-						text: row.text,
-						color: row.color,
-						index: counter
-					});
-					counter++;
-				}
-			});
-
-		const total = raw.length;
-		const entries: LabelEntry[] = raw.map((r) => ({
-			...r,
-			textY: pos.growUp
-				? -(total - 1 - r.index) * labelLineHeight
-				: r.index * labelLineHeight + labelFontPx
+	/** The chips laid out from the corner, with each row's text cut where it was measured too wide. */
+	const legendChips = $derived.by(() => {
+		if (!legend) return [];
+		const { size, sampleWidth, narrow } = legend;
+		// `LOCATION` is operator config and may name no corner.
+		const positions: Partial<typeof graphEngine.labelPosition> = graphEngine.labelPosition;
+		const anchor = positions[legendConfig.location] ?? graphEngine.labelPosition.BOTTOM_LEFT;
+		const fitOf = (row: LegendRow) => rowFit(row, size, sampleWidth, narrow);
+		const sized = (row: LegendRow) => {
+			const { key } = fitOf(row);
+			return fits.get(key) ?? staleFits.get(key);
+		};
+		const chips = layoutLegend(legend.chips, {
+			corner: legendCorner(anchor, legendConfig.offsets),
+			size,
+			sampleWidth,
+			widths: (_, row) => {
+				const fit = sized(row);
+				return { line: fit?.line.width ?? 0, subtext: fit?.sub?.width ?? 0 };
+			}
+		});
+		return chips.map((chip) => ({
+			...chip,
+			measured: chip.rows.every(({ row }) => sized(row) !== undefined),
+			rows: chip.rows.map((placed) => {
+				const { key, cap } = fitOf(placed.row);
+				const fit = fits.get(key);
+				const { subtext } = placed.row;
+				return {
+					...placed,
+					fitKey: key,
+					cap,
+					muted: isMutedRow(placed.row),
+					line: cutLine(placed.row.name, placed.row.suffix, fit?.line.kept ?? null),
+					subtext: subtext === null ? null : cutLine(subtext, null, fit?.sub?.kept ?? null).name
+				};
+			})
 		}));
-
-		return {
-			entries,
-			startX,
-			startY,
-			growUp: pos.growUp,
-			anchor: pos.anchor,
-			style: pos.style ?? null
-		};
 	});
 
-	const labelTransform = $derived(`translate(${labelData.startX}, ${labelData.startY})`);
+	// The graph's rendered width, for the legend's phone sizes (`legendScale`). The
+	// viewBox is fitted inside the element (`meet`), so the narrower side decides.
+	$effect(() => {
+		const el = svgEl;
+		if (!el) return;
+		const observer = new ResizeObserver(([entry]) => {
+			const { width, height } = entry.contentRect;
+			const aspect = graphEngine.viewBoxWidth / graphEngine.viewBoxHeight;
+			graphEngine.renderedWidth = Math.min(width, height * aspect);
+		});
+		observer.observe(el);
+		return () => observer.disconnect();
+	});
 
 	// ── Baseline label (Svelte-managed) ─────────────────────────────────────
 	// As above, defaults match the shipped layout so the config block is optional.
@@ -339,9 +359,9 @@
 		});
 	});
 
-	// Notify GraphInspection when labels change (hides labels when inspection is active)
+	// Notify GraphInspection when the legend changes (hides it while inspection is active)
 	$effect(() => {
-		const _labels = labelData.entries;
+		track(legendChips);
 		if (graphEngine.isInitialized) {
 			graphEngine.graphInspection.onLabelsUpdated();
 		}
@@ -485,40 +505,95 @@
 			yBottom={graphEngine.graphGeometry.yBottom}
 		/>
 	{/if}
-	<!-- FR Labels (Svelte-managed) -->
-	{#if labelData.entries.length > 0}
-		<g class="fr-graph-label-bg" transform={labelTransform}>
-			{#each labelData.entries as label (label.uuid + label.channel)}
-				{@const key = label.uuid + label.channel}
-				{@const w = labelTextWidths.get(key) ?? 0}
-				<rect
-					class="fr-graph-label-bg-rect"
-					x={backdropX(w, labelData.anchor)}
-					y={label.textY - labelFontPx}
-					rx={4}
-					ry={4}
-					width={w + labelBgPaddingX}
-					height={labelLineHeight}
-					fill="var(--color-base-100)"
-					opacity="0.7"
-					filter="blur(4px)"
-				/>
-			{/each}
-		</g>
-		<g class="fr-graph-label" transform={labelTransform}>
-			{#each labelData.entries as label (label.uuid + label.channel)}
-				<text
-					class="fr-graph-label-text"
-					y={label.textY}
-					fill={label.color}
-					style={labelData.style}
-					text-anchor={labelData.anchor}
-					font-size={labelFontSize}
-					font-weight={labelFontWeight}
-					use:measureLabel={{ key: label.uuid + label.channel, text: label.text }}
-				>
-					{label.text}
-				</text>
+	<!-- Legend (Svelte-managed) -->
+	{#if legend && legendChips.length > 0}
+		{@const size = legend.size}
+		<g class="fr-graph-label" bind:this={legendEl}>
+			<!-- What an ellipsis adds to a cut row, measured in the legend's own font. -->
+			<text
+				class="fr-graph-label-probe"
+				visibility="hidden"
+				font-size={size}
+				font-weight={legendConfig.weight}
+			>
+				…
+			</text>
+			{#each legendChips as chip (chip.key)}
+				{#if chip.measured}
+					<rect
+						class="fr-graph-label-chip"
+						x={chip.x}
+						y={chip.y}
+						width={chip.width}
+						height={chip.height}
+						rx={size / 3}
+						fill="var(--color-base-100)"
+						fill-opacity="0.9"
+						stroke={LINE_COLOR}
+						stroke-width="1"
+						vector-effect="non-scaling-stroke"
+					/>
+				{/if}
+				{#each chip.rows as row (row.row.key)}
+					{#each row.shapes as shape, i (i)}
+						{#if shape.kind === 'line'}
+							<line
+								class="fr-graph-label-sample"
+								x1={shape.x1}
+								x2={shape.x2}
+								y1={shape.y}
+								y2={shape.y}
+								stroke={shape.color}
+								stroke-width={shape.width}
+								stroke-dasharray={shape.dash}
+								opacity={shape.opacity === 1 ? null : shape.opacity}
+							/>
+						{:else}
+							<rect
+								class="fr-graph-label-sample"
+								x={shape.x}
+								y={shape.y}
+								width={shape.width}
+								height={shape.height}
+								fill={shape.color}
+								opacity={shape.opacity}
+							/>
+						{/if}
+					{/each}
+					<text
+						class="fr-graph-label-text"
+						x={row.textX}
+						y={row.baseline}
+						text-anchor={row.anchor}
+						font-size={size}
+						font-weight={row.muted ? 500 : legendConfig.weight}
+						fill={row.muted ? 'var(--color-graph-label-muted)' : 'var(--color-graph-label)'}
+						data-fit={row.fitKey}
+						data-cap={row.cap}
+					>
+						{row.line.name}{#if row.line.suffix}<tspan
+								class="fr-graph-label-suffix"
+								fill="var(--color-graph-label-muted)"
+								font-weight="500"
+							>
+								{SUFFIX_GAP}{row.line.suffix}
+							</tspan>{/if}
+					</text>
+					{#if row.subtext !== null}
+						<text
+							class="fr-graph-label-subtext"
+							x={row.textX}
+							y={row.subBaseline}
+							text-anchor={row.anchor}
+							font-size={size * SUBTEXT_SCALE}
+							font-weight="500"
+							fill="var(--color-graph-label-muted)"
+							data-fit-sub={row.fitKey}
+						>
+							{row.subtext}
+						</text>
+					{/if}
+				{/each}
 			{/each}
 		</g>
 	{/if}

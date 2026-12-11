@@ -1,11 +1,11 @@
 /**
- * Curve labels in `GraphContainer` are Svelte-rendered text, each backed by a
- * blurred rect sized from the text's measured width.
+ * The legend in `GraphContainer`: one chip per item, Svelte-rendered SVG, each
+ * sized from its rows' measured text.
  *
- * Measurement is batched: one animation frame reads every label's bbox and only
- * then writes the widths. Writing label by label let Svelte resize a backdrop
- * between reads, so every subsequent `getBBox()` forced a fresh layout. Runs in
- * the `client` project because `getBBox()` needs real layout.
+ * Measurement is batched: one animation frame reads every row's length and only
+ * then writes the sizes. Writing row by row let Svelte resize a chip between
+ * reads, so every later read forced a fresh layout. Runs in the `client`
+ * project because text lengths need real layout.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -17,9 +17,6 @@ import { graphStore } from '#lib/stores/graph-store.svelte.js';
 import { graphEngine } from '#lib/graph/GraphEngine.svelte.js';
 import { baseline } from '#lib/graph/baseline.js';
 import type { FRDataObject } from '#lib/types/data-types.js';
-
-/** `labelBgPaddingX` — a backdrop for a label not yet measured is exactly this wide. */
-const PADDING_X = 12;
 
 const NAMES = ['Alpha', 'Bravo Two', 'Charlie Three Long', 'Delta', 'Echo Echo Echo Echo'];
 
@@ -54,37 +51,58 @@ function baselineLabel() {
 	return document.querySelector('.fr-graph-baseline-text')?.textContent ?? null;
 }
 
-function labelTexts() {
+/** The legend's name lines, as they read: name, two spaces, muted suffix. */
+function rowTexts() {
 	return [...document.querySelectorAll<SVGTextElement>('.fr-graph-label-text')];
 }
+/** The text with its no-break spaces read as spaces. */
+const read = (text: SVGTextElement) => text.textContent.replace(/\s/g, ' ');
 
-function backdropWidths() {
-	return [...document.querySelectorAll('.fr-graph-label-bg-rect')].map((rect) =>
-		Number(rect.getAttribute('width'))
-	);
+function chips() {
+	return [...document.querySelectorAll<SVGRectElement>('.fr-graph-label-chip')].map((rect) => ({
+		x: Number(rect.getAttribute('x')),
+		y: Number(rect.getAttribute('y')),
+		width: Number(rect.getAttribute('width')),
+		height: Number(rect.getAttribute('height'))
+	}));
 }
 
-/** Count `getBBox()` calls on label text, noting whether any backdrop was already resized. */
-function spyOnLabelReads() {
-	const original = SVGGraphicsElement.prototype.getBBox;
-	const reads: { backdropsUntouched: boolean }[] = [];
-	vi.spyOn(SVGGraphicsElement.prototype, 'getBBox').mockImplementation(function (
-		this: SVGGraphicsElement,
-		...args
+/** The legend's text size, in graph units. */
+const textSize = () => Number(rowTexts()[0].getAttribute('font-size'));
+
+/** A chip of one solid-sampled row: 2em of sample, 0.5em to the name, 0.5em of padding each side. */
+const chipWidthFor = (text: SVGTextElement) => text.getComputedTextLength() + 3.5 * textSize();
+
+/** Count reads of row lengths, noting whether any chip was already drawn. */
+function spyOnRowReads() {
+	const original = SVGTextContentElement.prototype.getComputedTextLength;
+	const reads: { noChipYet: boolean }[] = [];
+	vi.spyOn(SVGTextContentElement.prototype, 'getComputedTextLength').mockImplementation(function (
+		this: SVGTextContentElement
 	) {
 		if (this.classList.contains('fr-graph-label-text')) {
-			reads.push({ backdropsUntouched: backdropWidths().every((w) => w === PADDING_X) });
+			reads.push({ noChipYet: chips().length === 0 });
 		}
-		return original.apply(this, args);
+		return original.call(this);
 	});
 	return reads;
 }
 
-describe('GraphContainer curve labels', () => {
+/** Render the graph `width` CSS pixels wide, at 16:9, and let the resize reach the legend. */
+async function sizeGraph(width: number) {
+	const svg = document.querySelector<SVGSVGElement>('svg[role="img"]')!;
+	svg.style.width = `${width}px`;
+	svg.style.height = `${(width * 9) / 16}px`;
+	await nextFrame();
+	await nextFrame();
+}
+
+describe('GraphContainer legend', () => {
 	beforeEach(async () => {
 		frStore.clear();
 		await render(GraphContainer);
 		await tick();
+		await sizeGraph(1200);
 		NAMES.forEach((name, i) => frStore.set(`p${i}`, phone(`p${i}`, name)));
 		await tick();
 	});
@@ -94,58 +112,144 @@ describe('GraphContainer curve labels', () => {
 		frStore.clear();
 	});
 
-	it('reads every label in one frame before resizing any backdrop', async () => {
-		expect(labelTexts()).toHaveLength(NAMES.length);
-		const reads = spyOnLabelReads();
+	it('reads every row in one frame before drawing any chip', async () => {
+		expect(rowTexts()).toHaveLength(NAMES.length);
+		const reads = spyOnRowReads();
 
 		await nextFrame();
 
 		expect(reads).toHaveLength(NAMES.length);
-		expect(reads.every((r) => r.backdropsUntouched)).toBe(true);
+		expect(reads.every((r) => r.noChipYet)).toBe(true);
 	});
 
-	it('sizes every backdrop from its label after one frame', async () => {
+	it('draws one chip per item, sized from its row, after one frame', async () => {
 		await nextFrame();
 
-		expect(backdropWidths()).toEqual(labelTexts().map((t) => t.getBBox().width + PADDING_X));
-		expect(backdropWidths().every((w) => w > PADDING_X)).toBe(true);
+		expect(textSize()).toBe(12);
+		expect(chips().map((c) => c.width)).toEqual(
+			rowTexts().map((t) => expect.closeTo(chipWidthFor(t)))
+		);
+		expect(chips().map((c) => c.height)).toEqual(NAMES.map(() => 18));
 	});
 
-	it('re-measures a label whose text changes under the same key', async () => {
+	it('stacks the chips up from 30 units inside the bottom-left plot corner', async () => {
 		await nextFrame();
-		const before = backdropWidths()[0];
+		const { xStart, yBottom } = graphEngine.graphGeometry;
+		const placed = chips();
+
+		// Content starts 30 in, so the chip (6 units of padding) at 24.
+		expect(placed.every((c) => c.x === xStart + 24)).toBe(true);
+		expect(placed.at(-1)!.y + placed.at(-1)!.height).toBeCloseTo(yBottom - 30);
+		placed.slice(1).forEach((c, i) => expect(c.y).toBeCloseTo(placed[i].y + 18 + 2));
+	});
+
+	it('names each row in the label colour, and samples it in the curve colour', async () => {
+		await nextFrame();
+		expect(rowTexts().map((t) => t.getAttribute('fill'))).toEqual(
+			NAMES.map(() => 'var(--color-graph-label)')
+		);
+		const samples = [...document.querySelectorAll('.fr-graph-label-sample')];
+		expect(samples.map((s) => s.getAttribute('stroke'))).toEqual(NAMES.map(() => '#00ff00'));
+	});
+
+	it('puts the channels in a muted suffix after the name', async () => {
+		frStore.set('p0', {
+			...phone('p0', 'Alpha'),
+			dispChannel: ['R', 'L'],
+			channels: {
+				L: phone('x', 'x').channels.AVG!,
+				R: phone('x', 'x').channels.AVG!
+			}
+		});
+		await tick();
+		expect(read(rowTexts()[0])).toBe('Alpha  L · R');
+		const suffix = rowTexts()[0].querySelector('.fr-graph-label-suffix')!;
+		expect(suffix.getAttribute('fill')).toBe('var(--color-graph-label-muted)');
+		expect(suffix.getAttribute('font-weight')).toBe('500');
+	});
+
+	it('re-measures a row whose text changes under the same item', async () => {
+		await nextFrame();
+		const before = chips()[0].width;
 
 		frStore.set('p0', phone('p0', 'Alpha With A Much Longer Name'));
 		await tick();
 		await nextFrame();
 
-		expect(backdropWidths()[0]).toBeGreaterThan(before);
-		expect(backdropWidths()[0]).toBe(labelTexts()[0].getBBox().width + PADDING_X);
+		expect(chips()[0].width).toBeGreaterThan(before);
+		expect(chips()[0].width).toBeCloseTo(chipWidthFor(rowTexts()[0]));
 	});
 
-	it('drops a removed label and keeps the others sized', async () => {
+	it('drops a removed item and keeps the others sized', async () => {
 		await nextFrame();
 
 		frStore.delete('p2');
 		await tick();
 		await nextFrame();
 
-		expect(backdropWidths()).toHaveLength(NAMES.length - 1);
-		expect(backdropWidths()).toEqual(labelTexts().map((t) => t.getBBox().width + PADDING_X));
+		expect(chips()).toHaveLength(NAMES.length - 1);
+		expect(chips().map((c) => c.width)).toEqual(
+			rowTexts().map((t) => expect.closeTo(chipWidthFor(t)))
+		);
 	});
 
-	it('re-measures every label in one batch when a web font finishes loading', async () => {
+	it('re-measures every row in one batch when a web font finishes loading, chips kept', async () => {
 		await nextFrame();
-		const reads = spyOnLabelReads();
+		const reads = spyOnRowReads();
 
 		document.fonts.dispatchEvent(new Event('loadingdone'));
+		await tick();
+		expect(chips()).toHaveLength(NAMES.length);
 		await nextFrame();
 
 		expect(reads).toHaveLength(NAMES.length);
 	});
+
+	it('lists MAX_ROWS rows (8 by default), the last one +N more', async () => {
+		['F', 'G', 'H', 'I', 'J'].forEach((name) => frStore.set(name, phone(name, name)));
+		await tick();
+
+		expect(rowTexts().map(read)).toEqual([
+			'Alpha  AVG',
+			'Bravo Two  AVG',
+			'Charlie Three Long  AVG',
+			'Delta  AVG',
+			'Echo Echo Echo Echo  AVG',
+			'F  AVG',
+			'G  AVG',
+			'+3 more'
+		]);
+		expect(rowTexts().at(-1)!.getAttribute('fill')).toBe('var(--color-graph-label-muted)');
+	});
+
+	describe('on a phone-sized graph', () => {
+		beforeEach(async () => {
+			await sizeGraph(390);
+		});
+
+		it('keeps the text 9px on screen, and lists 5 rows at most', async () => {
+			['F', 'G'].forEach((name) => frStore.set(name, phone(name, name)));
+			await tick();
+
+			expect(textSize() * (390 / 800)).toBeCloseTo(9);
+			expect(rowTexts().map(read).at(-1)).toBe('+3 more');
+			expect(rowTexts()).toHaveLength(5);
+		});
+
+		it('cuts a long name with an ellipsis within 60% of the plot', async () => {
+			frStore.set('p0', phone('p0', 'An Extraordinarily Long Headphone Name With A Variant'));
+			await tick();
+			await nextFrame();
+
+			const [first] = rowTexts();
+			const { xStart, xEnd } = graphEngine.graphGeometry;
+			expect(read(first)).toMatch(/…$/);
+			expect(chips()[0].width - textSize()).toBeLessThanOrEqual(0.6 * (xEnd - xStart) + 0.5);
+		});
+	});
 });
 
-describe('GraphContainer labels for the EQ source run', () => {
+describe('GraphContainer legend for the EQ', () => {
 	beforeEach(async () => {
 		frStore.clear();
 		await render(GraphContainer);
@@ -155,10 +259,11 @@ describe('GraphContainer labels for the EQ source run', () => {
 	afterEach(() => {
 		eqStore.isEnabled = false;
 		eqStore.sourcePhoneUUID = null;
+		eqStore.eqCurveUUID = null;
 		frStore.clear();
 	});
 
-	it('labels the ghosted run by its name, even with the average off', async () => {
+	it('names the ghosted source run, even with the average off', async () => {
 		const channel = phone('x', 'x').channels.AVG!;
 		frStore.set('p', {
 			...phone('p', 'Alpha'),
@@ -170,7 +275,20 @@ describe('GraphContainer labels for the EQ source run', () => {
 		eqStore.sourceSample = { index: 0, variant: '' };
 		await tick();
 
-		expect(labelTexts().map((t) => t.textContent)).toEqual(['Alpha (Center, AVG)']);
+		expect(rowTexts().map(read)).toEqual(['Alpha  Center · AVG']);
+	});
+
+	it('pairs the EQ curve with its source: With EQ, then Before EQ', async () => {
+		frStore.set('p', phone('p', 'Alpha'));
+		frStore.set('eq', { ...phone('eq', 'Alpha'), type: 'eq', dispSuffix: '(EQ)' });
+		eqStore.isEnabled = true;
+		eqStore.sourcePhoneUUID = 'p';
+		eqStore.eqCurveUUID = 'eq';
+		await tick();
+
+		expect(rowTexts().map(read)).toEqual(['Alpha  AVG', 'With EQ', 'Before EQ']);
+		const samples = [...document.querySelectorAll('.fr-graph-label-sample')];
+		expect(samples.map((s) => s.getAttribute('opacity'))).toEqual([null, '0.35']);
 	});
 });
 

@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Before submitting this request, please search existing issues and make sure it's unique.
-  - type: input
+  - type: textarea
     id: description
     attributes:
       label: Description

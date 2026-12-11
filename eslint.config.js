@@ -498,6 +498,11 @@ export default defineConfig(
 						'Build nodes or set textContent: a string at an HTML sink throws under the Trusted Types policy.'
 				})),
 				{
+					property: 'getSubStringLength',
+					message:
+						'Measure between getStartPositionOfChar and getEndPositionOfChar, as fitText does: WebKit stops getSubStringLength at the first <tspan>.'
+				},
+				{
 					// No `object`: window.crypto, globalThis.crypto and a worker's self.crypto are the same call.
 					property: 'randomUUID',
 					message:

@@ -131,6 +131,8 @@ These drive the SVG rendering where Tailwind classes cannot be used:
 	--color-graph-grid-text: rgba(0, 0, 0, 0.58); /* Grid value labels */
 	--color-graph-baseline: rgba(0, 0, 0, 0.25); /* Baseline indicator */
 	--color-graph-compare: rgba(0, 0, 0, 0.55); /* History & Compare A/B ghost trace */
+	--color-graph-label: var(--color-base-content); /* Legend and readout names */
+	--color-graph-label-muted: color-mix(in oklab, var(--color-base-content) 80%, transparent); /* Their suffixes and second lines */
 }
 
 .dark {
@@ -142,6 +144,8 @@ These drive the SVG rendering where Tailwind classes cannot be used:
 	--color-graph-compare: rgba(255, 255, 255, 0.55);
 }
 ```
+
+The text of the legend and the pointer readout takes `--color-graph-label` and `--color-graph-label-muted`, never the curve colour, so a pale curve still has a readable name. They follow `--color-base-content` in every mode, which is why they have no `.dark` value; set one in `.dark` to give the dark theme its own. A `theme.css` without them falls back to the same values.
 
 The [uniPEQ Link](../features/unipeq-link.mdx) QR code has two more. They have no `.dark` value on purpose: the code stays dark on light in both modes, since not every camera app reads an inverted one. A `theme.css` without them falls back to the base content and background colors.
 
@@ -302,10 +306,11 @@ VISUALIZATION: {
   LABEL: {
     LOCATION: "BOTTOM_LEFT",
     POSITION: {
-      LEFT: "0", RIGHT: "0", UP: "0", DOWN: "0",
+      LEFT: "0", RIGHT: "30", UP: "30", DOWN: "0",
     },
-    TEXT_SIZE: "20px",
+    TEXT_SIZE: "12px",
     TEXT_WEIGHT: "600",
+    MAX_ROWS: 8,
   },
   BASELINE_LABEL: {
     LOCATION: "TOP_LEFT",
@@ -336,20 +341,22 @@ Sets the default display range for the Y-axis (dB).
 
 #### `LABEL`
 
-Sets the position, size, weight, etc., of the Phone/Target name labels displayed on the graph. Optional — the defaults below produce the layout modernGraphTool ships with, so set this only to move the labels.
+Sets the position, size, weight and row limit of the legend drawn on the graph: one chip per Phone/Target, with a sample of its line, its name and its channels. Optional — the defaults below produce the layout modernGraphTool ships with, so set this only to move or resize the legend.
 
-- `LOCATION` : Name label position — default `BOTTOM_LEFT`
-  - Choose from `BOTTOM_LEFT`, `BOTTOM_RIGHT`, `TOP_LEFT`, `TOP_RIGHT`.
-- `POSITION` : Fine-tune name label position — defaults `RIGHT: "44"`, `UP: "43"`, `LEFT: "0"`, `DOWN: "0"`
+- `LOCATION` : Legend corner — default `BOTTOM_LEFT`
+  - Choose from `BOTTOM_LEFT`, `BOTTOM_RIGHT`, `TOP_LEFT`, `TOP_RIGHT`. In a right-hand corner the chips line up on the right and each row reads name, then sample.
+- `POSITION` : Fine-tune the legend position — by default the legend sits 30 units in from its corner on both sides
   - Applied as `x + RIGHT - LEFT` and `y + DOWN - UP`, from whichever corner `LOCATION` anchors to. All four always apply — they are not specific to the chosen corner.
-- `TEXT_SIZE` : Name label size (in px) — default `"14px"`.
-- `TEXT_WEIGHT` : Name label weight (choose a multiple of 100 from 100 to 900) — default `"600"`.
+  - A key you leave out keeps the 30-unit inset toward the inside of the plot (and 0 away from it). A key you set, `"0"` included, is used as written.
+- `TEXT_SIZE` : Legend text size (in px) — default `"12px"`. On a graph rendered under 600px wide, the text is kept at least 9 screen pixels tall.
+- `TEXT_WEIGHT` : Name weight (choose a multiple of 100 from 100 to 900) — default `"600"`.
+- `MAX_ROWS` : The most rows the legend shows — default `8`. On a graph rendered under 600px wide, at most `5`. A target's adjustment line counts as half a row. Past the limit, sample sets fold to one row each first, then a `+N more` line ends the list.
 
 #### `BASELINE_LABEL`
 
 Sets the position, size, weight, etc., of the baseline label displayed on the graph when a baseline (compensation) target is active. Also optional.
 
-- Same options as `LABEL` above, with defaults `LOCATION: "TOP_LEFT"`, `POSITION: { RIGHT: "44", DOWN: "39", LEFT: "0", UP: "0" }`, `TEXT_SIZE: "14px"`, `TEXT_WEIGHT: "500"`.
+- Same options as `LABEL` above except `MAX_ROWS`, with defaults `LOCATION: "TOP_LEFT"`, `POSITION: { RIGHT: "44", DOWN: "39", LEFT: "0", UP: "0" }`, `TEXT_SIZE: "14px"`, `TEXT_WEIGHT: "500"`.
 
 #### `RIG_DESCRIPTION`
 

@@ -58,9 +58,26 @@ export function legendTextCap(
 	return 0.6 * plotWidth - sampleWidth - m.sampleGap - (child ? m.indent : 0);
 }
 
-/** How wide a readout name may get, suffix included, so the value column stays put. */
-export function readoutNameCap(plotWidth: number, size: number): number {
-	return Math.min(20 * size, 0.45 * plotWidth);
+/** Room kept for the value column when sizing names: `−12.3 dB` in tabular figures is about 4em. */
+const READOUT_VALUE_EM = 5;
+
+/**
+ * How wide a readout name may get, suffix included, so the value column stays
+ * put: 20em, or less where the card would otherwise be wider than half the
+ * plot. A card that fits in half the plot always has room on one side of the
+ * pointer, so it never covers the pointer line (it did on a phone, where the
+ * text is large against the plot).
+ */
+export function readoutNameCap(plotWidth: number, size: number, sampleWidth: number): number {
+	const m = rowMetrics(size);
+	const fixed =
+		2 * m.readoutPadX +
+		m.indent +
+		sampleWidth +
+		m.sampleGap +
+		2 * m.readoutGap +
+		READOUT_VALUE_EM * size;
+	return Math.max(4 * size, Math.min(20 * size, plotWidth / 2 - fixed));
 }
 
 /** How many rows the readout lists under the frequency: as many as the plot holds, 7 on a phone. */

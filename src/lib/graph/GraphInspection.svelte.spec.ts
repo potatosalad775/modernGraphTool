@@ -342,8 +342,20 @@ describe('GraphInspection', () => {
 			hoverAt(1000);
 			const name = rowNodes()[1].querySelector('.inspection-name') as SVGTextElement;
 			expect(name.textContent).toMatch(/…$/);
-			// `readoutNameCap`: 20 × the text size, or 45% of the plot.
-			expect(name.getComputedTextLength()).toBeLessThanOrEqual(Math.min(240, 0.45 * 700) + 0.5);
+			// `readoutNameCap`: at most 20 × the text size.
+			expect(name.getComputedTextLength()).toBeLessThanOrEqual(240 + 0.5);
+		});
+
+		it('never covers the pointer line, even with long names on a phone', () => {
+			addPhone('b', 'An Extraordinarily Long Headphone Name '.repeat(4).trim(), 70);
+			addTarget('t', 'A Target With A Rather Long Name Too', 70);
+			engine.renderedWidth = 390;
+			for (const hz of [60, 300, 632, 1500, 6000]) {
+				hoverAt(hz);
+				const { x, width } = card();
+				const pointer = engine.xScale(hz);
+				expect(x >= pointer || x + width <= pointer, `at ${hz} Hz`).toBe(true);
+			}
 		});
 
 		it('lists at most 7 rows on a phone, ending on +N more', () => {

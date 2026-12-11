@@ -251,7 +251,8 @@ class GraphInspection {
 		const rows = items.flatMap((item) => item.rows);
 		if (more > 0) rows.push(moreRow(more));
 		const levels = rows.map((row) => (row.value ? this._levelAt(row.value.data, frequency) : null));
-		const cap = readoutNameCap(g.xEnd - g.xStart, size);
+		const sampleWidth = sampleWidthEm(drawnDashes(input), size) * size;
+		const cap = readoutNameCap(g.xEnd - g.xStart, size, sampleWidth);
 
 		// Write: the texts.
 		this.frequencyText.attr('font-size', size).text(formatFrequency(frequency));
@@ -289,7 +290,6 @@ class GraphInspection {
 			const line = cutLine(rows[i].name, rows[i].suffix, nodes[i].fit?.kept ?? null);
 			writeName(nodes[i].name, rows[i], line.name, line.suffix, size, this._config.weight);
 		}
-		const sampleWidth = sampleWidthEm(drawnDashes(input), size) * size;
 		const layout = layoutReadout({
 			rows,
 			size,

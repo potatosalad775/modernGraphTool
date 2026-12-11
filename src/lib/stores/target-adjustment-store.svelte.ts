@@ -290,7 +290,11 @@ class TargetAdjustmentStore {
 		return out;
 	}
 
-	/** `(Bass: +3.0dB, Tilt: -0.5dB/oct)` — appended to the curve label, or null. */
+	/**
+	 * `Tilt −0.5 dB/oct · Bass +3.0 dB`, or null with nothing applied. Written to be read
+	 * on a line of its own, under the target's name: the graph legend's second line, the
+	 * selection list's muted line. A real minus sign, as the graph's values print.
+	 */
 	label(uuid: string): string | null {
 		this.#loadConfig();
 		const adj = this.#byUuid.get(uuid);
@@ -304,10 +308,10 @@ class TargetAdjustmentStore {
 			const paren = def.name.indexOf(' (');
 			const shortName = paren >= 0 ? def.name.slice(0, paren) : def.name;
 			const unit = def.type === 'TILT' ? 'dB/oct' : 'dB';
-			const sign = v > 0 ? '+' : '';
-			parts.push(`${shortName}: ${sign}${formatFilterGain(def, v)}${unit}`);
+			const sign = v > 0 ? '+' : '−';
+			parts.push(`${shortName} ${sign}${formatFilterGain(def, Math.abs(v))} ${unit}`);
 		}
-		return parts.length > 0 ? `(${parts.join(', ')})` : null;
+		return parts.length > 0 ? parts.join(' · ') : null;
 	}
 }
 

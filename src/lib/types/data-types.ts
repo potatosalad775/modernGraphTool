@@ -100,7 +100,7 @@ export interface FRDataObject {
 	channels: ParsedFRData;
 	dispChannel: Channel[];
 	dispSuffix?: string | null;
-	/** Short summary of TargetCustomizer adjustments, e.g. "(Tilt: -0.8dB/oct, Bass: +6.0dB)". */
+	/** Short summary of TargetCustomizer adjustments, e.g. "Tilt −0.8 dB/oct · Bass +6.0 dB". */
 	adjustmentLabel?: string | null;
 	/**
 	 * A target's channels before the user's target adjustments; what the _without adjustment_

@@ -12,16 +12,17 @@ import { sampleKey } from '#lib/utils/sample-key.js';
 import { curveDisplayName, sampleKeyParts } from './curve-label.js';
 
 /**
- * What a curve item puts on the graph.
+ * What a curve item puts on the graph, and how each trace is stroked.
  *
- * The engine (paths), the labels (rows) and the hover readout (rows) all need
+ * The engine (paths), the legend (rows) and the hover readout (rows) all need
  * the same answer to "which traces does this item draw?", and each used to work
  * it out on its own — and had drifted: the hover listed an average that was not
  * drawn, a ghosted run drawn with the average off got no label, and the engine
  * and the readers disagreed on what counts as a target. They all call
- * `curveTraces` now. Pure on purpose (no stores, no d3): callers derive the EQ
- * context and keep everything about presentation — opacity, thickness, dash,
- * `yOffset`, baseline compensation, `hidden`, sort order.
+ * `curveTraces` now, and `traceStroke` for the line itself, so a legend sample
+ * is the stroke the engine draws. Pure on purpose (no stores, no d3): callers
+ * derive the EQ context and read the `TRACE_STYLING` config, and keep `yOffset`,
+ * baseline compensation, `hidden` and sort order.
  */
 
 /**
@@ -57,6 +58,10 @@ export interface RunTrace extends TraceBase {
 	kind: 'run';
 	channel: Channel;
 	data: FRDataPoint[];
+	/** The run's 0-based position in the set. */
+	index: number;
+	/** The curator's label, or "Sample n" (1-based) for a run with none. */
+	label: string;
 }
 
 /** An averaged channel, a target's curve, or the EQ source run standing in for the average. */
@@ -64,15 +69,88 @@ export interface MainTrace extends TraceBase {
 	kind: 'main';
 	channel: Channel;
 	data: FRDataPoint[];
-	/** This is the EQ source run, not the item's own channel; `name` is the run's. */
+	/** This is the EQ source run, not the item's own channel. */
 	fromRun: boolean;
 	/** The run key (`sample1_L`) this trace stands for; null unless `fromRun`. */
 	runKey: string | null;
+	/** That run's label, as `RunTrace.label`; null unless `fromRun`. */
+	runLabel: string | null;
 }
 
 export type CurveTrace = FillTrace | RunTrace | MainTrace;
 
+/** A trace that has a value at each frequency: everything but the fill. */
+export type LineTrace = RunTrace | MainTrace;
+
 const FALLBACK_COLOR = 'var(--color-base-content)';
+
+/** The `TRACE_STYLING` thicknesses and the `SAMPLES` fill opacity, as the caller read them. */
+export interface TraceStyle {
+	phoneThickness: number;
+	targetThickness: number;
+	fillOpacity: number;
+}
+
+/** How a trace's line is drawn: what the engine writes on the path, and a legend sample copies. */
+export interface TraceStroke {
+	width: number;
+	/** The `stroke-dasharray`, as written. `'1 0'` draws solid. */
+	dash: string;
+	/** The path's `opacity`. */
+	opacity: number;
+}
+
+/** The EQ's "before" curve sits at this opacity behind the EQ'd one. */
+export const GHOST_OPACITY = 0.35;
+
+/**
+ * The stroke of one trace of `obj`. `traces` is everything the item draws and
+ * `eqSource` whether it is the enabled EQ source, both as `curveTraces` got them:
+ * a run's opacity depends on whether the item's average is drawn next to it.
+ *
+ * - A **main** trace takes the target or phone thickness, the item's dash (a
+ *   target without one draws `4 4`), and the ghost opacity as the EQ source.
+ * - A **run** is thinner, at 60% of the phone thickness. Runs sit behind the
+ *   item's average at half strength; with the average off they are what the item
+ *   shows, so they draw solid, since half strength also washes out the shades that
+ *   tell them apart. As the EQ source they stay back, behind the EQ curve.
+ * - The **fill** outlines its band at half the phone thickness. Its own fill and
+ *   stroke transparency is `style.fillOpacity`, on top of this opacity.
+ */
+export function traceStroke(
+	obj: FRDataObject,
+	trace: CurveTrace,
+	item: { traces: CurveTrace[]; eqSource: boolean },
+	style: TraceStyle
+): TraceStroke {
+	const ghost = trace.ghost ? GHOST_OPACITY : 1;
+	if (trace.kind === 'fill')
+		return { width: style.phoneThickness / 2, dash: '1 0', opacity: ghost };
+	const dash = obj.dash || (obj.type === 'target' ? '4 4' : '1 0');
+	if (trace.kind === 'run') {
+		const behind = item.eqSource || item.traces.some((t) => t.kind === 'main');
+		return { width: style.phoneThickness * 0.6, dash, opacity: behind ? 0.5 : 1 };
+	}
+	const width = isTargetType(obj) ? style.targetThickness : style.phoneThickness;
+	return { width, dash, opacity: ghost };
+}
+
+/**
+ * The length of one repeat of a `stroke-dasharray`, in the same units; 0 for a
+ * solid line (no gap, as `'1 0'`, or nothing to parse). An odd-length list
+ * repeats twice before it starts over, as SVG draws it.
+ */
+export function dashPeriod(dash: string): number {
+	const parts = dash
+		.trim()
+		.split(/[\s,]+/)
+		.map(Number)
+		.filter((n) => Number.isFinite(n) && n >= 0);
+	const gaps = parts.filter((_, i) => i % 2 === 1);
+	if (parts.length === 0 || (parts.length % 2 === 0 && gaps.every((g) => g === 0))) return 0;
+	const sum = parts.reduce((a, b) => a + b, 0);
+	return parts.length % 2 === 1 ? sum * 2 : sum;
+}
 
 /**
  * Merge several per-channel envelopes into one by taking the widest spread at
@@ -171,7 +249,8 @@ function targetTraces(obj: FRDataObject): MainTrace[] {
 			name: curveDisplayName(obj, 'AVG'),
 			ghost: false,
 			fromRun: false,
-			runKey: null
+			runKey: null,
+			runLabel: null
 		}
 	];
 }
@@ -207,7 +286,9 @@ function runTraces(obj: FRDataObject): RunTrace[] {
 			data: channel.data,
 			color: runColor(obj, parts.channel, parts.index),
 			name: curveDisplayName(obj, parts.channel, parts.label),
-			ghost: false
+			ghost: false,
+			index: parts.index,
+			label: parts.label
 		});
 	}
 	return traces;
@@ -235,17 +316,18 @@ function mainTraces(
 		const data = mainChannels[channel]?.data;
 		if (!data) continue;
 		const runKey = runSample ? sampleKey(runSample.index, channel) : null;
-		const label = runKey ? sampleKeyParts(obj, runKey)?.label : undefined;
+		const runLabel = runKey ? (sampleKeyParts(obj, runKey)?.label ?? null) : null;
 		traces.push({
 			kind: 'main',
 			key: channel,
 			channel,
 			data,
 			color: obj.colors[channel] || obj.colors.AVG || FALLBACK_COLOR,
-			name: curveDisplayName(obj, channel, label),
+			name: curveDisplayName(obj, channel, runLabel ?? undefined),
 			ghost,
 			fromRun: !!runSample,
-			runKey
+			runKey,
+			runLabel
 		});
 	}
 	return traces;
@@ -257,7 +339,7 @@ function mainTraces(
  * neither does the ghosted EQ source run when that same run is also drawn as a
  * run trace: both are drawn, but listing them would repeat one name.
  */
-export function listedTraces(traces: CurveTrace[]): (RunTrace | MainTrace)[] {
+export function listedTraces(traces: CurveTrace[]): LineTrace[] {
 	const runs = traces.filter((t): t is RunTrace => t.kind === 'run');
 	const runKeys = new Set(runs.map((t) => t.key));
 	const mains = traces.filter(

@@ -3,12 +3,7 @@ import * as d3 from 'd3';
 // `sideEffects: false`, so the production bundle drops its `export * from 'd3-transition'`.
 import 'd3-transition';
 import { untrack } from 'svelte';
-import {
-	isTargetType,
-	type FRDataObject,
-	type FRDataPoint,
-	type SampleEnvelope
-} from '#lib/types/data-types.js';
+import type { FRDataObject, FRDataPoint, SampleEnvelope } from '#lib/types/data-types.js';
 import GraphHandle from './GraphHandle.js';
 import GraphInspection from './GraphInspection.js';
 import { getConfigValue } from '#lib/utils/config.js';
@@ -17,20 +12,16 @@ import { frStore } from '#lib/stores/fr-store.svelte.js';
 import { graphStore } from '#lib/stores/graph-store.svelte.js';
 import { sampleFillOpacity } from '#lib/utils/sample-config.js';
 import { baseline, compensateAt } from './baseline.js';
-import { combineEnvelopes, curveTraces, selectEnvelope, type CurveTrace } from './curve-traces.js';
+import {
+	combineEnvelopes,
+	curveTraces,
+	selectEnvelope,
+	traceStroke,
+	type TraceStyle
+} from './curve-traces.js';
 import { eqSourceContextFor } from './eq-source-context.js';
 import type { PreferenceBoundOverlayApi } from './GraphPreferenceBoundOverlay.js';
 import type { CompareOverlayApi } from './GraphCompareOverlay.js';
-
-/**
- * Runs sit behind the item's average at half strength. With the average off they
- * are what the item shows, so they draw solid (`null`): half strength also washes
- * out the shades that tell them apart. As the EQ source they stay back, behind the
- * EQ curve.
- */
-function runTraceOpacity(traces: CurveTrace[], isEqSource: boolean): string | null {
-	return isEqSource || traces.some((t) => t.kind === 'main') ? '0.5' : null;
-}
 
 class GraphEngine {
 	// ── Property declarations ──────────────────────────────────────────────────
@@ -398,19 +389,16 @@ class GraphEngine {
 	 * changes), so paths bind them as-is.
 	 */
 	_drawTraces(obj: FRDataObject): void {
-		const isTarget = isTargetType(obj);
-		const phoneThickness = (getConfigValue('TRACE_STYLING.PHONE_TRACE_THICKNESS') as string) || '2';
-		const baseThickness = parseFloat(phoneThickness);
-		const mainThickness = isTarget
-			? (getConfigValue('TRACE_STYLING.TARGET_TRACE_THICKNESS') as string) || '1'
-			: phoneThickness;
 		const itemClass = `fr-graph-${obj.type}-curve`;
-
-		const eqSource = eqSourceContextFor(obj);
-		const traces = curveTraces(obj, eqSource);
-		const runOpacity = runTraceOpacity(traces, eqSource !== null);
+		const style = this.traceStyle();
+		const eqContext = eqSourceContextFor(obj);
+		const traces = curveTraces(obj, eqContext);
+		const item = { traces, eqSource: eqContext !== null };
 
 		for (const trace of traces) {
+			const stroke = traceStroke(obj, trace, item, style);
+			// An opacity of 1 is left unset, as the paths always were.
+			const opacity = stroke.opacity === 1 ? null : stroke.opacity;
 			if (trace.kind === 'fill') {
 				const fillPath = this._envelopePath(trace.envelope);
 				if (!fillPath) continue;
@@ -419,7 +407,6 @@ class GraphEngine {
 				// the `oklch()` and `hsl()` notations — a hex from CURVE_COLOR_PALETTE fell
 				// through unchanged and the band drew fully opaque, hiding the curves it
 				// is supposed to sit behind.
-				const opacity = sampleFillOpacity();
 				this.curveGroup
 					.insert('path', ':first-child')
 					.attr('class', `${itemClass} fr-graph-sample-fill`)
@@ -428,11 +415,11 @@ class GraphEngine {
 					.attr('identifier', obj.identifier)
 					.attr('d', fillPath)
 					.attr('fill', trace.color)
-					.attr('fill-opacity', String(opacity))
+					.attr('fill-opacity', String(style.fillOpacity))
 					.attr('stroke', trace.color)
-					.attr('stroke-opacity', String(opacity))
-					.attr('stroke-width', String(baseThickness / 2))
-					.attr('opacity', trace.ghost ? 0.35 : null)
+					.attr('stroke-opacity', String(style.fillOpacity))
+					.attr('stroke-width', String(stroke.width))
+					.attr('opacity', opacity)
 					.style('pointer-events', 'none');
 				continue;
 			}
@@ -448,11 +435,26 @@ class GraphEngine {
 				.attr('sample', isRun ? 'true' : null)
 				.attr('identifier', obj.identifier)
 				.attr('stroke', trace.color)
-				.attr('stroke-width', isRun ? String(baseThickness * 0.6) : mainThickness)
-				.attr('stroke-dasharray', obj.dash || (obj.type === 'target' ? '4 4' : '1 0'))
-				.attr('opacity', isRun ? runOpacity : trace.ghost ? 0.35 : null)
+				.attr('stroke-width', String(stroke.width))
+				.attr('stroke-dasharray', stroke.dash)
+				.attr('opacity', opacity)
 				.attr('d', (d) => this._getCompensatedPath(d));
 		}
+	}
+
+	/**
+	 * `TRACE_STYLING` and the sample fill opacity, as `traceStroke` takes them. Read
+	 * at each call like the rest of the config: the legend and the readout call it
+	 * too, so their samples match the drawn paths.
+	 */
+	traceStyle(): TraceStyle {
+		const thickness = (path: string, fallback: number) =>
+			parseFloat((getConfigValue(path) as string) || '') || fallback;
+		return {
+			phoneThickness: thickness('TRACE_STYLING.PHONE_TRACE_THICKNESS', 2),
+			targetThickness: thickness('TRACE_STYLING.TARGET_TRACE_THICKNESS', 1),
+			fillOpacity: sampleFillOpacity()
+		};
 	}
 
 	/** Erase FR Curve */

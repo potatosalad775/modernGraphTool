@@ -2,8 +2,10 @@ import { describe, it, expect } from 'vitest';
 import {
 	combineEnvelopes,
 	curveTraces,
+	dashPeriod,
 	listedTraces,
 	selectEnvelope,
+	traceStroke,
 	type CurveTrace
 } from './curve-traces.js';
 import type {
@@ -450,5 +452,66 @@ describe('combineEnvelopes', () => {
 
 	it('is empty when nothing is usable', () => {
 		expect(combineEnvelopes([{ upper: [], lower: [] }])).toEqual({ upper: [], lower: [] });
+	});
+});
+
+describe('traceStroke', () => {
+	const style = { phoneThickness: 2, targetThickness: 1, fillOpacity: 0.3 };
+
+	/** The stroke of every trace `obj` draws, as the engine and the legend both read it. */
+	function strokes(obj: FRDataObject, eq: { sample: null } | null = null) {
+		const traces = curveTraces(obj, eq);
+		const ctx = { traces, eqSource: eq !== null };
+		return traces.map((t) => ({ key: t.key, ...traceStroke(obj, t, ctx, style) }));
+	}
+
+	it('draws a phone solid at the phone thickness', () => {
+		expect(strokes(item())).toEqual([{ key: 'AVG', width: 2, dash: '1 0', opacity: 1 }]);
+	});
+
+	it('draws a target at the target thickness with its own dash, or 4 4 when it has none', () => {
+		const target = item({ type: 'target', channels: { AVG: channel(75) } });
+		expect(strokes(target)).toEqual([{ key: 'AVG', width: 1, dash: '4 4', opacity: 1 }]);
+		expect(strokes({ ...target, dash: '24 6 3 6' })[0].dash).toBe('24 6 3 6');
+	});
+
+	it('keeps a phone dash as written', () => {
+		expect(strokes(item({ dash: '6 2' }))[0].dash).toBe('6 2');
+	});
+
+	it('draws runs thinner, at half strength behind their average', () => {
+		const set = sampleSet({ dispSamples: ['sample0_AVG'] });
+		expect(strokes(set)).toEqual([
+			{ key: 'sample0_AVG', width: 1.2, dash: '1 0', opacity: 0.5 },
+			{ key: 'AVG', width: 2, dash: '1 0', opacity: 1 }
+		]);
+	});
+
+	it('draws runs at full strength with the average off, but not as the EQ source', () => {
+		const set = sampleSet({ dispSamples: ['sample0_AVG'], showAvg: false });
+		expect(strokes(set)[0].opacity).toBe(1);
+		expect(strokes(set, { sample: null })[0].opacity).toBe(0.5);
+	});
+
+	it('dims the EQ "before" curve and its fill', () => {
+		const set = sampleSet({ showFill: true });
+		expect(strokes(set, { sample: null })).toEqual([
+			{ key: 'fill', width: 1, dash: '1 0', opacity: 0.35 },
+			{ key: 'AVG', width: 2, dash: '1 0', opacity: 0.35 }
+		]);
+	});
+});
+
+describe('dashPeriod', () => {
+	it.each([
+		['1 0', 0],
+		['', 0],
+		['4 4', 8],
+		['24 6 3 6', 39],
+		['4,2', 6],
+		['5', 10],
+		['6 2 3', 22]
+	])('reads %j as %d', (dash, period) => {
+		expect(dashPeriod(dash)).toBe(period);
 	});
 });

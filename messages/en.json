@@ -138,7 +138,7 @@
 	"equalizer_site_filter_enable": "Enable {name}",
 	"equalizer_site_filter_gain": "{name} gain, dB",
 	"equalizer_site_filter_remove": "Remove {name}",
-	"equalizer_site_filter_summary": "{type}, {freq} Hz",
+	"equalizer_site_filter_summary": "{type}, {freq} Hz, Q {q}",
 	"equalizer_filter_list_band_count": "{count} of {max}",
 	"equalizer_filter_list_export_parametric": "Export as Parametric EQ",
 	"equalizer_filter_list_sort_bands": "Sort bands",

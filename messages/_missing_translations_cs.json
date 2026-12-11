@@ -317,7 +317,6 @@
 	"eq_constraint_group_device": "Connected device",
 	"eq_constraint_no_results": "Nothing matches",
 	"eq_constraint_max_bands_reached": "{label} preset only allows {max} bands",
-	"eq_preamp_auto_reduced": "Preamp auto-reduced to {value} dB to prevent clipping",
 	"eq_bypassed_label": "BYPASSED",
 	"eq_auditioned_label": "EQ ON",
 	"eq_hold_on_device": "Holding \\ can't switch the EQ while {device} is applying it.",

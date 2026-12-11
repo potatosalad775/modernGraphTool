@@ -95,6 +95,13 @@ describe('EqFilterList', () => {
 			await vi.waitFor(() => expect(eqStore.preamp).toBe(-6));
 		});
 
+		it('is read out as a plain number', async () => {
+			eqStore.filters = [makeFilter({ freq: 1000, q: 1, gain: 3 })];
+			await render(EqFilterList);
+
+			await expect.element(page.getByText('-3.0', { exact: true })).toBeInTheDocument();
+		});
+
 		describe('while linked with uniPEQ', () => {
 			const clipWarning = () => page.getByText(/may clip/);
 
@@ -111,7 +118,7 @@ describe('EqFilterList', () => {
 				fromUnipeq([makeFilter({ gain: 4.8 })], -6, false);
 				await render(EqFilterList);
 
-				await expect.element(page.getByText('-6.0 dB')).toBeVisible();
+				await expect.element(page.getByText('-6.0', { exact: true })).toBeInTheDocument();
 				expect(clipWarning().elements()).toHaveLength(0);
 			});
 
@@ -119,7 +126,7 @@ describe('EqFilterList', () => {
 				fromUnipeq([makeFilter({ gain: 4.8 })], -3.5, true);
 				await render(EqFilterList);
 
-				await expect.element(page.getByText('-3.5 dB')).toBeVisible();
+				await expect.element(page.getByText('-3.5', { exact: true })).toBeInTheDocument();
 				expect(clipWarning().elements()).toHaveLength(0);
 			});
 

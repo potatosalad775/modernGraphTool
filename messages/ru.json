@@ -582,7 +582,6 @@
 	"eq_constraint_group_device": "Подключённое устройство",
 	"eq_constraint_no_results": "Ничего не найдено",
 	"eq_constraint_max_bands_reached": "Пресет {label} допускает только {max} полос",
-	"eq_preamp_auto_reduced": "Преамп автоматически уменьшен до {value} дБ для предотвращения клиппинга",
 	"eq_bypassed_label": "ОБОЙДЁН",
 	"eq_auditioned_label": "ЭКВ. ВКЛ.",
 	"eq_hold_on_device": "Удержание \\ не может переключить эквалайзер, пока {device} применяет его.",

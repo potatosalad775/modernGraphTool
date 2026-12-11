@@ -38,7 +38,6 @@
 	import { volumeWarning } from '#lib/services/volume-warning.svelte.js';
 	import EqChannelConflictDialog from '#lib/components/equalizer/EqChannelConflictDialog.svelte';
 	import { eqChannelConflict } from '#lib/services/eq-channel-conflict.svelte.js';
-	import { eqPreampToast } from '#lib/services/eq-preamp-toast.svelte.js';
 	import { Toaster } from 'svelte-sonner';
 	import TooltipHost from '#lib/components/atoms/TooltipHost.svelte';
 	import FrequencyTutorial from '../features/FrequencyTutorial.svelte';
@@ -177,7 +176,6 @@
 		// page. EqualizerPanel unmounts on every panel switch, but the `\` A/B key
 		// below is global — so this can't live in the panel.
 		eqCurve.installSync();
-		eqPreampToast.install();
 		// History & Compare: the session log, and the saved bookmarks A/B can pick.
 		eqBookmarkStore.hydrate();
 		eqHistoryStore.install();

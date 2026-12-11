@@ -51,6 +51,7 @@
 	import Button from '../atoms/Button.svelte';
 	import Menu, { type MenuGroup, type MenuItem } from '../atoms/Menu.svelte';
 	import Dialog from '../atoms/Dialog.svelte';
+	import RollingNumber from '../atoms/RollingNumber.svelte';
 	import { downloadText } from '#lib/utils/download-text.js';
 	import { eqSourceRun, sampleRunLabel } from '#lib/utils/eq-source.js';
 
@@ -428,7 +429,10 @@
 		{/if}
 		<span class="text-xs text-muted {titled ? 'ml-auto' : 'mr-auto'}">
 			{m.equalizer_filter_list_preamp()}:
-			<span class="font-semibold text-base-content tabular-nums">{preamp.toFixed(1)} dB</span>
+			<span class="font-semibold text-base-content">
+				<!-- The roll is all that says Auto moved the preamp: there is no notification. -->
+				<RollingNumber value={preamp.toFixed(1)} /> dB
+			</span>
 			{#if preampFixed}
 				<!-- A device's own preamp, read in uniPEQ: the bands don't move it. -->
 				· {m.link_preamp_fixed()}

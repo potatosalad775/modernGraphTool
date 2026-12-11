@@ -129,14 +129,37 @@ export function parseOklch(color: string): [number, number, number] {
 	return hex ? hexToOklch(hex) : [DEFAULT_GEN_L, DEFAULT_GEN_C, 0];
 }
 
-function anyColorToHex(color: string): string | null {
+/**
+ * {@link parseOklch} for a string an operator typed: `null` instead of a stand-in color when it
+ * is not an opaque color this module can read (a misspelling, a short hex, an alpha, `color()`).
+ */
+export function tryParseOklch(color: string): [number, number, number] | null {
+	let parsed: [number, number, number] | null = null;
+	if (OKLCH_RE.test(color)) parsed = parseOklch(color);
+	else if (color.startsWith('#')) {
+		if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color)) parsed = hexToOklch(color);
+	} else {
+		const hex = anyColorToHex(color, true);
+		if (hex) parsed = hexToOklch(hex);
+	}
+	return parsed?.every(Number.isFinite) ? parsed : null;
+}
+
+/** `strict` tells a string the canvas rejected from black, which reads back the same. */
+function anyColorToHex(color: string, strict = false): string | null {
 	if (typeof document === 'undefined') return null;
 	const ctx = document.createElement('canvas').getContext('2d');
 	if (!ctx) return null;
 	ctx.fillStyle = '#000';
 	ctx.fillStyle = color;
 	const v = ctx.fillStyle;
-	return typeof v === 'string' && v.startsWith('#') ? v : null;
+	if (typeof v !== 'string' || !v.startsWith('#')) return null;
+	if (strict && v === '#000000') {
+		ctx.fillStyle = '#fff';
+		ctx.fillStyle = color;
+		if (ctx.fillStyle !== v) return null;
+	}
+	return v;
 }
 
 // ── Distance ───────────────────────────────────────────────────────────────
@@ -350,6 +373,15 @@ const TARGET_SHADES: Oklch[] = [
 	[0.6, TARGET_SHADE_C, 30]
 ];
 const TARGET_DEDUP_THRESHOLD = 0.05;
+
+/**
+ * Whether `color` is as muted as a target's default shade. Several shades sit closer to an
+ * Okabe-Ito color than {@link PALETTE_DEDUP_THRESHOLD}, so a target in one must not count as
+ * a used color when a measurement picks its own.
+ */
+export function isMutedTargetShade(color: string): boolean {
+	return parseOklch(color)[1] <= TARGET_SHADE_C + 1e-6;
+}
 const TARGET_GEN_STEPS: [number, number][] = [
 	[0.65, TARGET_SHADE_C],
 	[0.55, TARGET_SHADE_C],

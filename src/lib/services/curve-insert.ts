@@ -1,10 +1,11 @@
-import type {
-	Channel,
-	FRDataType,
-	FRDataObject,
-	FRColors,
-	ParsedFRData,
-	FRInputMetadata
+import {
+	isTargetType,
+	type Channel,
+	type FRDataType,
+	type FRDataObject,
+	type FRColors,
+	type ParsedFRData,
+	type FRInputMetadata
 } from '#lib/types/data-types.js';
 import { frStore } from '#lib/stores/fr-store.svelte.js';
 import { commandHistory } from './command-history.svelte.js';
@@ -15,6 +16,8 @@ import { randomUuid } from '#lib/utils/uuid.js';
 import {
 	nextCurveColor,
 	parseOklch,
+	tryParseOklch,
+	isMutedTargetShade,
 	formatOklch,
 	resolveCurvePalette
 } from '#lib/utils/curve-palette.js';
@@ -33,19 +36,27 @@ export function getChannelValue(sourceType: FRDataType, available: Channel[]): C
 }
 
 /**
- * `field` of the entry written for `identifier` in a per-target `TRACE_STYLING` list. An operator
- * may write the name with or without the ` Target` suffix the identifier carries.
+ * `field`, as `read` understands it, of the first entry written for `identifier` in a per-target
+ * `TRACE_STYLING` list that has a usable one. An operator may write the name with or without the
+ * ` Target` suffix the identifier carries.
  */
-function targetStyleValue(key: string, field: string, identifier: string): unknown {
+function targetStyleValue<T>(
+	key: string,
+	field: string,
+	identifier: string,
+	read: (value: unknown) => T | undefined
+): T | undefined {
 	const list = getConfigValue(key);
 	if (!Array.isArray(list)) return undefined;
-	const match = (list as unknown[]).find((entry): entry is Record<string, unknown> => {
-		if (typeof entry !== 'object' || entry === null) return false;
-		const name = (entry as Record<string, unknown>).name;
-		if (typeof name !== 'string') return false;
-		return (name.endsWith(' Target') ? name : name + ' Target') === identifier;
-	});
-	return match?.[field];
+	for (const entry of list as unknown[]) {
+		if (typeof entry !== 'object' || entry === null) continue;
+		const { name, [field]: value } = entry as Record<string, unknown>;
+		if (typeof name !== 'string') continue;
+		if ((name.endsWith(' Target') ? name : name + ' Target') !== identifier) continue;
+		const usable = read(value);
+		if (usable !== undefined) return usable;
+	}
+	return undefined;
 }
 
 /**
@@ -54,14 +65,23 @@ function targetStyleValue(key: string, field: string, identifier: string): unkno
  */
 export function getColorForType(sourceType: FRDataType, identifier?: string): FRColors {
 	if (sourceType === 'target' && identifier) {
-		const color = targetStyleValue('TRACE_STYLING.TARGET_TRACE_COLOR', 'color', identifier);
-		if (typeof color === 'string' && color.trim()) {
-			return { AVG: formatOklch(...parseOklch(color.trim())) };
-		}
+		const color = targetStyleValue(
+			'TRACE_STYLING.TARGET_TRACE_COLOR',
+			'color',
+			identifier,
+			(value) =>
+				typeof value === 'string' ? (tryParseOklch(value.trim()) ?? undefined) : undefined
+		);
+		if (color) return { AVG: formatOklch(...color) };
 	}
 
 	const used = [...frStore.entries.values()].flatMap((e) =>
-		[e.colors.AVG, e.colors.L, e.colors.R].filter((c): c is string => Boolean(c))
+		[e.colors.AVG, e.colors.L, e.colors.R].filter(
+			(c): c is string =>
+				c !== undefined &&
+				c !== '' &&
+				(sourceType === 'target' || !isTargetType(e) || !isMutedTargetShade(c))
+		)
 	);
 	const palette = getConfigValue('TRACE_STYLING.CURVE_COLOR_PALETTE') as string[] | undefined;
 	const randomize = Boolean(getConfigValue('TRACE_STYLING.CURVE_COLOR_PALETTE_RANDOMIZE'));
@@ -81,8 +101,10 @@ export function getColorForType(sourceType: FRDataType, identifier?: string): FR
 
 export function getDashForType(sourceType: FRDataType, identifier: string): string {
 	if (sourceType !== 'target') return '1 0';
-	const dash = targetStyleValue('TRACE_STYLING.TARGET_TRACE_DASH', 'dash', identifier);
-	return typeof dash === 'string' ? dash : randomDash();
+	const dash = targetStyleValue('TRACE_STYLING.TARGET_TRACE_DASH', 'dash', identifier, (value) =>
+		typeof value === 'string' || Number.isFinite(value) ? String(value) : undefined
+	);
+	return dash ?? randomDash();
 }
 
 function randomDash(): string {

@@ -12,7 +12,7 @@
 <AccordionSection
 	id="section-trace-styling"
 	title="Trace Styling"
-	description="Line thickness for graph traces, and a dash pattern and a starting color per target. Dash values follow the SVG stroke-dasharray format; a color is any CSS color."
+	description="Line thickness for graph traces, and a dash pattern and a starting color per target. Dash values follow the SVG stroke-dasharray format; a color is a hex value, a plain oklch(L C H), rgb(), hsl() or a color name."
 	learnMoreHref="./guide-for-admins/customize-page#trace_styling"
 >
 	<div class="ceCardGrid">

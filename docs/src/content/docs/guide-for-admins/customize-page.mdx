@@ -776,7 +776,7 @@ Sets the thickness, dash style, color palette, etc., of graph lines. You can als
     - Setting to `null` will display the line as solid.
 - `TARGET_TRACE_COLOR` : Sets the color a specific target starts with.
   - The `name` field specifies the target's name, written as in `TARGET_TRACE_DASH`.
-  - The `color` field accepts any CSS color string (`#hex`, `oklch(...)`, `hsl(...)`, `rgb(...)`), and is used as written.
+  - The `color` field accepts an opaque color: `#rgb` or `#rrggbb`, `oklch(L C H)` with plain numbers, `rgb(...)`, `hsl(...)` or a CSS color name. A value with transparency, or one that is not a color, is ignored and the target gets its default color.
   - A target without an entry gets a default color. The first target on the graph is a neutral gray, and each further one takes a different muted shade (blue-gray, ochre, green-gray and so on), so several targets can be told apart. These shades are far less saturated than `CURVE_COLOR_PALETTE`, so a target does not look like a measurement, and they never use up a palette entry.
   - A visitor can still change a target's color in the color picker.
 

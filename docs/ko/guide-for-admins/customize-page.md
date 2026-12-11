@@ -749,10 +749,11 @@ TRACE_STYLING: {
   ],
   CURVE_COLOR_PALETTE_RANDOMIZE: false,
   TARGET_TRACE_DASH: [{ name: "KEMAR DF (KB006x)", dash: "10 10" }],
+  TARGET_TRACE_COLOR: [{ name: "KEMAR DF (KB006x)", color: "#7a8ea8" }],
 },
 ```
 
-그래프 선의 굵기, 점선 스타일, 색상 팔레트 등을 설정합니다. 특정 타겟의 선 스타일을 다르게 지정할 수도 있습니다.
+그래프 선의 굵기, 점선 스타일, 색상 팔레트 등을 설정합니다. 특정 타겟의 선 스타일과 색을 다르게 지정할 수도 있습니다.
 
 - `PHONE_TRACE_THICKNESS` : Phone(측정 데이터) 그래프 선의 굵기를 설정합니다 (px 단위).
 - `TARGET_TRACE_THICKNESS` : Target(타겟 커브) 그래프 선의 굵기를 설정합니다 (px 단위).
@@ -771,6 +772,11 @@ TRACE_STYLING: {
     - 'stroke-dasharray' 속성에 따른 값을 입력받습니다. 자세한 설명은 [MDN 문서](https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/stroke-dasharray)를 참고하세요.
     - `0 1`로 설정하면 선이 표시되지 않습니다.
     - `null`로 설정하면 선이 실선으로 표시됩니다.
+- `TARGET_TRACE_COLOR` : 특정 타겟이 처음에 가질 색을 설정합니다.
+  - `name` 필드는 타겟의 이름을 지정합니다. `TARGET_TRACE_DASH`와 같은 방식으로 적습니다.
+  - `color` 필드는 불투명한 색을 입력받습니다: `#rgb` 또는 `#rrggbb`, 숫자만 쓴 `oklch(L C H)`, `rgb(...)`, `hsl(...)`, CSS 색 이름. 투명도가 있는 값이나 색이 아닌 값은 무시되고, 타겟은 기본 색을 받습니다.
+  - 항목이 없는 타겟에는 기본 색이 지정됩니다. 그래프의 첫 타겟은 중립적인 회색이고, 그다음 타겟부터는 서로 다른 옅은 색조(청회색, 황토색, 녹회색 등)를 차례로 받으므로 여러 타겟을 구분할 수 있습니다. 이 색조는 `CURVE_COLOR_PALETTE`보다 채도가 훨씬 낮아 타겟이 측정 데이터처럼 보이지 않으며, 팔레트의 색을 차지하지도 않습니다.
+  - 방문자는 색상 선택기에서 타겟의 색을 여전히 바꿀 수 있습니다.
 
 ### `TOPBAR`
 

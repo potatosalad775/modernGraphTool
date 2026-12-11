@@ -2203,10 +2203,11 @@ TRACE_STYLING: {
   ],
   CURVE_COLOR_PALETTE_RANDOMIZE: false,
   TARGET_TRACE_DASH: [{ name: "KEMAR DF (KB006x)", dash: "10 10" }],
+  TARGET_TRACE_COLOR: [{ name: "KEMAR DF (KB006x)", color: "#7a8ea8" }],
 },
 ```
 
-Sets the thickness, dash style, color palette, etc., of graph lines. You can also specify different line styles for specific targets.
+Sets the thickness, dash style, color palette, etc., of graph lines. You can also specify different line styles and colors for specific targets.
 
 * `PHONE_TRACE_THICKNESS` : Sets the thickness of Phone (measurement data) graph lines (in px).
 
@@ -2234,6 +2235,13 @@ Sets the thickness, dash style, color palette, etc., of graph lines. You can als
     * Accepts values according to the ‘stroke-dasharray’ attribute. For a detailed explanation, refer to the [MDN documentation](https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/stroke-dasharray).
     * Setting to `0 1` will not display the line.
     * Setting to `null` will display the line as solid.
+
+* `TARGET_TRACE_COLOR` : Sets the color a specific target starts with.
+
+  * The `name` field specifies the target’s name, written as in `TARGET_TRACE_DASH`.
+  * The `color` field accepts an opaque color: `#rgb` or `#rrggbb`, `oklch(L C H)` with plain numbers, `rgb(...)`, `hsl(...)` or a CSS color name. A value with transparency, or one that is not a color, is ignored and the target gets its default color.
+  * A target without an entry gets a default color. The first target on the graph is a neutral gray, and each further one takes a different muted shade (blue-gray, ochre, green-gray and so on), so several targets can be told apart. These shades are far less saturated than `CURVE_COLOR_PALETTE`, so a target does not look like a measurement, and they never use up a palette entry.
+  * A visitor can still change a target’s color in the color picker.
 
 ### `TOPBAR`
 
@@ -5959,6 +5967,8 @@ Everything that isn’t the app bundle itself (data, config, theme, Preference B
 * Feat: The legend on the graph is redesigned. Each curve gets one chip with a short sample of its line in its own colour, dash and thickness, so targets that share one grey can be told apart by their dashes. Names are in the text colour rather than the curve’s, which was hard to read for pale colours. Channels follow the name (`HD 600 L · R`) instead of taking a row each, a target’s adjustment sits on a second line under its name, and the runs of a sample set and the EQ pair are listed under their device. The text is smaller (`TEXT_SIZE` is now 12 by default) and stays readable on a phone, where long names are cut short. (#169)
 * Feat: The legend shows at most 8 rows, or 5 on a phone. Past that, sample sets fold to one row each, then a `+N more` line ends the list. Set the limit with the new `VISUALIZATION.LABEL.MAX_ROWS`. See [`LABEL`](/modernGraphTool/docs/guide-for-admins/customize-page/#label). (#169)
 * Feat: The pointer readout is now one card: the frequency, then each curve with its line sample, its name and its value in a column on the right. It lists each channel and run on a row of its own, as many rows as the plot has room for and at most 7 on a phone; a `+N more` line stands for the rest. The card stays beside the pointer and inside the plot. (#169)
+* Feat: Targets no longer all start in the same gray. The first target on the graph keeps the neutral gray, and each further one gets its own muted shade, far less saturated than a measurement’s color, so several targets can be told apart at a glance. (#169)
+* Feat: A site can set the color a target starts with, by name, with the new `TRACE_STYLING.TARGET_TRACE_COLOR`. See [`TRACE_STYLING`](/modernGraphTool/docs/guide-for-admins/customize-page/#trace_styling). (#169)
 * Fix: The legend now sits 30 units in from whichever corner `LABEL.LOCATION` names. Before, the default offsets suited the bottom-left corner only and put a legend in a right-hand corner partly off the plot. A `POSITION` key set in `config.js` keeps its value. (#169)
 
 ### v2.4.2

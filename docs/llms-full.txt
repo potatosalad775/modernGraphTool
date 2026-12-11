@@ -1036,7 +1036,7 @@ With a graphic-EQ preset active, the bands are fixed: **Add**, **Sort bands** an
 
 A site can offer its own named filters, set by its admin under [`EQUALIZER.FILTERS`](/modernGraphTool/docs/guide-for-admins/customize-page/#filters). On such a site, the arrow beside **Add** opens a menu: a **Peak**, **Low Shelf** or **High Shelf** band under **Bands**, then the site’s filters under **Site filters**. **Add** itself still adds a Peak band straight away, and a site with no site filters has no arrow.
 
-A site filter is a band with a name and a fixed type, frequency and Q. It is added at 0 dB, for both ears whichever channel is in view, and listed by name under **Site filters**, above your other bands. Its row has two lines. The first has a switch, the name, an info button, the gain box and an **×**. The second is a gain slider. The info button shows the filter’s type and frequency, and the admin’s description if there is one. Only the gain changes: drag the slider, or type a value in the box. Both keep to the steps and limits the admin set.
+A site filter is a band with a name and a fixed type, frequency and Q. It is added at 0 dB, for both ears whichever channel is in view, and listed by name under **Site filters**, above your other bands. Its row has two lines. The first has a switch, the name, an info button, the gain box and an **×**. The second is a gain slider. The info button shows the filter’s type, frequency and Q, and the admin’s description if there is one. Only the gain changes: drag the slider, or type a value in the box. Both keep to the steps and limits the admin set.
 
 * Each site filter can be in the list once. While it is, its menu item says **Already in the list**.
 * Everywhere else it is a band: on the graph, in the audio player, in History and on a device. It counts toward a device’s band limit.
@@ -5943,6 +5943,7 @@ Everything that isn’t the app bundle itself (data, config, theme, Preference B
 ### v2.4.3
 
 * Fix: The Equalizer no longer shows a notification each time the preamp is lowered to prevent clipping. It came up again and again while trying out a band’s gain, and covered part of the graph on a phone. Instead, the digits of the preamp above the band list now roll to the new value, and a screen reader announces the lower preamp once the edits have settled. (#170)
+* Feat: A filter’s tooltip and info button in a target’s **Pref. Adjustment**, and a site filter’s in the Equalizer, now show its Q after its type and frequency, such as “Low Shelf, 105 Hz, Q 0.707”.
 
 ### v2.4.2
 

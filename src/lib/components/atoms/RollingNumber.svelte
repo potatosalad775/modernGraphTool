@@ -1,10 +1,13 @@
 <script lang="ts">
 	/**
-	 * A number whose digits roll to a new value, as an odometer's do, so a readout that
-	 * changes on its own is noticed without a colour the theme would have to supply.
+	 * A number whose digits roll to a new value, so a readout that changes on its own is
+	 * noticed without a colour the theme would have to supply.
 	 *
 	 * The roll is a CSS transition: it retargets when the value changes mid-roll (a slider
 	 * drag), does not run on mount, and is instant under reduced motion (`routes/layout.css`).
+	 *
+	 * Each column moves straight to its digit, so a carry (`-9.9` to `-10.0`) rolls back
+	 * through the whole strip where an odometer would step forward by one.
 	 */
 	let {
 		value,
@@ -21,9 +24,12 @@
 	const chars = $derived(value.split('').map((char, i, all) => ({ char, place: all.length - i })));
 </script>
 
-<span class="tabular-nums {className}">
-	<span class="sr-only">{value}</span>
-	<span aria-hidden="true" class="select-none">
+<!--
+	No wrapping: each inline-block column would otherwise let the line break beside it. And no
+	whitespace between the two spans: the first is out of flow, so it would show as a leading gap.
+-->
+<span class="whitespace-nowrap tabular-nums {className}">
+	<span class="sr-only">{value}</span><span aria-hidden="true" class="select-none">
 		{#each chars as { char, place } (place)}
 			{#if DIGITS.includes(char)}
 				<!-- One line tall, and on the line's own box: a clipped inline-block has no text baseline. -->

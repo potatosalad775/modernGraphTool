@@ -582,6 +582,7 @@
 	"eq_constraint_group_device": "Підключений пристрій",
 	"eq_constraint_no_results": "Нічого не знайдено",
 	"eq_constraint_max_bands_reached": "Пресет {label} допускає лише {max} смуг",
+	"eq_preamp_auto_reduced": "Преамп автоматично зменшено до {value} дБ для запобігання кліпінгу",
 	"eq_bypassed_label": "ОБІЙДЕНО",
 	"eq_auditioned_label": "ЕКВ. УВІМК.",
 	"eq_hold_on_device": "Утримання \\ не може перемкнути еквалайзер, поки {device} застосовує його.",

@@ -1,6 +1,9 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { eqStore } from '#lib/stores/eq-store.svelte.js';
 	import { frStore } from '#lib/stores/fr-store.svelte.js';
+	import { eqHistoryStore } from '#lib/stores/eq-history-store.svelte.js';
+	import { filtersMatch } from '#lib/utils/eq-snapshot.js';
 	import {
 		DEFAULT_CONSTRAINT_ID,
 		eqConstraintsStore
@@ -108,6 +111,35 @@
 			return at > needs + 0.05 ? [needs] : [];
 		});
 		return short.length > 0 ? Math.min(...short) : null;
+	});
+
+	/** Quiet time after the preamp last moved before a drop is said, ms: once a drag, not a step. */
+	const PREAMP_SETTLE_MS = 800;
+	/**
+	 * What a screen reader is told once Auto has lowered the preamp: the roll is seen, not heard.
+	 * Empty while the preamp is moving, so the same drop twice is still two announcements.
+	 */
+	let preampAnnouncement = $state('');
+	let lastPreamp = untrack(() => eqStore.preamp);
+	/** The preamp before the edits now settling, so a drag that dips and comes back says nothing. */
+	let preampBefore: number | null = null;
+
+	$effect(() => {
+		const next = preamp;
+		if (next === lastPreamp) return;
+		preampBefore ??= lastPreamp;
+		lastPreamp = next;
+		preampAnnouncement = '';
+		const timer = setTimeout(() => {
+			const before = preampBefore;
+			preampBefore = null;
+			// Not Auto's doing: a preamp fixed in uniPEQ, or an A/B side restored with its own.
+			const { aEntry, bEntry } = eqHistoryStore;
+			const restored = [aEntry, bEntry].some((e) => e !== null && filtersMatch(e, eqStore.filters));
+			if (before === null || next > before - 0.05 || preampFixed || restored) return;
+			preampAnnouncement = m.eq_preamp_auto_reduced({ value: next.toFixed(1) });
+		}, PREAMP_SETTLE_MS);
+		return () => clearTimeout(timer);
 	});
 
 	function useAutoPreamp() {
@@ -430,9 +462,11 @@
 		<span class="text-xs text-muted {titled ? 'ml-auto' : 'mr-auto'}">
 			{m.equalizer_filter_list_preamp()}:
 			<span class="font-semibold text-base-content">
-				<!-- The roll is all that says Auto moved the preamp: there is no notification. -->
+				<!-- The roll is all that shows Auto moved the preamp: there is no notification. -->
 				<RollingNumber value={preamp.toFixed(1)} /> dB
 			</span>
+			<!-- Always rendered, as the clip warning below is: the readout itself stays out of it. -->
+			<span class="sr-only" role="status">{preampAnnouncement}</span>
 			{#if preampFixed}
 				<!-- A device's own preamp, read in uniPEQ: the bands don't move it. -->
 				· {m.link_preamp_fixed()}

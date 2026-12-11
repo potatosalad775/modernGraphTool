@@ -17,6 +17,7 @@ import { page, userEvent } from 'vitest/browser';
 import EqFilterList from './EqFilterList.svelte';
 import { eqStore, type EQFilter } from '#lib/stores/eq-store.svelte.js';
 import { frStore } from '#lib/stores/fr-store.svelte.js';
+import { eqHistoryStore } from '#lib/stores/eq-history-store.svelte.js';
 import type { ChannelData, FRDataObject } from '#lib/types/data-types.js';
 import {
 	eqConstraintsStore,
@@ -47,6 +48,21 @@ function fromUnipeq(filters: EQFilter[], preamp: number, auto: boolean) {
 	const fixed = auto ? null : preamp;
 	eqStore.filters = filters;
 	eqStore.linkedPreamp = { preamp, auto, filters: eqStore.filters, fixed: { L: fixed, R: fixed } };
+}
+
+/**
+ * The preamp as its rolling columns show it, digits only. The screen-reader copy beside them
+ * would still be in the document with the columns hidden or wrong.
+ */
+async function expectPreampShown(digits: string) {
+	await vi.waitFor(() => {
+		const columns = [...document.querySelectorAll<HTMLElement>('[data-rolling-digit]')];
+		expect(columns.map((column) => column.dataset.rollingDigit).join('')).toBe(digits);
+		for (const column of columns) {
+			expect(column.parentElement).toBeVisible();
+			expect(column.parentElement!.getBoundingClientRect().height).toBeGreaterThan(0);
+		}
+	});
 }
 
 const addButton = () => page.getByRole('button', { name: 'Add band' });
@@ -100,6 +116,83 @@ describe('EqFilterList', () => {
 			await render(EqFilterList);
 
 			await expect.element(page.getByText('-3.0', { exact: true })).toBeInTheDocument();
+			await expectPreampShown('30');
+		});
+
+		describe('lowered by Auto', () => {
+			const announcement = () => page.getByRole('status').filter({ hasText: 'auto-reduced' });
+			const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+			/** Walks one band's gain through `gains` the way a slider drag would. */
+			async function drag(gains: number[]) {
+				for (const gain of gains) {
+					eqStore.filters = [makeFilter({ gain })];
+					await wait(30);
+				}
+			}
+
+			it('is announced once to a screen reader, after the edits stop, with no device linked', async () => {
+				await render(EqFilterList);
+				const regions = page.getByRole('status').elements();
+
+				await drag([1, 2, 3, 4, 5, 6]);
+
+				expect(eqStore.preamp).toBe(-6);
+				expect(announcement().elements()).toHaveLength(0);
+				await expect
+					.element(announcement(), { timeout: 3000 })
+					.toHaveTextContent('Preamp auto-reduced to -6.0 dB to prevent clipping');
+				// A region that was there before it had anything to say, and not the readout's own text.
+				expect(regions).toContain(announcement().element());
+				expect(announcement().element().querySelector('[data-rolling-digit]')).toBeNull();
+				expect(toast.info).not.toHaveBeenCalled();
+			});
+
+			it('is not announced when a drag dips and comes back, or raises it', async () => {
+				// Settled before the list mounts, as it is under the page's own sync.
+				eqStore.filters = [makeFilter({ gain: 3 })];
+				await vi.waitFor(() => expect(eqStore.preamp).toBe(-3));
+				await render(EqFilterList);
+
+				await drag([6, 3, 1]);
+				await wait(1200);
+
+				expect(announcement().elements()).toHaveLength(0);
+			});
+
+			it('is not announced for a preamp fixed in uniPEQ', async () => {
+				fromUnipeq([makeFilter({ gain: 1 })], -1, false);
+				await render(EqFilterList);
+
+				fromUnipeq([makeFilter({ gain: 1 })], -6, false);
+				await expectPreampShown('60');
+				await wait(1200);
+
+				expect(announcement().elements()).toHaveLength(0);
+			});
+
+			it('is not announced when an A/B switch restores a lower one', async () => {
+				const a = [makeFilter({ gain: 1 })];
+				const b = [makeFilter({ gain: 6 })];
+				eqHistoryStore.snapshots = [
+					{ id: 'h-a', timestamp: 1, filters: a, preamp: -1, summary: '' },
+					{ id: 'h-b', timestamp: 2, filters: b, preamp: -6, summary: '' }
+				];
+				eqHistoryStore.setA('h-a');
+				eqHistoryStore.setB('h-b');
+				eqStore.filters = a;
+				await render(EqFilterList);
+				await expectPreampShown('10');
+
+				eqCommands.applySnapshot(b, -6);
+				await expectPreampShown('60');
+				await wait(1200);
+
+				expect(announcement().elements()).toHaveLength(0);
+				eqHistoryStore.snapshots = [];
+				eqHistoryStore.setA(null);
+				eqHistoryStore.setB(null);
+			});
 		});
 
 		describe('while linked with uniPEQ', () => {
@@ -119,6 +212,7 @@ describe('EqFilterList', () => {
 				await render(EqFilterList);
 
 				await expect.element(page.getByText('-6.0', { exact: true })).toBeInTheDocument();
+				await expectPreampShown('60');
 				expect(clipWarning().elements()).toHaveLength(0);
 			});
 
@@ -127,6 +221,7 @@ describe('EqFilterList', () => {
 				await render(EqFilterList);
 
 				await expect.element(page.getByText('-3.5', { exact: true })).toBeInTheDocument();
+				await expectPreampShown('35');
 				expect(clipWarning().elements()).toHaveLength(0);
 			});
 

@@ -395,7 +395,8 @@ describe('GraphInspection', () => {
 
 		it("shrinks its text, not the legend's, where a large TEXT_SIZE would not fit beside the pointer", () => {
 			addPhone('b', 'An Extraordinarily Long Headphone Name '.repeat(4).trim(), 70);
-			(inspection as unknown as { _config: { textSize: number } })._config.textSize = 40;
+			(inspection as unknown as { _config: { readoutTextSize: number } })._config.readoutTextSize =
+				40;
 			for (const hz of [60, 632, 6000]) {
 				hoverAt(hz);
 				const { x, width } = card();

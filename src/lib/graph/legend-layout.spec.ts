@@ -5,6 +5,7 @@ import {
 	dashScale,
 	estimatedLines,
 	foldPills,
+	pillSampleWidth,
 	layoutPill,
 	layoutReadout,
 	legendCorner,
@@ -161,6 +162,7 @@ const options = (extra: Partial<PillOptions> = {}): PillOptions => ({
 	maxWidth: pillMaxWidth(770),
 	weight: '650',
 	dashScale: 1,
+	sampleWidth: 17.6,
 	...extra
 });
 
@@ -394,6 +396,32 @@ describe('foldPills', () => {
 	it('keeps the first pill even when it alone is over the limit', () => {
 		expect(foldPills([4, 1], 3)).toEqual({ kept: 1, more: 1 });
 		expect(foldPills([4], 3)).toEqual({ kept: 1, more: 0 });
+	});
+
+	it('leaves out the pills that would not fit the plot height, on a phone', () => {
+		// A 360px CrinGraph plot: 20-unit text, a one-line pill 41.6 high and 8.4 apart.
+		const lines = Array.from({ length: 8 }, () => 1);
+		const room = { height: 298, size: 20 };
+		// Six pills are 291.6 high: five, and `+3 more`.
+		expect(foldPills(lines, 8, room)).toEqual({ kept: 5, more: 3 });
+		expect(foldPills(lines.slice(0, 6), 8, room)).toEqual({ kept: 6, more: 0 });
+		// At the default size all eight fit.
+		expect(foldPills(lines, 8, { height: 298, size: 11 })).toEqual({ kept: 8, more: 0 });
+		expect(foldPills([9, 1], 8, { height: 100, size: 20 })).toEqual({ kept: 1, more: 1 });
+	});
+});
+
+describe('pillSampleWidth', () => {
+	it('is 1.6em while every curve is solid', () => {
+		expect(pillSampleWidth(['1 0', '1 0'], 11, 1)).toBeCloseTo(17.6);
+		expect(pillSampleWidth([], 11, 1)).toBeCloseTo(17.6);
+	});
+
+	it('grows to the longest dash period as drawn, up to 3.5em', () => {
+		expect(pillSampleWidth(['4 4', '20 10'], 11, 1)).toBe(30);
+		expect(pillSampleWidth(['6 3'], 11, 2)).toBe(18);
+		expect(pillSampleWidth(['12 6'], 11, 2)).toBe(36);
+		expect(pillSampleWidth(['40 20'], 11, 1)).toBe(38.5);
 	});
 });
 

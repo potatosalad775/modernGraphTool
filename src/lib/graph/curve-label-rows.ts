@@ -185,9 +185,9 @@ function runsByIndex(lines: LineTrace[]): RunTrace[] {
 /** A channel as the key line and the readout name it. */
 const CHANNEL_WORD: Record<Channel, string> = { L: 'Left', R: 'Right', AVG: 'AVG' };
 
-/** `L · R`: the channels the traces span, left, right, average. */
-function channelList(channels: readonly string[]): string[] {
-	return CHANNELS.filter((c) => channels.includes(c));
+/** `Left`, `Right`: the channels the traces span, in words, left, right, average. */
+function channelWords(channels: readonly string[]): string[] {
+	return CHANNELS.filter((c) => channels.includes(c)).map((c) => CHANNEL_WORD[c]);
 }
 
 const joined = (parts: (string | null | undefined)[]): string | null =>
@@ -256,8 +256,10 @@ export function formatFrequency(hz: number): string {
 /**
  * The legend: one pill per curve item, targets first. A phone's key line has a
  * sample and a word per curve: `Left` / `Right` for channels, the run labels of
- * a sample set, `With EQ` / `Before EQ` for the EQ pair (whose channel then
- * follows the name, as a set's caption does). A target is neutral: its sample
+ * a sample set (an average beside them is `Average Left`, and the runs' channels
+ * follow the name unless an average names them), `With EQ` / `Before EQ` for
+ * the EQ pair (whose channel then follows the name, as a set's caption does). A
+ * target is neutral: its sample
  * leads its name, or sits on the key line before its adjustment summary.
  */
 export function legendPills(input: LegendInput): LegendPill[] {
@@ -311,8 +313,20 @@ function beforeTraces(e: Entry): MainTrace[] {
 	return e.traces.filter((t): t is MainTrace => t.kind === 'main' && t.ghost);
 }
 
-/** The word for a main trace: its channel, or the run that stands in for the average. */
-const mainWord = (t: MainTrace) => (t.fromRun && t.runLabel ? t.runLabel : CHANNEL_WORD[t.channel]);
+/**
+ * The word for a main trace, as the readout names it: its channel; `Average Left`
+ * beside run keys, so it is not read as a run; or the run that stands in for the
+ * average, with its channel when two of the pill's curves stand for that run.
+ */
+function mainWord(t: MainTrace, mains: readonly MainTrace[], besideRuns: boolean): string {
+	const channel = CHANNEL_WORD[t.channel];
+	if (t.fromRun && t.runLabel) {
+		const shared = mains.some((o) => o !== t && o.fromRun && o.runLabel === t.runLabel);
+		return shared ? `${t.runLabel} ${channel}` : t.runLabel;
+	}
+	// A set measured as one averaged channel: `AVG` already says it.
+	return besideRuns && t.channel !== 'AVG' ? `Average ${channel}` : channel;
+}
 
 /** `With EQ`, then `Before EQ`, for an EQ source drawn with its EQ curve; else nothing. */
 function eqPairKeys(e: Entry, style: TraceStyle): LegendKey[] {
@@ -335,15 +349,17 @@ function phonePill(e: Entry, style: TraceStyle): LegendPill {
 	const mains = lines
 		.filter((t): t is MainTrace => t.kind === 'main')
 		.sort((a, b) => CHANNELS.indexOf(a.channel) - CHANNELS.indexOf(b.channel));
+	const runs = runsByIndex(lines);
+	// With its EQ curve, an item's own main traces are the "before" curves the pair lists.
+	const keyed = pair.length > 0 ? [] : mains;
 	const keys: LegendKey[] = [
 		...pair,
-		// With its EQ curve, an item's own main traces are the "before" curves the pair lists.
-		...(pair.length > 0 ? [] : mains).map((t) => ({
+		...keyed.map((t) => ({
 			key: t.key,
 			sample: lineSample(e, t, style),
-			word: mainWord(t)
+			word: mainWord(t, keyed, runs.length > 0)
 		})),
-		...runsByIndex(lines).map((t) => ({
+		...runs.map((t) => ({
 			key: `run${t.index}`,
 			sample: lineSample(e, t, style),
 			word: t.label
@@ -356,14 +372,20 @@ function phonePill(e: Entry, style: TraceStyle): LegendPill {
 	}
 
 	// The pair's key line says which curve is which, so its channel and the run
-	// the EQ is applied to follow the name.
+	// the EQ is applied to follow the name. A run is keyed once, by its label, so
+	// the channels the runs are drawn for follow the name too, unless a main
+	// trace's word already names each of them.
+	const named = keyed.filter((t) => !t.fromRun || !t.runLabel).map((t) => t.channel);
+	const runChannels = lines.filter((t) => t.kind === 'run').map((t) => t.channel);
 	const pairNote =
 		pair.length > 0
 			? [
 					beforeTraces(e).find((t) => t.fromRun)?.runLabel,
-					...channelList(lines.length > 0 ? lines.map((t) => t.channel) : e.obj.dispChannel)
+					...channelWords(lines.length > 0 ? lines.map((t) => t.channel) : e.obj.dispChannel)
 				]
-			: [];
+			: runChannels.some((c) => !named.includes(c))
+				? channelWords(runChannels)
+				: [];
 	return {
 		key: e.obj.uuid,
 		tint: keys[0]?.sample.color ?? null,
@@ -502,7 +524,7 @@ function pairChannel(e: Entry): string | null {
 	if (!e.withEq) return null;
 	const lines = [...listedTraces(e.traces), ...beforeTraces(e), ...listedTraces(e.withEq.traces)];
 	const channels = new Set(lines.map((t) => t.channel));
-	return channels.size === 1 ? [...channels][0] : null;
+	return channels.size === 1 ? CHANNEL_WORD[[...channels][0]] : null;
 }
 
 function valueOf(e: Entry, trace: LineTrace): RowValue {

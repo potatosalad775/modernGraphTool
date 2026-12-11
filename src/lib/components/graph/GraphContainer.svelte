@@ -21,6 +21,7 @@
 	import { preferenceBoundStore } from '#lib/stores/preference-bound-store.svelte.js';
 	import { baseline } from '#lib/graph/baseline.js';
 	import {
+		drawnDashes,
 		legendPills,
 		morePill,
 		type LegendInput,
@@ -30,6 +31,7 @@
 	import { readLegendConfig } from '#lib/graph/legend-config.js';
 	import {
 		dashScale,
+		DEFAULT_INSET,
 		estimatedLines,
 		foldPills,
 		layoutPill,
@@ -40,6 +42,7 @@
 		pillMaxWidth,
 		pillMetrics,
 		pillProbes,
+		pillSampleWidth,
 		probeKey,
 		probeList,
 		stackPills,
@@ -62,6 +65,9 @@
 	// the text widths are measured here, on hidden probes.
 	const legendConfig = readLegendConfig();
 	const plotWidth = graphEngine.graphGeometry.xEnd - graphEngine.graphGeometry.xStart;
+	/** The legend stays inside the plot, its inset from the corner kept. */
+	const legendRoom =
+		graphEngine.graphGeometry.yBottom - graphEngine.graphGeometry.yTop - DEFAULT_INSET.y;
 
 	const legendInput = $derived.by((): LegendInput | null => {
 		if (!graphEngine.isInitialized) return null;
@@ -77,11 +83,13 @@
 	const legendOptions = $derived.by((): PillOptions => {
 		const { textSize, weight } = legendConfig;
 		const { size } = legendScale(textSize, graphEngine.renderedWidth, graphEngine.viewBoxWidth);
+		const dashes = dashScale(size, textSize);
 		return {
 			size,
 			weight,
 			maxWidth: pillMaxWidth(plotWidth),
-			dashScale: dashScale(size, textSize)
+			dashScale: dashes,
+			sampleWidth: pillSampleWidth(legendInput ? drawnDashes(legendInput) : [], size, dashes)
 		};
 	});
 
@@ -95,6 +103,14 @@
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	const staleFits = new Map<string, TextFit>();
 	let fontEpoch = $state(0);
+	/**
+	 * The last legend whose every pill was measured. It stays up for the frame a
+	 * new text size is measured in: under 600px the size follows the graph's
+	 * width, so every probe key changes on each step of a resize, and the legend
+	 * blinked out for a frame each time. Written where `legend` is derived, so
+	 * it need not be reactive.
+	 */
+	let measuredLegend: { size: number; layouts: PillLayout[] } | null = null;
 	let legendEl = $state<SVGGElement | undefined>(undefined);
 
 	const fitOf = (probe: TextProbe) => {
@@ -126,7 +142,10 @@
 		const pills = legendPills(legendInput);
 		const layouts = pills.map((pill) => layoutPill(pill, options, fitOf));
 		const lines = pills.map((pill, i) => layouts[i]?.lines ?? estimatedLines(pill));
-		const { kept, more } = foldPills(lines, legendConfig.maxRows);
+		const { kept, more } = foldPills(lines, legendConfig.maxRows, {
+			height: legendRoom,
+			size: options.size
+		});
 		const shown: LegendPill[] = pills.slice(0, kept);
 		const drawn: (PillLayout | null)[] = layouts.slice(0, kept);
 		if (more > 0) {
@@ -138,7 +157,9 @@
 			...ellipsisProbes,
 			...[...pills, ...shown.slice(kept)].flatMap((pill) => probeList(pillProbes(pill, options)))
 		];
-		return { size: options.size, layouts: drawn.filter((pill) => pill !== null), probes };
+		const current = { size: options.size, layouts: drawn.filter((pill) => pill !== null) };
+		if (current.layouts.length === drawn.length) measuredLegend = current;
+		return { ...(measuredLegend ?? current), probes };
 	});
 
 	/** The texts still to measure, once each. */

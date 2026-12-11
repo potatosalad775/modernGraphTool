@@ -5,6 +5,7 @@ import {
 	type LegendRow,
 	type RowSample
 } from './curve-label-rows.js';
+import { dashPeriod } from './curve-traces.js';
 import { cutLine, type TextFit } from './svg-text-fit.js';
 
 /**
@@ -161,7 +162,6 @@ export function pillMetrics(size: number) {
 		/** Between two pills. */
 		gap: 0.42 * size,
 		radius: 0.85 * size,
-		sampleWidth: 1.6 * size,
 		/** A sample is drawn at least this thick, so a thin target line still shows its dash. */
 		sampleStroke: Math.max(2.2, 0.2 * size),
 		sampleGap: 0.36 * size,
@@ -176,6 +176,19 @@ export const SUBTEXT_SCALE = 0.88;
 const LINE_HEIGHT = 1.32;
 /** The key line and captions: regular weight, whatever `TEXT_WEIGHT` makes the names. */
 export const MUTED_WEIGHT = '400';
+
+/** A sample is this wide, in em, while no dash pattern needs more. */
+const SAMPLE_EM = 1.6;
+
+/**
+ * The width every legend sample shares: 1.6em, or the longest dash period on
+ * the graph as the samples draw it (`dashScale`), up to 3.5em, so a long dash
+ * does not read as a solid line. `dashes` are in graph units, as `size` is.
+ */
+export function pillSampleWidth(dashes: string[], size: number, dashScale: number): number {
+	const longest = Math.max(0, ...dashes.map(dashPeriod)) * dashScale;
+	return Math.min(MAX_SAMPLE_EM * size, Math.max(SAMPLE_EM * size, longest));
+}
 
 /** A pill is at most this wide: 60% of the plot. */
 export const pillMaxWidth = (plotWidth: number) => 0.6 * plotWidth;
@@ -245,6 +258,8 @@ export interface PillOptions {
 	weight: string;
 	/** What the samples' dash patterns are multiplied by (`dashScale`). */
 	dashScale: number;
+	/** How wide every sample is (`pillSampleWidth`). */
+	sampleWidth: number;
 }
 
 /** The texts of one pill, as `layoutPill` needs them measured. */
@@ -261,7 +276,7 @@ export interface PillProbes {
 export function pillProbes(pill: LegendPill, opts: PillOptions): PillProbes {
 	const m = pillMetrics(opts.size);
 	const inner = opts.maxWidth - 2 * m.padX;
-	const afterSample = inner - m.sampleWidth - m.sampleGap;
+	const afterSample = inner - opts.sampleWidth - m.sampleGap;
 	const { caption } = pill;
 	return {
 		name: {
@@ -345,10 +360,16 @@ export function layoutPill(
 	const sampleAt = (sample: NonNullable<RowSample>, x: number, baseline: number) => {
 		const scaled =
 			sample.kind === 'line'
-				? { ...sample, width: m.sampleStroke, dash: scaleDash(sample.dash, opts.dashScale) }
+				? {
+						...sample,
+						width: Math.max(sample.width, m.sampleStroke),
+						dash: scaleDash(sample.dash, opts.dashScale)
+					}
 				: sample;
-		samples.push(...sampleShapes(scaled, x, m.sampleWidth, sampleYFor(baseline, m.size), m.size));
-		return x + m.sampleWidth + m.sampleGap;
+		samples.push(
+			...sampleShapes(scaled, x, opts.sampleWidth, sampleYFor(baseline, m.size), m.size)
+		);
+		return x + opts.sampleWidth + m.sampleGap;
 	};
 
 	let top = m.padY;
@@ -400,7 +421,7 @@ export function layoutPill(
 	pill.keys.forEach((key, i) => {
 		const probe = probes.words[i];
 		const word = of(probe);
-		const width = m.sampleWidth + m.sampleGap + word.width;
+		const width = opts.sampleWidth + m.sampleGap + word.width;
 		if (i === 0 || x + width > right) {
 			if (i > 0) top += m.lineHeight;
 			baseline = baselineIn(top, m.lineHeight, m.size);
@@ -433,17 +454,32 @@ export function layoutPill(
 	};
 }
 
+/** How tall `count` stacked pills of `lines` lines in all are, at most: every line counted as a full one. */
+function stackHeight(count: number, lines: number, size: number): number {
+	const m = pillMetrics(size);
+	return count * (2 * m.padY + m.gap) - m.gap + lines * m.lineHeight;
+}
+
 /**
- * Fit pills in `maxRows` lines, `lines[i]` being what pill `i` takes. Whole
- * pills are kept or left out, from the end, keeping one line for the `+N more`
- * pill. The first pill always stays, even when it alone is over `maxRows`.
+ * Fit pills in `maxRows` lines, `lines[i]` being what pill `i` takes, and in
+ * `room.height` when given: on a phone the text is large against the plot, and
+ * `maxRows` one-line pills stack taller than it. Whole pills are kept or left
+ * out, from the end, keeping one line for the `+N more` pill. The first pill
+ * always stays, even when it alone is over either limit.
  */
-export function foldPills(lines: number[], maxRows: number): { kept: number; more: number } {
+export function foldPills(
+	lines: number[],
+	maxRows: number,
+	room?: { height: number; size: number }
+): { kept: number; more: number } {
+	const fits = (count: number, used: number) =>
+		used <= maxRows && (!room || stackHeight(count, used, room.size) <= room.height);
 	const total = lines.reduce((sum, n) => sum + n, 0);
-	if (total <= maxRows) return { kept: lines.length, more: 0 };
+	if (fits(lines.length, total)) return { kept: lines.length, more: 0 };
 	let used = 0;
 	let kept = 0;
-	while (kept < lines.length && (kept === 0 || used + lines[kept] + 1 <= maxRows)) {
+	// One more pill, and the `+N more` pill with its line.
+	while (kept < lines.length && (kept === 0 || fits(kept + 2, used + lines[kept] + 1))) {
 		used += lines[kept];
 		kept++;
 	}

@@ -167,8 +167,21 @@ describe('legendPills', () => {
 				dispSamples: ['sample0_L', 'sample1_L', 'sample0_R']
 			});
 			const [pill] = legendPills(input([runs]));
-			expect(reads(pill)).toEqual(['Phone A', 'Center | Front']);
+			expect(reads(pill)).toEqual(['Phone A  Left · Right', 'Center | Front']);
 			expect(pill.tint).toBe(runShade('#ff0000', 0, 2));
+		});
+
+		it('says which channel its runs are drawn for', () => {
+			const runs = sampleSet({ showAvg: false, dispSamples: ['sample0_R', 'sample1_R'] });
+			expect(reads(legendPills(input([runs]))[0])).toEqual(['Phone A  Right', 'Center | Front']);
+		});
+
+		it('names a channel average as Average beside runs, as the readout does', () => {
+			const set = sampleSet({ dispChannel: ['L'], dispSamples: ['sample0_L', 'sample1_L'] });
+			expect(reads(legendPills(input([set]))[0])).toEqual([
+				'Phone A',
+				'Average Left | Center | Front'
+			]);
 		});
 
 		it('keys a set that draws only its band with a block of it', () => {
@@ -229,7 +242,7 @@ describe('legendPills', () => {
 
 		it('reads as one pill: its channels after the name, With EQ, then Before EQ faded', () => {
 			const pills = legendPills(input([phone(), eqCurve], eq));
-			expect(pills.map(reads)).toEqual([['Phone A  L · R', 'With EQ | Before EQ']]);
+			expect(pills.map(reads)).toEqual([['Phone A  Left · Right', 'With EQ | Before EQ']]);
 			const [withEq, before] = pills[0].keys;
 			expect(withEq.sample).toMatchObject({ color: '#aa0000', opacity: 1 });
 			expect(before.sample).toMatchObject({ color: '#ff0000', opacity: 0.35 });
@@ -243,10 +256,19 @@ describe('legendPills', () => {
 			expect(pill.keys[0].sample).toMatchObject({ opacity: 0.35 });
 		});
 
+		it('tells the two channels of the source run apart', () => {
+			const run: LiveEq = { sourceUuid: 'a', sample: { index: 0, variant: '' }, curveUuid: null };
+			const set = sampleSet({ showAvg: false, dispChannel: ['L', 'R'] });
+			expect(reads(legendPills(input([set], run))[0])).toEqual([
+				'Phone A',
+				'Center Left | Center Right'
+			]);
+		});
+
 		it('names the source run once when that run is also drawn as a run', () => {
 			const run: LiveEq = { sourceUuid: 'a', sample: { index: 1, variant: '' }, curveUuid: null };
 			const set = sampleSet({ showAvg: false, dispSamples: ['sample1_AVG'] });
-			expect(reads(legendPills(input([set], run))[0])).toEqual(['Phone A', 'Front']);
+			expect(reads(legendPills(input([set], run))[0])).toEqual(['Phone A  AVG', 'Front']);
 		});
 
 		it('lists the EQ curve as a pill of its own while its source is hidden', () => {

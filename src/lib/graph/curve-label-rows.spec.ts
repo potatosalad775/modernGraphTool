@@ -365,8 +365,23 @@ describe('readoutItems', () => {
 				curveUuid: 'eq'
 			})
 		);
-		expect(items[0].rows.map(line)).toEqual(['Phone A', 'With EQ', 'Before EQ']);
+		// The one channel both are drawn for stays on the header, as the legend prints it.
+		expect(items[0].rows.map(line)).toEqual(['Phone A  AVG', 'With EQ', 'Before EQ']);
 		expect(items[0].rows.map((row) => row.value?.dot ?? null)).toEqual([null, true, false]);
+	});
+
+	it('names the channel on each EQ row when the pair is drawn for several', () => {
+		const eqCurve = phone({ uuid: 'eq', type: 'eq' });
+		const items = readoutItems(
+			input([phone(), eqCurve], { sourceUuid: 'a', sample: null, curveUuid: 'eq' })
+		);
+		expect(items[0].rows.map(line)).toEqual([
+			'Phone A',
+			'With EQ  L',
+			'With EQ  R',
+			'Before EQ  L',
+			'Before EQ  R'
+		]);
 	});
 
 	it('names the EQ source run standing in for the average by the run', () => {

@@ -491,7 +491,7 @@ describe('GraphInspection', () => {
 			eqStore.eqCurveUUID = 'eq';
 
 			hoverAt(1000);
-			expect(readout()).toEqual(['Phone A', 'With EQ = +84.0 dB', 'Before EQ = +79.0 dB']);
+			expect(readout()).toEqual(['Phone A  AVG', 'With EQ = +84.0 dB', 'Before EQ = +79.0 dB']);
 		});
 
 		it('reads a target as one row whatever dispChannel says', () => {

@@ -406,7 +406,8 @@ export function readoutItems(input: LegendInput): LegendItem[] {
 			);
 			return [{ uuid: e.obj.uuid, rows: [{ ...row, value: valueOf(e, trace) }], folded: null }];
 		}
-		const children = readoutChildren(e, input.style);
+		const eqChannel = pairChannel(e);
+		const children = readoutChildren(e, eqChannel, input.style);
 		// A set drawing only its band has no line to read a value off.
 		if (children.length === 0) return [];
 		if (children.length === 1 && !e.withEq) {
@@ -414,15 +415,27 @@ export function readoutItems(input: LegendInput): LegendItem[] {
 			const row = header(e, only.sample, joined([only.name, only.suffix, offset]));
 			return [{ uuid: e.obj.uuid, rows: [{ ...row, value: only.value }], folded: null }];
 		}
-		return [{ uuid: e.obj.uuid, rows: [header(e, null, offset), ...children], folded: null }];
+		const top = header(e, null, joined([eqChannel, offset]));
+		return [{ uuid: e.obj.uuid, rows: [top, ...children], folded: null }];
 	});
+}
+
+/**
+ * The one channel an EQ source and its EQ curve are both drawn for: it stays on
+ * the header, as the legend prints it, rather than on each row of the pair.
+ */
+function pairChannel(e: Entry): string | null {
+	if (!e.withEq) return null;
+	const lines = [...listedTraces(e.traces), ...listedTraces(e.withEq.traces)];
+	const channels = new Set(lines.map((t) => t.channel));
+	return channels.size === 1 ? [...channels][0] : null;
 }
 
 function valueOf(e: Entry, trace: LineTrace): RowValue {
 	return { data: trace.data, color: trace.color, yOffset: e.obj.yOffset ?? 0, dot: !trace.ghost };
 }
 
-function readoutChildren(e: Entry, style: TraceStyle): LegendRow[] {
+function readoutChildren(e: Entry, eqChannel: string | null, style: TraceStyle): LegendRow[] {
 	const lines = listedTraces(e.traces);
 	const valueRow = (
 		owner: Entry,
@@ -443,10 +456,10 @@ function readoutChildren(e: Entry, style: TraceStyle): LegendRow[] {
 		// The EQ curve is an item of its own, with its own offset; noted when it differs.
 		const eqOffset =
 			(withEq.obj.yOffset ?? 0) !== (e.obj.yOffset ?? 0) ? offsetNote(withEq.obj.yOffset) : null;
-		const channelOf = (list: LineTrace[], t: LineTrace) => (list.length > 1 ? t.channel : null);
+		const channelOf = (t: LineTrace) => (eqChannel ? null : t.channel);
 		return [
-			...eqd.map((t) => valueRow(withEq, t, 'With EQ', joined([channelOf(eqd, t), eqOffset]))),
-			...before.map((t) => valueRow(e, t, 'Before EQ', channelOf(before, t))),
+			...eqd.map((t) => valueRow(withEq, t, 'With EQ', joined([channelOf(t), eqOffset]))),
+			...before.map((t) => valueRow(e, t, 'Before EQ', channelOf(t))),
 			...curveRows(rest, (t, name, suffix) => valueRow(e, t, name, suffix))
 		];
 	}

@@ -5,6 +5,10 @@ sidebar:
   order: 11
 ---
 
+### v2.4.4
+- Fix: In Safari, a legend row too long for a phone-sized graph was drawn in full over a chip only as wide as its name. The row is now cut to fit its chip, as in other browsers.
+- Fix: On a phone, the second line of a legend chip (a target's adjustments, a long set caption) was cut to the width of the name above it. It now gets the full width of the row.
+
 ### v2.4.3
 - Feat: A filter's tooltip and info button in a target's **Pref. Adjustment**, and a site filter's in the Equalizer, now show its Q after its type and frequency, such as "Low Shelf, 105 Hz, Q 0.707".
 - Feat: The legend on the graph is redesigned. Each curve gets one chip with a short sample of its line in its own colour, dash and thickness, so targets that share one grey can be told apart by their dashes. Names are in the text colour rather than the curve's, which was hard to read for pale colours. Channels follow the name (`HD 600  L · R`) instead of taking a row each, a target's adjustment sits on a second line under its name, and the runs of a sample set and the EQ pair are listed under their device. The text is smaller (`TEXT_SIZE` is now 12 by default) and stays readable on a phone, where long names are cut short. (#169)

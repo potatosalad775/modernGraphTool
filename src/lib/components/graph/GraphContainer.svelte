@@ -115,7 +115,7 @@
 	 * return stale lengths. A row too wide for its cap is cut, and drawn cut once
 	 * `fits` has it.
 	 */
-	function measureLegend(group: SVGGElement, keep: Set<string>, narrow: boolean) {
+	function measureLegend(group: SVGGElement, keep: Set<string>) {
 		const probe = group.querySelector<SVGTextElement>('.fr-graph-label-probe');
 		const ellipsis = probe ? probe.getComputedTextLength() : 0;
 		const subtexts = Array.from(group.querySelectorAll<SVGTextElement>('text[data-fit-sub]'));
@@ -126,9 +126,7 @@
 			const cap = Number(node.dataset.cap);
 			const line = fitText(node, cap, ellipsis);
 			const subNode = subtexts.find((sub) => sub.dataset.fitSub === key);
-			// On a phone the subtext is cut first: it does not widen the chip past its name.
-			const subCap = narrow ? Math.min(cap, Math.max(line.width, cap / 2)) : cap;
-			const sub = subNode ? fitText(subNode, subCap, ellipsis * SUBTEXT_SCALE) : null;
+			const sub = subNode ? fitText(subNode, cap, ellipsis * SUBTEXT_SCALE) : null;
 			measured.push([key, { line, sub }]);
 		}
 		staleFits.clear();
@@ -147,7 +145,7 @@
 				chip.rows.map((row) => rowFit(row, size, sampleWidth, narrow).key)
 			)
 		);
-		const frame = requestAnimationFrame(() => measureLegend(group, keep, narrow));
+		const frame = requestAnimationFrame(() => measureLegend(group, keep));
 		return () => cancelAnimationFrame(frame);
 	});
 

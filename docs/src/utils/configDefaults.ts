@@ -14,7 +14,7 @@ export interface ConfigFormState {
 	VISUALIZATION: {
 		ASPECT_RATIO: string;
 		DEFAULT_Y_SCALE: number;
-		LABEL: LabelFormState;
+		LABEL: LegendLabelFormState;
 		BASELINE_LABEL: LabelFormState;
 		RIG_DESCRIPTION: string;
 	};
@@ -151,6 +151,11 @@ export interface LabelFormState {
 	TEXT_WEIGHT: string;
 }
 
+/** `VISUALIZATION.LABEL`: the legend, which alone has a row limit. */
+export interface LegendLabelFormState extends LabelFormState {
+	MAX_ROWS: number;
+}
+
 export interface WatermarkFormState {
 	TYPE: string;
 	CONTENT: string | string[];
@@ -217,11 +222,16 @@ export interface I18nArrayFormState<T> {
 
 // ── Defaults ────────────────────────────────────────────────────────────────
 
-export const DEFAULT_LABEL: LabelFormState = {
+/**
+ * An empty `POSITION` key is left out of the output, which keeps the legend's
+ * default 30-unit inset from its corner; `'0'` would put it on the plot edge.
+ */
+export const DEFAULT_LABEL: LegendLabelFormState = {
 	LOCATION: 'BOTTOM_LEFT',
-	POSITION: { LEFT: '0', RIGHT: '0', UP: '0', DOWN: '0' },
-	TEXT_SIZE: '14px',
-	TEXT_WEIGHT: '600'
+	POSITION: { LEFT: '', RIGHT: '', UP: '', DOWN: '' },
+	TEXT_SIZE: '12px',
+	TEXT_WEIGHT: '600',
+	MAX_ROWS: 8
 };
 
 export const DEFAULT_BASELINE_LABEL: LabelFormState = {

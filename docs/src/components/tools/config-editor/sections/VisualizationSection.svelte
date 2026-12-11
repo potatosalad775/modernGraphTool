@@ -44,7 +44,7 @@
 		/>
 	</div>
 
-	<LabelConfigEditor label="Phone/Target Label" bind:value={config.VISUALIZATION.LABEL} />
+	<LabelConfigEditor label="Phone/Target Legend" legend bind:value={config.VISUALIZATION.LABEL} />
 
 	<LabelConfigEditor label="Baseline Label" bind:value={config.VISUALIZATION.BASELINE_LABEL} />
 </AccordionSection>

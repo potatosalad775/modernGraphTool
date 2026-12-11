@@ -20,6 +20,8 @@ export const FALLBACK_LIGHT_THEME: Readonly<Record<string, string>> = {
 	'--color-graph-grid-text': 'rgba(0, 0, 0, 0.58)',
 	'--color-graph-baseline': 'rgba(0, 0, 0, 0.25)',
 	'--color-graph-compare': 'rgba(0, 0, 0, 0.55)',
+	'--color-graph-label': 'oklch(17% 0.042 265.755)',
+	'--color-graph-label-muted': 'color-mix(in oklab, oklch(17% 0.042 265.755) 80%, transparent)',
 	'--color-graph-bg': 'transparent',
 	'--color-base-100': 'oklch(98% 0.003 247.858)',
 	'--color-base-200': 'oklch(96% 0.007 247.896)',

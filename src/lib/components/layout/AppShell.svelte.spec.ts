@@ -29,7 +29,7 @@ import { loadDefaultConfig, installWriteBudget, findTarget } from './app-boot-ha
 /** Loaded by `INITIAL_TARGETS`; listed in `TARGET_CUSTOMIZER.CUSTOMIZABLE_TARGETS`. */
 const DEMO_TARGET = 'KEMAR DF (KB006x) Target';
 /** `INITIAL_TARGET_FILTERS` seeds `{ tilt: -0.8, bass: 6 }` for that target. */
-const ADJUSTED_LABEL = '(Tilt: -0.8dB/oct, Bass: +6.0dB)';
+const ADJUSTED_LABEL = 'Tilt −0.8 dB/oct · Bass +6.0 dB';
 
 /**
  * A healthy desktop boot costs 11 instrumented writes: 5 to `frStore` (insert,

@@ -146,7 +146,7 @@
 	"equalizer_site_filter_enable": "Включить «{name}»",
 	"equalizer_site_filter_gain": "Усиление «{name}», дБ",
 	"equalizer_site_filter_remove": "Удалить «{name}»",
-	"equalizer_site_filter_summary": "{type}, {freq} Гц",
+	"equalizer_site_filter_summary": "{type}, {freq} Гц, Q {q}",
 	"equalizer_filter_list_band_count": "{count} из {max}",
 	"equalizer_filter_list_export_parametric": "Экспортировать как параметрический экв.",
 	"equalizer_filter_list_sort_bands": "Упорядочить полосы",

@@ -146,7 +146,7 @@
 	"equalizer_site_filter_enable": "Увімкнути «{name}»",
 	"equalizer_site_filter_gain": "Підсилення «{name}», дБ",
 	"equalizer_site_filter_remove": "Видалити «{name}»",
-	"equalizer_site_filter_summary": "{type}, {freq} Гц",
+	"equalizer_site_filter_summary": "{type}, {freq} Гц, Q {q}",
 	"equalizer_filter_list_band_count": "{count} з {max}",
 	"equalizer_filter_list_export_parametric": "Експортувати як параметричний екв.",
 	"equalizer_filter_list_sort_bands": "Упорядкувати смуги",

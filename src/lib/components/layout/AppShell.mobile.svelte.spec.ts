@@ -25,7 +25,7 @@ import { loadDefaultConfig, installWriteBudget } from './app-boot-harness.js';
  * from `AppShell.onMount` instead.
  */
 
-const ADJUSTED_LABEL = '(Tilt: -0.8dB/oct, Bass: +6.0dB)';
+const ADJUSTED_LABEL = 'Tilt −0.8 dB/oct · Bass +6.0 dB';
 const WRITE_BUDGET = 80;
 
 let budget: ReturnType<typeof installWriteBudget>;

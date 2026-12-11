@@ -8,7 +8,9 @@
 
 import {
 	createDefaultConfig,
+	DEFAULT_LABEL,
 	type ConfigFormState,
+	type LegendLabelFormState,
 	type I18nArrayFormState,
 	type TargetManifestEntryForm,
 	type TopbarLinkForm,
@@ -265,7 +267,8 @@ export function convertV1ToV2(
 			'#F0E442'
 		],
 		CURVE_COLOR_PALETTE_RANDOMIZE: true,
-		TARGET_TRACE_DASH: []
+		TARGET_TRACE_DASH: [],
+		TARGET_TRACE_COLOR: []
 	};
 
 	v2.TOPBAR = v1Config.TOPBAR ?? {
@@ -404,12 +407,8 @@ export function convertCrinGraphToV2(crin: Record<string, any>): ConversionResul
 	v2.VISUALIZATION = {
 		ASPECT_RATIO: 'CrinGraph',
 		DEFAULT_Y_SCALE: parseYScale(crin.default_y_scale),
-		LABEL: {
-			LOCATION: mapLabelPosition(crin.labelsPosition),
-			POSITION: { LEFT: '0', RIGHT: '0', UP: '0', DOWN: '0' },
-			TEXT_SIZE: '14px',
-			TEXT_WEIGHT: '600'
-		},
+		// No POSITION: left out, the legend sits at its default inset from the corner.
+		LABEL: legendLabelOut({ ...DEFAULT_LABEL, LOCATION: mapLabelPosition(crin.labelsPosition) }),
 		BASELINE_LABEL: {
 			LOCATION: 'TOP_LEFT',
 			POSITION: { LEFT: '0', RIGHT: '0', UP: '0', DOWN: '0' },
@@ -509,7 +508,8 @@ export function convertCrinGraphToV2(crin: Record<string, any>): ConversionResul
 			'#F0E442'
 		],
 		CURVE_COLOR_PALETTE_RANDOMIZE: false,
-		TARGET_TRACE_DASH: crin.targetDashed ? [] : []
+		TARGET_TRACE_DASH: crin.targetDashed ? [] : [],
+		TARGET_TRACE_COLOR: []
 	};
 
 	// TOPBAR
@@ -926,7 +926,9 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 						POSITION: {
 							...defaults.VISUALIZATION.LABEL.POSITION,
 							...(raw.VISUALIZATION.LABEL?.POSITION ?? {})
-						}
+						},
+						MAX_ROWS:
+							Number(raw.VISUALIZATION.LABEL.MAX_ROWS) || defaults.VISUALIZATION.LABEL.MAX_ROWS
 					}
 				: { ...defaults.VISUALIZATION.LABEL },
 			BASELINE_LABEL: raw.VISUALIZATION?.BASELINE_LABEL
@@ -1026,7 +1028,9 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 				raw.TRACE_STYLING?.CURVE_COLOR_PALETTE_RANDOMIZE ??
 				defaults.TRACE_STYLING.CURVE_COLOR_PALETTE_RANDOMIZE,
 			TARGET_TRACE_DASH:
-				raw.TRACE_STYLING?.TARGET_TRACE_DASH ?? defaults.TRACE_STYLING.TARGET_TRACE_DASH
+				raw.TRACE_STYLING?.TARGET_TRACE_DASH ?? defaults.TRACE_STYLING.TARGET_TRACE_DASH,
+			TARGET_TRACE_COLOR:
+				raw.TRACE_STYLING?.TARGET_TRACE_COLOR ?? defaults.TRACE_STYLING.TARGET_TRACE_COLOR
 		},
 		TOPBAR: {
 			TITLE: {
@@ -1201,6 +1205,22 @@ function fromI18nArrayState<T>(state: I18nArrayFormState<T>): any {
 }
 
 /**
+ * The legend's `LABEL` as config.js holds it: a `POSITION` key left empty is left
+ * out, so it keeps the default 30-unit inset; a key set, `'0'` included, is kept.
+ * A cleared `MAX_ROWS` (a blank number field) is left out too: the default applies.
+ */
+function legendLabelOut(label: LegendLabelFormState): Record<string, unknown> {
+	const { LOCATION, POSITION, MAX_ROWS, ...rest } = label;
+	const set = Object.entries(POSITION).filter(([, value]) => String(value).trim() !== '');
+	return {
+		LOCATION,
+		...(set.length > 0 ? { POSITION: Object.fromEntries(set) } : {}),
+		...rest,
+		...(Number(MAX_ROWS) > 0 ? { MAX_ROWS } : {})
+	};
+}
+
+/**
  * Convert ConfigFormState back to a v2 config.js string.
  */
 export function formStateToConfigString(state: ConfigFormState): string {
@@ -1210,7 +1230,10 @@ export function formStateToConfigString(state: ConfigFormState): string {
 	config.INITIAL_TARGETS = state.INITIAL_TARGETS;
 	config.INITIAL_PANEL = state.INITIAL_PANEL;
 	config.NORMALIZATION = state.NORMALIZATION;
-	config.VISUALIZATION = state.VISUALIZATION;
+	config.VISUALIZATION = {
+		...state.VISUALIZATION,
+		LABEL: legendLabelOut(state.VISUALIZATION.LABEL)
+	};
 	config.INTERFACE = state.INTERFACE;
 	config.URL = state.URL;
 

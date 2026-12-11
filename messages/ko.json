@@ -102,7 +102,7 @@
 	"equalizer_site_filter_enable": "{name} 활성화",
 	"equalizer_site_filter_gain": "{name} 게인, dB",
 	"equalizer_site_filter_remove": "{name} 제거",
-	"equalizer_site_filter_summary": "{type}, {freq} Hz",
+	"equalizer_site_filter_summary": "{type}, {freq} Hz, Q {q}",
 	"equalizer_filter_list_band_count": "{count} / {max}",
 	"equalizer_filter_list_export_parametric": "파라메트릭 EQ로 내보내기",
 	"equalizer_filter_list_sort_bands": "밴드 정렬",

@@ -124,6 +124,8 @@ docs 사이트에는 실시간 **[Theme Generator](/theme-generator)**가 함께
 	--color-graph-grid-text: rgba(0, 0, 0, 0.58); /* Grid value labels */
 	--color-graph-baseline: rgba(0, 0, 0, 0.25); /* Baseline indicator */
 	--color-graph-compare: rgba(0, 0, 0, 0.55); /* History & Compare A/B ghost trace */
+	--color-graph-label: var(--color-base-content); /* Legend and readout names */
+	--color-graph-label-muted: color-mix(in oklab, var(--color-base-content) 80%, transparent); /* Their suffixes and second lines */
 }
 
 .dark {
@@ -135,6 +137,8 @@ docs 사이트에는 실시간 **[Theme Generator](/theme-generator)**가 함께
 	--color-graph-compare: rgba(255, 255, 255, 0.55);
 }
 ```
+
+범례와 포인터 값 표시의 글자는 곡선 색이 아니라 `--color-graph-label`과 `--color-graph-label-muted`를 사용하므로, 옅은 색 곡선도 이름은 잘 읽힙니다. 두 변수는 모든 모드에서 `--color-base-content`를 따르기 때문에 `.dark` 값이 없습니다. 다크 테마에 다른 색을 주려면 `.dark`에 값을 지정하세요. 이 변수가 없는 `theme.css`에서도 같은 값을 사용합니다.
 
 [uniPEQ 연결](../features/unipeq-link.mdx)의 QR 코드에는 변수가 두 개 더 있습니다. 일부러 `.dark` 값을 두지 않았습니다. 반전된 QR 코드를 모든 카메라 앱이 읽지는 못하므로, 두 모드 모두에서 밝은 바탕에 어두운 코드로 유지합니다. 이 변수가 없는 `theme.css`에서는 기본 콘텐츠 색과 배경색을 사용합니다.
 
@@ -289,10 +293,11 @@ VISUALIZATION: {
   LABEL: {
     LOCATION: "BOTTOM_LEFT",
     POSITION: {
-      LEFT: "0", RIGHT: "0", UP: "0", DOWN: "0",
+      LEFT: "0", RIGHT: "30", UP: "30", DOWN: "0",
     },
-    TEXT_SIZE: "20px",
+    TEXT_SIZE: "12px",
     TEXT_WEIGHT: "600",
+    MAX_ROWS: 8,
   },
   BASELINE_LABEL: {
     LOCATION: "TOP_LEFT",
@@ -323,20 +328,22 @@ Y축(dB)의 기본 표시 범위를 설정합니다.
 
 #### `LABEL`
 
-그래프 위에 표시되는 Phone/Target 이름 라벨의 위치, 크기, 굵기 등을 설정합니다.
+그래프 위에 표시되는 범례(legend)의 위치, 크기, 굵기, 최대 줄 수를 설정합니다. 범례는 Phone/Target마다 칩 하나로, 선 샘플과 이름, 채널을 보여줍니다. 생략 가능하며, 생략하면 아래 기본값이 적용됩니다.
 
-- `LOCATION` : 이름 라벨 위치
-  - `BOTTOM_LEFT`, `BOTTOM_RIGHT`, `TOP_LEFT`, `TOP_RIGHT` 중 선택.
-- `POSITION` : 이름 라벨 위치 세부 조정값
-  - `LEFT`, `RIGHT`, `UP`, `DOWN` 항목 별 조정값 입력 가능.
-- `TEXT_SIZE` : 이름 라벨 크기 (px 단위).
-- `TEXT_WEIGHT` : 이름 라벨 굵기 (100 ~ 900 중 백 단위 숫자).
+- `LOCATION` : 범례 위치 — 기본값 `BOTTOM_LEFT`
+  - `BOTTOM_LEFT`, `BOTTOM_RIGHT`, `TOP_LEFT`, `TOP_RIGHT` 중 선택. 오른쪽 모서리에서는 칩이 오른쪽에 맞춰 정렬되고, 각 줄은 이름, 샘플 순서로 표시됩니다.
+- `POSITION` : 범례 위치 세부 조정값 — 기본적으로 모서리에서 양쪽으로 30 단위 안쪽에 놓입니다.
+  - `x + RIGHT - LEFT`, `y + DOWN - UP` 으로, `LOCATION`이 가리키는 모서리를 기준으로 적용됩니다.
+  - 생략한 항목은 그래프 안쪽 방향이면 30, 바깥쪽 방향이면 0이 됩니다. 입력한 항목은 `"0"`을 포함해 입력한 값 그대로 적용됩니다.
+- `TEXT_SIZE` : 범례 글자 크기 (px 단위) — 기본값 `"12px"`. 600px보다 좁게 그려진 그래프에서는 화면에서 최소 9px 높이로 유지됩니다.
+- `TEXT_WEIGHT` : 이름 굵기 (100 ~ 900 중 백 단위 숫자) — 기본값 `"600"`.
+- `MAX_ROWS` : 범례에 표시할 최대 줄 수 — 기본값 `8`. 600px보다 좁게 그려진 그래프에서는 최대 `5`. 타겟의 보정 내용 줄은 반 줄로 셉니다. 한도를 넘으면 샘플 세트가 먼저 한 줄로 접히고, 그래도 넘으면 마지막에 `+N more` 줄이 붙습니다.
 
 #### `BASELINE_LABEL`
 
 베이스라인(보정) 타겟이 활성화되어 있을 때 그래프에 표시되는 베이스라인 라벨의 위치, 크기, 굵기 등을 설정합니다.
 
-- 위의 `LABEL`과 동일한 옵션을 사용할 수 있습니다.
+- `MAX_ROWS`를 제외하고 위의 `LABEL`과 동일한 옵션을 사용할 수 있습니다.
 
 #### `RIG_DESCRIPTION`
 
@@ -735,10 +742,11 @@ TRACE_STYLING: {
   ],
   CURVE_COLOR_PALETTE_RANDOMIZE: false,
   TARGET_TRACE_DASH: [{ name: "KEMAR DF (KB006x)", dash: "10 10" }],
+  TARGET_TRACE_COLOR: [{ name: "KEMAR DF (KB006x)", color: "#7a8ea8" }],
 },
 ```
 
-그래프 선의 굵기, 점선 스타일, 색상 팔레트 등을 설정합니다. 특정 타겟의 선 스타일을 다르게 지정할 수도 있습니다.
+그래프 선의 굵기, 점선 스타일, 색상 팔레트 등을 설정합니다. 특정 타겟의 선 스타일과 색을 다르게 지정할 수도 있습니다.
 
 - `PHONE_TRACE_THICKNESS` : Phone(측정 데이터) 그래프 선의 굵기를 설정합니다 (px 단위).
 - `TARGET_TRACE_THICKNESS` : Target(타겟 커브) 그래프 선의 굵기를 설정합니다 (px 단위).
@@ -757,6 +765,11 @@ TRACE_STYLING: {
     - 'stroke-dasharray' 속성에 따른 값을 입력받습니다. 자세한 설명은 [MDN 문서](https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/stroke-dasharray)를 참고하세요.
     - `0 1`로 설정하면 선이 표시되지 않습니다.
     - `null`로 설정하면 선이 실선으로 표시됩니다.
+- `TARGET_TRACE_COLOR` : 특정 타겟이 처음에 가질 색을 설정합니다.
+  - `name` 필드는 타겟의 이름을 지정합니다. `TARGET_TRACE_DASH`와 같은 방식으로 적습니다.
+  - `color` 필드는 불투명한 색을 입력받습니다: `#rgb` 또는 `#rrggbb`, 숫자만 쓴 `oklch(L C H)`, `rgb(...)`, `hsl(...)`, CSS 색 이름. 투명도가 있는 값이나 색이 아닌 값은 무시되고, 타겟은 기본 색을 받습니다.
+  - 항목이 없는 타겟에는 기본 색이 지정됩니다. 그래프의 첫 타겟은 중립적인 회색이고, 그다음 타겟부터는 서로 다른 옅은 색조(청회색, 황토색, 녹회색 등)를 차례로 받으므로 여러 타겟을 구분할 수 있습니다. 이 색조는 `CURVE_COLOR_PALETTE`보다 채도가 훨씬 낮아 타겟이 측정 데이터처럼 보이지 않으며, 팔레트의 색을 차지하지도 않습니다.
+  - 방문자는 색상 선택기에서 타겟의 색을 여전히 바꿀 수 있습니다.
 
 ### `TOPBAR`
 

@@ -28,8 +28,7 @@
 	// switch, so a panel-scoped effect misses whatever happens while another
 	// panel is open. The on-graph EQ curve (`eqCurve.installSync()`)
 	// and the History log (`eqHistoryStore.install()`) are installed once from
-	// AppShell, as is the preamp toast (`eqPreampToast.install()`), and the
-	// `sourcePhoneUUID` setter resets `channelScope`.
+	// AppShell, and the `sourcePhoneUUID` setter resets `channelScope`.
 
 	let width = $state(0);
 	// Measured rather than a container query, so the tab list and its ARIA state follow the layout.

@@ -244,6 +244,43 @@ describe('TOPBAR.TITLE.ALT', () => {
 	});
 });
 
+describe('VISUALIZATION.LABEL', () => {
+	const written = (state: ConfigFormState) =>
+		parseV2Config(formStateToConfigString(state)).VISUALIZATION.LABEL;
+
+	it('leaves empty POSITION keys out, so the legend keeps its default inset', () => {
+		expect(written(createDefaultConfig())).toEqual({
+			LOCATION: 'BOTTOM_LEFT',
+			TEXT_SIZE: '12px',
+			TEXT_WEIGHT: '600',
+			MAX_ROWS: 8
+		});
+	});
+
+	it('writes a POSITION key that is set, 0 included, and round-trips it', () => {
+		const state = createDefaultConfig();
+		state.VISUALIZATION.LABEL = {
+			...state.VISUALIZATION.LABEL,
+			POSITION: { LEFT: '', RIGHT: '0', UP: '12', DOWN: '' }
+		};
+		expect(written(state).POSITION).toEqual({ RIGHT: '0', UP: '12' });
+		expect(roundTrip(state)).toEqual(state);
+	});
+
+	it('round-trips MAX_ROWS, and imports one written as text as a number', () => {
+		const state = createDefaultConfig();
+		state.VISUALIZATION.LABEL = { ...state.VISUALIZATION.LABEL, MAX_ROWS: 5 };
+		expect(roundTrip(state)).toEqual(state);
+		const imported = configToFormState({ VISUALIZATION: { LABEL: { MAX_ROWS: '6' } } });
+		expect(imported.VISUALIZATION.LABEL.MAX_ROWS).toBe(6);
+	});
+
+	it('gives BASELINE_LABEL no MAX_ROWS', () => {
+		const raw = parseV2Config(formStateToConfigString(createDefaultConfig()));
+		expect(raw.VISUALIZATION.BASELINE_LABEL).not.toHaveProperty('MAX_ROWS');
+	});
+});
+
 describe('CDN_MODE.VERSION and BOOT_INTEGRITY', () => {
 	function withCdn(patch: Partial<ConfigFormState['CDN_MODE']>): ConfigFormState {
 		const base = createDefaultConfig();
@@ -391,6 +428,24 @@ describe('array ordering', () => {
 	});
 });
 
+describe('per-target trace styling', () => {
+	it('round-trips TARGET_TRACE_DASH and TARGET_TRACE_COLOR', () => {
+		const base = createDefaultConfig();
+		const state: ConfigFormState = {
+			...base,
+			TRACE_STYLING: {
+				...base.TRACE_STYLING,
+				TARGET_TRACE_DASH: [{ name: 'KEMAR DF (KB006x)', dash: '10 10' }],
+				TARGET_TRACE_COLOR: [
+					{ name: 'KEMAR DF (KB006x)', color: '#7a8ea8' },
+					{ name: 'Harman IE 2019v2', color: 'oklch(0.62 0.07 250)' }
+				]
+			}
+		};
+		expect(roundTrip(state)).toEqual(state);
+	});
+});
+
 describe('the shipped defaults/config.js', () => {
 	// The generator must be able to import the file the project actually ships;
 	// if defaults/config.js gains a key shape the parser chokes on, that is a
@@ -487,6 +542,16 @@ describe('CrinGraph import', () => {
 		const { output } = convertCrinGraphToV2(parseCrinGraphConfig(crinSource));
 		const state = configToFormState(parseV2Config(output));
 		expect(roundTrip(state)).toEqual(state);
+	});
+
+	it('writes the legend with the current defaults and no POSITION, keeping its inset', () => {
+		const { output } = convertCrinGraphToV2(parseCrinGraphConfig(crinSource));
+		expect(parseV2Config(output).VISUALIZATION.LABEL).toEqual({
+			LOCATION: 'BOTTOM_LEFT',
+			TEXT_SIZE: '12px',
+			TEXT_WEIGHT: '600',
+			MAX_ROWS: 8
+		});
 	});
 });
 

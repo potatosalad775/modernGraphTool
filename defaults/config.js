@@ -31,7 +31,8 @@ const CONFIG = {
 		RIG_DESCRIPTION: 'Measured with IEC 60318-4 (711)' // Please don't leave this line empty, pretty please?
 		// Add LABEL / BASELINE_LABEL here to move the on-graph labels. LOCATION is
 		// the anchor corner (BOTTOM_LEFT, BOTTOM_RIGHT, TOP_LEFT, TOP_RIGHT) and
-		// POSITION nudges it from there. Defaults match the layout you see now.
+		// POSITION nudges it from there (the legend sits 30 units in from its corner).
+		// LABEL.MAX_ROWS caps the legend's rows: 8 by default, 5 on a narrow graph.
 		// → docs: VISUALIZATION
 	},
 
@@ -170,14 +171,16 @@ const CONFIG = {
 		}
 	],
 
-	// Curve thickness, color palette and target dash patterns. Defaults to the
-	// colorblind-safe Okabe-Ito palette. → docs: TRACE_STYLING
+	// Curve thickness, color palette and per-target dash patterns and colors.
+	// Defaults to the colorblind-safe Okabe-Ito palette, and to a muted shade
+	// per target. → docs: TRACE_STYLING
 	// TRACE_STYLING: {
 	//   PHONE_TRACE_THICKNESS: 2,
 	//   TARGET_TRACE_THICKNESS: 1,
 	//   CURVE_COLOR_PALETTE: ['#0072B2', '#E69F00', '#009E73', '#CC79A7'],
 	//   CURVE_COLOR_PALETTE_RANDOMIZE: true,
 	//   TARGET_TRACE_DASH: [{ name: 'KEMAR DF (KB006x)', dash: '10 10' }],
+	//   TARGET_TRACE_COLOR: [{ name: 'KEMAR DF (KB006x)', color: '#7a8ea8' }],
 	// },
 
 	// Sample sets — variants measured more than once (repeat runs, pad swaps,

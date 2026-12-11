@@ -100,7 +100,7 @@ export interface FRDataObject {
 	channels: ParsedFRData;
 	dispChannel: Channel[];
 	dispSuffix?: string | null;
-	/** Short summary of TargetCustomizer adjustments, e.g. "(Tilt: -0.8dB/oct, Bass: +6.0dB)". */
+	/** Short summary of TargetCustomizer adjustments, e.g. "Tilt −0.8 dB/oct · Bass +6.0 dB". */
 	adjustmentLabel?: string | null;
 	/**
 	 * A target's channels before the user's target adjustments; what the _without adjustment_
@@ -372,6 +372,12 @@ export interface LabelConfig {
 	TEXT_WEIGHT: string;
 }
 
+/** The legend's label config: the shared one, plus how many rows it lists before folding. */
+export interface LegendLabelConfig extends LabelConfig {
+	/** Rows the legend lists before it folds sample sets and ends on `+N more`; 5 at most on a phone. */
+	MAX_ROWS: number;
+}
+
 /** Normalization configuration */
 export interface NormalizationConfig {
 	TYPE: 'Hz' | 'Avg';
@@ -381,7 +387,7 @@ export interface NormalizationConfig {
 /** Visualization configuration */
 export interface VisualizationConfig {
 	DEFAULT_Y_SCALE: 30 | 40 | 50 | 60 | 80;
-	LABEL: LabelConfig;
+	LABEL: LegendLabelConfig;
 	BASELINE_LABEL: LabelConfig;
 	RIG_DESCRIPTION: string;
 }
@@ -496,6 +502,8 @@ export interface TraceStylingConfig {
 	PHONE_TRACE_THICKNESS: number;
 	TARGET_TRACE_THICKNESS: number;
 	TARGET_TRACE_DASH: { name: string; dash: string }[];
+	/** A target's starting color, by name: `#hex`, `oklch(L C H)`, `rgb()`, `hsl()` or a color name. */
+	TARGET_TRACE_COLOR?: { name: string; color: string }[];
 }
 
 /**

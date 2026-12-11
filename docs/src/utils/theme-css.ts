@@ -38,7 +38,12 @@ const GRAPH: Section = {
 		{ name: 'graph-axis-label', key: 'graphAxisLabel' },
 		{ name: 'graph-grid-text', key: 'graphGridText' },
 		{ name: 'graph-baseline', key: 'graphBaseline' },
-		{ name: 'graph-compare', key: 'graphCompare' }
+		{ name: 'graph-compare', key: 'graphCompare' },
+		{ name: 'graph-label', value: 'var(--color-base-content)' },
+		{
+			name: 'graph-label-muted',
+			value: 'color-mix(in oklab, var(--color-base-content) 80%, transparent)'
+		}
 	]
 };
 

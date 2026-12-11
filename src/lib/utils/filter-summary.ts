@@ -8,10 +8,15 @@ const TYPE_LABELS: Record<Exclude<FilterType, 'TILT'>, () => string> = {
 };
 
 /**
- * What an admin's filter is, in a line: its type and frequency, as "Low Shelf, 105 Hz". Nothing
- * for a `TILT`, which has no frequency and whose name already carries its unit.
+ * What an admin's filter is, in a line: its type, frequency and Q, as "Low Shelf, 105 Hz, Q 0.707".
+ * Nothing for a `TILT`, which has neither and whose name already carries its unit. Q is rounded to
+ * three decimals, as `config.js` may compute it (`Math.SQRT1_2`).
  */
-export function filterSummary(def: Pick<FilterDef, 'type' | 'freq'>): string | undefined {
+export function filterSummary(def: Pick<FilterDef, 'type' | 'freq' | 'q'>): string | undefined {
 	if (def.type === 'TILT') return undefined;
-	return m.equalizer_site_filter_summary({ type: TYPE_LABELS[def.type](), freq: def.freq });
+	return m.equalizer_site_filter_summary({
+		type: TYPE_LABELS[def.type](),
+		freq: def.freq,
+		q: Number(def.q.toFixed(3))
+	});
 }

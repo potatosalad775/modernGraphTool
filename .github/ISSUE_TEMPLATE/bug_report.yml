@@ -41,7 +41,7 @@ body:
       description: Can be discovered at the bottom of the misc panel.
     validations:
       required: true
-  - type: input
+  - type: textarea
     id: description
     attributes:
       label: Description

@@ -9,12 +9,20 @@ export interface LegendConfig {
 	offsets: LegendOffsets;
 	/** In graph units, like the old `'14px'`. */
 	textSize: number;
+	/** The pointer readout's: `TEXT_SIZE` too, but its card is drawn for 12 where that is unset. */
+	readoutTextSize: number;
 	weight: string;
 	maxRows: number;
+	/** How opaque a pill's background is, 0 to 1: under 1, a curve behind the legend shows through. */
+	backgroundOpacity: number;
+	/** Whether the pills grow their text on a graph under 600px wide (`legendScale`). The readout always does. */
+	enlargeOnPhone: boolean;
 }
 
-export const DEFAULT_TEXT_SIZE = 12;
-export const DEFAULT_MAX_ROWS = 8;
+export const DEFAULT_TEXT_SIZE = 11;
+export const DEFAULT_READOUT_TEXT_SIZE = 12;
+export const DEFAULT_MAX_ROWS = 10;
+export const DEFAULT_BACKGROUND_OPACITY = 0.8;
 
 const read = (key: string) => getConfigValue(`VISUALIZATION.LABEL.${key}`);
 
@@ -45,7 +53,12 @@ export function pixelSize(text: string | undefined): number | undefined {
 const positive = (value: number | undefined, fallback: number) =>
 	value !== undefined && value > 0 ? value : fallback;
 
+/** An opacity from config: a number from 0 to 1, else `fallback`. Nothing is clamped: `80` is a mistake, not 1. */
+export const opacity = (value: number | undefined, fallback: number) =>
+	value !== undefined && value >= 0 && value <= 1 ? value : fallback;
+
 export function readLegendConfig(): LegendConfig {
+	const textSize = pixelSize(textAt('TEXT_SIZE'));
 	return {
 		location: textAt('LOCATION') ?? 'BOTTOM_LEFT',
 		offsets: {
@@ -54,8 +67,11 @@ export function readLegendConfig(): LegendConfig {
 			up: numberAt('POSITION.UP'),
 			down: numberAt('POSITION.DOWN')
 		},
-		textSize: positive(pixelSize(textAt('TEXT_SIZE')), DEFAULT_TEXT_SIZE),
-		weight: textAt('TEXT_WEIGHT') ?? '600',
-		maxRows: Math.floor(positive(numberAt('MAX_ROWS'), DEFAULT_MAX_ROWS)) || DEFAULT_MAX_ROWS
+		textSize: positive(textSize, DEFAULT_TEXT_SIZE),
+		readoutTextSize: positive(textSize, DEFAULT_READOUT_TEXT_SIZE),
+		weight: textAt('TEXT_WEIGHT') ?? '650',
+		maxRows: Math.floor(positive(numberAt('MAX_ROWS'), DEFAULT_MAX_ROWS)) || DEFAULT_MAX_ROWS,
+		backgroundOpacity: opacity(numberAt('BACKGROUND_OPACITY'), DEFAULT_BACKGROUND_OPACITY),
+		enlargeOnPhone: read('ENLARGE_ON_PHONE') === true
 	};
 }

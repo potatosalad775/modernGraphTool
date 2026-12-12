@@ -50,12 +50,12 @@
 	}
 </script>
 
-<!-- Rig description: anchored to TOP_RIGHT, baseline pushed inside the graph area -->
+<!-- Rig description: anchored to TOP_RIGHT, its baseline just over the +20 dB line of the default scale -->
 {#if rigDescription}
 	<text
 		class="rig-description"
 		x={positionData.TOP_RIGHT.x - 32}
-		y={positionData.TOP_RIGHT.y + rigFontPx + 39}
+		y={positionData.TOP_RIGHT.y + rigFontPx + 24}
 		font-size="{rigFontPx}px"
 		font-weight="500"
 		text-anchor={positionData.TOP_RIGHT.anchor}

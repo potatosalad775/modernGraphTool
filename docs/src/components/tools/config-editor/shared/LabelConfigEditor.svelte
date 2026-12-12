@@ -1,17 +1,23 @@
 <script lang="ts">
 	import type { LabelFormState } from '../../../../utils/configDefaults';
+	import Checkbox from '../../shared/Checkbox.svelte';
 
 	interface Props {
 		label: string;
-		value: LabelFormState & { MAX_ROWS?: number };
-		/** The legend (`LABEL`): it alone has `MAX_ROWS`, and an empty offset means its inset. */
+		value: LabelFormState & {
+			MAX_ROWS?: number;
+			BACKGROUND_OPACITY?: number;
+			ENLARGE_ON_PHONE?: boolean;
+		};
+		/** The legend (`LABEL`): it alone has `MAX_ROWS`, `BACKGROUND_OPACITY` and `ENLARGE_ON_PHONE`, and an empty offset means its inset. */
 		legend?: boolean;
 	}
 
 	let { label, value = $bindable(), legend = false }: Props = $props();
 
 	const LOCATIONS = ['BOTTOM_LEFT', 'BOTTOM_RIGHT', 'TOP_LEFT', 'TOP_RIGHT'];
-	const WEIGHTS = ['100', '200', '300', '400', '500', '600', '700', '800', '900'];
+	/** 650 is the legend's default: its names are set against regular-weight key lines. */
+	const WEIGHTS = ['100', '200', '300', '400', '500', '600', '650', '700', '800', '900'];
 	const DIRECTIONS = ['LEFT', 'RIGHT', 'UP', 'DOWN'] as const;
 
 	const id = $props.id();
@@ -37,7 +43,7 @@
 				type="text"
 				class="ceInput ceInputSmall"
 				bind:value={value.TEXT_SIZE}
-				placeholder={legend ? '12px' : '14px'}
+				placeholder={legend ? '11px' : '14px'}
 			/>
 		</div>
 
@@ -62,12 +68,31 @@
 					bind:value={value.MAX_ROWS}
 				/>
 			</div>
+			<div class="ceFieldGroup">
+				<label class="ceLabel" for="{id}-opacity">Background Opacity</label>
+				<input
+					id="{id}-opacity"
+					type="number"
+					min="0"
+					max="1"
+					step="0.05"
+					class="ceInput ceInputSmall"
+					bind:value={value.BACKGROUND_OPACITY}
+				/>
+			</div>
 		{/if}
 	</div>
 
+	{#if legend}
+		<Checkbox
+			bind:checked={() => value.ENLARGE_ON_PHONE ?? false, (on) => (value.ENLARGE_ON_PHONE = on)}
+			label="Larger text on a phone-sized graph"
+		/>
+	{/if}
+
 	<div class="ceFieldGroup">
 		<span class="ceLabel">
-			Position Offsets{#if legend}&nbsp;(empty: 30 in from the corner){/if}
+			Position Offsets{#if legend}&nbsp;(empty: inset from the corner){/if}
 		</span>
 		<div class="ceCardGrid">
 			{#each DIRECTIONS as dir (dir)}

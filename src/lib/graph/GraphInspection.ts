@@ -245,7 +245,11 @@ class GraphInspection {
 	_updateReadout(frequency: number, mouseX: number) {
 		const engine = this.graphEngine;
 		const g = engine.graphGeometry;
-		const legend = legendScale(this._config.textSize, engine.renderedWidth, engine.viewBoxWidth);
+		const legend = legendScale(
+			this._config.readoutTextSize,
+			engine.renderedWidth,
+			engine.viewBoxWidth
+		);
 		const { narrow } = legend;
 		const size = readoutSize(legend.size, g.xEnd - g.xStart);
 		const input: LegendInput = {

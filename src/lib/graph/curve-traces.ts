@@ -139,15 +139,37 @@ export function traceStroke(
  * unit; other units are not converted.
  */
 export function dashPeriod(dash: string): number {
-	const parts = dash
-		.trim()
-		.split(/[\s,]+/)
-		.map((part) => Number(part.replace(/px$/i, '')))
-		.filter((n) => Number.isFinite(n) && n >= 0);
+	const parts = dashParts(dash);
 	const gaps = parts.filter((_, i) => i % 2 === 1);
 	if (parts.length === 0 || (parts.length % 2 === 0 && gaps.every((g) => g === 0))) return 0;
 	const sum = parts.reduce((a, b) => a + b, 0);
 	return parts.length % 2 === 1 ? sum * 2 : sum;
+}
+
+function dashParts(dash: string): number[] {
+	return dash
+		.trim()
+		.split(/[\s,]+/)
+		.map((part) => Number(part.replace(/px$/i, '')))
+		.filter((n) => Number.isFinite(n) && n >= 0);
+}
+
+/**
+ * How long a sample of a line with `dash` is drawn, so the pattern is never cut
+ * part-way: whole repeats, less the gap the last one ends on. The fewest repeats
+ * that reach `min`; where those pass `max`, the most that fit in it. A solid
+ * line is `min` long, and a pattern with a repeat longer than `max` is cut at `max`.
+ */
+export function wholeDashLength(dash: string, min: number, max: number): number {
+	const period = dashPeriod(dash);
+	if (period === 0) return min;
+	// The last length written is a gap, in an odd list too: it is read twice over.
+	const trailing = dashParts(dash).at(-1) ?? 0;
+	const EPSILON = 1e-6;
+	const fewest = Math.max(1, Math.ceil((min + trailing - EPSILON) / period));
+	if (fewest * period - trailing <= max + EPSILON) return fewest * period - trailing;
+	const most = Math.floor((max + trailing + EPSILON) / period);
+	return most >= 1 ? most * period - trailing : max;
 }
 
 /**

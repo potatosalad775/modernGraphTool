@@ -19,13 +19,32 @@ export interface TextFit {
  * How much of `node`'s text fits in `cap`, with room for an ellipsis
  * `ellipsisWidth` wide. Reads only (one layout for any number of calls between
  * two writes).
+ *
+ * A prefix is measured between character positions, not with
+ * `getSubStringLength`: WebKit stops that count at the end of the first text
+ * chunk, so every cut inside the suffix `<tspan>` measured as wide as the name
+ * alone, and the row was drawn whole over a chip sized for its name. Its width
+ * is the extent its characters cover, not the last end minus the first start:
+ * that difference is negative for right-to-left text, which then never got cut.
  */
 export function fitText(node: SVGTextElement, cap: number, ellipsisWidth: number): TextFit {
 	const full = node.getComputedTextLength();
 	if (full <= cap) return { kept: null, width: full };
-	const prefix = (n: number) => (n > 0 ? node.getSubStringLength(0, n) : 0);
+	const count = node.getNumberOfChars();
+	/** `extents[n]`: the width the first `n` characters cover. */
+	const extents = [0];
+	let min = Infinity;
+	let max = -Infinity;
+	for (let i = 0; i < count; i++) {
+		const from = node.getStartPositionOfChar(i).x;
+		const to = node.getEndPositionOfChar(i).x;
+		min = Math.min(min, from, to);
+		max = Math.max(max, from, to);
+		extents.push(max - min);
+	}
+	const prefix = (n: number) => extents[n];
 	let lo = 0;
-	let hi = node.getNumberOfChars();
+	let hi = count;
 	while (lo < hi) {
 		const mid = (lo + hi + 1) >> 1;
 		if (prefix(mid) + ellipsisWidth <= cap) lo = mid;

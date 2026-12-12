@@ -372,10 +372,14 @@ export interface LabelConfig {
 	TEXT_WEIGHT: string;
 }
 
-/** The legend's label config: the shared one, plus how many rows it lists before folding. */
+/** The legend's label config: the shared one, plus how many lines it lists. */
 export interface LegendLabelConfig extends LabelConfig {
-	/** Rows the legend lists before it folds sample sets and ends on `+N more`; 5 at most on a phone. */
+	/** Lines the legend lists, every line of every pill counted, before it ends on `+N more`; the first pill always stays. */
 	MAX_ROWS: number;
+	/** How opaque a pill's background is, from 0 (clear) to 1 (solid). */
+	BACKGROUND_OPACITY: number;
+	/** Draw the pills' text larger on a graph under 600px wide, at least 9px on screen. Off by default: a phone's legend then has a desktop's proportions. */
+	ENLARGE_ON_PHONE: boolean;
 }
 
 /** Normalization configuration */

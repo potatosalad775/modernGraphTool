@@ -45,6 +45,11 @@ export function wrapNote(note: string): string {
 	return isEnclosed(note) ? note : `(${note})`;
 }
 
+/** `note` without the one pair of parentheses that encloses all of it, if there is one. */
+export function unwrapNote(note: string): string {
+	return isEnclosed(note) ? note.slice(1, -1).trim() : note;
+}
+
 function isEnclosed(note: string): boolean {
 	if (!note.startsWith('(') || !note.endsWith(')')) return false;
 	let depth = 0;

@@ -251,9 +251,11 @@ describe('VISUALIZATION.LABEL', () => {
 	it('leaves empty POSITION keys out, so the legend keeps its default inset', () => {
 		expect(written(createDefaultConfig())).toEqual({
 			LOCATION: 'BOTTOM_LEFT',
-			TEXT_SIZE: '12px',
-			TEXT_WEIGHT: '600',
-			MAX_ROWS: 8
+			TEXT_SIZE: '11px',
+			TEXT_WEIGHT: '650',
+			MAX_ROWS: 10,
+			BACKGROUND_OPACITY: 0.8,
+			ENLARGE_ON_PHONE: false
 		});
 	});
 
@@ -275,9 +277,31 @@ describe('VISUALIZATION.LABEL', () => {
 		expect(imported.VISUALIZATION.LABEL.MAX_ROWS).toBe(6);
 	});
 
+	it('round-trips BACKGROUND_OPACITY, 0 included, and leaves one out of range out', () => {
+		const state = createDefaultConfig();
+		state.VISUALIZATION.LABEL = { ...state.VISUALIZATION.LABEL, BACKGROUND_OPACITY: 0 };
+		expect(written(state).BACKGROUND_OPACITY).toBe(0);
+		expect(roundTrip(state)).toEqual(state);
+		const imported = configToFormState({ VISUALIZATION: { LABEL: { BACKGROUND_OPACITY: '0.5' } } });
+		expect(imported.VISUALIZATION.LABEL.BACKGROUND_OPACITY).toBe(0.5);
+		state.VISUALIZATION.LABEL = { ...state.VISUALIZATION.LABEL, BACKGROUND_OPACITY: 80 };
+		expect(written(state)).not.toHaveProperty('BACKGROUND_OPACITY');
+	});
+
+	it('round-trips ENLARGE_ON_PHONE and reads anything but true as off', () => {
+		const state = createDefaultConfig();
+		state.VISUALIZATION.LABEL = { ...state.VISUALIZATION.LABEL, ENLARGE_ON_PHONE: true };
+		expect(written(state).ENLARGE_ON_PHONE).toBe(true);
+		expect(roundTrip(state)).toEqual(state);
+		const imported = configToFormState({ VISUALIZATION: { LABEL: { ENLARGE_ON_PHONE: 'true' } } });
+		expect(imported.VISUALIZATION.LABEL.ENLARGE_ON_PHONE).toBe(false);
+	});
+
 	it('gives BASELINE_LABEL no MAX_ROWS', () => {
 		const raw = parseV2Config(formStateToConfigString(createDefaultConfig()));
 		expect(raw.VISUALIZATION.BASELINE_LABEL).not.toHaveProperty('MAX_ROWS');
+		expect(raw.VISUALIZATION.BASELINE_LABEL).not.toHaveProperty('BACKGROUND_OPACITY');
+		expect(raw.VISUALIZATION.BASELINE_LABEL).not.toHaveProperty('ENLARGE_ON_PHONE');
 	});
 });
 
@@ -548,9 +572,11 @@ describe('CrinGraph import', () => {
 		const { output } = convertCrinGraphToV2(parseCrinGraphConfig(crinSource));
 		expect(parseV2Config(output).VISUALIZATION.LABEL).toEqual({
 			LOCATION: 'BOTTOM_LEFT',
-			TEXT_SIZE: '12px',
-			TEXT_WEIGHT: '600',
-			MAX_ROWS: 8
+			TEXT_SIZE: '11px',
+			TEXT_WEIGHT: '650',
+			MAX_ROWS: 10,
+			BACKGROUND_OPACITY: 0.8,
+			ENLARGE_ON_PHONE: false
 		});
 	});
 });

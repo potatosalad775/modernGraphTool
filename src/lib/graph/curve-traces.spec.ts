@@ -3,6 +3,7 @@ import {
 	combineEnvelopes,
 	curveTraces,
 	dashPeriod,
+	wholeDashLength,
 	listedTraces,
 	selectEnvelope,
 	traceStroke,
@@ -517,5 +518,24 @@ describe('dashPeriod', () => {
 		['4PX,2', 6]
 	])('reads %j as %d', (dash, period) => {
 		expect(dashPeriod(dash)).toBe(period);
+	});
+});
+
+describe('wholeDashLength', () => {
+	it.each([
+		// Solid: the least asked for.
+		['1 0', 17.6, 38.5, 17.6],
+		// One repeat, less the gap it ends on.
+		['8 5 2 5 6 5', 17.6, 38.5, 26],
+		// The fewest repeats that reach the least.
+		['4 4', 17.6, 38.5, 20],
+		['5', 17.6, 38.5, 25],
+		// Those would pass the most: as many as fit.
+		['12 10', 17.6, 38.5, 34],
+		['4 4', 39, 39, 36],
+		// Not one repeat fits.
+		['40 20', 17.6, 38.5, 38.5]
+	])('draws %j from %d to %d as %d', (dash, min, max, length) => {
+		expect(wholeDashLength(dash, min, max)).toBeCloseTo(length);
 	});
 });

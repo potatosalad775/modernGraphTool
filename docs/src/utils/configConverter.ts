@@ -928,7 +928,11 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 							...(raw.VISUALIZATION.LABEL?.POSITION ?? {})
 						},
 						MAX_ROWS:
-							Number(raw.VISUALIZATION.LABEL.MAX_ROWS) || defaults.VISUALIZATION.LABEL.MAX_ROWS
+							Number(raw.VISUALIZATION.LABEL.MAX_ROWS) || defaults.VISUALIZATION.LABEL.MAX_ROWS,
+						BACKGROUND_OPACITY: isOpacity(raw.VISUALIZATION.LABEL.BACKGROUND_OPACITY)
+							? Number(raw.VISUALIZATION.LABEL.BACKGROUND_OPACITY)
+							: defaults.VISUALIZATION.LABEL.BACKGROUND_OPACITY,
+						ENLARGE_ON_PHONE: raw.VISUALIZATION.LABEL.ENLARGE_ON_PHONE === true
 					}
 				: { ...defaults.VISUALIZATION.LABEL },
 			BASELINE_LABEL: raw.VISUALIZATION?.BASELINE_LABEL
@@ -1208,16 +1212,25 @@ function fromI18nArrayState<T>(state: I18nArrayFormState<T>): any {
  * The legend's `LABEL` as config.js holds it: a `POSITION` key left empty is left
  * out, so it keeps the default 30-unit inset; a key set, `'0'` included, is kept.
  * A cleared `MAX_ROWS` (a blank number field) is left out too: the default applies.
+ * So is a `BACKGROUND_OPACITY` that is cleared or not from 0 to 1.
  */
 function legendLabelOut(label: LegendLabelFormState): Record<string, unknown> {
-	const { LOCATION, POSITION, MAX_ROWS, ...rest } = label;
+	const { LOCATION, POSITION, MAX_ROWS, BACKGROUND_OPACITY, ...rest } = label;
 	const set = Object.entries(POSITION).filter(([, value]) => String(value).trim() !== '');
 	return {
 		LOCATION,
 		...(set.length > 0 ? { POSITION: Object.fromEntries(set) } : {}),
 		...rest,
-		...(Number(MAX_ROWS) > 0 ? { MAX_ROWS } : {})
+		...(Number(MAX_ROWS) > 0 ? { MAX_ROWS } : {}),
+		...(isOpacity(BACKGROUND_OPACITY) ? { BACKGROUND_OPACITY: Number(BACKGROUND_OPACITY) } : {})
 	};
+}
+
+/** A number from 0 to 1, written as a number or as text; a blank field is not one. */
+function isOpacity(value: unknown): boolean {
+	if (typeof value !== 'number' && (typeof value !== 'string' || value.trim() === '')) return false;
+	const n = Number(value);
+	return Number.isFinite(n) && n >= 0 && n <= 1;
 }
 
 /**

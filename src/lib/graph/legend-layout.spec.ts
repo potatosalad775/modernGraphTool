@@ -1,23 +1,37 @@
 import { describe, it, expect } from 'vitest';
-import type { LegendRow, RowSample } from './curve-label-rows.js';
+import { hsl } from 'd3';
+import type { LegendPill, LegendRow, LineSample, RowSample } from './curve-label-rows.js';
 import {
-	layoutLegend,
+	dashScale,
+	estimatedLines,
+	foldPills,
+	pillSampleWidth,
+	layoutPill,
 	layoutReadout,
 	legendCorner,
-	legendMaxRows,
 	legendScale,
-	legendTextCap,
+	pillColors,
+	pillMaxWidth,
+	pillProbes,
+	probeKey,
 	readoutMaxRows,
 	readoutNameCap,
 	readoutSize,
-	type LegendOffsets
+	scaleDash,
+	stackPills,
+	tintColor,
+	type LegendOffsets,
+	type PillLayout,
+	type PillOptions,
+	type TextProbe
 } from './legend-layout.js';
-import { cutLine } from './svg-text-fit.js';
+import { cutLine, type TextFit } from './svg-text-fit.js';
 
 /**
  * The legend and readout geometry against the GraphLegend card's preview: a
- * 16:9 graph (plot 15..785 by 15..435) at text size 12. Its numbers are rounded
- * to a tenth, hence `toBeCloseTo(…, 0)` where the preview is the reference.
+ * 16:9 graph (plot 15..785 by 15..435), the legend at text size 11. Its numbers
+ * are rounded to a tenth, hence `toBeCloseTo(…, 0)` where the preview is the
+ * reference.
  */
 
 const PLOT = { xStart: 15, xEnd: 785, yTop: 15, yBottom: 435 };
@@ -29,18 +43,18 @@ const CORNERS = {
 	CENTER: { x: 400, y: 225, anchor: 'middle', growUp: false }
 };
 
-const line = (color = '#8c8c8c', dash = '1 0'): RowSample => ({
+const line = (color = '#8c8c8c', dash = '1 0', opacity = 1): LineSample => ({
 	kind: 'line',
 	color,
 	dash,
 	width: 2,
-	opacity: 1
+	opacity
 });
 
 function row(name: string, extra: Partial<LegendRow> = {}): LegendRow {
 	return {
 		key: name,
-		sample: line(),
+		sample: line() as RowSample,
 		name,
 		suffix: null,
 		subtext: null,
@@ -52,12 +66,12 @@ function row(name: string, extra: Partial<LegendRow> = {}): LegendRow {
 
 describe('legendScale', () => {
 	it('keeps the configured size on a wide graph, or one not measured yet', () => {
-		expect(legendScale(12, 1280, 800)).toEqual({ size: 12, narrow: false });
-		expect(legendScale(12, 0, 800)).toEqual({ size: 12, narrow: false });
+		expect(legendScale(11, 1280, 800)).toEqual({ size: 11, narrow: false });
+		expect(legendScale(11, 0, 800)).toEqual({ size: 11, narrow: false });
 	});
 
 	it('keeps text at least 9px on screen on a phone', () => {
-		const { size, narrow } = legendScale(12, 390, 800);
+		const { size, narrow } = legendScale(11, 390, 800);
 		expect(narrow).toBe(true);
 		expect(size * (390 / 800)).toBeCloseTo(9);
 	});
@@ -66,17 +80,18 @@ describe('legendScale', () => {
 		expect(legendScale(24, 500, 800)).toEqual({ size: 24, narrow: true });
 	});
 
-	it('lists 5 rows at most on a phone, 7 in the readout', () => {
-		expect(legendMaxRows(8, true)).toBe(5);
-		expect(legendMaxRows(3, true)).toBe(3);
-		expect(legendMaxRows(12, false)).toBe(12);
+	it('lists 7 rows at most in the readout on a phone', () => {
 		expect(readoutMaxRows(420, 18, true)).toBe(7);
 		expect(readoutMaxRows(420, 12, false)).toBe(20);
 	});
 
-	it('cuts a legend row at 60% of the plot, sample and indent included', () => {
-		expect(legendTextCap(770, 12, 24, false)).toBeCloseTo(462 - 24 - 6);
-		expect(legendTextCap(770, 12, 24, true)).toBeCloseTo(462 - 24 - 6 - 10.8);
+	it('scales the sample dashes with the text a phone enlarged, never down', () => {
+		expect(dashScale(18.46, 11)).toBeCloseTo(1.678, 3);
+		expect(dashScale(11, 11)).toBe(1);
+		expect(dashScale(11, 14)).toBe(1);
+		expect(scaleDash('7 5', dashScale(18.46, 11))).toBe('11.75 8.39');
+		expect(scaleDash('12,4 2 4', 2)).toBe('24,8 4 8');
+		expect(scaleDash('7 5', 1)).toBe('7 5');
 	});
 });
 
@@ -106,128 +121,373 @@ describe('legendCorner', () => {
 		return { x, y, align };
 	};
 
-	it('sits 30 units inside the plot corner by default, in every corner', () => {
-		expect(at('BOTTOM_LEFT')).toEqual({ x: 45, y: 405, align: 'start' });
-		expect(at('BOTTOM_RIGHT')).toEqual({ x: 755, y: 405, align: 'end' });
-		expect(at('TOP_LEFT')).toEqual({ x: 45, y: 45, align: 'start' });
-		expect(at('TOP_RIGHT')).toEqual({ x: 755, y: 45, align: 'end' });
+	it('sits 45 units in and 21 up or down from the plot corner by default, in every corner', () => {
+		expect(at('BOTTOM_LEFT')).toEqual({ x: 60, y: 414, align: 'start' });
+		expect(at('BOTTOM_RIGHT')).toEqual({ x: 740, y: 414, align: 'end' });
+		expect(at('TOP_LEFT')).toEqual({ x: 60, y: 36, align: 'start' });
+		expect(at('TOP_RIGHT')).toEqual({ x: 740, y: 36, align: 'end' });
 		expect(at('CENTER')).toEqual({ x: 400, y: 225, align: 'middle' });
 	});
 
 	it('applies an offset the operator set as before, 0 included', () => {
 		// The old defaults, written out, put the legend where it always was.
 		expect(at('BOTTOM_LEFT', { right: 44, up: 43 })).toMatchObject({ x: 59, y: 392 });
-		expect(at('BOTTOM_LEFT', { right: 0 })).toMatchObject({ x: 15, y: 405 });
-		expect(at('BOTTOM_RIGHT', { left: 10, down: 5 })).toMatchObject({ x: 775, y: 410 });
+		expect(at('BOTTOM_LEFT', { right: 0 })).toMatchObject({ x: 15, y: 414 });
+		expect(at('BOTTOM_RIGHT', { left: 10, down: 5 })).toMatchObject({ x: 775, y: 419 });
 	});
 });
 
-describe('layoutLegend', () => {
-	it('places the chips of a bottom-left legend as the card draws them', () => {
-		const chips = layoutLegend(
-			[
-				{ key: 'kemar', rows: [row('KEMAR', { sample: line('#8c8c8c', '4 4'), subtext: 'Tilt' })] },
-				{ key: 'harman', rows: [row('Harman', { sample: line('#8c8c8c', '24 6 3 6') })] },
-				{ key: 'hd600', rows: [row('HD 600', { suffix: 'L · R' })] },
-				{ key: 'aria', rows: [row('Aria Snow', { suffix: 'L · R' })] }
-			],
-			{
-				corner: legendCorner(CORNERS.BOTTOM_LEFT, {}),
-				size: 12,
-				sampleWidth: 39,
-				widths: (key) =>
-					({
-						kemar: { line: 161, subtext: 150 },
-						harman: { line: 145.4, subtext: 0 },
-						hd600: { line: 75.1, subtext: 0 },
-						aria: { line: 90, subtext: 0 }
-					})[key]!
-			}
-		);
+// ── Pills ──────────────────────────────────────────────────────────────────
 
-		expect(chips.map((c) => [c.x, c.y, c.height])).toEqual([
-			[39, expect.closeTo(314, 0), expect.closeTo(31, 0)],
-			[39, expect.closeTo(347), 18],
-			[39, expect.closeTo(367), 18],
-			[39, expect.closeTo(387), 18]
-		]);
-		expect(chips[3].y + chips[3].height).toBeCloseTo(405);
-		expect(chips.map((c) => c.width)).toEqual(
-			[218, 202.4, 132.1, 147].map((w) => expect.closeTo(w))
-		);
+/** Text widths at size 11, as the preview measured them. */
+const WIDTHS: Record<string, number> = {
+	'Sennheiser HD 600': 105.5,
+	'Demo Sample Sets Pad Positions': 176,
+	'Positional Variance': 98,
+	'KEMAR DF (KB006x) Target': 150,
+	'Tilt −0.8 dB/oct · Bass +6.0 dB': 158,
+	Left: 20,
+	Right: 26,
+	'+3 more': 43.7
+};
 
-		const [kemar] = chips[0].rows;
-		expect(kemar.textX).toBe(90);
-		expect(kemar.baseline).toBeCloseTo(327.8, 0);
-		expect(kemar.subBaseline).toBeCloseTo(341.5, 0);
-		expect(kemar.anchor).toBe('start');
-		expect(kemar.shapes).toEqual([
-			expect.objectContaining({ kind: 'line', x1: 45, x2: 84, y: expect.closeTo(323.7, 0) })
-		]);
+/** Every text fits: its width scaled to the probe's size. */
+const fits = (probe: TextProbe): TextFit => ({
+	kept: null,
+	width: (WIDTHS[probe.text] ?? 50) * (probe.size / 11)
+});
+
+const options = (extra: Partial<PillOptions> = {}): PillOptions => ({
+	size: 11,
+	maxWidth: pillMaxWidth(770),
+	weight: '650',
+	dashScale: 1,
+	...extra
+});
+
+function pill(name: string, extra: Partial<LegendPill> = {}): LegendPill {
+	return {
+		key: name,
+		tint: '#c9731c',
+		lead: null,
+		name,
+		muted: false,
+		caption: null,
+		keys: [],
+		...extra
+	};
+}
+
+const channels = (left = '#c9731c', right = '#e8ab63') => [
+	{ key: 'L', sample: line(left), word: 'Left' },
+	{ key: 'R', sample: line(right), word: 'Right' }
+];
+
+const laid = (p: LegendPill, opts = options(), fit = fits) =>
+	layoutPill(p, opts, fit) as PillLayout;
+const texts = (layout: PillLayout) => layout.texts.map((t) => [t.role, t.text]);
+
+describe('layoutPill', () => {
+	it('is at most 60% of the plot wide', () => {
+		expect(pillMaxWidth(770)).toBe(462);
 	});
 
-	it('mirrors a right-hand legend, its samples a column on the plot edge', () => {
-		const ramp: RowSample = { kind: 'ramp', colors: ['#1', '#2', '#3', '#4', '#5'] };
-		const runs = ['Center', 'Front', 'Back', 'Up', 'Down'].map((name) =>
-			row(name, { child: true })
-		);
-		const chips = layoutLegend(
-			[
-				{ key: 'kemar', rows: [row('KEMAR')] },
-				{ key: 'hd600', rows: [row('HD 600', { sample: ramp, suffix: 'L · R' }), ...runs] }
-			],
-			{
-				corner: legendCorner(CORNERS.BOTTOM_RIGHT, {}),
-				size: 12,
-				sampleWidth: 24,
-				widths: (key, r) => ({ line: key === 'kemar' ? 161 : r.child ? 40 : 147.6, subtext: 0 })
-			}
-		);
+	it('draws a headphone as the card does: the name, then a key line of word and sample pairs', () => {
+		const layout = laid(pill('Sennheiser HD 600', { keys: channels() }));
+		// A 1.32em name line, a key line as tall for its 10-unit text, 0.25em of padding each way.
+		expect(layout.height).toBeCloseTo(33.22, 1);
+		expect(layout.lines).toBe(2);
+		const [name, left, right] = layout.texts;
+		expect(name).toMatchObject({ role: 'name', weight: '650', muted: false, size: 11 });
+		expect(name.x).toBeCloseTo(7.7);
+		expect(name.y).toBeCloseTo(13.47, 1);
+		expect(left).toMatchObject({ role: 'word', text: 'Left', weight: '400', muted: true });
+		expect(left.size).toBeCloseTo(10);
+		expect(left.y).toBeCloseTo(27.02, 1);
+		// Every text starts at the padding; 1.2em between a sample and the next word.
+		expect(left.x).toBeCloseTo(7.7);
+		const leftEnd = left.x + (20 * 10) / 11 + 3.96 + 17.6;
+		expect(right.x - leftEnd).toBeCloseTo(13.2);
+		const [first, second] = layout.samples;
+		expect(first).toMatchObject({ kind: 'line', color: '#c9731c', width: 2.2, dash: '1 0' });
+		// The sample follows its word.
+		expect((first as { x1: number }).x1).toBeCloseTo(left.x + (20 * 10) / 11 + 3.96);
+		expect((first as { x2: number }).x2).toBeCloseTo(leftEnd);
+		expect((first as { y: number }).y).toBeCloseTo(23.62, 1);
+		expect(second).toMatchObject({ color: '#e8ab63' });
+		// As wide as its widest line, here the name, plus the padding.
+		expect(layout.width).toBeCloseTo(105.5 + 2 * 7.7);
+	});
 
-		expect(chips.map((c) => [c.x, c.y, c.width, c.height])).toEqual([
-			[558, 287, 203, 18],
-			[expect.closeTo(571.4), 307, expect.closeTo(189.6), 98]
+	it('keeps the caption on the name line when it fits there', () => {
+		const layout = laid(
+			pill('Demo Sample Sets Pad Positions', { caption: 'Positional Variance', keys: channels() })
+		);
+		expect(layout.lines).toBe(2);
+		const caption = layout.texts[1];
+		expect(caption).toMatchObject({ role: 'caption', weight: '400', muted: true, size: 11 });
+		expect(caption.y).toBe(layout.texts[0].y);
+		expect(caption.x).toBeCloseTo(7.7 + 176 + 6.05);
+		expect(layout.width).toBeCloseTo(caption.x + 98 + 7.7);
+	});
+
+	it('moves a caption that does not fit to a smaller line under the name', () => {
+		// The preview's phone: a 390px graph, text at 18.46 units.
+		const opts = options({ size: 18.46 });
+		const layout = laid(
+			pill('Demo Sample Sets Pad Positions', { caption: 'Positional Variance', keys: channels() }),
+			opts
+		);
+		expect(layout.lines).toBe(3);
+		expect(texts(layout).slice(0, 2)).toEqual([
+			['name', 'Demo Sample Sets Pad Positions'],
+			['subtext', 'Positional Variance']
 		]);
-		const [header, center] = chips[1].rows;
-		expect(header.anchor).toBe('end');
-		expect(header.textX).toBe(725);
-		expect(center.textX).toBeCloseTo(714, 0);
-		// The ramp: five segments 4.8 apart, 1.5 of gap, on the sample column.
-		expect(header.shapes.map((s) => (s.kind === 'line' ? [s.x1, s.x2] : null))).toEqual(
-			[0, 1, 2, 3, 4].map((i) => [
-				expect.closeTo(731 + 4.8 * i),
-				expect.closeTo(731 + 4.8 * i + 3.3)
-			])
-		);
-		expect(center.shapes).toEqual([expect.objectContaining({ x1: 731, x2: 755 })]);
+		const [name, sub, word] = layout.texts;
+		expect(sub.size).toBeCloseTo((10 / 11) * 18.46);
+		expect(word.size).toBe(sub.size);
+		expect(sub.x).toBe(name.x);
+		expect(sub.y).toBeGreaterThan(name.y);
+		expect(word.y).toBeGreaterThan(sub.y);
+		expect(layout.height).toBeCloseTo(77.9, 0);
 	});
 
-	it('hangs a top legend from its first chip, growing down', () => {
-		const chips = layoutLegend(
-			[
-				{ key: 'a', rows: [row('A')] },
-				{ key: 'b', rows: [row('B')] }
-			],
-			{
-				corner: legendCorner(CORNERS.TOP_LEFT, {}),
-				size: 12,
-				sampleWidth: 24,
-				widths: () => ({ line: 50, subtext: 0 })
-			}
+	it('moves the caption under a name that was cut, and cuts the caption there too', () => {
+		const cut = (probe: TextProbe): TextFit =>
+			probe.cap !== null && probe.text.length > 12
+				? { kept: 12, width: probe.cap }
+				: { kept: null, width: 30 };
+		const layout = laid(
+			pill('A very long device name', { caption: 'A very long caption' }),
+			options(),
+			cut
 		);
-		expect(chips.map((c) => c.y)).toEqual([45, 65]);
+		expect(texts(layout)).toEqual([
+			['name', 'A very long…'],
+			['subtext', 'A very long…']
+		]);
+		expect(layout.width).toBeCloseTo(462);
 	});
 
-	it('scales every gap with the text size', () => {
-		const [chip] = layoutLegend([{ key: 'a', rows: [row('A')] }], {
-			corner: legendCorner(CORNERS.TOP_LEFT, {}),
-			size: 24,
-			sampleWidth: 48,
-			widths: () => ({ line: 100, subtext: 0 })
+	it('wraps a word and its sample together when the key line would pass the pill width', () => {
+		const keys = ['Center', 'Front', 'Back', 'Up'].map((word) => ({
+			key: word,
+			sample: line(),
+			word
+		}));
+		// Each pair is 45.5 + 3.96 + 17.6 wide; two and their gap fit in 180, three do not.
+		const layout = laid(pill('Set', { keys }), options({ maxWidth: 180 + 2 * 7.7 }));
+		expect(layout.lines).toBe(3);
+		const words = layout.texts.filter((t) => t.role === 'word');
+		expect(words.map((t) => t.y)).toEqual([words[0].y, words[0].y, words[2].y, words[2].y]);
+		expect(words[2].y - words[0].y).toBeCloseTo(1.32 * 10);
+		expect(words[2].x).toBe(words[0].x);
+		// The samples wrap with their words.
+		const starts = layout.samples.map((s) => (s as { x1: number }).x1);
+		expect(starts).toEqual([starts[0], starts[1], starts[0], starts[1]]);
+		expect(starts[0]).toBeGreaterThan(words[0].x);
+		expect(starts[1]).toBeGreaterThan(words[1].x);
+		expect(layout.height).toBeCloseTo(2 * 2.75 + 14.52 + 2 * 13.2);
+	});
+
+	it('draws a target with no adjustment on one line: its name, then its dashed sample', () => {
+		const target = pill('KEMAR DF (KB006x) Target', { tint: null, lead: line('#7d828c', '7 5') });
+		const layout = laid(target);
+		expect(layout.lines).toBe(1);
+		expect(layout.height).toBeCloseTo(20.02, 1);
+		// Two dashes with the gap between them: 7 + 5 + 7.
+		const [sample] = layout.samples as { x1: number; x2: number }[];
+		expect(sample).toMatchObject({ dash: '7 5', color: '#7d828c' });
+		expect(sample.x2 - sample.x1).toBeCloseTo(19);
+		// The name starts at the padding, and the sample closes the line.
+		expect(layout.texts[0].x).toBeCloseTo(7.7);
+		expect(sample.x1).toBeGreaterThan(layout.texts[0].x);
+		expect(layout.width).toBeCloseTo(sample.x2 + 7.7);
+		// The name is cut where the sample leaves it room.
+		expect(pillProbes(target, options()).name.cap).toBeCloseTo(462 - 2 * 7.7 - 19 - 3.96);
+	});
+
+	it("puts an adjusted target's sample and summary on the key line, the summary cut", () => {
+		const summary = 'Tilt −0.8 dB/oct · Bass +6.0 dB';
+		const target = pill('KEMAR DF (KB006x) Target', {
+			tint: null,
+			keys: [{ key: 'adjustment', sample: line('#7d828c', '7 5'), word: summary }]
 		});
-		expect(chip.height).toBe(28 + 4);
-		expect(chip.x).toBe(45 - 12);
-		expect(chip.rows[0].textX).toBe(45 + 48 + 12);
+		expect(texts(laid(target))).toEqual([
+			['name', 'KEMAR DF (KB006x) Target'],
+			['word', summary]
+		]);
+		const cut = (probe: TextProbe): TextFit =>
+			probe.text === summary ? { kept: 14, width: 80 } : fits(probe);
+		expect(texts(laid(target, options(), cut))[1]).toEqual(['word', 'Tilt −0.8 dB/o…']);
+	});
+
+	it('puts the sample after a caption that sits beside the name', () => {
+		const layout = laid(pill('Target', { lead: line('#7d828c', '7 5'), caption: 'Short' }));
+		const [name, caption] = layout.texts;
+		expect([name.role, caption.role]).toEqual(['name', 'caption']);
+		const [sample] = layout.samples as { x1: number; x2: number }[];
+		expect(sample.x1).toBeGreaterThan(caption.x);
+		expect(layout.width).toBeCloseTo(sample.x2 + 7.7);
+	});
+
+	it('draws the samples of a phone thicker and their dashes longer, with its text', () => {
+		const target = pill('Target', { lead: line('#7d828c', '7 5', 0.35) });
+		const [sample] = laid(
+			target,
+			options({ size: 18.46, dashScale: dashScale(18.46, 11) })
+		).samples;
+		expect(sample).toMatchObject({ dash: '11.75 8.39', opacity: 0.35 });
+		expect((sample as { width: number }).width).toBeCloseTo(3.69, 2);
+	});
+
+	it('draws +N more as one muted line in regular weight', () => {
+		const layout = laid(pill('+3 more', { tint: null, muted: true }));
+		expect(layout.texts).toEqual([
+			expect.objectContaining({ role: 'name', text: '+3 more', weight: '400', muted: true })
+		]);
+		expect(layout.width).toBeCloseTo(59.5, 0);
+	});
+
+	it('is not laid out until every text is measured, and counts as its name and key line', () => {
+		const p = pill('Sennheiser HD 600', { keys: channels() });
+		expect(
+			layoutPill(p, options(), (probe) => (probe.text === 'Right' ? undefined : fits(probe)))
+		).toBeNull();
+		expect(estimatedLines(p)).toBe(2);
+		expect(estimatedLines(pill('Target'))).toBe(1);
+	});
+
+	it('keeps a measurement under everything its width depends on', () => {
+		const probe: TextProbe = { text: 'Left', size: 11, weight: '400', cap: 100 };
+		const keys = [
+			probe,
+			{ ...probe, size: 12 },
+			{ ...probe, weight: '650' },
+			{ ...probe, cap: null }
+		];
+		expect(new Set(keys.map(probeKey)).size).toBe(4);
+	});
+});
+
+describe('pillColors', () => {
+	it("tints a pill in its colour over the background, by the theme's amounts", () => {
+		expect(pillColors('#2f6fb3')).toEqual({
+			fill: 'color-mix(in srgb, #2f6fb3 var(--color-graph-pill-tint, 10%), var(--color-base-100))',
+			stroke:
+				'color-mix(in srgb, #2f6fb3 var(--color-graph-pill-border, 62%), var(--color-base-100))'
+		});
+	});
+
+	it('darkens a pale colour to lightness 0.58 first, so its tint still shows', () => {
+		const darkened = tintColor('#F0E442');
+		expect(hsl(darkened).l).toBeCloseTo(0.58, 2);
+		expect(hsl(darkened).h).toBeCloseTo(hsl('#F0E442').h, 0);
+		expect(pillColors('#F0E442').fill).toContain(darkened);
+		expect(pillColors('#F0E442').fill).not.toContain('#F0E442');
+	});
+
+	it('keeps a colour that is dark enough, and one it cannot read', () => {
+		expect(tintColor('#2f6fb3')).toBe('#2f6fb3');
+		expect(tintColor('var(--color-base-content)')).toBe('var(--color-base-content)');
+	});
+
+	it('leaves a target and +N more neutral: the background, a grey border', () => {
+		expect(pillColors(null)).toEqual({
+			fill: 'var(--color-base-100)',
+			stroke: 'color-mix(in srgb, #7d828c 45%, var(--color-base-100))'
+		});
+	});
+});
+
+describe('foldPills', () => {
+	it('keeps every pill while the lines fit', () => {
+		expect(foldPills([2, 1, 2, 3], 8)).toEqual({ kept: 4, more: 0 });
+	});
+
+	it('counts every line, and leaves whole pills out from the end with a line for +N more', () => {
+		// The card's "past 8 rows" figure: 2 + 1 + 1 + 2, then +3 more.
+		expect(foldPills([2, 1, 1, 2, 2, 2, 3], 8)).toEqual({ kept: 4, more: 3 });
+		// A pill that would fit alone still goes when +N more needs its line.
+		expect(foldPills([2, 2, 2, 2, 1], 8)).toEqual({ kept: 3, more: 2 });
+	});
+
+	it('keeps the first pill even when it alone is over the limit', () => {
+		expect(foldPills([4, 1], 3)).toEqual({ kept: 1, more: 1 });
+		expect(foldPills([4], 3)).toEqual({ kept: 1, more: 0 });
+	});
+
+	it('leaves out the pills that would not fit the plot height, on a phone', () => {
+		// A 360px CrinGraph plot: 20-unit text, a one-line pill 36.4 high and 6 apart.
+		const lines = Array.from({ length: 8 }, () => 1);
+		const room = { height: 298, size: 20 };
+		// Eight pills are 333.2 high and seven 290.8: six, and `+2 more`.
+		expect(foldPills(lines, 8, room)).toEqual({ kept: 6, more: 2 });
+		expect(foldPills(lines.slice(0, 6), 8, room)).toEqual({ kept: 6, more: 0 });
+		// At the default size all eight fit.
+		expect(foldPills(lines, 8, { height: 298, size: 11 })).toEqual({ kept: 8, more: 0 });
+		expect(foldPills([9, 1], 8, { height: 100, size: 20 })).toEqual({ kept: 1, more: 1 });
+	});
+});
+
+describe('pillSampleWidth', () => {
+	it('is 1.6em for a solid line and for a band', () => {
+		expect(pillSampleWidth(line(), 11, 1)).toBeCloseTo(17.6);
+		expect(pillSampleWidth({ kind: 'band', color: '#8c8c8c', opacity: 0.3 }, 11, 1)).toBeCloseTo(
+			17.6
+		);
+	});
+
+	it('ends a dashed line on a whole repeat, whatever else is on the graph', () => {
+		// Two long dashes and a dot: one repeat, less the gap it ends on.
+		expect(pillSampleWidth(line('#8c8c8c', '8 5 2 5 6 5'), 11, 1)).toBe(26);
+		// A short pattern repeats until it is 1.6em.
+		expect(pillSampleWidth(line('#8c8c8c', '4 4'), 11, 1)).toBe(20);
+		expect(pillSampleWidth(line('#8c8c8c', '6 3'), 11, 2)).toBe(30);
+	});
+
+	it('is at most 3.5em: fewer repeats, or a repeat longer than that cut', () => {
+		expect(pillSampleWidth(line('#8c8c8c', '12 10'), 11, 1)).toBe(34);
+		expect(pillSampleWidth(line('#8c8c8c', '40 20'), 11, 1)).toBe(38.5);
+	});
+});
+
+describe('stackPills', () => {
+	const box = (key: string, width: number, height: number): PillLayout => ({
+		key,
+		tint: null,
+		width,
+		height,
+		lines: 1,
+		texts: [],
+		samples: []
+	});
+	const three = [box('a', 196.3, 33.22), box('b', 296.9, 33.22), box('c', 121.3, 33.22)];
+	const at = (corner: keyof typeof CORNERS) =>
+		stackPills(three, legendCorner(CORNERS[corner], {}), 11).map(({ x, y }) => ({ x, y }));
+
+	it('stacks a bottom-left legend up from the corner, 0.3em apart', () => {
+		const placed = at('BOTTOM_LEFT');
+		expect(placed.map((p) => p.x)).toEqual([60, 60, 60]);
+		expect(placed[0].y).toBeCloseTo(307.74, 1);
+		expect(placed[1].y).toBeCloseTo(344.26, 1);
+		expect(placed[2].y + 33.22).toBeCloseTo(414);
+	});
+
+	it('lines the right edges up in a right-hand corner', () => {
+		const placed = at('BOTTOM_RIGHT');
+		expect(placed.map((p, i) => p.x + three[i].width)).toEqual([740, 740, 740]);
+	});
+
+	it('hangs a top legend from its first pill, growing down', () => {
+		const placed = at('TOP_RIGHT');
+		expect(placed[0].y).toBe(36);
+		expect(placed[1].y).toBeCloseTo(36 + 33.22 + 3.3);
+	});
+
+	it('centres a middle legend as a left-aligned block', () => {
+		const placed = at('CENTER');
+		expect(placed.map((p) => p.x)).toEqual([400 - 296.9 / 2, 400 - 296.9 / 2, 400 - 296.9 / 2]);
 	});
 });
 
@@ -269,7 +529,8 @@ describe('layoutReadout', () => {
 		expect(placed[0].nameX + card.x).toBeCloseTo(177.9);
 		expect(placed[0].valueX + card.x).toBeCloseTo(461.3);
 		expect(placed[0].shapes).toEqual([
-			expect.objectContaining({ x1: 7, x2: 46, y: expect.closeTo(56.9 - 25, 1) })
+			// `4 4` in the 39-unit column: five dashes, ending on the last one.
+			expect.objectContaining({ x1: 7, x2: 43, y: expect.closeTo(56.9 - 25, 1) })
 		]);
 		// A header without a sample keeps its name in the column.
 		expect(placed[2].nameX).toBe(placed[0].nameX);

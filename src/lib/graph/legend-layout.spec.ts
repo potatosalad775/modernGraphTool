@@ -121,19 +121,19 @@ describe('legendCorner', () => {
 		return { x, y, align };
 	};
 
-	it('sits 45 units in and 28 up or down from the plot corner by default, in every corner', () => {
-		expect(at('BOTTOM_LEFT')).toEqual({ x: 60, y: 407, align: 'start' });
-		expect(at('BOTTOM_RIGHT')).toEqual({ x: 740, y: 407, align: 'end' });
-		expect(at('TOP_LEFT')).toEqual({ x: 60, y: 43, align: 'start' });
-		expect(at('TOP_RIGHT')).toEqual({ x: 740, y: 43, align: 'end' });
+	it('sits 45 units in and 21 up or down from the plot corner by default, in every corner', () => {
+		expect(at('BOTTOM_LEFT')).toEqual({ x: 60, y: 414, align: 'start' });
+		expect(at('BOTTOM_RIGHT')).toEqual({ x: 740, y: 414, align: 'end' });
+		expect(at('TOP_LEFT')).toEqual({ x: 60, y: 36, align: 'start' });
+		expect(at('TOP_RIGHT')).toEqual({ x: 740, y: 36, align: 'end' });
 		expect(at('CENTER')).toEqual({ x: 400, y: 225, align: 'middle' });
 	});
 
 	it('applies an offset the operator set as before, 0 included', () => {
 		// The old defaults, written out, put the legend where it always was.
 		expect(at('BOTTOM_LEFT', { right: 44, up: 43 })).toMatchObject({ x: 59, y: 392 });
-		expect(at('BOTTOM_LEFT', { right: 0 })).toMatchObject({ x: 15, y: 407 });
-		expect(at('BOTTOM_RIGHT', { left: 10, down: 5 })).toMatchObject({ x: 775, y: 412 });
+		expect(at('BOTTOM_LEFT', { right: 0 })).toMatchObject({ x: 15, y: 414 });
+		expect(at('BOTTOM_RIGHT', { left: 10, down: 5 })).toMatchObject({ x: 775, y: 419 });
 	});
 });
 
@@ -162,7 +162,6 @@ const options = (extra: Partial<PillOptions> = {}): PillOptions => ({
 	maxWidth: pillMaxWidth(770),
 	weight: '650',
 	dashScale: 1,
-	sampleWidth: 17.6,
 	...extra
 });
 
@@ -193,27 +192,31 @@ describe('layoutPill', () => {
 		expect(pillMaxWidth(770)).toBe(462);
 	});
 
-	it('draws a headphone as the card does: the name, then a key line of sample and word pairs', () => {
+	it('draws a headphone as the card does: the name, then a key line of word and sample pairs', () => {
 		const layout = laid(pill('Sennheiser HD 600', { keys: channels() }));
-		// A 1.32em name line, a key line as tall for its 10-unit text, 0.38em of padding each way.
-		expect(layout.height).toBeCloseTo(36.08, 1);
+		// A 1.32em name line, a key line as tall for its 10-unit text, 0.25em of padding each way.
+		expect(layout.height).toBeCloseTo(33.22, 1);
 		expect(layout.lines).toBe(2);
 		const [name, left, right] = layout.texts;
 		expect(name).toMatchObject({ role: 'name', weight: '650', muted: false, size: 11 });
-		expect(name.x).toBeCloseTo(7.92);
-		expect(name.y).toBeCloseTo(14.9, 1);
+		expect(name.x).toBeCloseTo(7.7);
+		expect(name.y).toBeCloseTo(13.47, 1);
 		expect(left).toMatchObject({ role: 'word', text: 'Left', weight: '400', muted: true });
 		expect(left.size).toBeCloseTo(10);
-		expect(left.y).toBeCloseTo(28.45, 1);
-		// 0.9em between a word and the next sample.
-		expect(right.x - (left.x + (20 * 10) / 11)).toBeCloseTo(9.9 + 17.6 + 3.96);
+		expect(left.y).toBeCloseTo(27.02, 1);
+		// Every text starts at the padding; 1.2em between a sample and the next word.
+		expect(left.x).toBeCloseTo(7.7);
+		const leftEnd = left.x + (20 * 10) / 11 + 3.96 + 17.6;
+		expect(right.x - leftEnd).toBeCloseTo(13.2);
 		const [first, second] = layout.samples;
 		expect(first).toMatchObject({ kind: 'line', color: '#c9731c', width: 2.2, dash: '1 0' });
-		expect(first).toMatchObject({ x1: 7.92, x2: 7.92 + 17.6 });
-		expect((first as { y: number }).y).toBeCloseTo(25.05, 1);
+		// The sample follows its word.
+		expect((first as { x1: number }).x1).toBeCloseTo(left.x + (20 * 10) / 11 + 3.96);
+		expect((first as { x2: number }).x2).toBeCloseTo(leftEnd);
+		expect((first as { y: number }).y).toBeCloseTo(23.62, 1);
 		expect(second).toMatchObject({ color: '#e8ab63' });
-		// As wide as its widest line, here the name, plus the padding: the preview's 121.3.
-		expect(layout.width).toBeCloseTo(105.5 + 2 * 7.92);
+		// As wide as its widest line, here the name, plus the padding.
+		expect(layout.width).toBeCloseTo(105.5 + 2 * 7.7);
 	});
 
 	it('keeps the caption on the name line when it fits there', () => {
@@ -224,8 +227,8 @@ describe('layoutPill', () => {
 		const caption = layout.texts[1];
 		expect(caption).toMatchObject({ role: 'caption', weight: '400', muted: true, size: 11 });
 		expect(caption.y).toBe(layout.texts[0].y);
-		expect(caption.x).toBeCloseTo(7.92 + 176 + 6.05);
-		expect(layout.width).toBeCloseTo(caption.x + 98 + 7.92);
+		expect(caption.x).toBeCloseTo(7.7 + 176 + 6.05);
+		expect(layout.width).toBeCloseTo(caption.x + 98 + 7.7);
 	});
 
 	it('moves a caption that does not fit to a smaller line under the name', () => {
@@ -246,7 +249,7 @@ describe('layoutPill', () => {
 		expect(sub.x).toBe(name.x);
 		expect(sub.y).toBeGreaterThan(name.y);
 		expect(word.y).toBeGreaterThan(sub.y);
-		expect(layout.height).toBeCloseTo(82.7, 0);
+		expect(layout.height).toBeCloseTo(77.9, 0);
 	});
 
 	it('moves the caption under a name that was cut, and cuts the caption there too', () => {
@@ -266,38 +269,42 @@ describe('layoutPill', () => {
 		expect(layout.width).toBeCloseTo(462);
 	});
 
-	it('wraps a sample and its word together when the key line would pass the pill width', () => {
+	it('wraps a word and its sample together when the key line would pass the pill width', () => {
 		const keys = ['Center', 'Front', 'Back', 'Up'].map((word) => ({
 			key: word,
 			sample: line(),
 			word
 		}));
-		// Each pair is 17.6 + 3.96 + 45.5 wide; two and their gap fit in 180, three do not.
-		const layout = laid(pill('Set', { keys }), options({ maxWidth: 180 + 2 * 7.92 }));
+		// Each pair is 45.5 + 3.96 + 17.6 wide; two and their gap fit in 180, three do not.
+		const layout = laid(pill('Set', { keys }), options({ maxWidth: 180 + 2 * 7.7 }));
 		expect(layout.lines).toBe(3);
 		const words = layout.texts.filter((t) => t.role === 'word');
 		expect(words.map((t) => t.y)).toEqual([words[0].y, words[0].y, words[2].y, words[2].y]);
 		expect(words[2].y - words[0].y).toBeCloseTo(1.32 * 10);
 		expect(words[2].x).toBe(words[0].x);
 		// The samples wrap with their words.
-		expect(layout.samples.map((s) => (s as { x1: number }).x1)).toEqual([
-			7.92,
-			layout.samples[1].kind === 'line' ? layout.samples[1].x1 : NaN,
-			7.92,
-			layout.samples[1].kind === 'line' ? layout.samples[1].x1 : NaN
-		]);
-		expect(layout.height).toBeCloseTo(2 * 4.18 + 14.52 + 2 * 13.2);
+		const starts = layout.samples.map((s) => (s as { x1: number }).x1);
+		expect(starts).toEqual([starts[0], starts[1], starts[0], starts[1]]);
+		expect(starts[0]).toBeGreaterThan(words[0].x);
+		expect(starts[1]).toBeGreaterThan(words[1].x);
+		expect(layout.height).toBeCloseTo(2 * 2.75 + 14.52 + 2 * 13.2);
 	});
 
-	it('draws a target with no adjustment on one line: its dashed sample, then its name', () => {
+	it('draws a target with no adjustment on one line: its name, then its dashed sample', () => {
 		const target = pill('KEMAR DF (KB006x) Target', { tint: null, lead: line('#7d828c', '7 5') });
 		const layout = laid(target);
 		expect(layout.lines).toBe(1);
-		expect(layout.height).toBeCloseTo(22.9, 1);
-		expect(layout.samples[0]).toMatchObject({ x1: 7.92, dash: '7 5', color: '#7d828c' });
-		expect(layout.texts[0].x).toBeCloseTo(7.92 + 17.6 + 3.96);
+		expect(layout.height).toBeCloseTo(20.02, 1);
+		// Two dashes with the gap between them: 7 + 5 + 7.
+		const [sample] = layout.samples as { x1: number; x2: number }[];
+		expect(sample).toMatchObject({ dash: '7 5', color: '#7d828c' });
+		expect(sample.x2 - sample.x1).toBeCloseTo(19);
+		// The name starts at the padding, and the sample closes the line.
+		expect(layout.texts[0].x).toBeCloseTo(7.7);
+		expect(sample.x1).toBeGreaterThan(layout.texts[0].x);
+		expect(layout.width).toBeCloseTo(sample.x2 + 7.7);
 		// The name is cut where the sample leaves it room.
-		expect(pillProbes(target, options()).name.cap).toBeCloseTo(462 - 2 * 7.92 - 17.6 - 3.96);
+		expect(pillProbes(target, options()).name.cap).toBeCloseTo(462 - 2 * 7.7 - 19 - 3.96);
 	});
 
 	it("puts an adjusted target's sample and summary on the key line, the summary cut", () => {
@@ -313,6 +320,15 @@ describe('layoutPill', () => {
 		const cut = (probe: TextProbe): TextFit =>
 			probe.text === summary ? { kept: 14, width: 80 } : fits(probe);
 		expect(texts(laid(target, options(), cut))[1]).toEqual(['word', 'Tilt −0.8 dB/o…']);
+	});
+
+	it('puts the sample after a caption that sits beside the name', () => {
+		const layout = laid(pill('Target', { lead: line('#7d828c', '7 5'), caption: 'Short' }));
+		const [name, caption] = layout.texts;
+		expect([name.role, caption.role]).toEqual(['name', 'caption']);
+		const [sample] = layout.samples as { x1: number; x2: number }[];
+		expect(sample.x1).toBeGreaterThan(caption.x);
+		expect(layout.width).toBeCloseTo(sample.x2 + 7.7);
 	});
 
 	it('draws the samples of a phone thicker and their dashes longer, with its text', () => {
@@ -402,11 +418,11 @@ describe('foldPills', () => {
 	});
 
 	it('leaves out the pills that would not fit the plot height, on a phone', () => {
-		// A 360px CrinGraph plot: 20-unit text, a one-line pill 41.6 high and 8.4 apart.
+		// A 360px CrinGraph plot: 20-unit text, a one-line pill 36.4 high and 6 apart.
 		const lines = Array.from({ length: 8 }, () => 1);
 		const room = { height: 298, size: 20 };
-		// Six pills are 291.6 high: five, and `+3 more`.
-		expect(foldPills(lines, 8, room)).toEqual({ kept: 5, more: 3 });
+		// Eight pills are 333.2 high and seven 290.8: six, and `+2 more`.
+		expect(foldPills(lines, 8, room)).toEqual({ kept: 6, more: 2 });
 		expect(foldPills(lines.slice(0, 6), 8, room)).toEqual({ kept: 6, more: 0 });
 		// At the default size all eight fit.
 		expect(foldPills(lines, 8, { height: 298, size: 11 })).toEqual({ kept: 8, more: 0 });
@@ -415,16 +431,24 @@ describe('foldPills', () => {
 });
 
 describe('pillSampleWidth', () => {
-	it('is 1.6em while every curve is solid', () => {
-		expect(pillSampleWidth(['1 0', '1 0'], 11, 1)).toBeCloseTo(17.6);
-		expect(pillSampleWidth([], 11, 1)).toBeCloseTo(17.6);
+	it('is 1.6em for a solid line and for a band', () => {
+		expect(pillSampleWidth(line(), 11, 1)).toBeCloseTo(17.6);
+		expect(pillSampleWidth({ kind: 'band', color: '#8c8c8c', opacity: 0.3 }, 11, 1)).toBeCloseTo(
+			17.6
+		);
 	});
 
-	it('grows to the longest dash period as drawn, up to 3.5em', () => {
-		expect(pillSampleWidth(['4 4', '20 10'], 11, 1)).toBe(30);
-		expect(pillSampleWidth(['6 3'], 11, 2)).toBe(18);
-		expect(pillSampleWidth(['12 6'], 11, 2)).toBe(36);
-		expect(pillSampleWidth(['40 20'], 11, 1)).toBe(38.5);
+	it('ends a dashed line on a whole repeat, whatever else is on the graph', () => {
+		// Two long dashes and a dot: one repeat, less the gap it ends on.
+		expect(pillSampleWidth(line('#8c8c8c', '8 5 2 5 6 5'), 11, 1)).toBe(26);
+		// A short pattern repeats until it is 1.6em.
+		expect(pillSampleWidth(line('#8c8c8c', '4 4'), 11, 1)).toBe(20);
+		expect(pillSampleWidth(line('#8c8c8c', '6 3'), 11, 2)).toBe(30);
+	});
+
+	it('is at most 3.5em: fewer repeats, or a repeat longer than that cut', () => {
+		expect(pillSampleWidth(line('#8c8c8c', '12 10'), 11, 1)).toBe(34);
+		expect(pillSampleWidth(line('#8c8c8c', '40 20'), 11, 1)).toBe(38.5);
 	});
 });
 
@@ -438,16 +462,16 @@ describe('stackPills', () => {
 		texts: [],
 		samples: []
 	});
-	const three = [box('a', 196.3, 36.08), box('b', 296.9, 36.08), box('c', 121.3, 36.08)];
+	const three = [box('a', 196.3, 33.22), box('b', 296.9, 33.22), box('c', 121.3, 33.22)];
 	const at = (corner: keyof typeof CORNERS) =>
 		stackPills(three, legendCorner(CORNERS[corner], {}), 11).map(({ x, y }) => ({ x, y }));
 
-	it('stacks a bottom-left legend up from the corner, 0.42em apart, as the card draws it', () => {
+	it('stacks a bottom-left legend up from the corner, 0.3em apart', () => {
 		const placed = at('BOTTOM_LEFT');
 		expect(placed.map((p) => p.x)).toEqual([60, 60, 60]);
-		expect(placed[0].y).toBeCloseTo(289.5, 1);
-		expect(placed[1].y).toBeCloseTo(330.2, 1);
-		expect(placed[2].y + 36.08).toBeCloseTo(407);
+		expect(placed[0].y).toBeCloseTo(307.74, 1);
+		expect(placed[1].y).toBeCloseTo(344.26, 1);
+		expect(placed[2].y + 33.22).toBeCloseTo(414);
 	});
 
 	it('lines the right edges up in a right-hand corner', () => {
@@ -457,8 +481,8 @@ describe('stackPills', () => {
 
 	it('hangs a top legend from its first pill, growing down', () => {
 		const placed = at('TOP_RIGHT');
-		expect(placed[0].y).toBe(43);
-		expect(placed[1].y).toBeCloseTo(43 + 36.08 + 4.62);
+		expect(placed[0].y).toBe(36);
+		expect(placed[1].y).toBeCloseTo(36 + 33.22 + 3.3);
 	});
 
 	it('centres a middle legend as a left-aligned block', () => {
@@ -505,7 +529,8 @@ describe('layoutReadout', () => {
 		expect(placed[0].nameX + card.x).toBeCloseTo(177.9);
 		expect(placed[0].valueX + card.x).toBeCloseTo(461.3);
 		expect(placed[0].shapes).toEqual([
-			expect.objectContaining({ x1: 7, x2: 46, y: expect.closeTo(56.9 - 25, 1) })
+			// `4 4` in the 39-unit column: five dashes, ending on the last one.
+			expect.objectContaining({ x1: 7, x2: 43, y: expect.closeTo(56.9 - 25, 1) })
 		]);
 		// A header without a sample keeps its name in the column.
 		expect(placed[2].nameX).toBe(placed[0].nameX);

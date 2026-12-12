@@ -100,7 +100,7 @@ export interface LegendPill {
 	key: string;
 	/** The colour the pill is tinted in; null for a neutral pill (a target, `+N more`). */
 	tint: string | null;
-	/** A sample before the name, for a pill that is its name alone: a target with no adjustment. */
+	/** A sample after the name, for a pill that is its name alone: a target with no adjustment. */
 	lead: LineSample | null;
 	name: string;
 	/** Drawn in muted regular text, not as a name: the `+N more` pill. */
@@ -260,7 +260,7 @@ export function formatFrequency(hz: number): string {
  * follow the name unless an average names them), `With EQ` / `Before EQ` for
  * the EQ pair (whose channel then follows the name, as a set's caption does). A
  * target is neutral: its sample
- * leads its name, or sits on the key line before its adjustment summary.
+ * follows its name, or its adjustment summary on the key line.
  */
 export function legendPills(input: LegendInput): LegendPill[] {
 	return entries(input)

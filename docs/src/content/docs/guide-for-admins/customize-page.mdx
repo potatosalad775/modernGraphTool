@@ -301,7 +301,7 @@ VISUALIZATION: {
   LABEL: {
     LOCATION: "BOTTOM_LEFT",
     POSITION: {
-      LEFT: "0", RIGHT: "45", UP: "28", DOWN: "0",
+      LEFT: "0", RIGHT: "45", UP: "21", DOWN: "0",
     },
     TEXT_SIZE: "11px",
     TEXT_WEIGHT: "650",
@@ -336,13 +336,13 @@ Sets the default display range for the Y-axis (dB).
 
 #### `LABEL`
 
-Sets the position, size, weight and row limit of the legend drawn on the graph: one pill per Phone/Target, with its name and, under it, a sample of each of its lines next to a word that names it (`Left`, `Right`, a sample run's label). Optional — the defaults below produce the layout modernGraphTool ships with, so set this only to move or resize the legend.
+Sets the position, size, weight and row limit of the legend drawn on the graph: one pill per Phone/Target, with its name and, under it, a word that names each of its lines (`Left`, `Right`, a sample run's label) followed by a sample of that line. Optional — the defaults below produce the layout modernGraphTool ships with, so set this only to move or resize the legend.
 
 - `LOCATION` : Legend corner — default `BOTTOM_LEFT`
   - Choose from `BOTTOM_LEFT`, `BOTTOM_RIGHT`, `TOP_LEFT`, `TOP_RIGHT`. In a right-hand corner the pills line up on their right edges; the text inside each one still reads from the left.
-- `POSITION` : Fine-tune the legend position — by default the legend sits 45 units in from the side of its corner and 28 from its top or bottom
+- `POSITION` : Fine-tune the legend position — by default the legend sits 45 units in from the side of its corner and 21 from its top or bottom
   - Applied as `x + RIGHT - LEFT` and `y + DOWN - UP`, from whichever corner `LOCATION` anchors to. All four always apply — they are not specific to the chosen corner.
-  - A key you leave out keeps the default inset toward the inside of the plot (45 for `LEFT` or `RIGHT`, 28 for `UP` or `DOWN`) and 0 away from it. A key you set, `"0"` included, is used as written.
+  - A key you leave out keeps the default inset toward the inside of the plot (45 for `LEFT` or `RIGHT`, 21 for `UP` or `DOWN`) and 0 away from it. A key you set, `"0"` included, is used as written.
 - `TEXT_SIZE` : Legend text size (in px) — default `"11px"`. The lines under a name are drawn a little smaller: 10 for 11. On a graph rendered under 600px wide, the text is kept at least 9 screen pixels tall. The pointer readout uses the same size, or `12px` when this is not set.
 - `TEXT_WEIGHT` : Name weight (a number from 100 to 900) — default `"650"`.
 - `MAX_ROWS` : The most lines the legend shows, at every graph width — default `8`. Every line of a pill counts: its name, a caption that moved under the name, and each line of samples. A pill is shown whole or left out; past the limit, a `+N more` pill ends the list. The first pill is always shown, even when it alone has more lines than the limit. On a narrow graph, where the text is drawn larger, fewer lines are shown when the pills would otherwise stand taller than the plot.

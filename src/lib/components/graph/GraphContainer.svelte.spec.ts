@@ -82,13 +82,13 @@ function chips() {
 const textSize = () => Number(names()[0].getAttribute('font-size'));
 
 /**
- * A pill of a name over one `AVG` key: as wide as the wider line, plus 0.72em of
- * padding each side. The key line is a 1.6em sample, 0.36em, then the word, in its smaller text.
+ * A pill of a name over one `AVG` key: as wide as the wider line, plus 0.7em of
+ * padding each side. The key line is the word, in its smaller text, 0.36em, then a 1.6em sample.
  */
 function pillWidthFor(pill: Element) {
 	const size = textSize();
 	const [name, word] = [...pill.querySelectorAll('text')].map((t) => t.getComputedTextLength());
-	return Math.max(name, 1.96 * size + word) + 1.44 * size;
+	return Math.max(name, 1.96 * size + word) + 1.4 * size;
 }
 const pillWidths = () =>
 	[...document.querySelectorAll('.fr-graph-label-pill')].map((pill) =>
@@ -163,18 +163,18 @@ describe('GraphContainer legend', () => {
 		expect(textSize()).toBe(11);
 		expect(pillTexts()).toEqual(NAMES.map((name) => [name, 'AVG']));
 		expect(chips().map((c) => c.width)).toEqual(pillWidths());
-		// A name line of 1.32em, a key line as tall for its 10-unit text, 0.38em of padding top and bottom.
-		chips().forEach((c) => expect(c.height).toBeCloseTo(36.08, 1));
+		// A name line of 1.32em, a key line as tall for its 10-unit text, 0.25em of padding top and bottom.
+		chips().forEach((c) => expect(c.height).toBeCloseTo(33.22, 1));
 	});
 
-	it('stacks the pills up from 45 in and 28 up from the bottom-left plot corner', async () => {
+	it('stacks the pills up from 45 in and 21 up from the bottom-left plot corner', async () => {
 		await nextFrame();
 		const { xStart, yBottom } = graphEngine.graphGeometry;
 		const placed = chips();
 
 		expect(placed.every((c) => c.x === xStart + 45)).toBe(true);
-		expect(placed.at(-1)!.y + placed.at(-1)!.height).toBeCloseTo(yBottom - 28);
-		placed.slice(1).forEach((c, i) => expect(c.y).toBeCloseTo(placed[i].y + 36.08 + 4.62, 1));
+		expect(placed.at(-1)!.y + placed.at(-1)!.height).toBeCloseTo(yBottom - 21);
+		placed.slice(1).forEach((c, i) => expect(c.y).toBeCloseTo(placed[i].y + 33.22 + 3.3, 1));
 	});
 
 	it('names each pill in the label colour, never the curve colour, and keys it with a sample', async () => {
@@ -189,8 +189,9 @@ describe('GraphContainer legend', () => {
 		const sample = first.querySelector('.fr-graph-label-sample')!;
 		expect(sample.getAttribute('stroke')).toBe('#00ff00');
 		expect(Number(sample.getAttribute('stroke-width'))).toBeCloseTo(2.2);
-		// The word follows its sample on the key line, under the name.
-		expect(Number(word.getAttribute('x'))).toBeGreaterThan(Number(sample.getAttribute('x2')));
+		// The sample follows its word on the key line, under the name.
+		expect(Number(sample.getAttribute('x1'))).toBeGreaterThan(Number(word.getAttribute('x')));
+		expect(word.getAttribute('x')).toBe(name.getAttribute('x'));
 		expect(Number(word.getAttribute('y'))).toBeGreaterThan(Number(name.getAttribute('y')));
 	});
 
@@ -227,19 +228,20 @@ describe('GraphContainer legend', () => {
 		expect(samples.map((s) => s.getAttribute('stroke'))).toEqual(['#aa0000', '#0000aa']);
 	});
 
-	it('leaves a target neutral, its dashed sample before its name', async () => {
+	it('leaves a target neutral, its dashed sample after its name', async () => {
 		frStore.set('t', { ...phone('t', 'Flat Target'), type: 'target', dash: '6 3' });
 		await tick();
 		await nextFrame();
 		// Targets come first.
 		expect(pillTexts()[0]).toEqual(['Flat Target']);
 		expect(chips()[0].fill).toBe('var(--color-base-100)');
-		expect(chips()[0].height).toBeCloseTo(22.9, 1);
+		expect(chips()[0].height).toBeCloseTo(20.02, 1);
 		const pill = document.querySelector('.fr-graph-label-pill')!;
 		const sample = pill.querySelector('line')!;
 		expect(sample.getAttribute('stroke-dasharray')).toBe('6 3');
-		expect(Number(pill.querySelector('text')!.getAttribute('x'))).toBeGreaterThan(
-			Number(sample.getAttribute('x2'))
+		const name = pill.querySelector('text')!;
+		expect(Number(sample.getAttribute('x1'))).toBeGreaterThan(
+			Number(name.getAttribute('x')) + name.getComputedTextLength()
 		);
 	});
 

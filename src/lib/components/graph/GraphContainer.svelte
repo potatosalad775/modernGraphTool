@@ -21,7 +21,6 @@
 	import { preferenceBoundStore } from '#lib/stores/preference-bound-store.svelte.js';
 	import { baseline } from '#lib/graph/baseline.js';
 	import {
-		drawnDashes,
 		legendPills,
 		morePill,
 		type LegendInput,
@@ -42,7 +41,6 @@
 		pillMaxWidth,
 		pillMetrics,
 		pillProbes,
-		pillSampleWidth,
 		probeKey,
 		probeList,
 		stackPills,
@@ -88,8 +86,7 @@
 			size,
 			weight,
 			maxWidth: pillMaxWidth(plotWidth),
-			dashScale: dashes,
-			sampleWidth: pillSampleWidth(legendInput ? drawnDashes(legendInput) : [], size, dashes)
+			dashScale: dashes
 		};
 	});
 

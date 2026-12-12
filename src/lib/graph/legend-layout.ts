@@ -5,7 +5,7 @@ import {
 	type LegendRow,
 	type RowSample
 } from './curve-label-rows.js';
-import { dashPeriod } from './curve-traces.js';
+import { wholeDashLength } from './curve-traces.js';
 import { cutLine, type TextFit } from './svg-text-fit.js';
 
 /**
@@ -154,19 +154,19 @@ export function pillMetrics(size: number) {
 	const subSize = SUBTEXT_SCALE * size;
 	return {
 		size,
-		padX: 0.72 * size,
-		padY: 0.38 * size,
+		padX: 0.7 * size,
+		padY: 0.25 * size,
 		lineHeight: LINE_HEIGHT * size,
 		subSize,
 		subLineHeight: LINE_HEIGHT * subSize,
 		/** Between two pills. */
-		gap: 0.42 * size,
-		radius: 0.85 * size,
+		gap: 0.3 * size,
+		radius: 0.5 * size,
 		/** A sample is drawn at least this thick, so a thin target line still shows its dash. */
 		sampleStroke: Math.max(2.2, 0.2 * size),
 		sampleGap: 0.36 * size,
-		/** Between a word and the next curve's sample on a key line. */
-		keyGap: 0.9 * size,
+		/** Between a sample and the next curve's word on a key line: wide, so a sample reads with the word before it. */
+		keyGap: 1.2 * size,
 		captionGap: 0.55 * size
 	};
 }
@@ -177,17 +177,23 @@ const LINE_HEIGHT = 1.32;
 /** The key line and captions: regular weight, whatever `TEXT_WEIGHT` makes the names. */
 export const MUTED_WEIGHT = '400';
 
-/** A sample is this wide, in em, while no dash pattern needs more. */
+/** A solid sample is this wide, in em, and a dashed one at least. */
 const SAMPLE_EM = 1.6;
 
 /**
- * The width every legend sample shares: 1.6em, or the longest dash period on
- * the graph as the samples draw it (`dashScale`), up to 3.5em, so a long dash
- * does not read as a solid line. `dashes` are in graph units, as `size` is.
+ * How wide a legend sample is. A solid line or a band is 1.6em. A dashed line
+ * is as long as its own pattern needs to end on a whole repeat (`wholeDashLength`),
+ * as the sample draws it (`dashScale`), from 1.6em up to 3.5em: a sample does not
+ * depend on what else is on the graph.
  */
-export function pillSampleWidth(dashes: string[], size: number, dashScale: number): number {
-	const longest = Math.max(0, ...dashes.map(dashPeriod)) * dashScale;
-	return Math.min(MAX_SAMPLE_EM * size, Math.max(SAMPLE_EM * size, longest));
+export function pillSampleWidth(
+	sample: NonNullable<RowSample>,
+	size: number,
+	dashScale: number
+): number {
+	const min = SAMPLE_EM * size;
+	if (sample.kind !== 'line') return min;
+	return wholeDashLength(scaleDash(sample.dash, dashScale), min, MAX_SAMPLE_EM * size);
 }
 
 /** A pill is at most this wide: 60% of the plot. */
@@ -258,8 +264,6 @@ export interface PillOptions {
 	weight: string;
 	/** What the samples' dash patterns are multiplied by (`dashScale`). */
 	dashScale: number;
-	/** How wide every sample is (`pillSampleWidth`). */
-	sampleWidth: number;
 }
 
 /** The texts of one pill, as `layoutPill` needs them measured. */
@@ -276,14 +280,15 @@ export interface PillProbes {
 export function pillProbes(pill: LegendPill, opts: PillOptions): PillProbes {
 	const m = pillMetrics(opts.size);
 	const inner = opts.maxWidth - 2 * m.padX;
-	const afterSample = inner - opts.sampleWidth - m.sampleGap;
+	const after = (sample: NonNullable<RowSample>) =>
+		inner - pillSampleWidth(sample, opts.size, opts.dashScale) - m.sampleGap;
 	const { caption } = pill;
 	return {
 		name: {
 			text: pill.name,
 			size: m.size,
 			weight: pill.muted ? MUTED_WEIGHT : opts.weight,
-			cap: pill.lead ? afterSample : inner
+			cap: pill.lead ? after(pill.lead) : inner
 		},
 		caption:
 			caption === null ? null : { text: caption, size: m.size, weight: MUTED_WEIGHT, cap: null },
@@ -295,7 +300,7 @@ export function pillProbes(pill: LegendPill, opts: PillOptions): PillProbes {
 			text: k.word,
 			size: m.subSize,
 			weight: MUTED_WEIGHT,
-			cap: afterSample
+			cap: after(k.sample)
 		}))
 	};
 }
@@ -335,10 +340,12 @@ export interface PillLayout {
 const drawn = (probe: TextProbe, fit: TextFit) => cutLine(probe.text, null, fit.kept).name;
 
 /**
- * Lay one pill out: the name line (after a leading sample, if any) with the
- * caption beside it when it fits, else on a smaller line under it; then the key
- * line, as small, each sample and its word kept together and wrapped like words
- * at the pill's width. Text stays left-aligned. Null until every text is measured.
+ * Lay one pill out: the name line, with the caption beside the name when it
+ * fits, else on a smaller line under it, and the item's sample (if it leads
+ * one) closing the name line; then the key line, as small, each word and the
+ * sample after it kept together and wrapped like words at the pill's width.
+ * A sample always follows its text, so every text starts at the padding.
+ * Null until every text is measured.
  */
 export function layoutPill(
 	pill: LegendPill,
@@ -357,6 +364,9 @@ export function layoutPill(
 	const right = opts.maxWidth - m.padX;
 	const texts: PillText[] = [];
 	const samples: SampleShape[] = [];
+	const widthOf = (sample: NonNullable<RowSample>) =>
+		pillSampleWidth(sample, opts.size, opts.dashScale);
+	/** Draws `sample` from `x`; returns where it ends. */
 	const sampleAt = (
 		sample: NonNullable<RowSample>,
 		x: number,
@@ -371,19 +381,19 @@ export function layoutPill(
 						dash: scaleDash(sample.dash, opts.dashScale)
 					}
 				: sample;
-		samples.push(
-			...sampleShapes(scaled, x, opts.sampleWidth, sampleYFor(baseline, textSize), m.size)
-		);
-		return x + opts.sampleWidth + m.sampleGap;
+		const width = widthOf(sample);
+		samples.push(...sampleShapes(scaled, x, width, sampleYFor(baseline, textSize), m.size));
+		return x + width;
 	};
 
 	let top = m.padY;
 	let lines = 1;
 	let widest = 0;
 
-	// The name line.
+	// The name line: the name, a caption that fits beside it, then the sample.
 	let baseline = baselineIn(top, m.lineHeight, m.size);
-	const nameX = pill.lead ? sampleAt(pill.lead, m.padX, baseline, m.size) : m.padX;
+	const nameX = m.padX;
+	const leadRoom = pill.lead ? m.sampleGap + widthOf(pill.lead) : 0;
 	const name = of(probes.name);
 	texts.push({
 		role: 'name',
@@ -399,7 +409,7 @@ export function layoutPill(
 	if (probes.caption && probes.subtext) {
 		const beside = end + m.captionGap;
 		const whole = of(probes.caption);
-		if (name.kept === null && beside + whole.width <= right) {
+		if (name.kept === null && beside + whole.width + leadRoom <= right) {
 			const { text, size, weight } = probes.caption;
 			texts.push({ role: 'caption', x: beside, y: baseline, text, size, weight, muted: true });
 			end = beside + whole.width;
@@ -419,24 +429,25 @@ export function layoutPill(
 			lines++;
 		}
 	}
+	if (pill.lead) end = sampleAt(pill.lead, end + m.sampleGap, baseline, m.size);
 	widest = Math.max(widest, end);
 
-	// The key line: a sample and its word wrap together.
+	// The key line: a word and the sample after it wrap together.
 	let x = m.padX;
 	pill.keys.forEach((key, i) => {
 		const probe = probes.words[i];
 		const word = of(probe);
-		const width = opts.sampleWidth + m.sampleGap + word.width;
+		const width = word.width + m.sampleGap + widthOf(key.sample);
 		if (i === 0 || x + width > right) {
 			if (i > 0) top += m.subLineHeight;
 			baseline = baselineIn(top, m.subLineHeight, m.subSize);
 			x = m.padX;
 			lines++;
 		}
-		const wordX = sampleAt(key.sample, x, baseline, m.subSize);
+		sampleAt(key.sample, x + word.width + m.sampleGap, baseline, m.subSize);
 		texts.push({
 			role: 'word',
-			x: wordX,
+			x,
 			y: baseline,
 			text: drawn(probe, word),
 			size: m.subSize,
@@ -505,11 +516,11 @@ export interface LegendCorner {
 
 /**
  * How far the legend sits in from the plot corner, unless `POSITION` says
- * otherwise. `y` puts a bottom legend's lower edge on the baseline of the
- * shipped watermark (`UP: 28` in `defaults/config.js`), under the −20 dB line
- * of the default scale.
+ * otherwise. `y` puts a bottom legend's lower edge under the −20 dB line of the
+ * default scale, 7 units below the baseline of the shipped watermark (`UP: 28`
+ * in `defaults/config.js`).
  */
-export const DEFAULT_INSET = { x: 45, y: 28 };
+export const DEFAULT_INSET = { x: 45, y: 21 };
 
 /** The operator's `POSITION` offsets; a key left out of the config is undefined. */
 export interface LegendOffsets {
@@ -601,6 +612,9 @@ export function layoutReadout(opts: {
 	const { rows, size, sampleWidth, pointerX, plot } = opts;
 	const m = rowMetrics(size);
 	const nameOffset = (row: LegendRow) => (row.child ? m.indent : 0) + sampleWidth + m.sampleGap;
+	// The samples share a column; a dashed one stops on the last whole repeat that fits in it.
+	const drawn = (sample: RowSample) =>
+		sample?.kind === 'line' ? wholeDashLength(sample.dash, sampleWidth, sampleWidth) : sampleWidth;
 	const names = Math.max(0, ...rows.map((row, i) => nameOffset(row) + opts.nameWidths[i]));
 	const values = Math.max(0, ...opts.valueWidths);
 	const width =
@@ -621,7 +635,13 @@ export function layoutReadout(opts: {
 			const baseline = m.readoutPitch * (i + 2);
 			const sampleX = left + (row.child ? m.indent : 0);
 			return {
-				shapes: sampleShapes(row.sample, sampleX, sampleWidth, sampleYFor(baseline, size), size),
+				shapes: sampleShapes(
+					row.sample,
+					sampleX,
+					drawn(row.sample),
+					sampleYFor(baseline, size),
+					size
+				),
 				nameX: left + nameOffset(row),
 				valueX: width - m.readoutPadX,
 				baseline

@@ -83,7 +83,7 @@ const textSize = () => Number(names()[0].getAttribute('font-size'));
 
 /**
  * A pill of a name over one `AVG` key: as wide as the wider line, plus 0.72em of
- * padding each side. The key line is a 1.6em sample, 0.36em, then the word.
+ * padding each side. The key line is a 1.6em sample, 0.36em, then the word, in its smaller text.
  */
 function pillWidthFor(pill: Element) {
 	const size = textSize();
@@ -163,18 +163,18 @@ describe('GraphContainer legend', () => {
 		expect(textSize()).toBe(11);
 		expect(pillTexts()).toEqual(NAMES.map((name) => [name, 'AVG']));
 		expect(chips().map((c) => c.width)).toEqual(pillWidths());
-		// Two lines of 1.32em and 0.38em of padding top and bottom.
-		chips().forEach((c) => expect(c.height).toBeCloseTo(37.4, 1));
+		// A name line of 1.32em, a key line as tall for its 10-unit text, 0.38em of padding top and bottom.
+		chips().forEach((c) => expect(c.height).toBeCloseTo(36.08, 1));
 	});
 
-	it('stacks the pills up from 22 in and 18 up from the bottom-left plot corner', async () => {
+	it('stacks the pills up from 45 in and 28 up from the bottom-left plot corner', async () => {
 		await nextFrame();
 		const { xStart, yBottom } = graphEngine.graphGeometry;
 		const placed = chips();
 
-		expect(placed.every((c) => c.x === xStart + 22)).toBe(true);
-		expect(placed.at(-1)!.y + placed.at(-1)!.height).toBeCloseTo(yBottom - 18);
-		placed.slice(1).forEach((c, i) => expect(c.y).toBeCloseTo(placed[i].y + 37.4 + 4.62, 1));
+		expect(placed.every((c) => c.x === xStart + 45)).toBe(true);
+		expect(placed.at(-1)!.y + placed.at(-1)!.height).toBeCloseTo(yBottom - 28);
+		placed.slice(1).forEach((c, i) => expect(c.y).toBeCloseTo(placed[i].y + 36.08 + 4.62, 1));
 	});
 
 	it('names each pill in the label colour, never the curve colour, and keys it with a sample', async () => {
@@ -185,6 +185,7 @@ describe('GraphContainer legend', () => {
 		expect(name.getAttribute('font-weight')).toBe('650');
 		expect(word.getAttribute('fill')).toBe('var(--color-graph-label-muted)');
 		expect(word.getAttribute('font-weight')).toBe('400');
+		expect(Number(word.getAttribute('font-size'))).toBeCloseTo(10);
 		const sample = first.querySelector('.fr-graph-label-sample')!;
 		expect(sample.getAttribute('stroke')).toBe('#00ff00');
 		expect(Number(sample.getAttribute('stroke-width'))).toBeCloseTo(2.2);
@@ -359,7 +360,7 @@ describe('GraphContainer legend', () => {
 			const pill = document.querySelector('.fr-graph-label-pill')!;
 			const sub = pill.querySelector('.fr-graph-label-subtext')!;
 			expect(sub.textContent).toBe('Positional Variance Across Five Reseats');
-			expect(Number(sub.getAttribute('font-size'))).toBeCloseTo(0.88 * textSize());
+			expect(Number(sub.getAttribute('font-size'))).toBeCloseTo((10 / 11) * textSize());
 			expect(pill.querySelector('.fr-graph-label-caption')).toBeNull();
 
 			// On a wide graph the same caption follows the name on its line.

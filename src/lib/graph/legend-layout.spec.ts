@@ -121,19 +121,19 @@ describe('legendCorner', () => {
 		return { x, y, align };
 	};
 
-	it('sits 22 units in and 18 up or down from the plot corner by default, in every corner', () => {
-		expect(at('BOTTOM_LEFT')).toEqual({ x: 37, y: 417, align: 'start' });
-		expect(at('BOTTOM_RIGHT')).toEqual({ x: 763, y: 417, align: 'end' });
-		expect(at('TOP_LEFT')).toEqual({ x: 37, y: 33, align: 'start' });
-		expect(at('TOP_RIGHT')).toEqual({ x: 763, y: 33, align: 'end' });
+	it('sits 45 units in and 28 up or down from the plot corner by default, in every corner', () => {
+		expect(at('BOTTOM_LEFT')).toEqual({ x: 60, y: 407, align: 'start' });
+		expect(at('BOTTOM_RIGHT')).toEqual({ x: 740, y: 407, align: 'end' });
+		expect(at('TOP_LEFT')).toEqual({ x: 60, y: 43, align: 'start' });
+		expect(at('TOP_RIGHT')).toEqual({ x: 740, y: 43, align: 'end' });
 		expect(at('CENTER')).toEqual({ x: 400, y: 225, align: 'middle' });
 	});
 
 	it('applies an offset the operator set as before, 0 included', () => {
 		// The old defaults, written out, put the legend where it always was.
 		expect(at('BOTTOM_LEFT', { right: 44, up: 43 })).toMatchObject({ x: 59, y: 392 });
-		expect(at('BOTTOM_LEFT', { right: 0 })).toMatchObject({ x: 15, y: 417 });
-		expect(at('BOTTOM_RIGHT', { left: 10, down: 5 })).toMatchObject({ x: 775, y: 422 });
+		expect(at('BOTTOM_LEFT', { right: 0 })).toMatchObject({ x: 15, y: 407 });
+		expect(at('BOTTOM_RIGHT', { left: 10, down: 5 })).toMatchObject({ x: 775, y: 412 });
 	});
 });
 
@@ -195,20 +195,22 @@ describe('layoutPill', () => {
 
 	it('draws a headphone as the card does: the name, then a key line of sample and word pairs', () => {
 		const layout = laid(pill('Sennheiser HD 600', { keys: channels() }));
-		expect(layout.height).toBeCloseTo(37.4, 1);
+		// A 1.32em name line, a key line as tall for its 10-unit text, 0.38em of padding each way.
+		expect(layout.height).toBeCloseTo(36.08, 1);
 		expect(layout.lines).toBe(2);
 		const [name, left, right] = layout.texts;
 		expect(name).toMatchObject({ role: 'name', weight: '650', muted: false, size: 11 });
 		expect(name.x).toBeCloseTo(7.92);
 		expect(name.y).toBeCloseTo(14.9, 1);
 		expect(left).toMatchObject({ role: 'word', text: 'Left', weight: '400', muted: true });
-		expect(left.y).toBeCloseTo(29.4, 1);
+		expect(left.size).toBeCloseTo(10);
+		expect(left.y).toBeCloseTo(28.45, 1);
 		// 0.9em between a word and the next sample.
-		expect(right.x - (left.x + 20)).toBeCloseTo(9.9 + 17.6 + 3.96);
+		expect(right.x - (left.x + (20 * 10) / 11)).toBeCloseTo(9.9 + 17.6 + 3.96);
 		const [first, second] = layout.samples;
 		expect(first).toMatchObject({ kind: 'line', color: '#c9731c', width: 2.2, dash: '1 0' });
 		expect(first).toMatchObject({ x1: 7.92, x2: 7.92 + 17.6 });
-		expect((first as { y: number }).y).toBeCloseTo(25.7, 1);
+		expect((first as { y: number }).y).toBeCloseTo(25.05, 1);
 		expect(second).toMatchObject({ color: '#e8ab63' });
 		// As wide as its widest line, here the name, plus the padding: the preview's 121.3.
 		expect(layout.width).toBeCloseTo(105.5 + 2 * 7.92);
@@ -239,11 +241,12 @@ describe('layoutPill', () => {
 			['subtext', 'Positional Variance']
 		]);
 		const [name, sub, word] = layout.texts;
-		expect(sub.size).toBeCloseTo(0.88 * 18.46);
+		expect(sub.size).toBeCloseTo((10 / 11) * 18.46);
+		expect(word.size).toBe(sub.size);
 		expect(sub.x).toBe(name.x);
 		expect(sub.y).toBeGreaterThan(name.y);
 		expect(word.y).toBeGreaterThan(sub.y);
-		expect(layout.height).toBeCloseTo(84.7, 0);
+		expect(layout.height).toBeCloseTo(82.7, 0);
 	});
 
 	it('moves the caption under a name that was cut, and cuts the caption there too', () => {
@@ -269,12 +272,12 @@ describe('layoutPill', () => {
 			sample: line(),
 			word
 		}));
-		// Each pair is 17.6 + 3.96 + 50 wide; two and their gap fit in 180, three do not.
+		// Each pair is 17.6 + 3.96 + 45.5 wide; two and their gap fit in 180, three do not.
 		const layout = laid(pill('Set', { keys }), options({ maxWidth: 180 + 2 * 7.92 }));
 		expect(layout.lines).toBe(3);
 		const words = layout.texts.filter((t) => t.role === 'word');
 		expect(words.map((t) => t.y)).toEqual([words[0].y, words[0].y, words[2].y, words[2].y]);
-		expect(words[2].y - words[0].y).toBeCloseTo(1.32 * 11);
+		expect(words[2].y - words[0].y).toBeCloseTo(1.32 * 10);
 		expect(words[2].x).toBe(words[0].x);
 		// The samples wrap with their words.
 		expect(layout.samples.map((s) => (s as { x1: number }).x1)).toEqual([
@@ -283,7 +286,7 @@ describe('layoutPill', () => {
 			7.92,
 			layout.samples[1].kind === 'line' ? layout.samples[1].x1 : NaN
 		]);
-		expect(layout.height).toBeCloseTo(2 * 4.18 + 3 * 14.52);
+		expect(layout.height).toBeCloseTo(2 * 4.18 + 14.52 + 2 * 13.2);
 	});
 
 	it('draws a target with no adjustment on one line: its dashed sample, then its name', () => {
@@ -435,27 +438,27 @@ describe('stackPills', () => {
 		texts: [],
 		samples: []
 	});
-	const three = [box('a', 196.3, 37.4), box('b', 296.9, 37.4), box('c', 121.3, 37.4)];
+	const three = [box('a', 196.3, 36.08), box('b', 296.9, 36.08), box('c', 121.3, 36.08)];
 	const at = (corner: keyof typeof CORNERS) =>
 		stackPills(three, legendCorner(CORNERS[corner], {}), 11).map(({ x, y }) => ({ x, y }));
 
 	it('stacks a bottom-left legend up from the corner, 0.42em apart, as the card draws it', () => {
 		const placed = at('BOTTOM_LEFT');
-		expect(placed.map((p) => p.x)).toEqual([37, 37, 37]);
-		expect(placed[0].y).toBeCloseTo(295.6, 1);
-		expect(placed[1].y).toBeCloseTo(337.6, 1);
-		expect(placed[2].y + 37.4).toBeCloseTo(417);
+		expect(placed.map((p) => p.x)).toEqual([60, 60, 60]);
+		expect(placed[0].y).toBeCloseTo(289.5, 1);
+		expect(placed[1].y).toBeCloseTo(330.2, 1);
+		expect(placed[2].y + 36.08).toBeCloseTo(407);
 	});
 
 	it('lines the right edges up in a right-hand corner', () => {
 		const placed = at('BOTTOM_RIGHT');
-		expect(placed.map((p, i) => p.x + three[i].width)).toEqual([763, 763, 763]);
+		expect(placed.map((p, i) => p.x + three[i].width)).toEqual([740, 740, 740]);
 	});
 
 	it('hangs a top legend from its first pill, growing down', () => {
 		const placed = at('TOP_RIGHT');
-		expect(placed[0].y).toBe(33);
-		expect(placed[1].y).toBeCloseTo(33 + 37.4 + 4.62);
+		expect(placed[0].y).toBe(43);
+		expect(placed[1].y).toBeCloseTo(43 + 36.08 + 4.62);
 	});
 
 	it('centres a middle legend as a left-aligned block', () => {

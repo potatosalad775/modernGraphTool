@@ -261,7 +261,7 @@
 		(getConfigValue('VISUALIZATION.BASELINE_LABEL.POSITION.LEFT') as string) || '0'
 	);
 	const blOffsetDown = parseInt(
-		(getConfigValue('VISUALIZATION.BASELINE_LABEL.POSITION.DOWN') as string) || '39'
+		(getConfigValue('VISUALIZATION.BASELINE_LABEL.POSITION.DOWN') as string) || '24'
 	);
 	const blOffsetUp = parseInt(
 		(getConfigValue('VISUALIZATION.BASELINE_LABEL.POSITION.UP') as string) || '0'

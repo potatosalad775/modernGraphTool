@@ -171,8 +171,8 @@ export function pillMetrics(size: number) {
 	};
 }
 
-/** A caption that moved under its name is this size against the name's. */
-export const SUBTEXT_SCALE = 0.88;
+/** The lines under the name (a caption that moved there, the key line) are this size against it: 10 for 11. */
+export const SUBTEXT_SCALE = 10 / 11;
 const LINE_HEIGHT = 1.32;
 /** The key line and captions: regular weight, whatever `TEXT_WEIGHT` makes the names. */
 export const MUTED_WEIGHT = '400';
@@ -293,7 +293,7 @@ export function pillProbes(pill: LegendPill, opts: PillOptions): PillProbes {
 				: { text: caption, size: m.subSize, weight: MUTED_WEIGHT, cap: inner },
 		words: pill.keys.map((k) => ({
 			text: k.word,
-			size: m.size,
+			size: m.subSize,
 			weight: MUTED_WEIGHT,
 			cap: afterSample
 		}))
@@ -337,8 +337,8 @@ const drawn = (probe: TextProbe, fit: TextFit) => cutLine(probe.text, null, fit.
 /**
  * Lay one pill out: the name line (after a leading sample, if any) with the
  * caption beside it when it fits, else on a smaller line under it; then the key
- * line, each sample and its word kept together and wrapped like words at the
- * pill's width. Text stays left-aligned. Null until every text is measured.
+ * line, as small, each sample and its word kept together and wrapped like words
+ * at the pill's width. Text stays left-aligned. Null until every text is measured.
  */
 export function layoutPill(
 	pill: LegendPill,
@@ -357,7 +357,12 @@ export function layoutPill(
 	const right = opts.maxWidth - m.padX;
 	const texts: PillText[] = [];
 	const samples: SampleShape[] = [];
-	const sampleAt = (sample: NonNullable<RowSample>, x: number, baseline: number) => {
+	const sampleAt = (
+		sample: NonNullable<RowSample>,
+		x: number,
+		baseline: number,
+		textSize: number
+	) => {
 		const scaled =
 			sample.kind === 'line'
 				? {
@@ -367,7 +372,7 @@ export function layoutPill(
 					}
 				: sample;
 		samples.push(
-			...sampleShapes(scaled, x, opts.sampleWidth, sampleYFor(baseline, m.size), m.size)
+			...sampleShapes(scaled, x, opts.sampleWidth, sampleYFor(baseline, textSize), m.size)
 		);
 		return x + opts.sampleWidth + m.sampleGap;
 	};
@@ -378,7 +383,7 @@ export function layoutPill(
 
 	// The name line.
 	let baseline = baselineIn(top, m.lineHeight, m.size);
-	const nameX = pill.lead ? sampleAt(pill.lead, m.padX, baseline) : m.padX;
+	const nameX = pill.lead ? sampleAt(pill.lead, m.padX, baseline, m.size) : m.padX;
 	const name = of(probes.name);
 	texts.push({
 		role: 'name',
@@ -423,25 +428,25 @@ export function layoutPill(
 		const word = of(probe);
 		const width = opts.sampleWidth + m.sampleGap + word.width;
 		if (i === 0 || x + width > right) {
-			if (i > 0) top += m.lineHeight;
-			baseline = baselineIn(top, m.lineHeight, m.size);
+			if (i > 0) top += m.subLineHeight;
+			baseline = baselineIn(top, m.subLineHeight, m.subSize);
 			x = m.padX;
 			lines++;
 		}
-		const wordX = sampleAt(key.sample, x, baseline);
+		const wordX = sampleAt(key.sample, x, baseline, m.subSize);
 		texts.push({
 			role: 'word',
 			x: wordX,
 			y: baseline,
 			text: drawn(probe, word),
-			size: m.size,
+			size: m.subSize,
 			weight: MUTED_WEIGHT,
 			muted: true
 		});
 		widest = Math.max(widest, x + width);
 		x += width + m.keyGap;
 	});
-	if (pill.keys.length > 0) top += m.lineHeight;
+	if (pill.keys.length > 0) top += m.subLineHeight;
 
 	return {
 		key: pill.key,
@@ -498,8 +503,13 @@ export interface LegendCorner {
 	growUp: boolean;
 }
 
-/** How far the legend sits in from the plot corner, unless `POSITION` says otherwise. */
-export const DEFAULT_INSET = { x: 22, y: 18 };
+/**
+ * How far the legend sits in from the plot corner, unless `POSITION` says
+ * otherwise. `y` puts a bottom legend's lower edge on the baseline of the
+ * shipped watermark (`UP: 28` in `defaults/config.js`), under the −20 dB line
+ * of the default scale.
+ */
+export const DEFAULT_INSET = { x: 45, y: 28 };
 
 /** The operator's `POSITION` offsets; a key left out of the config is undefined. */
 export interface LegendOffsets {

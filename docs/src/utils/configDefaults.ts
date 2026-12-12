@@ -235,7 +235,7 @@ export const DEFAULT_LABEL: LegendLabelFormState = {
 	POSITION: { LEFT: '', RIGHT: '', UP: '', DOWN: '' },
 	TEXT_SIZE: '11px',
 	TEXT_WEIGHT: '650',
-	MAX_ROWS: 8,
+	MAX_ROWS: 10,
 	BACKGROUND_OPACITY: 0.8,
 	ENLARGE_ON_PHONE: false
 };

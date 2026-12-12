@@ -17,7 +17,7 @@ describe('pixelSize', () => {
 });
 
 describe('readLegendConfig', () => {
-	it('defaults to 11-unit text, names at 650, 8 lines, bottom left, a background at 80%, one size at every width', () => {
+	it('defaults to 11-unit text, names at 650, 10 lines, bottom left, a background at 80%, one size at every width', () => {
 		expect(readLegendConfig()).toEqual({
 			location: 'BOTTOM_LEFT',
 			offsets: { left: undefined, right: undefined, up: undefined, down: undefined },
@@ -25,7 +25,7 @@ describe('readLegendConfig', () => {
 			// The readout card is drawn for 12; it follows `TEXT_SIZE` only once that is set.
 			readoutTextSize: 12,
 			weight: '650',
-			maxRows: 8,
+			maxRows: 10,
 			backgroundOpacity: 0.8,
 			enlargeOnPhone: false
 		});

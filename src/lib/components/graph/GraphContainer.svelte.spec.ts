@@ -18,8 +18,8 @@ import { graphEngine } from '#lib/graph/GraphEngine.svelte.js';
 import { baseline } from '#lib/graph/baseline.js';
 import type { FRDataObject } from '#lib/types/data-types.js';
 
-/** Four items of two lines each: the 8 lines `MAX_ROWS` allows by default. */
-const NAMES = ['Alpha', 'Bravo Two', 'Charlie Three Long', 'Delta'];
+/** Five items of two lines each: the 10 lines `MAX_ROWS` allows by default. */
+const NAMES = ['Alpha', 'Bravo Two', 'Charlie Three Long', 'Delta', 'Epsilon'];
 
 function phone(uuid: string, identifier: string): FRDataObject {
 	return {
@@ -141,7 +141,7 @@ describe('GraphContainer legend', () => {
 	});
 
 	it('reads every text once, in one frame, before drawing any pill', async () => {
-		// Four names and the one `AVG` they share; the ellipses were measured with the empty graph.
+		// Five names and the one `AVG` they share; the ellipses were measured with the empty graph.
 		expect(
 			probes()
 				.map((p) => p.textContent)
@@ -286,21 +286,22 @@ describe('GraphContainer legend', () => {
 		expect(chips()).toHaveLength(shown);
 		await nextFrame();
 
-		// Four names, `AVG` and the three ellipses.
+		// Five names, `AVG` and the three ellipses.
 		expect(reads).toHaveLength(NAMES.length + 4);
 		expect(chips()).toHaveLength(shown);
 	});
 
-	it('counts every line against MAX_ROWS (8 by default) and ends on a neutral +N more pill', async () => {
+	it('counts every line against MAX_ROWS (10 by default) and ends on a neutral +N more pill', async () => {
 		['F', 'G', 'H', 'I', 'J'].forEach((name) => frStore.set(name, phone(name, name)));
 		await tick();
 		await settle();
 
-		// Three pills of two lines, and a line for the last: 7 of 8; a fourth pill would make 9.
+		// Four pills of two lines, and a line for the last: 9 of 10; a fifth pill would make 11.
 		expect(pillTexts()).toEqual([
 			['Alpha', 'AVG'],
 			['Bravo Two', 'AVG'],
 			['Charlie Three Long', 'AVG'],
+			['Delta', 'AVG'],
 			['+6 more']
 		]);
 		const more = names().at(-1)!;
@@ -339,6 +340,7 @@ describe('GraphContainer legend', () => {
 				['Alpha', 'AVG'],
 				['Bravo Two', 'AVG'],
 				['Charlie Three Long', 'AVG'],
+				['Delta', 'AVG'],
 				['+2 more']
 			]);
 			const sample = document.querySelector('.fr-graph-label-sample')!;

@@ -21,7 +21,7 @@ export interface LegendConfig {
 
 export const DEFAULT_TEXT_SIZE = 11;
 export const DEFAULT_READOUT_TEXT_SIZE = 12;
-export const DEFAULT_MAX_ROWS = 8;
+export const DEFAULT_MAX_ROWS = 10;
 export const DEFAULT_BACKGROUND_OPACITY = 0.8;
 
 const read = (key: string) => getConfigValue(`VISUALIZATION.LABEL.${key}`);

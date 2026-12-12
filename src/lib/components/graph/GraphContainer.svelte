@@ -555,7 +555,7 @@
 						height={pill.height}
 						rx={pillMetrics(legend.size).radius}
 						fill={pill.colors.fill}
-						fill-opacity="0.95"
+						fill-opacity={legendConfig.backgroundOpacity}
 						stroke={pill.colors.stroke}
 						stroke-width="1"
 						vector-effect="non-scaling-stroke"

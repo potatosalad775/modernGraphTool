@@ -3,8 +3,8 @@
 
 	interface Props {
 		label: string;
-		value: LabelFormState & { MAX_ROWS?: number };
-		/** The legend (`LABEL`): it alone has `MAX_ROWS`, and an empty offset means its inset. */
+		value: LabelFormState & { MAX_ROWS?: number; BACKGROUND_OPACITY?: number };
+		/** The legend (`LABEL`): it alone has `MAX_ROWS` and `BACKGROUND_OPACITY`, and an empty offset means its inset. */
 		legend?: boolean;
 	}
 
@@ -61,6 +61,18 @@
 					step="1"
 					class="ceInput ceInputSmall"
 					bind:value={value.MAX_ROWS}
+				/>
+			</div>
+			<div class="ceFieldGroup">
+				<label class="ceLabel" for="{id}-opacity">Background Opacity</label>
+				<input
+					id="{id}-opacity"
+					type="number"
+					min="0"
+					max="1"
+					step="0.05"
+					class="ceInput ceInputSmall"
+					bind:value={value.BACKGROUND_OPACITY}
 				/>
 			</div>
 		{/if}

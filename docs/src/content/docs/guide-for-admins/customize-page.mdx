@@ -306,6 +306,7 @@ VISUALIZATION: {
     TEXT_SIZE: "11px",
     TEXT_WEIGHT: "650",
     MAX_ROWS: 8,
+    BACKGROUND_OPACITY: 0.8,
   },
   BASELINE_LABEL: {
     LOCATION: "TOP_LEFT",
@@ -346,12 +347,13 @@ Sets the position, size, weight and row limit of the legend drawn on the graph: 
 - `TEXT_SIZE` : Legend text size (in px) — default `"11px"`. The lines under a name are drawn a little smaller: 10 for 11. On a graph rendered under 600px wide, the text is kept at least 9 screen pixels tall. The pointer readout uses the same size, or `12px` when this is not set.
 - `TEXT_WEIGHT` : Name weight (a number from 100 to 900) — default `"650"`.
 - `MAX_ROWS` : The most lines the legend shows, at every graph width — default `8`. Every line of a pill counts: its name, a caption that moved under the name, and each line of samples. A pill is shown whole or left out; past the limit, a `+N more` pill ends the list. The first pill is always shown, even when it alone has more lines than the limit. On a narrow graph, where the text is drawn larger, fewer lines are shown when the pills would otherwise stand taller than the plot.
+- `BACKGROUND_OPACITY` : How solid the background of a pill is, from `0` (clear) to `1` (solid) — default `0.8`. Lower it to let a curve that runs behind the legend show through, such as the bass roll-off of an open-back headphone under a bottom-left legend. Only the background fades: the outline, the names and the samples stay solid. A value outside 0 to 1 is ignored. The pointer readout keeps its solid background.
 
 #### `BASELINE_LABEL`
 
 Sets the position, size, weight, etc., of the baseline label displayed on the graph when a baseline (compensation) target is active. Also optional.
 
-- Same options as `LABEL` above except `MAX_ROWS`, with defaults `LOCATION: "TOP_LEFT"`, `POSITION: { RIGHT: "44", DOWN: "24", LEFT: "0", UP: "0" }`, `TEXT_SIZE: "14px"`, `TEXT_WEIGHT: "500"`.
+- Same options as `LABEL` above except `MAX_ROWS` and `BACKGROUND_OPACITY`, with defaults `LOCATION: "TOP_LEFT"`, `POSITION: { RIGHT: "44", DOWN: "24", LEFT: "0", UP: "0" }`, `TEXT_SIZE: "14px"`, `TEXT_WEIGHT: "500"`.
 
 #### `RIG_DESCRIPTION`
 

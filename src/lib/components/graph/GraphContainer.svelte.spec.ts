@@ -167,6 +167,14 @@ describe('GraphContainer legend', () => {
 		chips().forEach((c) => expect(c.height).toBeCloseTo(33.22, 1));
 	});
 
+	it('fades the background of a pill to `BACKGROUND_OPACITY`, 0.8 by default, and nothing else', async () => {
+		await nextFrame();
+		const chip = document.querySelector('.fr-graph-label-chip')!;
+		expect(chip.getAttribute('fill-opacity')).toBe('0.8');
+		expect(chip.getAttribute('stroke-opacity')).toBeNull();
+		expect(chip.getAttribute('opacity')).toBeNull();
+	});
+
 	it('stacks the pills up from 45 in and 21 up from the bottom-left plot corner', async () => {
 		await nextFrame();
 		const { xStart, yBottom } = graphEngine.graphGeometry;

@@ -155,6 +155,8 @@ export interface LabelFormState {
 /** `VISUALIZATION.LABEL`: the legend, which alone has a row limit. */
 export interface LegendLabelFormState extends LabelFormState {
 	MAX_ROWS: number;
+	/** 0 to 1; a cleared field is left out of the output, and the default applies. */
+	BACKGROUND_OPACITY: number;
 }
 
 export interface WatermarkFormState {
@@ -232,7 +234,8 @@ export const DEFAULT_LABEL: LegendLabelFormState = {
 	POSITION: { LEFT: '', RIGHT: '', UP: '', DOWN: '' },
 	TEXT_SIZE: '11px',
 	TEXT_WEIGHT: '650',
-	MAX_ROWS: 8
+	MAX_ROWS: 8,
+	BACKGROUND_OPACITY: 0.8
 };
 
 export const DEFAULT_BASELINE_LABEL: LabelFormState = {

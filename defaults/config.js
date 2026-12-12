@@ -33,6 +33,7 @@ const CONFIG = {
 		// the anchor corner (BOTTOM_LEFT, BOTTOM_RIGHT, TOP_LEFT, TOP_RIGHT) and
 		// POSITION nudges it from there (the legend sits 45 units in from its corner, 21 up or down).
 		// LABEL.MAX_ROWS caps the legend's lines: 8 by default.
+		// LABEL.BACKGROUND_OPACITY (0 to 1, 0.8 by default) is how solid the legend's pills are.
 		// → docs: VISUALIZATION
 	},
 

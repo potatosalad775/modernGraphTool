@@ -253,7 +253,8 @@ describe('VISUALIZATION.LABEL', () => {
 			LOCATION: 'BOTTOM_LEFT',
 			TEXT_SIZE: '11px',
 			TEXT_WEIGHT: '650',
-			MAX_ROWS: 8
+			MAX_ROWS: 8,
+			BACKGROUND_OPACITY: 0.8
 		});
 	});
 
@@ -275,9 +276,21 @@ describe('VISUALIZATION.LABEL', () => {
 		expect(imported.VISUALIZATION.LABEL.MAX_ROWS).toBe(6);
 	});
 
+	it('round-trips BACKGROUND_OPACITY, 0 included, and leaves one out of range out', () => {
+		const state = createDefaultConfig();
+		state.VISUALIZATION.LABEL = { ...state.VISUALIZATION.LABEL, BACKGROUND_OPACITY: 0 };
+		expect(written(state).BACKGROUND_OPACITY).toBe(0);
+		expect(roundTrip(state)).toEqual(state);
+		const imported = configToFormState({ VISUALIZATION: { LABEL: { BACKGROUND_OPACITY: '0.5' } } });
+		expect(imported.VISUALIZATION.LABEL.BACKGROUND_OPACITY).toBe(0.5);
+		state.VISUALIZATION.LABEL = { ...state.VISUALIZATION.LABEL, BACKGROUND_OPACITY: 80 };
+		expect(written(state)).not.toHaveProperty('BACKGROUND_OPACITY');
+	});
+
 	it('gives BASELINE_LABEL no MAX_ROWS', () => {
 		const raw = parseV2Config(formStateToConfigString(createDefaultConfig()));
 		expect(raw.VISUALIZATION.BASELINE_LABEL).not.toHaveProperty('MAX_ROWS');
+		expect(raw.VISUALIZATION.BASELINE_LABEL).not.toHaveProperty('BACKGROUND_OPACITY');
 	});
 });
 
@@ -550,7 +563,8 @@ describe('CrinGraph import', () => {
 			LOCATION: 'BOTTOM_LEFT',
 			TEXT_SIZE: '11px',
 			TEXT_WEIGHT: '650',
-			MAX_ROWS: 8
+			MAX_ROWS: 8,
+			BACKGROUND_OPACITY: 0.8
 		});
 	});
 });

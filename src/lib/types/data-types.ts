@@ -376,6 +376,8 @@ export interface LabelConfig {
 export interface LegendLabelConfig extends LabelConfig {
 	/** Lines the legend lists, every line of every pill counted, before it ends on `+N more`; the first pill always stays. */
 	MAX_ROWS: number;
+	/** How opaque a pill's background is, from 0 (clear) to 1 (solid). */
+	BACKGROUND_OPACITY: number;
 }
 
 /** Normalization configuration */

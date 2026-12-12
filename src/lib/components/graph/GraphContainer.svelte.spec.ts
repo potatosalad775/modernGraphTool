@@ -7,7 +7,7 @@
  * resize a pill between reads, so every later read forced a fresh layout. Runs
  * in the `client` project because text lengths need real layout.
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterAll, afterEach, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { tick } from 'svelte';
 import GraphContainer from './GraphContainer.svelte';
@@ -309,7 +309,22 @@ describe('GraphContainer legend', () => {
 		expect(chips().at(-1)!.fill).toBe('var(--color-base-100)');
 	});
 
-	describe('on a phone-sized graph', () => {
+	it('keeps its text size on a phone-sized graph, as a desktop screenshot has it', async () => {
+		await sizeGraph(390);
+		await settle();
+
+		expect(textSize()).toBe(11);
+		expect(pillTexts()).toEqual(NAMES.map((name) => [name, 'AVG']));
+	});
+
+	describe('on a phone-sized graph with `ENLARGE_ON_PHONE`', () => {
+		// Before the outer `beforeEach` renders: the legend reads its config once.
+		beforeAll(() => {
+			window.GRAPHTOOL_CONFIG = { VISUALIZATION: { LABEL: { ENLARGE_ON_PHONE: true } } } as never;
+		});
+		afterAll(() => {
+			delete window.GRAPHTOOL_CONFIG;
+		});
 		beforeEach(async () => {
 			await sizeGraph(390);
 		});

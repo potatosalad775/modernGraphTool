@@ -15,6 +15,8 @@ export interface LegendConfig {
 	maxRows: number;
 	/** How opaque a pill's background is, 0 to 1: under 1, a curve behind the legend shows through. */
 	backgroundOpacity: number;
+	/** Whether the pills grow their text on a graph under 600px wide (`legendScale`). The readout always does. */
+	enlargeOnPhone: boolean;
 }
 
 export const DEFAULT_TEXT_SIZE = 11;
@@ -69,6 +71,7 @@ export function readLegendConfig(): LegendConfig {
 		readoutTextSize: positive(textSize, DEFAULT_READOUT_TEXT_SIZE),
 		weight: textAt('TEXT_WEIGHT') ?? '650',
 		maxRows: Math.floor(positive(numberAt('MAX_ROWS'), DEFAULT_MAX_ROWS)) || DEFAULT_MAX_ROWS,
-		backgroundOpacity: opacity(numberAt('BACKGROUND_OPACITY'), DEFAULT_BACKGROUND_OPACITY)
+		backgroundOpacity: opacity(numberAt('BACKGROUND_OPACITY'), DEFAULT_BACKGROUND_OPACITY),
+		enlargeOnPhone: read('ENLARGE_ON_PHONE') === true
 	};
 }

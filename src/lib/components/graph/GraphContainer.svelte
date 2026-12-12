@@ -80,7 +80,11 @@
 
 	const legendOptions = $derived.by((): PillOptions => {
 		const { textSize, weight } = legendConfig;
-		const { size } = legendScale(textSize, graphEngine.renderedWidth, graphEngine.viewBoxWidth);
+		// One size at every width unless the operator asks otherwise: a screenshot from a
+		// phone then has the legend a desktop's has, as other graph tools' do.
+		const size = legendConfig.enlargeOnPhone
+			? legendScale(textSize, graphEngine.renderedWidth, graphEngine.viewBoxWidth).size
+			: textSize;
 		const dashes = dashScale(size, textSize);
 		return {
 			size,
@@ -229,7 +233,8 @@
 		}));
 	});
 
-	// The graph's rendered width, for the legend's phone sizes (`legendScale`). The
+	// The graph's rendered width, for the readout's phone sizes and, with
+	// `ENLARGE_ON_PHONE`, the legend's (`legendScale`). The
 	// viewBox is fitted inside the element (`meet`), so the narrower side decides.
 	$effect(() => {
 		const el = svgEl;

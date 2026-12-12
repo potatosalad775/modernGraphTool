@@ -17,7 +17,7 @@ describe('pixelSize', () => {
 });
 
 describe('readLegendConfig', () => {
-	it('defaults to 11-unit text, names at 650, 8 lines, bottom left, a background at 80%', () => {
+	it('defaults to 11-unit text, names at 650, 8 lines, bottom left, a background at 80%, one size at every width', () => {
 		expect(readLegendConfig()).toEqual({
 			location: 'BOTTOM_LEFT',
 			offsets: { left: undefined, right: undefined, up: undefined, down: undefined },
@@ -26,7 +26,8 @@ describe('readLegendConfig', () => {
 			readoutTextSize: 12,
 			weight: '650',
 			maxRows: 8,
-			backgroundOpacity: 0.8
+			backgroundOpacity: 0.8,
+			enlargeOnPhone: false
 		});
 	});
 });

@@ -378,6 +378,8 @@ export interface LegendLabelConfig extends LabelConfig {
 	MAX_ROWS: number;
 	/** How opaque a pill's background is, from 0 (clear) to 1 (solid). */
 	BACKGROUND_OPACITY: number;
+	/** Draw the pills' text larger on a graph under 600px wide, at least 9px on screen. Off by default: a phone's legend then has a desktop's proportions. */
+	ENLARGE_ON_PHONE: boolean;
 }
 
 /** Normalization configuration */

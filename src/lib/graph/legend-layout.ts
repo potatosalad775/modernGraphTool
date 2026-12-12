@@ -15,7 +15,7 @@ import { cutLine, type TextFit } from './svg-text-fit.js';
  * the pill sizes are the GraphLegend card's, in em.
  */
 
-/** Below this rendered width the graph is a phone's, and the legend switches to its phone sizes. */
+/** Below this rendered width the graph is a phone's: the readout, and the legend with `ENLARGE_ON_PHONE`, switch to their phone sizes. */
 export const NARROW_WIDTH = 600;
 /** On a phone, text never renders smaller than this many CSS pixels. */
 const PHONE_MIN_PX = 9;

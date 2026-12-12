@@ -53,8 +53,9 @@ class GraphEngine {
 	isInitialized = $state(false);
 	/**
 	 * How wide the plot renders, in CSS pixels; 0 until measured. Set by
-	 * GraphContainer. The legend and the readout grow their text on a narrow graph,
-	 * so it stays readable when the 800-unit viewBox is scaled down to a phone.
+	 * GraphContainer. The readout grows its text on a narrow graph, so it stays
+	 * readable when the 800-unit viewBox is scaled down to a phone; the legend does
+	 * too with `LABEL.ENLARGE_ON_PHONE`.
 	 */
 	renderedWidth = $state(0);
 

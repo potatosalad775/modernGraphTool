@@ -157,6 +157,7 @@ export interface LegendLabelFormState extends LabelFormState {
 	MAX_ROWS: number;
 	/** 0 to 1; a cleared field is left out of the output, and the default applies. */
 	BACKGROUND_OPACITY: number;
+	ENLARGE_ON_PHONE: boolean;
 }
 
 export interface WatermarkFormState {
@@ -235,7 +236,8 @@ export const DEFAULT_LABEL: LegendLabelFormState = {
 	TEXT_SIZE: '11px',
 	TEXT_WEIGHT: '650',
 	MAX_ROWS: 8,
-	BACKGROUND_OPACITY: 0.8
+	BACKGROUND_OPACITY: 0.8,
+	ENLARGE_ON_PHONE: false
 };
 
 export const DEFAULT_BASELINE_LABEL: LabelFormState = {

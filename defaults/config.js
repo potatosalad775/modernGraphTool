@@ -34,6 +34,7 @@ const CONFIG = {
 		// POSITION nudges it from there (the legend sits 45 units in from its corner, 21 up or down).
 		// LABEL.MAX_ROWS caps the legend's lines: 8 by default.
 		// LABEL.BACKGROUND_OPACITY (0 to 1, 0.8 by default) is how solid the legend's pills are.
+		// LABEL.ENLARGE_ON_PHONE: true draws the legend's text larger on a phone; by default it keeps its size.
 		// → docs: VISUALIZATION
 	},
 

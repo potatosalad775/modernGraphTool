@@ -1,10 +1,15 @@
 <script lang="ts">
 	import type { LabelFormState } from '../../../../utils/configDefaults';
+	import Checkbox from '../../shared/Checkbox.svelte';
 
 	interface Props {
 		label: string;
-		value: LabelFormState & { MAX_ROWS?: number; BACKGROUND_OPACITY?: number };
-		/** The legend (`LABEL`): it alone has `MAX_ROWS` and `BACKGROUND_OPACITY`, and an empty offset means its inset. */
+		value: LabelFormState & {
+			MAX_ROWS?: number;
+			BACKGROUND_OPACITY?: number;
+			ENLARGE_ON_PHONE?: boolean;
+		};
+		/** The legend (`LABEL`): it alone has `MAX_ROWS`, `BACKGROUND_OPACITY` and `ENLARGE_ON_PHONE`, and an empty offset means its inset. */
 		legend?: boolean;
 	}
 
@@ -77,6 +82,13 @@
 			</div>
 		{/if}
 	</div>
+
+	{#if legend}
+		<Checkbox
+			bind:checked={() => value.ENLARGE_ON_PHONE ?? false, (on) => (value.ENLARGE_ON_PHONE = on)}
+			label="Larger text on a phone-sized graph"
+		/>
+	{/if}
 
 	<div class="ceFieldGroup">
 		<span class="ceLabel">

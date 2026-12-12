@@ -254,7 +254,8 @@ describe('VISUALIZATION.LABEL', () => {
 			TEXT_SIZE: '11px',
 			TEXT_WEIGHT: '650',
 			MAX_ROWS: 8,
-			BACKGROUND_OPACITY: 0.8
+			BACKGROUND_OPACITY: 0.8,
+			ENLARGE_ON_PHONE: false
 		});
 	});
 
@@ -287,10 +288,20 @@ describe('VISUALIZATION.LABEL', () => {
 		expect(written(state)).not.toHaveProperty('BACKGROUND_OPACITY');
 	});
 
+	it('round-trips ENLARGE_ON_PHONE and reads anything but true as off', () => {
+		const state = createDefaultConfig();
+		state.VISUALIZATION.LABEL = { ...state.VISUALIZATION.LABEL, ENLARGE_ON_PHONE: true };
+		expect(written(state).ENLARGE_ON_PHONE).toBe(true);
+		expect(roundTrip(state)).toEqual(state);
+		const imported = configToFormState({ VISUALIZATION: { LABEL: { ENLARGE_ON_PHONE: 'true' } } });
+		expect(imported.VISUALIZATION.LABEL.ENLARGE_ON_PHONE).toBe(false);
+	});
+
 	it('gives BASELINE_LABEL no MAX_ROWS', () => {
 		const raw = parseV2Config(formStateToConfigString(createDefaultConfig()));
 		expect(raw.VISUALIZATION.BASELINE_LABEL).not.toHaveProperty('MAX_ROWS');
 		expect(raw.VISUALIZATION.BASELINE_LABEL).not.toHaveProperty('BACKGROUND_OPACITY');
+		expect(raw.VISUALIZATION.BASELINE_LABEL).not.toHaveProperty('ENLARGE_ON_PHONE');
 	});
 });
 
@@ -564,7 +575,8 @@ describe('CrinGraph import', () => {
 			TEXT_SIZE: '11px',
 			TEXT_WEIGHT: '650',
 			MAX_ROWS: 8,
-			BACKGROUND_OPACITY: 0.8
+			BACKGROUND_OPACITY: 0.8,
+			ENLARGE_ON_PHONE: false
 		});
 	});
 });

@@ -252,8 +252,14 @@ describe('legendPills', () => {
 		it('names the run the EQ source draws in place of the average', () => {
 			const run: LiveEq = { sourceUuid: 'a', sample: { index: 1, variant: '' }, curveUuid: null };
 			const [pill] = legendPills(input([sampleSet({ showAvg: false })], run));
-			expect(reads(pill)).toEqual(['Phone A', 'Front']);
+			expect(reads(pill)).toEqual(['Phone A  AVG', 'Front']);
 			expect(pill.keys[0].sample).toMatchObject({ opacity: 0.35 });
+		});
+
+		it('keeps the channel of a source run drawn for one channel alone', () => {
+			const run: LiveEq = { sourceUuid: 'a', sample: { index: 1, variant: '' }, curveUuid: null };
+			const set = sampleSet({ showAvg: false, dispChannel: ['L'] });
+			expect(reads(legendPills(input([set], run))[0])).toEqual(['Phone A  Left', 'Front']);
 		});
 
 		it('tells the two channels of the source run apart', () => {

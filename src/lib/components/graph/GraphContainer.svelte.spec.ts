@@ -451,7 +451,7 @@ describe('GraphContainer legend for the EQ', () => {
 		await tick();
 
 		// Polled: a web font landing mid-test has the texts measured once more.
-		await expect.poll(pillTexts).toEqual([['Alpha', 'Center']]);
+		await expect.poll(pillTexts).toEqual([['Alpha', 'AVG', 'Center']]);
 	});
 
 	it('pairs the EQ curve with its source: the channel after the name, With EQ, then Before EQ', async () => {

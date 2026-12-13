@@ -314,16 +314,23 @@ function beforeTraces(e: Entry): MainTrace[] {
 }
 
 /**
+ * Whether a main trace's word says its channel. One standing for a run says the
+ * run alone, unless another of the pill's curves stands for that run too.
+ */
+function namesChannel(t: MainTrace, mains: readonly MainTrace[]): boolean {
+	if (!t.fromRun || !t.runLabel) return true;
+	return mains.some((o) => o !== t && o.fromRun && o.runLabel === t.runLabel);
+}
+
+/**
  * The word for a main trace, as the readout names it: its channel; `Average Left`
  * beside run keys, so it is not read as a run; or the run that stands in for the
  * average, with its channel when two of the pill's curves stand for that run.
  */
 function mainWord(t: MainTrace, mains: readonly MainTrace[], besideRuns: boolean): string {
 	const channel = CHANNEL_WORD[t.channel];
-	if (t.fromRun && t.runLabel) {
-		const shared = mains.some((o) => o !== t && o.fromRun && o.runLabel === t.runLabel);
-		return shared ? `${t.runLabel} ${channel}` : t.runLabel;
-	}
+	if (t.fromRun && t.runLabel)
+		return namesChannel(t, mains) ? `${t.runLabel} ${channel}` : t.runLabel;
 	// A set measured as one averaged channel: `AVG` already says it.
 	return besideRuns && t.channel !== 'AVG' ? `Average ${channel}` : channel;
 }
@@ -372,11 +379,13 @@ function phonePill(e: Entry, style: TraceStyle): LegendPill {
 	}
 
 	// The pair's key line says which curve is which, so its channel and the run
-	// the EQ is applied to follow the name. A run is keyed once, by its label, so
-	// the channels the runs are drawn for follow the name too, unless a main
-	// trace's word already names each of them.
-	const named = keyed.filter((t) => !t.fromRun || !t.runLabel).map((t) => t.channel);
-	const runChannels = lines.filter((t) => t.kind === 'run').map((t) => t.channel);
+	// the EQ is applied to follow the name. A run is keyed once, by its label, as
+	// is a main trace standing alone for a run, so the channels those are drawn
+	// for follow the name too, unless a main trace's word already names each.
+	const named = keyed.filter((t) => namesChannel(t, keyed)).map((t) => t.channel);
+	const runChannels = lines
+		.filter((t) => t.kind === 'run' || !namesChannel(t, keyed))
+		.map((t) => t.channel);
 	const pairNote =
 		pair.length > 0
 			? [

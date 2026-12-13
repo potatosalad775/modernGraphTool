@@ -30,11 +30,11 @@
 	import { readLegendConfig } from '#lib/graph/legend-config.js';
 	import {
 		dashScale,
-		DEFAULT_INSET,
 		estimatedLines,
 		foldPills,
 		layoutPill,
 		legendCorner,
+		legendRoom,
 		legendScale,
 		MUTED_WEIGHT,
 		pillColors,
@@ -63,9 +63,15 @@
 	// the text widths are measured here, on hidden probes.
 	const legendConfig = readLegendConfig();
 	const plotWidth = graphEngine.graphGeometry.xEnd - graphEngine.graphGeometry.xStart;
-	/** The legend stays inside the plot, its inset from the corner kept. */
-	const legendRoom =
-		graphEngine.graphGeometry.yBottom - graphEngine.graphGeometry.yTop - DEFAULT_INSET.y;
+	/** Where the legend hangs from. `LOCATION` is operator config and may name no corner. */
+	const legendAt = legendCorner(
+		(graphEngine.labelPosition as Partial<typeof graphEngine.labelPosition>)[
+			legendConfig.location
+		] ?? graphEngine.labelPosition.BOTTOM_LEFT,
+		legendConfig.offsets
+	);
+	/** The legend stays inside the plot, wherever `LOCATION` and `POSITION` start it. */
+	const roomForLegend = legendRoom(legendAt, graphEngine.graphGeometry);
 
 	const legendInput = $derived.by((): LegendInput | null => {
 		if (!graphEngine.isInitialized) return null;
@@ -144,7 +150,7 @@
 		const layouts = pills.map((pill) => layoutPill(pill, options, fitOf));
 		const lines = pills.map((pill, i) => layouts[i]?.lines ?? estimatedLines(pill));
 		const { kept, more } = foldPills(lines, legendConfig.maxRows, {
-			height: legendRoom,
+			height: roomForLegend,
 			size: options.size
 		});
 		const shown: LegendPill[] = pills.slice(0, kept);
@@ -223,11 +229,7 @@
 	/** The pills stacked from the corner, each with its fill and border. */
 	const legendPillsPlaced = $derived.by(() => {
 		if (!legend) return [];
-		// `LOCATION` is operator config and may name no corner.
-		const positions: Partial<typeof graphEngine.labelPosition> = graphEngine.labelPosition;
-		const anchor = positions[legendConfig.location] ?? graphEngine.labelPosition.BOTTOM_LEFT;
-		const corner = legendCorner(anchor, legendConfig.offsets);
-		return stackPills(legend.layouts, corner, legend.size).map((pill) => ({
+		return stackPills(legend.layouts, legendAt, legend.size).map((pill) => ({
 			...pill,
 			colors: pillColors(pill.tint)
 		}));

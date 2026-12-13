@@ -66,7 +66,7 @@ function head(text: string, count: number): string {
  * A row's name and suffix, drawn as `name`, `SUFFIX_GAP`, `suffix`, cut after
  * `kept` characters of that line. A cut inside the suffix keeps the name whole;
  * a cut inside the name drops the suffix. `kept` counts the text as rendered, so
- * the strings must hold no runs of spaces for SVG to collapse (`legendItems` and
+ * the strings must hold no runs of spaces for SVG to collapse (`legendPills` and
  * `readoutItems` collapse them).
  */
 export function cutLine(

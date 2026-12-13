@@ -228,12 +228,14 @@ export interface I18nArrayFormState<T> {
 
 /**
  * An empty `POSITION` key is left out of the output, which keeps the legend's
- * default inset from its corner; `'0'` would put it on the plot edge.
+ * default inset from its corner; `'0'` would put it on the plot edge. An empty
+ * `TEXT_SIZE` is left out too: unset, the legend is 11 and the pointer readout
+ * 12, and writing `'11px'` would shrink the readout.
  */
 export const DEFAULT_LABEL: LegendLabelFormState = {
 	LOCATION: 'BOTTOM_LEFT',
 	POSITION: { LEFT: '', RIGHT: '', UP: '', DOWN: '' },
-	TEXT_SIZE: '11px',
+	TEXT_SIZE: '',
 	TEXT_WEIGHT: '650',
 	MAX_ROWS: 10,
 	BACKGROUND_OPACITY: 0.8,

@@ -75,7 +75,7 @@ export interface LegendRow {
 	subtext: string | null;
 	/** Indented under the item's header, in muted text. */
 	child: boolean;
-	/** Set on every readout row that prints a value; null on headers and in the legend. */
+	/** Set on every readout row that prints a value; null on headers. */
 	value: RowValue | null;
 }
 

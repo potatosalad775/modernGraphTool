@@ -9,6 +9,7 @@ import {
 	layoutPill,
 	layoutReadout,
 	legendCorner,
+	legendRoom,
 	legendScale,
 	pillColors,
 	pillMaxWidth,
@@ -134,6 +135,24 @@ describe('legendCorner', () => {
 		expect(at('BOTTOM_LEFT', { right: 44, up: 43 })).toMatchObject({ x: 59, y: 392 });
 		expect(at('BOTTOM_LEFT', { right: 0 })).toMatchObject({ x: 15, y: 414 });
 		expect(at('BOTTOM_RIGHT', { left: 10, down: 5 })).toMatchObject({ x: 775, y: 419 });
+	});
+});
+
+describe('legendRoom', () => {
+	const PLOT = { yTop: 15, yBottom: 435 };
+	const room = (corner: keyof typeof CORNERS, offsets: LegendOffsets = {}) =>
+		legendRoom(legendCorner(CORNERS[corner], offsets), PLOT);
+
+	it('is the plot height less the inset, from a corner at its default', () => {
+		expect(room('BOTTOM_LEFT')).toBe(399);
+		expect(room('TOP_RIGHT')).toBe(399);
+	});
+
+	it('ends at the plot edge the legend grows toward, wherever POSITION starts it', () => {
+		expect(room('BOTTOM_LEFT', { up: 150 })).toBe(270);
+		expect(room('TOP_LEFT', { down: 100 })).toBe(320);
+		// Mid-plot, growing down.
+		expect(room('CENTER')).toBe(210);
 	});
 });
 

@@ -318,6 +318,28 @@ describe('GraphContainer legend', () => {
 		expect(pillTexts()).toEqual(NAMES.map((name) => [name, 'AVG']));
 	});
 
+	describe('with `POSITION.UP` starting it high in the plot', () => {
+		// Before the outer `beforeEach` renders: the legend reads its config once.
+		beforeAll(() => {
+			window.GRAPHTOOL_CONFIG = { VISUALIZATION: { LABEL: { POSITION: { UP: '300' } } } } as never;
+		});
+		afterAll(() => {
+			delete window.GRAPHTOOL_CONFIG;
+		});
+
+		it('folds to the room left above it, no pill over the plot top', async () => {
+			await settle();
+
+			// 120 units from the corner to the plot top: not the five pills that fit the plot.
+			const drawn = chips();
+			expect(drawn.length).toBeLessThan(NAMES.length);
+			expect(pillTexts().at(-1)![0]).toMatch(/^\+\d more$/);
+			for (const chip of drawn) {
+				expect(chip.y).toBeGreaterThanOrEqual(graphEngine.graphGeometry.yTop);
+			}
+		});
+	});
+
 	describe('on a phone-sized graph with `ENLARGE_ON_PHONE`', () => {
 		// Before the outer `beforeEach` renders: the legend reads its config once.
 		beforeAll(() => {

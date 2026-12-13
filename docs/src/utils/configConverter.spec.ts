@@ -251,12 +251,20 @@ describe('VISUALIZATION.LABEL', () => {
 	it('leaves empty POSITION keys out, so the legend keeps its default inset', () => {
 		expect(written(createDefaultConfig())).toEqual({
 			LOCATION: 'BOTTOM_LEFT',
-			TEXT_SIZE: '11px',
 			TEXT_WEIGHT: '650',
 			MAX_ROWS: 10,
 			BACKGROUND_OPACITY: 0.8,
 			ENLARGE_ON_PHONE: false
 		});
+	});
+
+	it('writes a TEXT_SIZE that is set and round-trips it; left empty, the readout keeps its own default', () => {
+		const state = createDefaultConfig();
+		expect(written(state)).not.toHaveProperty('TEXT_SIZE');
+		expect(roundTrip(state)).toEqual(state);
+		state.VISUALIZATION.LABEL = { ...state.VISUALIZATION.LABEL, TEXT_SIZE: '11px' };
+		expect(written(state).TEXT_SIZE).toBe('11px');
+		expect(roundTrip(state)).toEqual(state);
 	});
 
 	it('writes a POSITION key that is set, 0 included, and round-trips it', () => {
@@ -572,7 +580,6 @@ describe('CrinGraph import', () => {
 		const { output } = convertCrinGraphToV2(parseCrinGraphConfig(crinSource));
 		expect(parseV2Config(output).VISUALIZATION.LABEL).toEqual({
 			LOCATION: 'BOTTOM_LEFT',
-			TEXT_SIZE: '11px',
 			TEXT_WEIGHT: '650',
 			MAX_ROWS: 10,
 			BACKGROUND_OPACITY: 0.8,

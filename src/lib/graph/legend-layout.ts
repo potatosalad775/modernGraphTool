@@ -550,6 +550,14 @@ export function legendCorner(
 	return { x: anchor.x + right - left, y: anchor.y + down - up, align, growUp: anchor.growUp };
 }
 
+/**
+ * How tall the legend may stack from `corner` before it leaves the plot: up to
+ * the plot's top for a legend that grows up, down to its bottom otherwise.
+ */
+export function legendRoom(corner: LegendCorner, plot: { yTop: number; yBottom: number }): number {
+	return corner.growUp ? corner.y - plot.yTop : plot.yBottom - corner.y;
+}
+
 export type PlacedPill = PillLayout & { x: number; y: number };
 
 /**

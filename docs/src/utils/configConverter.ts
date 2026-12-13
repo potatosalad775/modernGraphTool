@@ -1210,16 +1210,19 @@ function fromI18nArrayState<T>(state: I18nArrayFormState<T>): any {
 
 /**
  * The legend's `LABEL` as config.js holds it: a `POSITION` key left empty is left
- * out, so it keeps the default 30-unit inset; a key set, `'0'` included, is kept.
+ * out, so it keeps the default inset (45 in, 21 up or down); a key set, `'0'`
+ * included, is kept. An empty `TEXT_SIZE` is left out, so the legend and the
+ * pointer readout each keep their own default.
  * A cleared `MAX_ROWS` (a blank number field) is left out too: the default applies.
  * So is a `BACKGROUND_OPACITY` that is cleared or not from 0 to 1.
  */
 function legendLabelOut(label: LegendLabelFormState): Record<string, unknown> {
-	const { LOCATION, POSITION, MAX_ROWS, BACKGROUND_OPACITY, ...rest } = label;
+	const { LOCATION, POSITION, TEXT_SIZE, MAX_ROWS, BACKGROUND_OPACITY, ...rest } = label;
 	const set = Object.entries(POSITION).filter(([, value]) => String(value).trim() !== '');
 	return {
 		LOCATION,
 		...(set.length > 0 ? { POSITION: Object.fromEntries(set) } : {}),
+		...(String(TEXT_SIZE).trim() !== '' ? { TEXT_SIZE } : {}),
 		...rest,
 		...(Number(MAX_ROWS) > 0 ? { MAX_ROWS } : {}),
 		...(isOpacity(BACKGROUND_OPACITY) ? { BACKGROUND_OPACITY: Number(BACKGROUND_OPACITY) } : {})

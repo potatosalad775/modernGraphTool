@@ -11,3 +11,11 @@ three engines with it switched on, Trusted Types included, against `dist/` only.
 - `worker-src` must list every origin a worker imports from. A miss reports no violation: the
   worker fails to load and AutoEQ returns nothing. Check the CDN build by hand after touching the
   worker or the policy.
+
+## Releasing
+
+`npm run release -- patch` (or `minor`, `major`, `X.Y.Z`) bumps the version, commits it with any
+uncommitted changelog edits, pushes `main` and starts the Release and Deploy CDN workflows. With no
+version it releases the `package.json` version as it stands, for a bump already committed.
+`--dry-run` prints the steps and changes nothing. The changelog section for the version must be
+written first, in both languages.

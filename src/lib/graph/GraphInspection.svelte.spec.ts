@@ -388,14 +388,15 @@ describe('GraphInspection', () => {
 			const lines = readout();
 			expect(lines).toHaveLength(7);
 			expect(lines[0]).toBe('Set');
-			expect(lines[1]).toBe('Average  L = +80.0 dB');
+			expect(lines[1]).toBe('Average  Left = +80.0 dB');
 			expect(lines.at(-1)).toBe('+3 more');
 			expect(dots()).toHaveLength(5);
 		});
 
 		it("shrinks its text, not the legend's, where a large TEXT_SIZE would not fit beside the pointer", () => {
 			addPhone('b', 'An Extraordinarily Long Headphone Name '.repeat(4).trim(), 70);
-			(inspection as unknown as { _config: { textSize: number } })._config.textSize = 40;
+			(inspection as unknown as { _config: { readoutTextSize: number } })._config.readoutTextSize =
+				40;
 			for (const hz of [60, 632, 6000]) {
 				hoverAt(hz);
 				const { x, width } = card();
@@ -434,7 +435,7 @@ describe('GraphInspection', () => {
 			addPhone('a', 'Phone A', 80, { dispChannel: ['L', 'R'] });
 			hoverAt(1000);
 
-			expect(readout()).toEqual(['Phone A', 'L = +80.0 dB', 'R = +78.0 dB']);
+			expect(readout()).toEqual(['Phone A', 'Left = +80.0 dB', 'Right = +78.0 dB']);
 		});
 
 		it('puts a phone that draws one curve on one row', () => {
@@ -513,7 +514,7 @@ describe('GraphInspection', () => {
 			} as Partial<FRDataObject>);
 
 			hoverAt(1000);
-			expect(readout()).toEqual(['Phone A', 'Average  AVG = +79.0 dB', 'Front  L = +83.0 dB']);
+			expect(readout()).toEqual(['Phone A', 'AVG = +79.0 dB', 'Front  Left = +83.0 dB']);
 			const run = rowNodes()[2].querySelector('.inspection-sample line')!;
 			expect(run.getAttribute('stroke')).toBe(runShade('#ff0000', 1, 2));
 		});
@@ -528,7 +529,7 @@ describe('GraphInspection', () => {
 			} as Partial<FRDataObject>);
 
 			hoverAt(1000);
-			expect(readout()).toEqual(['Phone A  Sample 2 · L = +83.0 dB']);
+			expect(readout()).toEqual(['Phone A  Sample 2 · Left = +83.0 dB']);
 		});
 
 		it('lists nothing for a set that draws only its band', () => {
@@ -597,7 +598,7 @@ describe('GraphInspection', () => {
 			it("rides on the item's header when it lists several curves", () => {
 				addPhone('a', 'Phone A', 80, { yOffset: 2, dispChannel: ['L', 'R'] });
 				hoverAt(1000);
-				expect(readout()).toEqual(['Phone A  offset +2 dB', 'L = +80.0 dB', 'R = +78.0 dB']);
+				expect(readout()).toEqual(['Phone A  offset +2 dB', 'Left = +80.0 dB', 'Right = +78.0 dB']);
 			});
 		});
 	});

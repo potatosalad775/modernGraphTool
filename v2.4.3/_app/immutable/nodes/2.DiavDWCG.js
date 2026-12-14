@@ -1,0 +1,1 @@
+import"../chunks/e2-CmpEb.js";import{t as e}from"../chunks/jFxdOLi5.js";function t(t){e(t,{})}export{t as component};

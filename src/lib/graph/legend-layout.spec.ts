@@ -1,10 +1,18 @@
 import { describe, it, expect } from 'vitest';
 import { hsl } from 'd3';
-import type { LegendPill, LegendRow, LineSample, RowSample } from './curve-label-rows.js';
+import type {
+	LegendGroup,
+	LegendPill,
+	LegendRow,
+	LineSample,
+	RowSample
+} from './curve-label-rows.js';
 import {
 	dashScale,
 	estimatedLines,
 	foldPills,
+	groupColumns,
+	HEAD_WEIGHT,
 	pillSampleWidth,
 	layoutPill,
 	layoutReadout,
@@ -167,6 +175,8 @@ const WIDTHS: Record<string, number> = {
 	'Tilt −0.8 dB/oct · Bass +6.0 dB': 158,
 	Left: 20,
 	Right: 26,
+	AVG: 22,
+	'Set average': 60,
 	'+3 more': 43.7
 };
 
@@ -193,6 +203,7 @@ function pill(name: string, extra: Partial<LegendPill> = {}): LegendPill {
 		muted: false,
 		caption: null,
 		keys: [],
+		groups: [],
 		...extra
 	};
 }
@@ -307,6 +318,163 @@ describe('layoutPill', () => {
 		expect(starts[0]).toBeGreaterThan(words[0].x);
 		expect(starts[1]).toBeGreaterThan(words[1].x);
 		expect(layout.height).toBeCloseTo(2 * 2.75 + 14.52 + 2 * 13.2);
+	});
+
+	describe('with groups', () => {
+		const COLORS = { Left: '#c9731c', Right: '#2f6fb3', AVG: '#3a9a5c' };
+		const group = (name: string, ...words: (keyof typeof COLORS)[]): LegendGroup => ({
+			key: name,
+			name,
+			keys: words.map((word) => ({ key: name + word, sample: line(COLORS[word]), word }))
+		});
+		/** At the groups' 10 units: a run's name, and a key with its gap and sample. */
+		const NAME = (50 * 10) / 11;
+		const key = (word: keyof typeof COLORS) => (WIDTHS[word] * 10) / 11 + 3.96 + 17.6;
+		const heads = (layout: PillLayout) => layout.texts.filter((t) => t.role === 'head');
+		const firsts = (layout: PillLayout) =>
+			layout.texts.filter((t, i) => layout.texts[i - 1]?.role === 'head');
+
+		// Center drawn left and right, Front left and averaged.
+		const two = pill('Sennheiser HD 600', {
+			groups: [group('Center', 'Left', 'Right'), group('Front', 'Left', 'AVG')]
+		});
+
+		it('gives each group a line: its name, then a word and a sample per channel', () => {
+			const layout = laid(two);
+			expect(texts(layout)).toEqual([
+				['name', 'Sennheiser HD 600'],
+				['head', 'Center'],
+				['word', 'Left'],
+				['word', 'Right'],
+				['head', 'Front'],
+				['word', 'Left'],
+				['word', 'AVG']
+			]);
+			// The name and a line per group.
+			expect(layout.lines).toBe(3);
+			expect(layout.height).toBeCloseTo(2 * 2.75 + 14.52 + 2 * 13.2);
+			const [center, front] = heads(layout);
+			// As small as the keys, but heavier and in the names' colour.
+			for (const head of [center, front]) {
+				expect(head).toMatchObject({ weight: HEAD_WEIGHT, muted: false });
+				expect(head.size).toBeCloseTo(10);
+				expect(head.x).toBeCloseTo(7.7);
+			}
+			expect(center.y).toBeCloseTo(27.02, 1);
+			expect(front.y - center.y).toBeCloseTo(13.2);
+			// The keys start 0.7em after the widest name, on every line.
+			const [left, frontLeft] = firsts(layout);
+			const right = layout.texts[3];
+			expect(left.x).toBeCloseTo(7.7 + NAME + 7.7);
+			expect(frontLeft.x).toBe(left.x);
+			expect(left.y).toBe(center.y);
+			expect(right.x - left.x).toBeCloseTo(key('Left') + 13.2);
+			// Every curve has its sample, after its word.
+			expect(layout.samples.map((s) => s.color)).toEqual([
+				COLORS.Left,
+				COLORS.Right,
+				COLORS.Left,
+				COLORS.AVG
+			]);
+			const [first] = layout.samples as { x1: number; y: number }[];
+			expect(first.x1).toBeCloseTo(left.x + (20 * 10) / 11 + 3.96);
+			expect(first.y).toBeCloseTo(center.y - 3.4);
+			// As wide as its widest line: here the first group, wider than the name.
+			expect(layout.width).toBeCloseTo(left.x + key('Left') + 13.2 + key('Right') + 7.7);
+		});
+
+		// The set's average and three runs.
+		const four = pill('Set', {
+			groups: [
+				group('Set average', 'Left', 'Right'),
+				group('Center', 'Left', 'Right'),
+				group('Front', 'Left', 'Right'),
+				group('Back', 'Left')
+			]
+		});
+		/** The first column: its widest name, then a group's two keys. */
+		const COLUMN = (60 * 10) / 11 + 7.7 + key('Left') + 13.2 + key('Right');
+
+		it('puts more than three groups side by side, read across and then down', () => {
+			const layout = laid(four);
+			// Two lines of two, not four lines.
+			expect(layout.lines).toBe(3);
+			expect(layout.height).toBeCloseTo(2 * 2.75 + 14.52 + 2 * 13.2);
+			const [average, center, front, back] = heads(layout);
+			expect([average, center, front, back].map((t) => t.text)).toEqual([
+				'Set average',
+				'Center',
+				'Front',
+				'Back'
+			]);
+			expect([center.y, back.y]).toEqual([average.y, front.y]);
+			expect(front.y - average.y).toBeCloseTo(13.2);
+			// The second column starts 2em after the first, whose names share a width.
+			expect(average.x).toBeCloseTo(7.7);
+			expect(front.x).toBe(average.x);
+			expect(center.x).toBeCloseTo(7.7 + COLUMN + 22);
+			expect(back.x).toBe(center.x);
+			const [a, c, f, b] = firsts(layout);
+			expect(a.x).toBeCloseTo(7.7 + (60 * 10) / 11 + 7.7);
+			expect(f.x).toBe(a.x);
+			expect(c.x).toBeCloseTo(center.x + NAME + 7.7);
+			expect(b.x).toBe(c.x);
+			expect(layout.width).toBeCloseTo(
+				center.x + NAME + 7.7 + key('Left') + 13.2 + key('Right') + 7.7
+			);
+		});
+
+		it('keeps to fewer columns where the pill is not wide enough for them', () => {
+			// Room for one column and most of a second.
+			const layout = laid(four, options({ maxWidth: 2 * 7.7 + 2 * COLUMN }));
+			expect(layout.lines).toBe(5);
+			for (const head of heads(layout)) expect(head.x).toBeCloseTo(7.7);
+			expect(new Set(firsts(layout).map((t) => t.x)).size).toBe(1);
+			expect(layout.width).toBeCloseTo(7.7 + COLUMN + 7.7);
+		});
+
+		it('wraps the keys of a group too long for one line under its first key', () => {
+			const wide = pill('Set', {
+				groups: [group('Center', 'Left', 'Right', 'AVG'), group('Front', 'Left')]
+			});
+			// After the name: room for `Left` and `Right`, not for `AVG` too.
+			const room = key('Left') + 13.2 + key('Right') + 20;
+			const layout = laid(wide, options({ maxWidth: 2 * 7.7 + NAME + 7.7 + room }));
+			expect(layout.lines).toBe(4);
+			const [center, front] = heads(layout);
+			const words = layout.texts.filter((t) => t.role === 'word');
+			expect(words.map((t) => t.text)).toEqual(['Left', 'Right', 'AVG', 'Left']);
+			expect(words[2].x).toBe(words[0].x);
+			expect(words[2].y - center.y).toBeCloseTo(13.2);
+			expect(front.y - center.y).toBeCloseTo(26.4);
+			expect(words[3].x).toBe(words[0].x);
+		});
+
+		it('cuts a name at 40% of the pill, and a key in the room such a name leaves', () => {
+			const inner = 462 - 2 * 7.7;
+			const [probes] = pillProbes(two, options()).groups;
+			expect(probes.head).toEqual({
+				text: 'Center',
+				size: expect.closeTo(10),
+				weight: HEAD_WEIGHT,
+				cap: expect.closeTo(0.4 * inner)
+			});
+			expect(probes.words[0].cap).toBeCloseTo(inner - 17.6 - 3.96 - 0.4 * inner - 7.7);
+			const cut = (probe: TextProbe): TextFit =>
+				probe.text === 'Center' ? { kept: 3, width: 20 } : fits(probe);
+			expect(heads(laid(two, options(), cut)).map((t) => t.text)).toEqual(['Cen…', 'Front']);
+		});
+
+		it('counts its lines before it is measured: up to three groups a line each, more in columns', () => {
+			expect([1, 2, 3, 4, 6, 7, 9, 10].map(groupColumns)).toEqual([1, 1, 1, 2, 2, 3, 3, 4]);
+			expect(estimatedLines(two)).toBe(3);
+			expect(estimatedLines(four)).toBe(3);
+			const seven = pill('Set', {
+				groups: Array.from({ length: 7 }, (_, i) => group(`Run ${i}`, 'Left'))
+			});
+			expect(estimatedLines(seven)).toBe(4);
+			expect(laid(seven).lines).toBe(4);
+		});
 	});
 
 	it('draws a target with no adjustment on one line: its name, then its dashed sample', () => {

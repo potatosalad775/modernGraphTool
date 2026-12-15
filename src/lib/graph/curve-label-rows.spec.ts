@@ -20,7 +20,8 @@ import type {
 	ChannelData,
 	FRDataObject,
 	FRDataPoint,
-	PhoneFileVariant
+	PhoneFileVariant,
+	SampleDisplayKey
 } from '#lib/types/data-types.js';
 import { runShade } from '#lib/utils/curve-palette.js';
 
@@ -88,11 +89,16 @@ const input = (items: FRDataObject[], eq: LiveEq | null = null): LegendInput => 
 /** A row as it reads: the name, then its muted suffix. */
 const line = (row: LegendRow) => (row.suffix ? `${row.name}  ${row.suffix}` : row.name);
 
-/** A pill as it reads: its name line, then its key line. */
+/** A pill as it reads: its name line, then its key line, or a line per group (`Center: Left | Right`). */
 const reads = (pill: LegendPill) => [
 	[pill.name, pill.caption].filter(Boolean).join('  '),
-	pill.keys.map((k) => k.word).join(' | ')
+	...(pill.groups.length > 0
+		? pill.groups.map((group) => `${group.name}: ${group.keys.map((k) => k.word).join(' | ')}`)
+		: [pill.keys.map((k) => k.word).join(' | ')])
 ];
+
+/** Every key of a pill's groups, group after group. */
+const groupKeys = (pill: LegendPill) => pill.groups.flatMap((group) => group.keys);
 
 describe('legendPills', () => {
 	it('keys a phone with a sample and a word per channel, left before right', () => {
@@ -126,7 +132,13 @@ describe('legendPills', () => {
 
 	it('leaves a target neutral, its dashed sample leading its name', () => {
 		const [pill] = legendPills(input([target()]));
-		expect(pill).toMatchObject({ tint: null, name: 'Harman Target', caption: null, keys: [] });
+		expect(pill).toMatchObject({
+			tint: null,
+			name: 'Harman Target',
+			caption: null,
+			keys: [],
+			groups: []
+		});
 		expect(pill.lead).toMatchObject({ kind: 'line', color: '#666666', dash: '4 4' });
 	});
 
@@ -146,14 +158,22 @@ describe('legendPills', () => {
 	});
 
 	it('ends a list cut short on a neutral, muted pill', () => {
-		expect(morePill(3)).toMatchObject({ key: 'more', name: '+3 more', tint: null, muted: true });
+		expect(morePill(3)).toMatchObject({
+			key: 'more',
+			name: '+3 more',
+			tint: null,
+			muted: true,
+			keys: [],
+			groups: []
+		});
 	});
 
 	describe('a sample set', () => {
-		it('keys its average, then each run once in its own shade', () => {
+		it('keys its average, then each run in its own shade, their one channel after the name', () => {
 			const set = sampleSet({ dispSamples: ['sample0_AVG', 'sample1_AVG'] });
 			const [pill] = legendPills(input([set]));
-			expect(reads(pill)).toEqual(['Phone A', 'AVG | Center | Front']);
+			expect(reads(pill)).toEqual(['Phone A  AVG', 'Set average | Center | Front']);
+			expect(pill.groups).toEqual([]);
 			expect(pill.keys.map((k) => k.sample.color)).toEqual([
 				'#00ff00',
 				runShade('#00ff00', 0, 2),
@@ -161,27 +181,22 @@ describe('legendPills', () => {
 			]);
 		});
 
-		it('names a run once when it is drawn for two channels', () => {
-			const runs = sampleSet({
-				showAvg: false,
-				dispSamples: ['sample0_L', 'sample1_L', 'sample0_R']
-			});
-			const [pill] = legendPills(input([runs]));
-			expect(reads(pill)).toEqual(['Phone A  Left · Right', 'Center | Front']);
-			expect(pill.tint).toBe(runShade('#ff0000', 0, 2));
-		});
-
 		it('says which channel its runs are drawn for', () => {
 			const runs = sampleSet({ showAvg: false, dispSamples: ['sample0_R', 'sample1_R'] });
 			expect(reads(legendPills(input([runs]))[0])).toEqual(['Phone A  Right', 'Center | Front']);
 		});
 
-		it('names a channel average as Average beside runs, as the readout does', () => {
+		it('names its own average Set average beside runs, as the readout does', () => {
 			const set = sampleSet({ dispChannel: ['L'], dispSamples: ['sample0_L', 'sample1_L'] });
 			expect(reads(legendPills(input([set]))[0])).toEqual([
-				'Phone A',
-				'Average Left | Center | Front'
+				'Phone A  Left',
+				'Set average | Center | Front'
 			]);
+		});
+
+		it('lists the runs as the set has them, whatever was picked first', () => {
+			const runs = sampleSet({ showAvg: false, dispSamples: ['sample1_R', 'sample0_R'] });
+			expect(reads(legendPills(input([runs]))[0])).toEqual(['Phone A  Right', 'Center | Front']);
 		});
 
 		it('keys a set that draws only its band with a block of it', () => {
@@ -230,6 +245,107 @@ describe('legendPills', () => {
 		});
 	});
 
+	describe('a sample set drawn for two channels or more', () => {
+		const picked = (dispSamples: SampleDisplayKey[], extra: Partial<FRDataObject> = {}) =>
+			legendPills(input([sampleSet({ showAvg: false, dispSamples, ...extra })]))[0];
+
+		it('groups its curves by run: the run, then each channel it is drawn for with its sample', () => {
+			const pill = picked(['sample0_L', 'sample0_R', 'sample1_L', 'sample1_AVG']);
+			expect(reads(pill)).toEqual(['Phone A', 'Center: Left | Right', 'Front: Left | AVG']);
+			expect(pill.keys).toEqual([]);
+			// Every curve has a sample of its own: a run's colour follows its channel.
+			expect(groupKeys(pill).map((k) => k.sample)).toEqual(
+				[
+					runShade('#ff0000', 0, 2),
+					runShade('#0000ff', 0, 2),
+					runShade('#ff0000', 1, 2),
+					runShade('#00ff00', 1, 2)
+				].map((color) => ({ kind: 'line', color, dash: '1 0', width: 2, opacity: 1 }))
+			);
+			expect(new Set(groupKeys(pill).map((k) => k.key)).size).toBe(4);
+			expect(new Set(pill.groups.map((group) => group.key)).size).toBe(2);
+			expect(pill.tint).toBe(runShade('#ff0000', 0, 2));
+		});
+
+		it('gives one run drawn for two channels one group', () => {
+			expect(reads(picked(['sample0_L', 'sample0_R']))).toEqual([
+				'Phone A',
+				'Center: Left | Right'
+			]);
+		});
+
+		it('gives runs each drawn for another channel a group each', () => {
+			expect(reads(picked(['sample0_L', 'sample1_R']))).toEqual([
+				'Phone A',
+				'Center: Left',
+				'Front: Right'
+			]);
+		});
+
+		it('orders the runs as the set has them and the channels left, right, average, whatever was picked first', () => {
+			expect(reads(picked(['sample1_AVG', 'sample1_R', 'sample0_R', 'sample1_L']))).toEqual([
+				'Phone A',
+				'Center: Right',
+				'Front: Left | Right | AVG'
+			]);
+		});
+
+		it("starts with the set's own average, as a group of its own", () => {
+			const pill = picked(['sample0_L', 'sample1_L', 'sample0_R'], {
+				showAvg: true,
+				dispChannel: ['R', 'L']
+			});
+			expect(reads(pill)).toEqual([
+				'Phone A',
+				'Set average: Left | Right',
+				'Center: Left | Right',
+				'Front: Left'
+			]);
+			const [average, , run] = groupKeys(pill);
+			expect(average.sample).toMatchObject({ color: '#ff0000', width: 2, opacity: 1 });
+			// A run beside the average: at half strength, as it is drawn.
+			expect(run.sample).toMatchObject({ color: runShade('#ff0000', 0, 2), opacity: 0.5 });
+			expect(pill.tint).toBe('#ff0000');
+		});
+
+		it('says the channel of every curve when the average alone is drawn for another', () => {
+			const runs: SampleDisplayKey[] = ['sample0_L', 'sample1_L'];
+			expect(reads(picked(runs, { showAvg: true, dispChannel: ['AVG'] }))).toEqual([
+				'Phone A',
+				'Set average: AVG',
+				'Center: Left',
+				'Front: Left'
+			]);
+			expect(reads(picked(runs, { showAvg: true, dispChannel: ['L', 'R'] }))).toEqual([
+				'Phone A',
+				'Set average: Left | Right',
+				'Center: Left',
+				'Front: Left'
+			]);
+		});
+
+		it('leaves the channels out of the caption, which keeps the note on the band', () => {
+			const pill = picked(['sample0_L', 'sample0_R'], {
+				showFill: true,
+				sampleDescription: '(Positional Variance)'
+			});
+			expect(reads(pill)).toEqual(['Phone A  Positional Variance', 'Center: Left | Right']);
+		});
+
+		it('groups the EQ source run, which stands in for the average, as a run', () => {
+			const run: LiveEq = { sourceUuid: 'a', sample: { index: 0, variant: '' }, curveUuid: null };
+			const set = (extra: Partial<FRDataObject>) =>
+				legendPills(input([sampleSet({ showAvg: false, ...extra })], run))[0];
+			const both = set({ dispChannel: ['L', 'R'], dispSamples: ['sample1_L', 'sample1_R'] });
+			expect(reads(both)).toEqual(['Phone A', 'Center: Left | Right', 'Front: Left | Right']);
+			expect(groupKeys(both).map((k) => k.sample.opacity)).toEqual([0.35, 0.35, 0.5, 0.5]);
+			// With that run's other channel drawn as a run, the two are one group.
+			const mixed = set({ dispChannel: ['L'], dispSamples: ['sample0_R'] });
+			expect(reads(mixed)).toEqual(['Phone A', 'Center: Left | Right']);
+			expect(groupKeys(mixed).map((k) => k.sample.opacity)).toEqual([0.35, 0.5]);
+		});
+	});
+
 	describe('the EQ pair', () => {
 		const eqCurve = phone({
 			uuid: 'eq',
@@ -265,10 +381,7 @@ describe('legendPills', () => {
 		it('tells the two channels of the source run apart', () => {
 			const run: LiveEq = { sourceUuid: 'a', sample: { index: 0, variant: '' }, curveUuid: null };
 			const set = sampleSet({ showAvg: false, dispChannel: ['L', 'R'] });
-			expect(reads(legendPills(input([set], run))[0])).toEqual([
-				'Phone A',
-				'Center Left | Center Right'
-			]);
+			expect(reads(legendPills(input([set], run))[0])).toEqual(['Phone A', 'Center: Left | Right']);
 		});
 
 		it('names the source run once when that run is also drawn as a run', () => {
@@ -288,6 +401,18 @@ describe('legendPills', () => {
 			const run: LiveEq = { sourceUuid: 'a', sample: { index: 1, variant: '' }, curveUuid: 'eq' };
 			const [pill] = legendPills(input([set, eqSet], run));
 			expect(reads(pill)).toEqual(['Phone A  Front · AVG', 'With EQ | Before EQ | Center | Front']);
+		});
+
+		it('keeps its one key line when the runs are drawn for two channels', () => {
+			const set = sampleSet({ showAvg: false, dispSamples: ['sample0_L', 'sample0_R'] });
+			const eqSet = { ...eqCurve, dispChannel: ['AVG'] } as FRDataObject;
+			const run: LiveEq = { sourceUuid: 'a', sample: { index: 1, variant: '' }, curveUuid: 'eq' };
+			const [pill] = legendPills(input([set, eqSet], run));
+			expect(reads(pill)).toEqual([
+				'Phone A  Front · Left · Right · AVG',
+				'With EQ | Before EQ | Center'
+			]);
+			expect(pill.groups).toEqual([]);
 		});
 	});
 });
@@ -316,7 +441,7 @@ describe('foldReadout', () => {
 			dispSamples: ['sample0_L', 'sample1_L', 'sample0_R', 'sample1_R']
 		});
 		expect(readoutLines([set], 5)).toEqual({
-			lines: ['Phone A', 'Average  Left', 'Average  Right', 'Center  Left'],
+			lines: ['Phone A', 'Set average  Left', 'Set average  Right', 'Center  Left'],
 			more: 3
 		});
 	});
@@ -381,14 +506,14 @@ describe('readoutItems', () => {
 
 	it("names a run by its label and its channel, in the legend's words", () => {
 		const items = readoutItems(input([sampleSet({ dispSamples: ['sample1_AVG'] })]));
-		expect(items[0].rows.map(line)).toEqual(['Phone A', 'AVG', 'Front  AVG']);
+		expect(items[0].rows.map(line)).toEqual(['Phone A', 'Set average  AVG', 'Front  AVG']);
 	});
 
-	it('names a channel average as Average beside runs, so it is not read as a run', () => {
+	it("names a set's own average Set average beside runs, so it is not read as a run", () => {
 		const set = sampleSet({ dispChannel: ['L'], dispSamples: ['sample1_L'] });
 		expect(readoutItems(input([set]))[0].rows.map(line)).toEqual([
 			'Phone A',
-			'Average  Left',
+			'Set average  Left',
 			'Front  Left'
 		]);
 	});

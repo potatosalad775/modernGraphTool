@@ -388,7 +388,7 @@ describe('GraphInspection', () => {
 			const lines = readout();
 			expect(lines).toHaveLength(7);
 			expect(lines[0]).toBe('Set');
-			expect(lines[1]).toBe('Average  Left = +80.0 dB');
+			expect(lines[1]).toBe('Set average  Left = +80.0 dB');
 			expect(lines.at(-1)).toBe('+3 more');
 			expect(dots()).toHaveLength(5);
 		});
@@ -514,7 +514,11 @@ describe('GraphInspection', () => {
 			} as Partial<FRDataObject>);
 
 			hoverAt(1000);
-			expect(readout()).toEqual(['Phone A', 'AVG = +79.0 dB', 'Front  Left = +83.0 dB']);
+			expect(readout()).toEqual([
+				'Phone A',
+				'Set average  AVG = +79.0 dB',
+				'Front  Left = +83.0 dB'
+			]);
 			const run = rowNodes()[2].querySelector('.inspection-sample line')!;
 			expect(run.getAttribute('stroke')).toBe(runShade('#ff0000', 1, 2));
 		});

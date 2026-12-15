@@ -7,6 +7,7 @@ import {
 } from '#lib/types/data-types.js';
 import { curveName, curveVariant, unwrapNote, wrapNote } from '#lib/utils/curve-name.js';
 import type { EqSourceSample } from '#lib/utils/eq-source.js';
+import { sampleKeyParts } from './curve-label.js';
 import {
 	curveTraces,
 	dashPeriod,
@@ -94,6 +95,17 @@ export interface LegendKey {
 	word: string;
 }
 
+/**
+ * The curves of one run of a sample set, or of the set's own average: its name,
+ * then a key per channel it is drawn for, each worded by that channel.
+ */
+export interface LegendGroup {
+	/** Unique within its pill. */
+	key: string;
+	name: string;
+	keys: LegendKey[];
+}
+
 /** One item in the legend: a pill. */
 export interface LegendPill {
 	/** The item's uuid, or `MORE_KEY`. */
@@ -109,6 +121,11 @@ export interface LegendPill {
 	caption: string | null;
 	/** The key line: one entry per curve, or a target's sample and its adjustment summary. */
 	keys: LegendKey[];
+	/**
+	 * In place of the key line, for a sample set whose curves are drawn for two
+	 * channels or more: its average, then each run, with a key per channel.
+	 */
+	groups: LegendGroup[];
 }
 
 /** The enabled EQ: the item it is applied to, the run picked, and the item that draws the result. */
@@ -185,6 +202,13 @@ function runsByIndex(lines: LineTrace[]): RunTrace[] {
 /** A channel as the key line and the readout name it. */
 const CHANNEL_WORD: Record<Channel, string> = { L: 'Left', R: 'Right', AVG: 'AVG' };
 
+/**
+ * A set's own average beside its runs, in the legend and the readout, so it is
+ * not read as a run. Not `AVG`, nor `Average` alone: that is a channel, the mean
+ * of left and right, and this is the mean of the set's runs, in any channel.
+ */
+const SET_AVERAGE = 'Set average';
+
 /** `Left`, `Right`: the channels the traces span, in words, left, right, average. */
 function channelWords(channels: readonly string[]): string[] {
 	return CHANNELS.filter((c) => channels.includes(c)).map((c) => CHANNEL_WORD[c]);
@@ -226,7 +250,8 @@ function tidyPill(pill: LegendPill): LegendPill {
 		...pill,
 		name: collapse(pill.name),
 		caption: pill.caption && collapse(pill.caption),
-		keys: pill.keys.map((k) => ({ ...k, word: collapse(k.word) }))
+		keys: pill.keys.map((k) => ({ ...k, word: collapse(k.word) })),
+		groups: pill.groups.map((group) => ({ ...group, name: collapse(group.name) }))
 	};
 }
 
@@ -255,12 +280,11 @@ export function formatFrequency(hz: number): string {
 
 /**
  * The legend: one pill per curve item, targets first. A phone's key line has a
- * sample and a word per curve: `Left` / `Right` for channels, the run labels of
- * a sample set (an average beside them is `Average Left`, and the runs' channels
- * follow the name unless an average names them), `With EQ` / `Before EQ` for
- * the EQ pair (whose channel then follows the name, as a set's caption does). A
- * target is neutral: its sample
- * follows its name, or its adjustment summary on the key line.
+ * sample and a word per curve: `Left` / `Right` for channels, `With EQ` /
+ * `Before EQ` for the EQ pair (whose channel then follows the name, as a set's
+ * caption does). A sample set that draws runs is keyed run by run (`setKeys`).
+ * A target is neutral: its sample follows its name, or its adjustment summary
+ * on the key line.
  */
 export function legendPills(input: LegendInput): LegendPill[] {
 	return entries(input)
@@ -279,7 +303,8 @@ function targetPill(e: Entry, style: TraceStyle): LegendPill {
 		name: curveName(e.obj),
 		muted: false,
 		caption: null,
-		keys: summary ? [{ key: 'adjustment', sample, word: summary }] : []
+		keys: summary ? [{ key: 'adjustment', sample, word: summary }] : [],
+		groups: []
 	};
 }
 
@@ -313,26 +338,69 @@ function beforeTraces(e: Entry): MainTrace[] {
 	return e.traces.filter((t): t is MainTrace => t.kind === 'main' && t.ghost);
 }
 
-/**
- * Whether a main trace's word says its channel. One standing for a run says the
- * run alone, unless another of the pill's curves stands for that run too.
- */
-function namesChannel(t: MainTrace, mains: readonly MainTrace[]): boolean {
-	if (!t.fromRun || !t.runLabel) return true;
-	return mains.some((o) => o !== t && o.fromRun && o.runLabel === t.runLabel);
+/** The curves of a set that belong together: its own average, or one run. */
+interface SetCurves {
+	name: string;
+	traces: LineTrace[];
 }
 
 /**
- * The word for a main trace, as the readout names it: its channel; `Average Left`
- * beside run keys, so it is not read as a run; or the run that stands in for the
- * average, with its channel when two of the pill's curves stand for that run.
+ * The listed curves of a sample set that draws runs, as a reader looks for them:
+ * by run first, then by channel. The set's own average comes first, then the runs
+ * in the set's order, whatever was picked first. The EQ source run that stands in
+ * for the average is a run like the others. Null for an item that draws no run.
  */
-function mainWord(t: MainTrace, mains: readonly MainTrace[], besideRuns: boolean): string {
-	const channel = CHANNEL_WORD[t.channel];
-	if (t.fromRun && t.runLabel)
-		return namesChannel(t, mains) ? `${t.runLabel} ${channel}` : t.runLabel;
-	// A set measured as one averaged channel: `AVG` already says it.
-	return besideRuns && t.channel !== 'AVG' ? `Average ${channel}` : channel;
+function setCurves(e: Entry, lines: LineTrace[]): SetCurves[] | null {
+	const average: LineTrace[] = [];
+	const runs = new Map<number, SetCurves>();
+	for (const t of lines) {
+		const run = t.kind === 'run' ? t : t.runKey ? sampleKeyParts(e.obj, t.runKey) : null;
+		if (!run) {
+			average.push(t);
+			continue;
+		}
+		const curves = runs.get(run.index) ?? { name: run.label, traces: [] };
+		curves.traces.push(t);
+		runs.set(run.index, curves);
+	}
+	if (runs.size === 0) return null;
+	const inOrder = [...runs.entries()].sort(([a], [b]) => a - b).map(([, curves]) => curves);
+	return average.length > 0 ? [{ name: SET_AVERAGE, traces: average }, ...inOrder] : inOrder;
+}
+
+/**
+ * The keys of a sample set that draws runs. Drawn for one channel, the channel
+ * follows the name and the key line names each curve: `Set average`, then the
+ * runs' labels. Drawn for two or more, each curve needs its own sample (a run
+ * takes its channel's colour, so no two look alike), and they are grouped by
+ * run: its name, then `Left`, `Right` or `AVG` for each channel it is drawn for.
+ * Null for an item that draws no run.
+ */
+function setKeys(
+	e: Entry,
+	lines: LineTrace[],
+	style: TraceStyle
+): (Pick<LegendPill, 'keys' | 'groups'> & { channels: string[] }) | null {
+	const sets = setCurves(e, lines);
+	if (!sets) return null;
+	const key = (t: LineTrace, word: string): LegendKey => ({
+		key: t.key,
+		sample: lineSample(e, t, style),
+		word
+	});
+	const channels = CHANNELS.filter((c) => lines.some((t) => t.channel === c));
+	if (channels.length === 1) {
+		const keys = sets.map(({ name, traces }) => key(traces[0], name));
+		return { keys, groups: [], channels: channelWords(channels) };
+	}
+	const groups = sets.map(({ name, traces }) => ({
+		key: traces[0].key,
+		name,
+		keys: channels.flatMap((c) =>
+			traces.filter((t) => t.channel === c).map((t) => key(t, CHANNEL_WORD[c]))
+		)
+	}));
+	return { keys: [], groups, channels: [] };
 }
 
 /** `With EQ`, then `Before EQ`, for an EQ source drawn with its EQ curve; else nothing. */
@@ -349,61 +417,53 @@ function eqPairKeys(e: Entry, style: TraceStyle): LegendKey[] {
 
 function phonePill(e: Entry, style: TraceStyle): LegendPill {
 	const lines = listedTraces(e.traces);
-	const pair = eqPairKeys(e, style);
 	// Muted text beside a bold name needs no parentheses to set it apart.
 	const caption = setCaption(e);
-	// Left before right, whatever order the channels were picked in.
-	const mains = lines
-		.filter((t): t is MainTrace => t.kind === 'main')
-		.sort((a, b) => CHANNELS.indexOf(a.channel) - CHANNELS.indexOf(b.channel));
-	const runs = runsByIndex(lines);
-	// With its EQ curve, an item's own main traces are the "before" curves the pair lists.
-	const keyed = pair.length > 0 ? [] : mains;
-	const keys: LegendKey[] = [
-		...pair,
-		...keyed.map((t) => ({
-			key: t.key,
-			sample: lineSample(e, t, style),
-			word: mainWord(t, keyed, runs.length > 0)
-		})),
-		...runs.map((t) => ({
+	const pill = (
+		{ keys, groups }: Pick<LegendPill, 'keys' | 'groups'>,
+		notes: (string | null | undefined)[]
+	): LegendPill => ({
+		key: e.obj.uuid,
+		tint: [...keys, ...groups.flatMap((group) => group.keys)].at(0)?.sample.color ?? null,
+		lead: null,
+		name: curveName(e.obj),
+		muted: false,
+		caption: joined([caption && unwrapNote(caption), ...notes]),
+		keys,
+		groups
+	});
+
+	// The pair's key line says which curve is which, so its channel and the run
+	// the EQ is applied to follow the name. With its EQ curve, an item's own main
+	// traces are the "before" curves the pair lists; a run is keyed once, by its label.
+	const pair = eqPairKeys(e, style);
+	if (pair.length > 0) {
+		const runs = runsByIndex(lines).map((t) => ({
 			key: `run${t.index}`,
 			sample: lineSample(e, t, style),
 			word: t.label
-		}))
-	];
+		}));
+		const channels = lines.length > 0 ? lines.map((t) => t.channel) : e.obj.dispChannel;
+		return pill({ keys: [...pair, ...runs], groups: [] }, [
+			beforeTraces(e).find((t) => t.fromRun)?.runLabel,
+			...channelWords(channels)
+		]);
+	}
+
+	const set = setKeys(e, lines, style);
+	if (set) return pill(set, set.channels);
+
+	// Left before right, whatever order the channels were picked in.
+	const keys: LegendKey[] = lines
+		.filter((t) => t.kind === 'main')
+		.sort((a, b) => CHANNELS.indexOf(a.channel) - CHANNELS.indexOf(b.channel))
+		.map((t) => ({ key: t.key, sample: lineSample(e, t, style), word: CHANNEL_WORD[t.channel] }));
 	// A set drawing its band alone still gets a key.
 	const fill = e.traces.find((t): t is FillTrace => t.kind === 'fill');
 	if (keys.length === 0 && fill) {
 		keys.push({ key: 'fill', sample: bandSample(e, fill, style), word: 'Range' });
 	}
-
-	// The pair's key line says which curve is which, so its channel and the run
-	// the EQ is applied to follow the name. A run is keyed once, by its label, as
-	// is a main trace standing alone for a run, so the channels those are drawn
-	// for follow the name too, unless a main trace's word already names each.
-	const named = keyed.filter((t) => namesChannel(t, keyed)).map((t) => t.channel);
-	const runChannels = lines
-		.filter((t) => t.kind === 'run' || !namesChannel(t, keyed))
-		.map((t) => t.channel);
-	const pairNote =
-		pair.length > 0
-			? [
-					beforeTraces(e).find((t) => t.fromRun)?.runLabel,
-					...channelWords(lines.length > 0 ? lines.map((t) => t.channel) : e.obj.dispChannel)
-				]
-			: runChannels.some((c) => !named.includes(c))
-				? channelWords(runChannels)
-				: [];
-	return {
-		key: e.obj.uuid,
-		tint: keys[0]?.sample.color ?? null,
-		lead: null,
-		name: curveName(e.obj),
-		muted: false,
-		caption: joined([caption && unwrapNote(caption), ...pairNote]),
-		keys
-	};
+	return pill({ keys, groups: [] }, []);
 }
 
 /** The key of the `+N more` pill, and of the readout's `+N more` row. */
@@ -418,7 +478,8 @@ export function morePill(more: number): LegendPill {
 		name: `+${more} more`,
 		muted: true,
 		caption: null,
-		keys: []
+		keys: [],
+		groups: []
 	};
 }
 
@@ -575,8 +636,8 @@ function readoutChildren(e: Entry, eqChannel: string | null, style: TraceStyle):
 
 /**
  * A row per curve: a run by its label (`Center  Left`); an average by its channel
- * (`Left`), or as `Average  Left` beside runs, so it is not read as a run's; the
- * EQ source run standing in for the average by that run's label.
+ * (`Left`), or as `Set average  Left` beside runs, so it is not read as a run's;
+ * the EQ source run standing in for the average by that run's label.
  */
 function curveRows<T>(
 	lines: LineTrace[],
@@ -587,8 +648,6 @@ function curveRows<T>(
 		const channel = CHANNEL_WORD[t.channel];
 		if (t.kind === 'run') return row(t, t.label, channel);
 		if (t.fromRun && t.runLabel) return row(t, t.runLabel, channel);
-		if (!hasRuns) return row(t, channel, null);
-		// A set measured as one averaged channel: `AVG` already says it.
-		return t.channel === 'AVG' ? row(t, channel, null) : row(t, 'Average', channel);
+		return hasRuns ? row(t, SET_AVERAGE, channel) : row(t, channel, null);
 	});
 }

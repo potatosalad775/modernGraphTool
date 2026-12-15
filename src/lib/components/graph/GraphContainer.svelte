@@ -32,6 +32,7 @@
 		dashScale,
 		estimatedLines,
 		foldPills,
+		HEAD_WEIGHT,
 		layoutPill,
 		legendCorner,
 		legendRoom,
@@ -132,7 +133,8 @@
 		return [
 			{ text: ELLIPSIS, size, weight, cap: null },
 			{ text: ELLIPSIS, size, weight: MUTED_WEIGHT, cap: null },
-			{ text: ELLIPSIS, size: sub, weight: MUTED_WEIGHT, cap: null }
+			{ text: ELLIPSIS, size: sub, weight: MUTED_WEIGHT, cap: null },
+			{ text: ELLIPSIS, size: sub, weight: HEAD_WEIGHT, cap: null }
 		];
 	});
 	const ellipsisKey = (size: number, weight: string) =>

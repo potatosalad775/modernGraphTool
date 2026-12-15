@@ -24,9 +24,18 @@ import {
 	readoutMaxRows,
 	readoutNameCap,
 	readoutSize,
+	REGULAR_WEIGHT,
 	type SampleShape
 } from './legend-layout.js';
-import { cutLine, fitText, SUFFIX_GAP, type TextFit } from './svg-text-fit.js';
+import {
+	beforeSuffix,
+	cutLine,
+	fitText,
+	SUFFIX_GAP,
+	VARIANT_GAP,
+	type LineText,
+	type TextFit
+} from './svg-text-fit.js';
 
 /** How far the mouse tracker extends past the plot edges, in viewBox units.
  *  There are 15 units of margin on each side, so this stays inside the SVG. */
@@ -270,11 +279,11 @@ class GraphInspection {
 		const nodes = this._syncRows(rows.length);
 		rows.forEach((row, i) => {
 			const node = nodes[i];
-			const nameKey = [size, cap, isMutedRow(row), row.name, row.suffix].join('␟');
+			const nameKey = [size, cap, isMutedRow(row), row.name, row.variant, row.suffix].join('␟');
 			if (node.nameKey !== nameKey) {
 				node.nameKey = nameKey;
 				node.fit = null;
-				writeName(node.name, row, row.name, row.suffix, size, this._config.weight);
+				writeName(node.name, row, row, size, this._config.weight);
 			}
 			const level = levels[i];
 			node.value
@@ -290,7 +299,7 @@ class GraphInspection {
 			if (node.fit) continue;
 			// A curve's row is told from its neighbours by its suffix (its channel): cut its name instead.
 			const row = rows[i];
-			const tailFrom = row.child && row.suffix ? row.name.length : undefined;
+			const tailFrom = row.child && row.suffix ? beforeSuffix(row) : undefined;
 			node.fit = fitText(node.name.node() as SVGTextElement, cap, ellipsis, tailFrom);
 			if (node.fit.kept !== null) cut.push(i);
 		}
@@ -301,8 +310,8 @@ class GraphInspection {
 		// Write: the cut names, then the layout.
 		for (const i of cut) {
 			const fit = nodes[i].fit;
-			const line = cutLine(rows[i].name, rows[i].suffix, fit?.kept ?? null, fit?.keepSuffix);
-			writeName(nodes[i].name, rows[i], line.name, line.suffix, size, this._config.weight);
+			const line = cutLine(rows[i], fit?.kept ?? null, fit?.keepSuffix);
+			writeName(nodes[i].name, rows[i], line, size, this._config.weight);
 		}
 		const layout = layoutReadout({
 			rows,
@@ -438,12 +447,11 @@ function spans(data: FRDataPoint[], frequency: number): boolean {
 	return frequency >= first * (1 - TOLERANCE) && frequency <= last * (1 + TOLERANCE);
 }
 
-/** A row's name and its muted suffix, as the legend draws them. */
+/** A row's name, its variant and its muted suffix, as the legend draws them: `line` is the row's, or what a cut kept of it. */
 function writeName(
 	text: Selection<SVGTextElement>,
 	row: LegendRow,
-	name: string,
-	suffix: string | null,
+	{ name, variant, suffix }: LineText,
 	size: number,
 	weight: string
 ) {
@@ -453,6 +461,13 @@ function writeName(
 		.attr('font-weight', muted ? 500 : weight)
 		.attr('fill', muted ? MUTED : LABEL)
 		.text(name);
+	if (variant) {
+		text
+			.append('tspan')
+			.attr('class', 'inspection-variant')
+			.attr('font-weight', REGULAR_WEIGHT)
+			.text(VARIANT_GAP + variant);
+	}
 	if (suffix) {
 		text
 			.append('tspan')

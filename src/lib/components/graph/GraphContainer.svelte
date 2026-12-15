@@ -37,7 +37,7 @@
 		legendCorner,
 		legendRoom,
 		legendScale,
-		MUTED_WEIGHT,
+		REGULAR_WEIGHT,
 		pillColors,
 		pillMaxWidth,
 		pillMetrics,
@@ -132,8 +132,8 @@
 		const sub = size * SUBTEXT_SCALE;
 		return [
 			{ text: ELLIPSIS, size, weight, cap: null },
-			{ text: ELLIPSIS, size, weight: MUTED_WEIGHT, cap: null },
-			{ text: ELLIPSIS, size: sub, weight: MUTED_WEIGHT, cap: null },
+			{ text: ELLIPSIS, size, weight: REGULAR_WEIGHT, cap: null },
+			{ text: ELLIPSIS, size: sub, weight: REGULAR_WEIGHT, cap: null },
 			{ text: ELLIPSIS, size: sub, weight: headWeight(weight), cap: null }
 		];
 	});
@@ -527,6 +527,14 @@
 	});
 </script>
 
+<!-- A legend text and the tail it ends on, with nothing between them: the tail brings its gap. -->
+{#snippet line({ text, tail }: Pick<TextProbe, 'text' | 'tail'>)}{text}{#if tail}<tspan
+			class="fr-graph-label-variant"
+			font-weight={tail.weight}
+		>
+			{tail.text}
+		</tspan>{/if}{/snippet}
+
 <svg bind:this={svgEl} class="h-full w-full" role="img" aria-label={m.app_shell_graph_label()}>
 	<!-- Static elements (Svelte-managed, rendered before D3 content) -->
 	{#if graphEngine.isInitialized}
@@ -552,7 +560,7 @@
 						data-size={probe.size}
 						data-weight={probe.weight}
 					>
-						{probe.text}
+						{@render line(probe)}
 					</text>
 				{/each}
 			</g>
@@ -603,7 +611,7 @@
 							font-weight={text.weight}
 							fill={text.muted ? 'var(--color-graph-label-muted)' : 'var(--color-graph-label)'}
 						>
-							{text.text}
+							{@render line(text)}
 						</text>
 					{/each}
 				</g>

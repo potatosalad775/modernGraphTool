@@ -6,6 +6,7 @@ import {
 	formatLevel,
 	legendPills,
 	morePill,
+	moreRow,
 	offsetNote,
 	readoutItems,
 	sampleWidthEm,
@@ -86,12 +87,16 @@ const input = (items: FRDataObject[], eq: LiveEq | null = null): LegendInput => 
 	style
 });
 
+/** A name as it reads: the device, then what tells this curve from its others. */
+const named = ({ name, variant }: Pick<LegendRow, 'name' | 'variant'>) =>
+	variant ? `${name} ${variant}` : name;
+
 /** A row as it reads: the name, then its muted suffix. */
-const line = (row: LegendRow) => (row.suffix ? `${row.name}  ${row.suffix}` : row.name);
+const line = (row: LegendRow) => (row.suffix ? `${named(row)}  ${row.suffix}` : named(row));
 
 /** A pill as it reads: its name line, then its key line, or a line per group (`Center: Left | Right`). */
 const reads = (pill: LegendPill) => [
-	[pill.name, pill.caption].filter(Boolean).join('  '),
+	[named(pill), pill.caption].filter(Boolean).join('  '),
 	...(pill.groups.length > 0
 		? pill.groups.map((group) => `${group.name}: ${group.keys.map((k) => k.word).join(' | ')}`)
 		: [pill.keys.map((k) => k.word).join(' | ')])
@@ -123,6 +128,25 @@ describe('legendPills', () => {
 		const obj = phone({ identifier: ' Phone  A ', dispChannel: ['L'] });
 		expect(legendPills(input([obj]))[0].name).toBe('Phone A');
 		expect(readoutItems(input([obj]))[0].rows[0].name).toBe('Phone A');
+	});
+
+	it("keeps what tells a device's curves apart out of its name", () => {
+		const foam = phone({ dispSuffix: 'Foam' });
+		expect(legendPills(input([foam]))[0]).toMatchObject({ name: 'Phone A', variant: 'Foam' });
+		const [header, left] = readoutItems(input([foam]))[0].rows;
+		expect(header).toMatchObject({ name: 'Phone A', variant: 'Foam' });
+		expect(left).toMatchObject({ name: 'Left', variant: null });
+		// What the app named a curve reads the same way.
+		const uploaded = phone({ dispSuffix: ' Uploaded ' });
+		expect(legendPills(input([uploaded]))[0].variant).toBe('Uploaded');
+	});
+
+	it('has no variant for a device with one curve, a target or the pill that ends the list', () => {
+		expect(legendPills(input([phone()]))[0].variant).toBeNull();
+		expect(readoutItems(input([phone()]))[0].rows[0].variant).toBeNull();
+		expect(legendPills(input([target()]))[0].variant).toBeNull();
+		expect(morePill(3).variant).toBeNull();
+		expect(moreRow(3).variant).toBeNull();
 	});
 
 	it('lists targets first, whatever the store order', () => {
@@ -235,6 +259,10 @@ describe('legendPills', () => {
 
 			it('prints the caption once, in the name', () => {
 				const obj = labelled({ description: 'Deep', sampleDescription: '(Deep)' }, '(Deep)');
+				expect(legendPills(input([obj]))[0]).toMatchObject({
+					name: 'Phone A',
+					variant: 'Foam (Deep)'
+				});
 				expect(reads(legendPills(input([obj]))[0])).toEqual(['Phone A Foam (Deep)', 'AVG']);
 			});
 

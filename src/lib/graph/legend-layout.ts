@@ -6,7 +6,7 @@ import {
 	type RowSample
 } from './curve-label-rows.js';
 import { wholeDashLength } from './curve-traces.js';
-import { cutLine, type TextFit } from './svg-text-fit.js';
+import { cutLine, VARIANT_GAP, type TextFit } from './svg-text-fit.js';
 
 /**
  * Where the legend pills and the readout card put things, in graph (viewBox)
@@ -178,8 +178,8 @@ export function pillMetrics(size: number) {
 /** The lines under the name (a caption that moved there, the key line) are this size against it: 10 for 11. */
 export const SUBTEXT_SCALE = 10 / 11;
 const LINE_HEIGHT = 1.32;
-/** The key line and captions: regular weight, whatever `TEXT_WEIGHT` makes the names. */
-export const MUTED_WEIGHT = '400';
+/** The key line, captions and a name's variant: regular weight, whatever `TEXT_WEIGHT` makes the names. */
+export const REGULAR_WEIGHT = '400';
 /**
  * A group's name: as small as the keys after it, but heavier and in the names'
  * colour, so it reads as their label and not as one more curve.
@@ -268,17 +268,32 @@ export function pillColors(tint: string | null): { fill: string; stroke: string 
 	};
 }
 
+/** What ends a text at a weight of its own, drawn in the same `<text>`: a name's variant, with the gap before it. */
+export interface TextTail {
+	text: string;
+	weight: string;
+}
+
 /** One text the legend needs measured: as drawn, and cut at `cap` when it is wider (null: never cut). */
 export interface TextProbe {
 	text: string;
 	size: number;
 	weight: string;
 	cap: number | null;
+	/** Measured with `text`, as one line. */
+	tail?: TextTail;
 }
 
 /** What a probe's measurement is kept under: everything its width depends on. */
 export const probeKey = (probe: TextProbe) =>
-	[probe.size, probe.weight, probe.cap ?? '', probe.text].join('␟');
+	[
+		probe.size,
+		probe.weight,
+		probe.cap ?? '',
+		probe.text,
+		probe.tail?.weight,
+		probe.tail?.text
+	].join('␟');
 
 export interface PillOptions {
 	/** The text size, in graph units. */
@@ -304,6 +319,10 @@ export interface PillProbes {
 	groups: { head: TextProbe; words: TextProbe[] }[];
 }
 
+/** A name's variant as its text draws it. */
+const variantTail = (variant: string | null): TextTail | undefined =>
+	variant ? { text: VARIANT_GAP + variant, weight: REGULAR_WEIGHT } : undefined;
+
 export function pillProbes(pill: LegendPill, opts: PillOptions): PillProbes {
 	const m = pillMetrics(opts.size);
 	const inner = opts.maxWidth - 2 * m.padX;
@@ -314,19 +333,20 @@ export function pillProbes(pill: LegendPill, opts: PillOptions): PillProbes {
 		name: {
 			text: pill.name,
 			size: m.size,
-			weight: pill.muted ? MUTED_WEIGHT : opts.weight,
-			cap: pill.lead ? after(pill.lead) : inner
+			weight: pill.muted ? REGULAR_WEIGHT : opts.weight,
+			cap: pill.lead ? after(pill.lead) : inner,
+			tail: variantTail(pill.variant)
 		},
 		caption:
-			caption === null ? null : { text: caption, size: m.size, weight: MUTED_WEIGHT, cap: null },
+			caption === null ? null : { text: caption, size: m.size, weight: REGULAR_WEIGHT, cap: null },
 		subtext:
 			caption === null
 				? null
-				: { text: caption, size: m.subSize, weight: MUTED_WEIGHT, cap: inner },
+				: { text: caption, size: m.subSize, weight: REGULAR_WEIGHT, cap: inner },
 		words: pill.keys.map((k) => ({
 			text: k.word,
 			size: m.subSize,
-			weight: MUTED_WEIGHT,
+			weight: REGULAR_WEIGHT,
 			cap: after(k.sample)
 		})),
 		// A key is cut as if its group's name were as wide as a name gets: a
@@ -341,7 +361,7 @@ export function pillProbes(pill: LegendPill, opts: PillOptions): PillProbes {
 			words: group.keys.map((k) => ({
 				text: k.word,
 				size: m.subSize,
-				weight: MUTED_WEIGHT,
+				weight: REGULAR_WEIGHT,
 				cap: after(k.sample) - HEAD_SHARE * inner - m.headGap
 			}))
 		}))
@@ -372,6 +392,8 @@ export interface PillText {
 	y: number;
 	/** As drawn: cut with an ellipsis where it was measured too wide. */
 	text: string;
+	/** After `text` in the same `<text>`, in its colour. */
+	tail?: TextTail;
 	size: number;
 	weight: string;
 	muted: boolean;
@@ -389,7 +411,8 @@ export interface PillLayout {
 	samples: SampleShape[];
 }
 
-const drawn = (probe: TextProbe, fit: TextFit) => cutLine(probe.text, null, fit.kept).name;
+const drawn = (probe: TextProbe, fit: TextFit) =>
+	cutLine({ name: probe.text, variant: null, suffix: null }, fit.kept).name;
 
 /**
  * Lay one pill out: the name line, with the caption beside the name when it
@@ -397,7 +420,9 @@ const drawn = (probe: TextProbe, fit: TextFit) => cutLine(probe.text, null, fit.
  * one) closing the name line; then the key line, as small, each word and the
  * sample after it kept together and wrapped like words at the pill's width.
  * A sample always follows its text, so every text starts at the padding.
- * Groups come last, as a table (`layoutGroups`).
+ * Groups come last, as a table (`layoutGroups`). A name and its variant are one
+ * text, measured and cut as one, from the end: the variant is shortened before
+ * the name is.
  * Null until every text is measured.
  */
 export function layoutPill(
@@ -448,11 +473,13 @@ export function layoutPill(
 	const nameX = m.padX;
 	const leadRoom = pill.lead ? m.sampleGap + widthOf(pill.lead) : 0;
 	const name = of(probes.name);
+	const nameLine = cutLine({ name: pill.name, variant: pill.variant, suffix: null }, name.kept);
 	texts.push({
 		role: 'name',
 		x: nameX,
 		y: baseline,
-		text: drawn(probes.name, name),
+		text: nameLine.name,
+		tail: variantTail(nameLine.variant),
 		size: m.size,
 		weight: probes.name.weight,
 		muted: pill.muted
@@ -474,7 +501,7 @@ export function layoutPill(
 				y: baselineIn(top, m.subLineHeight, m.subSize),
 				text: drawn(probes.subtext, sub),
 				size: m.subSize,
-				weight: MUTED_WEIGHT,
+				weight: REGULAR_WEIGHT,
 				muted: true
 			});
 			widest = m.padX + sub.width;
@@ -504,7 +531,7 @@ export function layoutPill(
 			y: baseline,
 			text: drawn(probe, word),
 			size: m.subSize,
-			weight: MUTED_WEIGHT,
+			weight: REGULAR_WEIGHT,
 			muted: true
 		});
 		widest = Math.max(widest, x + width);
@@ -537,7 +564,7 @@ export function layoutPill(
 			y,
 			text: item.text,
 			size: m.subSize,
-			weight: item.sample ? MUTED_WEIGHT : headWeight(opts.weight),
+			weight: item.sample ? REGULAR_WEIGHT : headWeight(opts.weight),
 			muted: item.sample !== null
 		});
 	}

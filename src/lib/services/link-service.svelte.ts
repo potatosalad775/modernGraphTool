@@ -442,7 +442,7 @@ class LinkService {
 		// What the edit effect compares against, set first so the adoption isn't sent back.
 		this.#shared = toLinkLists(filters, lists.right !== null);
 		const adopted = this.#adopted;
-		const same = burst !== undefined && adopted !== null && adopted.burst === burst;
+		const same = burst !== undefined && adopted?.burst === burst;
 		const command = eqCommands.adoptLinked(filters, {
 			amend: same ? adopted.command : null,
 			fresh

@@ -7,6 +7,8 @@
 export const ELLIPSIS = '…';
 /** Between a row's name and its muted suffix: two no-break spaces, which SVG does not collapse. */
 export const SUFFIX_GAP = String.fromCharCode(0xa0).repeat(2);
+/** Between a name and its variant: one no-break space, so neither SVG nor a template trims it off the `<tspan>` it starts. */
+export const VARIANT_GAP = String.fromCharCode(0xa0);
 
 export interface TextFit {
 	/** Characters kept before the ellipsis; null when the whole text fits. */
@@ -84,25 +86,48 @@ function head(text: string, count: number): string {
 	return text.slice(0, split ? count - 1 : count);
 }
 
+/** The texts of one line: `name`, then `VARIANT_GAP` and `variant`, then `SUFFIX_GAP` and `suffix`. */
+export interface LineText {
+	name: string;
+	/** In the name's colour at regular weight: what tells this curve from the device's others. */
+	variant: string | null;
+	/** Muted. */
+	suffix: string | null;
+}
+
+/** How many characters of `line` come before its suffix and the gap that leads to it. */
+export const beforeSuffix = (line: LineText): number =>
+	line.name.length + (line.variant ? VARIANT_GAP.length + line.variant.length : 0);
+
 /**
- * A row's name and suffix, drawn as `name`, `SUFFIX_GAP`, `suffix`, cut after
- * `kept` characters of that line. A cut inside the suffix keeps the name whole;
- * a cut inside the name drops the suffix. `kept` counts the text as rendered, so
- * the strings must hold no runs of spaces for SVG to collapse (`legendPills` and
- * `readoutItems` collapse them). With `keepSuffix` (a fit that kept it), the cut
- * is in the name, and the suffix follows whole.
+ * `line` cut after `kept` characters of it as drawn. The text the cut falls in
+ * ends on the ellipsis and the texts after it are dropped; a cut that would keep
+ * nothing of a text but its gap puts the ellipsis on the one before. `kept`
+ * counts the text as rendered, so the strings must hold no runs of spaces for
+ * SVG to collapse (`legendPills` and `readoutItems` collapse them). With
+ * `keepSuffix` (a fit that kept it), the cut is in what comes before the suffix,
+ * and the suffix follows whole.
  */
-export function cutLine(
-	name: string,
-	suffix: string | null,
-	kept: number | null,
-	keepSuffix = false
-): { name: string; suffix: string | null } {
-	if (kept === null) return { name, suffix };
-	if (keepSuffix) return { name: trimEnd(head(name, kept)) + ELLIPSIS, suffix };
-	if (kept <= name.length || !suffix) {
-		return { name: trimEnd(head(name, kept)) + ELLIPSIS, suffix: null };
+export function cutLine(line: LineText, kept: number | null, keepSuffix = false): LineText {
+	if (kept === null) return line;
+	if (keepSuffix) return { ...cutLine({ ...line, suffix: null }, kept), suffix: line.suffix };
+	const gaps = { name: '', variant: VARIANT_GAP, suffix: SUFFIX_GAP };
+	const cut: LineText = { name: '', variant: null, suffix: null };
+	let last: keyof LineText = 'name';
+	let left = kept;
+	for (const part of ['name', 'variant', 'suffix'] as const) {
+		const text = line[part];
+		if (!text) continue;
+		const room = left - gaps[part].length;
+		const whole = room >= text.length;
+		const drawn = whole ? text : trimEnd(head(text, Math.max(0, room)));
+		if (drawn || part === 'name') {
+			cut[part] = drawn;
+			last = part;
+		}
+		if (!whole) break;
+		left = room - text.length;
 	}
-	const rest = trimEnd(head(suffix, Math.max(0, kept - name.length - SUFFIX_GAP.length)));
-	return rest ? { name, suffix: rest + ELLIPSIS } : { name: name + ELLIPSIS, suffix: null };
+	cut[last] = (cut[last] ?? '') + ELLIPSIS;
+	return cut;
 }

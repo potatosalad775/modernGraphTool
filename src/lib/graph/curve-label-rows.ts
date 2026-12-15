@@ -5,7 +5,7 @@ import {
 	type FRDataObject,
 	type FRDataPoint
 } from '#lib/types/data-types.js';
-import { curveName, curveVariant, unwrapNote, wrapNote } from '#lib/utils/curve-name.js';
+import { curveVariant, variantName, wrapNote } from '#lib/utils/curve-name.js';
 import type { EqSourceSample } from '#lib/utils/eq-source.js';
 import { sampleKeyParts } from './curve-label.js';
 import {
@@ -70,6 +70,8 @@ export interface LegendRow {
 	key: string;
 	sample: RowSample;
 	name: string;
+	/** After a header's name at regular weight (`shownVariant`); null for none, and on every other row. */
+	variant: string | null;
 	/** Muted text after the name: channels, run count, a short caption, a cut summary. */
 	suffix: string | null;
 	/** A second, smaller line under the name: an adjustment summary, a long caption. */
@@ -114,7 +116,10 @@ export interface LegendPill {
 	tint: string | null;
 	/** A sample after the name, for a pill that is its name alone: a target with no adjustment. */
 	lead: LineSample | null;
+	/** The device, or the target. */
 	name: string;
+	/** After the name at regular weight (`shownVariant`); null for none. */
+	variant: string | null;
 	/** Drawn in muted regular text, not as a name: the `+N more` pill. */
 	muted: boolean;
 	/** After the name in muted text, or on a line of its own when it does not fit there. */
@@ -221,9 +226,18 @@ const joined = (parts: (string | null | undefined)[]): string | null =>
 	parts.filter(Boolean).join(' · ') || null;
 
 /**
+ * What follows an item's name to tell it from the device's other curves: its
+ * variant's suffix as the selection list shows it (with the note of one that
+ * repeats), or what the app named the curve (`(EQ)`, `Uploaded`). It is not
+ * part of the name, so it is drawn lighter.
+ */
+const shownVariant = (e: Entry): string | null => variantName(curveVariant(e.obj)) || null;
+
+/**
  * The set caption, while the band it describes is drawn, unless the name already
  * carries it as the variant's note (compared as the name prints them: a note
- * "Deep" already reads "(Deep)" there).
+ * "Deep" already reads "(Deep)" there). As written: parentheses are the author's
+ * to add or leave out.
  */
 function setCaption(e: Entry): string | null {
 	const caption = e.obj.sampleDescription;
@@ -239,6 +253,7 @@ function tidyRow(row: LegendRow): LegendRow {
 	return {
 		...row,
 		name: collapse(row.name),
+		variant: row.variant && collapse(row.variant),
 		suffix: row.suffix && collapse(row.suffix),
 		subtext: row.subtext && collapse(row.subtext)
 	};
@@ -252,6 +267,7 @@ function tidyPill(pill: LegendPill): LegendPill {
 	return {
 		...pill,
 		name: collapse(pill.name),
+		variant: pill.variant && collapse(pill.variant),
 		caption: pill.caption && collapse(pill.caption),
 		keys: pill.keys.map((k) => ({ ...k, word: collapse(k.word) })),
 		groups: pill.groups.map((group) => ({ ...group, name: collapse(group.name) }))
@@ -303,7 +319,8 @@ function targetPill(e: Entry, style: TraceStyle): LegendPill {
 		key: e.obj.uuid,
 		tint: null,
 		lead: summary ? null : sample,
-		name: curveName(e.obj),
+		name: e.obj.identifier,
+		variant: shownVariant(e),
 		muted: false,
 		caption: null,
 		keys: summary ? [{ key: 'adjustment', sample, word: summary }] : [],
@@ -315,7 +332,8 @@ function header(e: Entry, sample: RowSample, suffix: string | null): LegendRow {
 	return {
 		key: 'item',
 		sample,
-		name: curveName(e.obj),
+		name: e.obj.identifier,
+		variant: shownVariant(e),
 		suffix,
 		subtext: null,
 		child: false,
@@ -324,7 +342,16 @@ function header(e: Entry, sample: RowSample, suffix: string | null): LegendRow {
 }
 
 function child(key: string, sample: RowSample, name: string): LegendRow {
-	return { key, sample, name, suffix: null, subtext: null, child: true, value: null };
+	return {
+		key,
+		sample,
+		name,
+		variant: null,
+		suffix: null,
+		subtext: null,
+		child: true,
+		value: null
+	};
 }
 
 /** The main trace that stands for an EQ pair's curve: the first channel as the caption lists them. */
@@ -420,7 +447,6 @@ function eqPairKeys(e: Entry, style: TraceStyle): LegendKey[] {
 
 function phonePill(e: Entry, style: TraceStyle): LegendPill {
 	const lines = listedTraces(e.traces);
-	// Muted text beside a bold name needs no parentheses to set it apart.
 	const caption = setCaption(e);
 	const pill = (
 		{ keys, groups }: Pick<LegendPill, 'keys' | 'groups'>,
@@ -429,9 +455,10 @@ function phonePill(e: Entry, style: TraceStyle): LegendPill {
 		key: e.obj.uuid,
 		tint: [...keys, ...groups.flatMap((group) => group.keys)].at(0)?.sample.color ?? null,
 		lead: null,
-		name: curveName(e.obj),
+		name: e.obj.identifier,
+		variant: shownVariant(e),
 		muted: false,
-		caption: joined([caption && unwrapNote(caption), ...notes]),
+		caption: joined([caption, ...notes]),
 		keys,
 		groups
 	});
@@ -479,6 +506,7 @@ export function morePill(more: number): LegendPill {
 		tint: null,
 		lead: null,
 		name: `+${more} more`,
+		variant: null,
 		muted: true,
 		caption: null,
 		keys: [],
@@ -518,6 +546,7 @@ export function moreRow(more: number): LegendRow {
 		key: MORE_KEY,
 		sample: null,
 		name: `+${more} more`,
+		variant: null,
 		suffix: null,
 		subtext: null,
 		child: false,

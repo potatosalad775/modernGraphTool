@@ -486,6 +486,30 @@ describe('GraphInspection', () => {
 			]);
 		});
 
+		it('draws the variant after the name, in its colour at regular weight', () => {
+			addPhone('a', 'Phone A', 80, { dispSuffix: 'Stock' });
+			hoverAt(1000);
+
+			const name = rowNodes()[0].querySelector('.inspection-name')!;
+			const variant = name.querySelector('.inspection-variant')!;
+			expect(text(variant)).toBe(' Stock');
+			expect(variant.getAttribute('font-weight')).toBe('400');
+			expect(variant.getAttribute('fill')).toBeNull();
+			expect(name.querySelector('.inspection-suffix')!.getAttribute('fill')).not.toBeNull();
+		});
+
+		it('cuts a variant too long for the card, keeping the name and dropping the suffix', () => {
+			const dispSuffix = 'An Extraordinarily Long Variant Suffix '.repeat(4).trim();
+			addPhone('a', 'Phone A', 80, { dispSuffix });
+			hoverAt(1000);
+
+			const name = rowNodes()[0].querySelector('.inspection-name') as SVGTextElement;
+			expect(text(name)).toMatch(/^Phone A An Extraordinarily.*…$/);
+			expect(text(name.querySelector('.inspection-variant'))).toMatch(/…$/);
+			expect(name.querySelector('.inspection-suffix')).toBeNull();
+			expect(name.getComputedTextLength()).toBeLessThanOrEqual(240 + 0.5);
+		});
+
 		it('prints a level below zero with a real minus sign', () => {
 			addPhone('a', 'Phone A', -2);
 			hoverAt(1000);

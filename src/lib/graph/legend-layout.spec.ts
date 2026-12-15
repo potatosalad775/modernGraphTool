@@ -34,7 +34,7 @@ import {
 	type PillOptions,
 	type TextProbe
 } from './legend-layout.js';
-import { cutLine, type TextFit } from './svg-text-fit.js';
+import { cutLine, VARIANT_GAP, type TextFit } from './svg-text-fit.js';
 
 /**
  * The legend and readout geometry against the GraphLegend card's preview: a
@@ -65,6 +65,7 @@ function row(name: string, extra: Partial<LegendRow> = {}): LegendRow {
 		key: name,
 		sample: line() as RowSample,
 		name,
+		variant: null,
 		suffix: null,
 		subtext: null,
 		child: false,
@@ -180,10 +181,14 @@ const WIDTHS: Record<string, number> = {
 	'+3 more': 43.7
 };
 
+/** A probe's text as it reads, a tail and its gap included. */
+const read = (probe: TextProbe) =>
+	(probe.text + (probe.tail?.text ?? '')).replaceAll(VARIANT_GAP, ' ');
+
 /** Every text fits: its width scaled to the probe's size. */
 const fits = (probe: TextProbe): TextFit => ({
 	kept: null,
-	width: (WIDTHS[probe.text] ?? 50) * (probe.size / 11)
+	width: (WIDTHS[read(probe)] ?? 50) * (probe.size / 11)
 });
 
 const options = (extra: Partial<PillOptions> = {}): PillOptions => ({
@@ -200,6 +205,7 @@ function pill(name: string, extra: Partial<LegendPill> = {}): LegendPill {
 		tint: '#c9731c',
 		lead: null,
 		name,
+		variant: null,
 		muted: false,
 		caption: null,
 		keys: [],
@@ -259,6 +265,62 @@ describe('layoutPill', () => {
 		expect(caption.y).toBe(layout.texts[0].y);
 		expect(caption.x).toBeCloseTo(7.7 + 176 + 6.05);
 		expect(layout.width).toBeCloseTo(caption.x + 98 + 7.7);
+	});
+
+	it("draws a name's variant after it in the same text, at regular weight", () => {
+		const layout = laid(
+			pill('Demo Sample Sets', {
+				variant: 'Pad Positions',
+				caption: '(Positional Variance)',
+				keys: channels()
+			})
+		);
+		const [name, caption] = layout.texts;
+		expect(name).toMatchObject({
+			role: 'name',
+			text: 'Demo Sample Sets',
+			weight: '650',
+			muted: false,
+			tail: { text: `${VARIANT_GAP}Pad Positions`, weight: '400' }
+		});
+		// The caption follows the variant: the two are measured as the one text they are drawn as.
+		expect(caption.role).toBe('caption');
+		expect(caption.x).toBeCloseTo(7.7 + 176 + 6.05);
+		expect(laid(pill('Sennheiser HD 600')).texts[0].tail).toBeUndefined();
+	});
+
+	it('measures a name with its variant, and apart from the same words in one weight', () => {
+		const split = pillProbes(pill('Demo Sample Sets', { variant: 'Pad Positions' }), options());
+		const whole = pillProbes(pill('Demo Sample Sets Pad Positions'), options());
+		expect(split.name).toMatchObject({
+			text: 'Demo Sample Sets',
+			weight: '650',
+			tail: { text: `${VARIANT_GAP}Pad Positions`, weight: '400' }
+		});
+		expect(split.name.cap).toBe(whole.name.cap);
+		expect(probeKey(split.name)).not.toBe(probeKey(whole.name));
+		expect(probeKey(split.name)).not.toBe(
+			probeKey(pillProbes(pill('Demo Sample Sets', { variant: 'Pad' }), options()).name)
+		);
+	});
+
+	it('cuts the variant before the name, and drops it when the name itself is cut', () => {
+		const cutAt =
+			(kept: number) =>
+			(probe: TextProbe): TextFit =>
+				probe.tail ? { kept, width: probe.cap ?? 0 } : { kept: null, width: 30 };
+		const named = pill('Demo Sample Sets', { variant: 'Pad Positions', caption: '(Fit)' });
+		// 16 characters of name, the gap, then "Pad Po".
+		const inVariant = laid(named, options(), cutAt(23));
+		expect(inVariant.texts[0]).toMatchObject({
+			text: 'Demo Sample Sets',
+			tail: { text: `${VARIANT_GAP}Pad Po…`, weight: '400' }
+		});
+		// A cut name line leaves the caption no room beside it.
+		expect(inVariant.texts[1].role).toBe('subtext');
+		const inName = laid(named, options(), cutAt(11));
+		expect(inName.texts[0].text).toBe('Demo Sample…');
+		expect(inName.texts[0].tail).toBeUndefined();
 	});
 
 	it('moves a caption that does not fit to a smaller line under the name', () => {
@@ -757,32 +819,95 @@ describe('layoutReadout', () => {
 });
 
 describe('cutLine', () => {
+	const cut = (name: string, variant: string | null, suffix: string | null, kept: number | null) =>
+		cutLine({ name, variant, suffix }, kept);
+
 	it('leaves a line that fits as it is', () => {
-		expect(cutLine('HD 600', 'L · R', null)).toEqual({ name: 'HD 600', suffix: 'L · R' });
+		expect(cut('HD 600', 'Stock', 'L · R', null)).toEqual({
+			name: 'HD 600',
+			variant: 'Stock',
+			suffix: 'L · R'
+		});
 	});
 
 	it('cuts inside the suffix first, keeping the name whole', () => {
 		// "HD 600", two spaces, then "L · R": 11 characters keep "L ·".
-		expect(cutLine('HD 600', 'L · R', 11)).toEqual({ name: 'HD 600', suffix: 'L…' });
+		expect(cut('HD 600', null, 'L · R', 11)).toEqual({
+			name: 'HD 600',
+			variant: null,
+			suffix: 'L…'
+		});
 	});
 
 	it('drops the suffix when the cut falls in the name', () => {
-		expect(cutLine('Sennheiser HD 600', 'L · R', 11)).toEqual({
+		expect(cut('Sennheiser HD 600', null, 'L · R', 11)).toEqual({
 			name: 'Sennheiser…',
+			variant: null,
 			suffix: null
 		});
 	});
 
 	it('cuts the name and keeps the suffix whole for a fit that kept it', () => {
-		expect(cutLine('Set average', 'Left', 6, true)).toEqual({ name: 'Set av…', suffix: 'Left' });
+		expect(cutLine({ name: 'Set average', variant: null, suffix: 'Left' }, 6, true)).toEqual({
+			name: 'Set av…',
+			variant: null,
+			suffix: 'Left'
+		});
+		// "Phone A", a space, then "Foam Tip": 10 characters keep "Fo" of the variant.
+		expect(cutLine({ name: 'Phone A', variant: 'Foam Tip', suffix: 'Left' }, 10, true)).toEqual({
+			name: 'Phone A',
+			variant: 'Fo…',
+			suffix: 'Left'
+		});
 	});
 
 	it('never cuts between the two halves of a surrogate pair', () => {
-		expect(cutLine('AB😀CD', null, 3)).toEqual({ name: 'AB…', suffix: null });
-		expect(cutLine('AB😀CD', null, 4)).toEqual({ name: 'AB😀…', suffix: null });
+		expect(cut('AB😀CD', null, null, 3).name).toBe('AB…');
+		expect(cut('AB😀CD', null, null, 4).name).toBe('AB😀…');
 	});
 
 	it('ends the name on the ellipsis when only the gap would survive', () => {
-		expect(cutLine('HD 600', 'L · R', 7)).toEqual({ name: 'HD 600…', suffix: null });
+		expect(cut('HD 600', null, 'L · R', 7)).toEqual({
+			name: 'HD 600…',
+			variant: null,
+			suffix: null
+		});
+	});
+
+	describe('with a variant', () => {
+		// "HD 600", a space, "Stock": 12 characters, then two spaces and "L · R".
+		it('cuts inside the suffix first, keeping the name and the variant whole', () => {
+			expect(cut('HD 600', 'Stock', 'L · R', 17)).toEqual({
+				name: 'HD 600',
+				variant: 'Stock',
+				suffix: 'L…'
+			});
+		});
+
+		it('drops the suffix when the cut falls in the variant', () => {
+			expect(cut('HD 600', 'Stock', 'L · R', 9)).toEqual({
+				name: 'HD 600',
+				variant: 'St…',
+				suffix: null
+			});
+		});
+
+		it('drops both when the cut falls in the name', () => {
+			expect(cut('HD 600', 'Stock', 'L · R', 4)).toEqual({
+				name: 'HD 6…',
+				variant: null,
+				suffix: null
+			});
+		});
+
+		it('ends on the text before a gap that alone would survive', () => {
+			expect(cut('HD 600', 'Stock', 'L · R', 7).name).toBe('HD 600…');
+			expect(cut('HD 600', 'Stock', 'L · R', 7).variant).toBeNull();
+			expect(cut('HD 600', 'Stock', 'L · R', 13)).toEqual({
+				name: 'HD 600',
+				variant: 'Stock…',
+				suffix: null
+			});
+		});
 	});
 });

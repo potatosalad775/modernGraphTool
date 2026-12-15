@@ -18,6 +18,7 @@ import { graphEngine } from '#lib/graph/GraphEngine.svelte.js';
 import { baseline } from '#lib/graph/baseline.js';
 import type { FRDataObject, SampleDisplayKey } from '#lib/types/data-types.js';
 import { runShade } from '#lib/utils/curve-palette.js';
+import { VARIANT_GAP } from '#lib/graph/svg-text-fit.js';
 
 /** Five items of two lines each: the 10 lines `MAX_ROWS` allows by default. */
 const NAMES = ['Alpha', 'Bravo Two', 'Charlie Three Long', 'Delta', 'Epsilon'];
@@ -388,6 +389,41 @@ describe('GraphContainer legend', () => {
 		);
 	});
 
+	it("draws a variant after the device's name in the same text, at regular weight", async () => {
+		frStore.clear();
+		frStore.set('p0', { ...phone('p0', 'Alpha'), dispSuffix: 'Foam Tip' });
+		await tick();
+		await settle();
+
+		const [name] = names();
+		// Exactly these characters: a space the template let in would widen the gap.
+		expect(name.textContent).toBe(`Alpha${VARIANT_GAP}Foam Tip`);
+		expect(name.getAttribute('font-weight')).toBe('650');
+		const variant = name.querySelector('.fr-graph-label-variant')!;
+		expect(variant.textContent).toBe(`${VARIANT_GAP}Foam Tip`);
+		expect(variant.getAttribute('font-weight')).toBe('400');
+		expect(variant.getAttribute('fill')).toBeNull();
+		// The pill is sized for the name and the variant together.
+		expect(chips().map((c) => c.width)).toEqual(pillWidths());
+		expect(chips()[0].width).toBeCloseTo(name.getComputedTextLength() + 1.4 * textSize(), 0);
+	});
+
+	it('cuts a variant too long for the pill and keeps the name whole', async () => {
+		frStore.clear();
+		const dispSuffix = 'An Extraordinarily Long Variant Suffix '.repeat(6).trim();
+		frStore.set('p0', { ...phone('p0', 'Alpha'), dispSuffix });
+		await tick();
+		await settle();
+
+		const [name] = names();
+		expect(name.textContent).toMatch(new RegExp(`^Alpha${VARIANT_GAP}An Extraordinarily.*…$`));
+		const { xStart, xEnd } = graphEngine.graphGeometry;
+		expect(chips()[0].width).toBeLessThanOrEqual(0.6 * (xEnd - xStart) + 0.5);
+		expect(name.getComputedTextLength()).toBeLessThanOrEqual(
+			chips()[0].width - 1.4 * textSize() + 0.5
+		);
+	});
+
 	it('re-measures a name that changes under the same item', async () => {
 		await nextFrame();
 		const before = chips()[0].width;
@@ -543,7 +579,7 @@ describe('GraphContainer legend', () => {
 			await settle();
 			const pill = document.querySelector('.fr-graph-label-pill')!;
 			const sub = pill.querySelector('.fr-graph-label-subtext')!;
-			expect(sub.textContent).toBe('Positional Variance Across Five Reseats');
+			expect(sub.textContent).toBe('(Positional Variance Across Five Reseats)');
 			expect(Number(sub.getAttribute('font-size'))).toBeCloseTo((10 / 11) * textSize());
 			expect(pill.querySelector('.fr-graph-label-caption')).toBeNull();
 
@@ -552,7 +588,7 @@ describe('GraphContainer legend', () => {
 			await settle();
 			const wide = document.querySelector('.fr-graph-label-pill')!;
 			const caption = wide.querySelector('.fr-graph-label-caption')!;
-			expect(caption.textContent).toBe('Positional Variance Across Five Reseats');
+			expect(caption.textContent).toBe('(Positional Variance Across Five Reseats)');
 			expect(caption.getAttribute('y')).toBe(wide.querySelector('text')!.getAttribute('y'));
 			expect(wide.querySelector('.fr-graph-label-subtext')).toBeNull();
 		});

@@ -13,6 +13,8 @@ export interface TextFit {
 	kept: number | null;
 	/** The width of what is drawn, ellipsis included. */
 	width: number;
+	/** The cut is before the suffix, which is drawn whole after it (`fitText` with `tailFrom`). */
+	keepSuffix?: boolean;
 }
 
 /**
@@ -26,8 +28,19 @@ export interface TextFit {
  * alone, and the row was drawn whole over a chip sized for its name. Its width
  * is the extent its characters cover, not the last end minus the first start:
  * that difference is negative for right-to-left text, which then never got cut.
+ *
+ * With `tailFrom`, the characters from that one on (a row's suffix and its gap)
+ * are the part that tells the row from its neighbours (`Set average  Left`,
+ * `Set average  Right`), so the cut is made before them and they stay whole,
+ * where that leaves at least one character of the name. Otherwise the text is
+ * cut from the end as usual.
  */
-export function fitText(node: SVGTextElement, cap: number, ellipsisWidth: number): TextFit {
+export function fitText(
+	node: SVGTextElement,
+	cap: number,
+	ellipsisWidth: number,
+	tailFrom?: number
+): TextFit {
 	const full = node.getComputedTextLength();
 	if (full <= cap) return { kept: null, width: full };
 	const count = node.getNumberOfChars();
@@ -42,15 +55,24 @@ export function fitText(node: SVGTextElement, cap: number, ellipsisWidth: number
 		max = Math.max(max, from, to);
 		extents.push(max - min);
 	}
-	const prefix = (n: number) => extents[n];
-	let lo = 0;
-	let hi = count;
-	while (lo < hi) {
-		const mid = (lo + hi + 1) >> 1;
-		if (prefix(mid) + ellipsisWidth <= cap) lo = mid;
-		else hi = mid - 1;
+	/** The most of the first `limit` characters that fit with the ellipsis and `after` more. */
+	const most = (limit: number, after: number) => {
+		let lo = 0;
+		let hi = limit;
+		while (lo < hi) {
+			const mid = (lo + hi + 1) >> 1;
+			if (extents[mid] + ellipsisWidth + after <= cap) lo = mid;
+			else hi = mid - 1;
+		}
+		return lo;
+	};
+	if (tailFrom !== undefined && tailFrom > 0 && tailFrom < count) {
+		const tail = extents[count] - extents[tailFrom];
+		const kept = most(tailFrom, tail);
+		if (kept > 0) return { kept, width: extents[kept] + ellipsisWidth + tail, keepSuffix: true };
 	}
-	return { kept: lo, width: prefix(lo) + ellipsisWidth };
+	const kept = most(count, 0);
+	return { kept, width: extents[kept] + ellipsisWidth };
 }
 
 const trimEnd = (text: string) => text.replace(/[\s·]+$/u, '');
@@ -67,14 +89,17 @@ function head(text: string, count: number): string {
  * `kept` characters of that line. A cut inside the suffix keeps the name whole;
  * a cut inside the name drops the suffix. `kept` counts the text as rendered, so
  * the strings must hold no runs of spaces for SVG to collapse (`legendPills` and
- * `readoutItems` collapse them).
+ * `readoutItems` collapse them). With `keepSuffix` (a fit that kept it), the cut
+ * is in the name, and the suffix follows whole.
  */
 export function cutLine(
 	name: string,
 	suffix: string | null,
-	kept: number | null
+	kept: number | null,
+	keepSuffix = false
 ): { name: string; suffix: string | null } {
 	if (kept === null) return { name, suffix };
+	if (keepSuffix) return { name: trimEnd(head(name, kept)) + ELLIPSIS, suffix };
 	if (kept <= name.length || !suffix) {
 		return { name: trimEnd(head(name, kept)) + ELLIPSIS, suffix: null };
 	}

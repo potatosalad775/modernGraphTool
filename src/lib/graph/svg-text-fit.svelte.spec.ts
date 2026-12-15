@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { fitText } from './svg-text-fit.js';
+import { fitText, SUFFIX_GAP } from './svg-text-fit.js';
 
 /** In the client project: a prefix is measured from character positions, which need real layout. */
 
@@ -36,5 +36,27 @@ describe('fitText', () => {
 		expect(fit.kept).toBeLessThan(content.length);
 		expect(fit.width).toBeGreaterThan(8);
 		expect(fit.width).toBeLessThanOrEqual(cap);
+	});
+
+	describe('with a tail to keep', () => {
+		const NAME = 'Set average';
+		const content = NAME + SUFFIX_GAP + 'Right';
+
+		it('cuts before the tail, which stays whole', () => {
+			const node = textNode(content);
+			const cap = node.getComputedTextLength() - 10;
+			const fit = fitText(node, cap, 8, NAME.length);
+			expect(fit.keepSuffix).toBe(true);
+			expect(fit.kept).toBeGreaterThan(0);
+			expect(fit.kept).toBeLessThan(NAME.length);
+			expect(fit.width).toBeLessThanOrEqual(cap);
+		});
+
+		it('cuts from the end where the tail leaves no room for the name', () => {
+			const node = textNode(content);
+			const fit = fitText(node, 30, 8, NAME.length);
+			expect(fit.keepSuffix).toBeUndefined();
+			expect(fit.width).toBeLessThanOrEqual(30);
+		});
 	});
 });

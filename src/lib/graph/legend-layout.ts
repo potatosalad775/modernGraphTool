@@ -167,6 +167,10 @@ export function pillMetrics(size: number) {
 		sampleGap: 0.36 * size,
 		/** Between a sample and the next curve's word on a key line: wide, so a sample reads with the word before it. */
 		keyGap: 1.2 * size,
+		/** Between a group's name and its first key. */
+		headGap: 0.7 * size,
+		/** Between two groups on one line: wider than `keyGap`, so a name reads with the keys after it. */
+		groupGap: 2 * size,
 		captionGap: 0.55 * size
 	};
 }
@@ -176,6 +180,27 @@ export const SUBTEXT_SCALE = 10 / 11;
 const LINE_HEIGHT = 1.32;
 /** The key line and captions: regular weight, whatever `TEXT_WEIGHT` makes the names. */
 export const MUTED_WEIGHT = '400';
+/**
+ * A group's name: as small as the keys after it, but heavier and in the names'
+ * colour, so it reads as their label and not as one more curve.
+ */
+export const HEAD_WEIGHT = '600';
+/**
+ * The weight a group's name is drawn at: `HEAD_WEIGHT`, or the names' own
+ * `weight` where that is lighter, so a light `TEXT_WEIGHT` does not leave the
+ * labels under an item's name bolder than the name.
+ */
+export function headWeight(weight: string): string {
+	const own = Number(weight);
+	return own > 0 && own < Number(HEAD_WEIGHT) ? weight : HEAD_WEIGHT;
+}
+/** A group's name is cut past this share of the pill's inner width, so its keys always have room. */
+const HEAD_SHARE = 0.4;
+/** Groups stack one to a line up to this many; more go side by side, in as many columns as keep to it. */
+const GROUP_ROWS = 3;
+
+/** How many groups share a line, the pill's width allowing: 1 for up to three groups, 2 for up to six. */
+export const groupColumns = (count: number) => Math.max(1, Math.ceil(count / GROUP_ROWS));
 
 /** A solid sample is this wide, in em, and a dashed one at least. */
 const SAMPLE_EM = 1.6;
@@ -275,6 +300,8 @@ export interface PillProbes {
 	subtext: TextProbe | null;
 	/** The word of each key, in order. */
 	words: TextProbe[];
+	/** Each group, in order: its name, then the word of each of its keys. */
+	groups: { head: TextProbe; words: TextProbe[] }[];
 }
 
 export function pillProbes(pill: LegendPill, opts: PillOptions): PillProbes {
@@ -301,20 +328,45 @@ export function pillProbes(pill: LegendPill, opts: PillOptions): PillProbes {
 			size: m.subSize,
 			weight: MUTED_WEIGHT,
 			cap: after(k.sample)
+		})),
+		// A key is cut as if its group's name were as wide as a name gets: a
+		// probe's cap cannot wait for the names to be measured.
+		groups: pill.groups.map((group) => ({
+			head: {
+				text: group.name,
+				size: m.subSize,
+				weight: headWeight(opts.weight),
+				cap: HEAD_SHARE * inner
+			},
+			words: group.keys.map((k) => ({
+				text: k.word,
+				size: m.subSize,
+				weight: MUTED_WEIGHT,
+				cap: after(k.sample) - HEAD_SHARE * inner - m.headGap
+			}))
 		}))
 	};
 }
 
 /** Every probe of `probes`, flat. */
 export function probeList(probes: PillProbes): TextProbe[] {
-	return [probes.name, probes.caption, probes.subtext, ...probes.words].filter((p) => p !== null);
+	const groups = probes.groups.flatMap((group) => [group.head, ...group.words]);
+	return [probes.name, probes.caption, probes.subtext, ...probes.words, ...groups].filter(
+		(p) => p !== null
+	);
 }
 
-/** How many lines a pill not yet measured is counted as: its name, and a key line if it has keys. */
-export const estimatedLines = (pill: LegendPill) => (pill.keys.length > 0 ? 2 : 1);
+/**
+ * How many lines a pill not yet measured is counted as: its name, a key line if
+ * it has keys, and its groups in the columns they take when those fit.
+ */
+export function estimatedLines(pill: LegendPill): number {
+	const groups = pill.groups.length;
+	return 1 + (pill.keys.length > 0 ? 1 : 0) + Math.ceil(groups / groupColumns(groups));
+}
 
 export interface PillText {
-	role: 'name' | 'caption' | 'subtext' | 'word';
+	role: 'name' | 'caption' | 'subtext' | 'head' | 'word';
 	x: number;
 	/** The baseline. */
 	y: number;
@@ -331,7 +383,7 @@ export interface PillLayout {
 	tint: string | null;
 	width: number;
 	height: number;
-	/** The lines it takes against `MAX_ROWS`: name, subtext and key lines. */
+	/** The lines it takes against `MAX_ROWS`: name, subtext, key lines and lines of groups. */
 	lines: number;
 	texts: PillText[];
 	samples: SampleShape[];
@@ -345,6 +397,7 @@ const drawn = (probe: TextProbe, fit: TextFit) => cutLine(probe.text, null, fit.
  * one) closing the name line; then the key line, as small, each word and the
  * sample after it kept together and wrapped like words at the pill's width.
  * A sample always follows its text, so every text starts at the padding.
+ * Groups come last, as a table (`layoutGroups`).
  * Null until every text is measured.
  */
 export function layoutPill(
@@ -459,6 +512,39 @@ export function layoutPill(
 	});
 	if (pill.keys.length > 0) top += m.subLineHeight;
 
+	// The groups: a line each, or side by side in columns.
+	const groups = layoutGroups(
+		pill.groups.map((group, n) => {
+			const { head, words } = probes.groups[n];
+			const keys = group.keys.map((key, i) => ({
+				sample: key.sample,
+				text: drawn(words[i], of(words[i])),
+				textWidth: of(words[i]).width,
+				width: of(words[i]).width + m.sampleGap + widthOf(key.sample)
+			}));
+			return { text: drawn(head, of(head)), headWidth: of(head).width, keys };
+		}),
+		right - m.padX,
+		m
+	);
+	for (const item of groups.items) {
+		const y = baselineIn(top + item.line * m.subLineHeight, m.subLineHeight, m.subSize);
+		const x = m.padX + item.x;
+		if (item.sample) sampleAt(item.sample, x + item.textWidth + m.sampleGap, y, m.subSize);
+		texts.push({
+			role: item.sample ? 'word' : 'head',
+			x,
+			y,
+			text: item.text,
+			size: m.subSize,
+			weight: item.sample ? MUTED_WEIGHT : headWeight(opts.weight),
+			muted: item.sample !== null
+		});
+	}
+	top += groups.lines * m.subLineHeight;
+	lines += groups.lines;
+	widest = Math.max(widest, m.padX + groups.width);
+
 	return {
 		key: pill.key,
 		tint: pill.tint,
@@ -468,6 +554,85 @@ export function layoutPill(
 		texts,
 		samples
 	};
+}
+
+/** One group as `layoutGroups` takes it: measured, its texts as drawn. */
+interface MeasuredGroup {
+	text: string;
+	headWidth: number;
+	/** `width` is the word, the gap and the sample after it. */
+	keys: { sample: NonNullable<RowSample>; text: string; textWidth: number; width: number }[];
+}
+
+/** A text of the groups: `x` from the pill's padding, on line `line` of the groups; a name has no sample. */
+interface GroupItem {
+	text: string;
+	textWidth: number;
+	sample: NonNullable<RowSample> | null;
+	x: number;
+	line: number;
+}
+
+/**
+ * Lay the groups out as a table, `inner` wide at most. Up to three stand one to
+ * a line; more go side by side, read across and then down, in as many columns as
+ * keep it to three lines (`groupColumns`), or in fewer where those do not fit.
+ * The names of a column line up, and so do the first keys after them. In one
+ * column a group whose keys pass `inner` wraps them under its first key; side by
+ * side nothing wraps, since the columns were chosen to fit.
+ */
+function layoutGroups(
+	groups: MeasuredGroup[],
+	inner: number,
+	m: ReturnType<typeof pillMetrics>
+): { items: GroupItem[]; lines: number; width: number } {
+	const run = (keys: MeasuredGroup['keys']) =>
+		keys.reduce((sum, key) => sum + key.width, 0) + m.keyGap * Math.max(0, keys.length - 1);
+	/** Each column of a table `count` wide: how wide its names are, and the column itself. */
+	const columns = (count: number) =>
+		Array.from({ length: count }, (_, column) => {
+			const own = groups.filter((_, i) => i % count === column);
+			const head = Math.max(0, ...own.map((group) => group.headWidth));
+			return {
+				head,
+				width: head + m.headGap + Math.max(0, ...own.map((group) => run(group.keys)))
+			};
+		});
+	const span = (count: number) =>
+		columns(count).reduce((sum, column) => sum + column.width, 0) + m.groupGap * (count - 1);
+	let count = Math.min(groups.length, groupColumns(groups.length));
+	while (count > 1 && span(count) > inner) count--;
+
+	const table = columns(count);
+	const starts = table.map((_, column) =>
+		table.slice(0, column).reduce((x, before) => x + before.width + m.groupGap, 0)
+	);
+	const items: GroupItem[] = [];
+	let line = -1;
+	let width = 0;
+	groups.forEach((group, i) => {
+		const column = i % count;
+		if (column === 0) line++;
+		const first = starts[column] + table[column].head + m.headGap;
+		items.push({
+			text: group.text,
+			textWidth: group.headWidth,
+			sample: null,
+			x: starts[column],
+			line
+		});
+		let x = first;
+		group.keys.forEach((key, k) => {
+			if (count === 1 && k > 0 && x + key.width > inner) {
+				line++;
+				x = first;
+			}
+			items.push({ text: key.text, textWidth: key.textWidth, sample: key.sample, x, line });
+			width = Math.max(width, x + key.width);
+			x += key.width + m.keyGap;
+		});
+	});
+	return { items, lines: line + 1, width };
 }
 
 /** How tall `count` stacked pills of `lines` lines in all are, at most: every line counted as a full one. */

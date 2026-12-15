@@ -204,6 +204,14 @@ describe('curveTraces', () => {
 			expect(summary(curveTraces(phone, null))).toEqual(['run:sample0_L']);
 		});
 
+		it('draws a run key listed twice once, as a hand-edited share link can carry it', () => {
+			const phone = sampleSet({
+				showAvg: false,
+				dispSamples: ['sample0_L', 'sample0_L', 'sample0_R']
+			});
+			expect(summary(curveTraces(phone, null))).toEqual(['run:sample0_L', 'run:sample0_R']);
+		});
+
 		it('does not let an undrawable key stand in for a drawn trace', () => {
 			const phone = sampleSet({ showFill: true, showAvg: false });
 			phone.dispSamples = ['sample9_L'];
@@ -391,6 +399,14 @@ describe('listedTraces', () => {
 
 		it('draws both traces but lists the run once', () => {
 			const traces = curveTraces(sampleSet({ dispSamples: ['sample0_AVG'] }), pick);
+
+			expect(summary(traces)).toEqual(['run:sample0_AVG', 'main:AVG']);
+			expect(summary(listedTraces(traces))).toEqual(['run:sample0_AVG']);
+		});
+
+		it('lists the run once when a share link names it by an alias of its key', () => {
+			const set = sampleSet({ dispSamples: ['sample00_AVG' as never, 'sample0_AVG'] });
+			const traces = curveTraces(set, pick);
 
 			expect(summary(traces)).toEqual(['run:sample0_AVG', 'main:AVG']);
 			expect(summary(listedTraces(traces))).toEqual(['run:sample0_AVG']);

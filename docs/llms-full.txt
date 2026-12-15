@@ -1814,7 +1814,7 @@ Sets the position, size, weight and row limit of the legend drawn on the graph: 
 
 * `TEXT_SIZE` : Legend text size (in px) — default `"11px"`. The lines under a name are drawn a little smaller: 10 for 11. The legend keeps this size at every graph width (see `ENLARGE_ON_PHONE`). The pointer readout uses the same size, or `12px` when this is not set, and on a graph rendered under 600px wide its text is kept at least 9 screen pixels tall.
 
-* `TEXT_WEIGHT` : Name weight (a number from 100 to 900) — default `"650"`. The label of a run in a sample set listed run by run is drawn at 600, or at this weight when this is lighter.
+* `TEXT_WEIGHT` : Name weight (a number from 100 to 900) — default `"650"`. It applies to the name of the device or target. A variant’s `suffix` after it, such as `Foam Tip`, is always drawn at regular weight (400), as are the caption and the lines under the name. The one exception is the label of a run in a sample set listed run by run: it is drawn at 600, or at this weight when this is lighter.
 
 * `MAX_ROWS` : The most lines the legend shows, at every graph width — default `10`. Every line of a pill counts: its name, a caption that moved under the name, and each line of samples. A pill is shown whole or left out; past the limit, a `+N more` pill ends the list. The first pill is always shown, even when it alone has more lines than the limit. With `ENLARGE_ON_PHONE`, fewer lines are shown on a narrow graph when the pills would otherwise stand taller than the plot.
 
@@ -3776,7 +3776,7 @@ And `samples`, in object form:
 * `files` (Array of Strings): Explicit base filename per run, loaded as `{name} L.txt` and `{name} R.txt`. Use this **or** `count`, not both.
 * `labels` (Array of Strings, Optional): A human-readable name per run — shown in the sample picker and on the graph label, e.g. `HD 600 Leather Pad (Center, R)`. Defaults to the `files` values, or to “Sample 1”, “Sample 2”… for the `count` form.
 * `display` (Array of Strings, Optional): Any combination of `avg`, `curves` and `fill`. Seeds the toggles; the user can still change them per curve. Defaults to `SAMPLES.DEFAULT_DISPLAY` in `config.js`.
-* `description` (String, Optional): A short caption for the set, describing what varies, e.g. `"(Fit Position)"`, `"(Rig Variance)"`, `"(Insertion Depth)"`. It is shown beside the device name and added to the graph label while the deviation fill is on, so keep it short.
+* `description` (String, Optional): A short caption for the set, describing what varies, e.g. `"(Fit Position)"`, `"(Rig Variance)"`, `"(Insertion Depth)"`. It is shown beside the device name and added to the graph label while the deviation fill is on, so keep it short. It is shown as written: put it in parentheses if you want them.
 
 Two descriptions, two places
 
@@ -5970,9 +5970,11 @@ Everything that isn’t the app bundle itself (data, config, theme, Preference B
 
 ### v2.4.4
 
+* Feat: In the legend and the pointer readout, only the device’s name is bold now. What follows it to tell one of the device’s curves from another, a variant’s `suffix` such as `Foam Tip` or `Pad Positions`, is drawn at regular weight in the same colour, as the Graphs panel already shows the two on separate lines. So is what the app adds to a name, such as `(EQ)` or `Uploaded`. Before, the name and the suffix ran together in bold, so it was hard to see where the name ended. See [`LABEL`](/modernGraphTool/docs/guide-for-admins/customize-page/#label). (#178)
 * Fix: In the legend, a sample set whose curves are drawn for more than one channel is now listed run by run. Under the name, each run has its label in bold, then `Left`, `Right` or `AVG` for each channel it is drawn for, each followed by a sample of that curve’s line. The set’s own average comes first, as `Set average`. Up to three of these take a line each; with more, two or more share a line where the pill is wide enough, so the pill stays short. While a device’s EQ curve is drawn with it, the pill keeps its single key line instead, with each run named once. Before, a run had a single sample however many of its channels were drawn, and the channels were only named after the device’s name, so a run’s second channel had no sample to tell it by. See [`LABEL`](/modernGraphTool/docs/guide-for-admins/customize-page/#label). (#174)
 * Fix: The legend and the pointer readout now call a sample set’s own average `Set average` wherever it is drawn beside the set’s runs, whatever its channel. Before, it read `AVG`, `Average Left` or `Average Right`, and `AVG` is also the channel that averages left and right. When every curve of a set is drawn for one channel, the legend says that channel once, after the device’s name. (#174)
 * Fix: The pointer readout now lists a sample set’s curves in the legend’s order: the set’s average, then run by run, each left, right, then `AVG`, whatever was ticked first. On a narrow phone, a row too long for the card keeps its channel and shortens the name before it (`Set av… Left`), so the left and right rows no longer read the same. (#177)
+* Fix: The legend now shows a sample set’s caption (`samples.description`) as it is written. Since v2.4.3 it left out a pair of parentheses around the whole caption, so `"(Positional Variance)"` read `Positional Variance`. See [Sample Sets](/modernGraphTool/docs/guide-for-admins/manage-data/#sample-sets). (#178)
 
 ### v2.4.3
 

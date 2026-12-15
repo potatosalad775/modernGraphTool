@@ -345,7 +345,8 @@ Variation 파일들이 같은 접두사를 공유하지만 뒷부분이 명확�
   `SAMPLES.DEFAULT_DISPLAY`를 따릅니다.
 - `description` (문자열, 선택) — 무엇이 달라지는지 나타내는 세트의 짧은 캡션입니다(예:
   `"(Fit Position)"`, `"(Rig Variance)"`, `"(Insertion Depth)"`). 기기 이름 옆에 표시되고,
-  편차 음영이 켜져 있으면 그래프 라벨에도 붙으므로 짧게 쓰세요.
+  편차 음영이 켜져 있으면 그래프 라벨에도 붙으므로 짧게 쓰세요. 작성한 그대로 표시되므로,
+  괄호로 감싸고 싶다면 괄호까지 직접 넣으세요.
 
 :::note[두 가지 description, 두 곳]
 variant의 `description`과 `samples.description`은 합쳐지지 않습니다. variant 선택기는

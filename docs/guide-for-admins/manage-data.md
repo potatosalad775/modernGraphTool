@@ -349,7 +349,7 @@ And `samples`, in object form:
 - `description` (String, Optional): A short caption for the set, describing what varies,
   e.g. `"(Fit Position)"`, `"(Rig Variance)"`, `"(Insertion Depth)"`. It is shown beside
   the device name and added to the graph label while the deviation fill is on, so keep it
-  short.
+  short. It is shown as written: put it in parentheses if you want them.
 
 :::note[Two descriptions, two places]
 A variant's own `description` and its `samples.description` don't merge. The variant

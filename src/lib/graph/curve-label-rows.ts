@@ -5,7 +5,7 @@ import {
 	type FRDataObject,
 	type FRDataPoint
 } from '#lib/types/data-types.js';
-import { curveName, curveVariant, unwrapNote, wrapNote } from '#lib/utils/curve-name.js';
+import { curveName, curveVariant, wrapNote } from '#lib/utils/curve-name.js';
 import type { EqSourceSample } from '#lib/utils/eq-source.js';
 import { sampleKeyParts } from './curve-label.js';
 import {
@@ -223,7 +223,8 @@ const joined = (parts: (string | null | undefined)[]): string | null =>
 /**
  * The set caption, while the band it describes is drawn, unless the name already
  * carries it as the variant's note (compared as the name prints them: a note
- * "Deep" already reads "(Deep)" there).
+ * "Deep" already reads "(Deep)" there). As written: parentheses are the author's
+ * to add or leave out.
  */
 function setCaption(e: Entry): string | null {
 	const caption = e.obj.sampleDescription;
@@ -420,7 +421,6 @@ function eqPairKeys(e: Entry, style: TraceStyle): LegendKey[] {
 
 function phonePill(e: Entry, style: TraceStyle): LegendPill {
 	const lines = listedTraces(e.traces);
-	// Muted text beside a bold name needs no parentheses to set it apart.
 	const caption = setCaption(e);
 	const pill = (
 		{ keys, groups }: Pick<LegendPill, 'keys' | 'groups'>,
@@ -431,7 +431,7 @@ function phonePill(e: Entry, style: TraceStyle): LegendPill {
 		lead: null,
 		name: curveName(e.obj),
 		muted: false,
-		caption: joined([caption && unwrapNote(caption), ...notes]),
+		caption: joined([caption, ...notes]),
 		keys,
 		groups
 	});

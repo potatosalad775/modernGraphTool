@@ -543,7 +543,7 @@ describe('GraphContainer legend', () => {
 			await settle();
 			const pill = document.querySelector('.fr-graph-label-pill')!;
 			const sub = pill.querySelector('.fr-graph-label-subtext')!;
-			expect(sub.textContent).toBe('Positional Variance Across Five Reseats');
+			expect(sub.textContent).toBe('(Positional Variance Across Five Reseats)');
 			expect(Number(sub.getAttribute('font-size'))).toBeCloseTo((10 / 11) * textSize());
 			expect(pill.querySelector('.fr-graph-label-caption')).toBeNull();
 
@@ -552,7 +552,7 @@ describe('GraphContainer legend', () => {
 			await settle();
 			const wide = document.querySelector('.fr-graph-label-pill')!;
 			const caption = wide.querySelector('.fr-graph-label-caption')!;
-			expect(caption.textContent).toBe('Positional Variance Across Five Reseats');
+			expect(caption.textContent).toBe('(Positional Variance Across Five Reseats)');
 			expect(caption.getAttribute('y')).toBe(wide.querySelector('text')!.getAttribute('y'));
 			expect(wide.querySelector('.fr-graph-label-subtext')).toBeNull();
 		});

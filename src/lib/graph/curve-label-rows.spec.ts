@@ -205,13 +205,13 @@ describe('legendPills', () => {
 			expect(pill.keys[0].sample).toEqual({ kind: 'band', color: '#00ff00', opacity: 0.3 });
 		});
 
-		it('captions the name while the band is drawn, without the parentheses', () => {
+		it('captions the name while the band is drawn, as the caption is written', () => {
 			const obj = (caption: string, showFill = true) =>
 				sampleSet({ showFill, sampleDescription: caption });
-			expect(legendPills(input([obj('(Positional Variance)')]))[0].caption).toBe(
-				'Positional Variance'
-			);
-			expect(legendPills(input([obj('(L) and (R)')]))[0].caption).toBe('(L) and (R)');
+			const caption = (written: string) => legendPills(input([obj(written)]))[0].caption;
+			expect(caption('(Positional Variance)')).toBe('(Positional Variance)');
+			expect(caption('Pad wear')).toBe('Pad wear');
+			expect(caption('(L) and (R)')).toBe('(L) and (R)');
 			expect(legendPills(input([obj('Pad wear', false)]))[0].caption).toBeNull();
 		});
 
@@ -240,7 +240,7 @@ describe('legendPills', () => {
 
 			it('still prints a caption that differs from the note', () => {
 				const obj = labelled({ description: 'Deep', sampleDescription: '(Fit)' }, '(Fit)');
-				expect(reads(legendPills(input([obj]))[0])).toEqual(['Phone A Foam (Deep)  Fit', 'AVG']);
+				expect(reads(legendPills(input([obj]))[0])).toEqual(['Phone A Foam (Deep)  (Fit)', 'AVG']);
 			});
 		});
 	});
@@ -329,7 +329,15 @@ describe('legendPills', () => {
 				showFill: true,
 				sampleDescription: '(Positional Variance)'
 			});
-			expect(reads(pill)).toEqual(['Phone A  Positional Variance', 'Center: Left | Right']);
+			expect(reads(pill)).toEqual(['Phone A  (Positional Variance)', 'Center: Left | Right']);
+		});
+
+		it('names the one channel after the caption', () => {
+			const pill = picked(['sample0_L', 'sample1_L'], {
+				showFill: true,
+				sampleDescription: '(Positional Variance)'
+			});
+			expect(reads(pill)).toEqual(['Phone A  (Positional Variance) · Left', 'Center | Front']);
 		});
 
 		it('groups the EQ source run, which stands in for the average, as a run', () => {

@@ -293,13 +293,15 @@ function fillTraces(obj: FRDataObject, ghost: boolean): FillTrace[] {
 function runTraces(obj: FRDataObject): RunTrace[] {
 	const traces: RunTrace[] = [];
 	// A key a share link carries twice draws one curve: every reader keys by it.
+	// The key is the canonical one, so an alias (`sample00_L`) is the same curve
+	// too, and matches the EQ source run's `runKey` in `listedTraces`.
 	const seen = new Set<string>();
-	for (const key of obj.dispSamples ?? []) {
-		const parts = sampleKeyParts(obj, key);
+	for (const listed of obj.dispSamples ?? []) {
+		const parts = sampleKeyParts(obj, listed);
 		if (!parts) continue;
-		const curve = `${parts.index}/${parts.channel}`;
-		if (seen.has(curve)) continue;
-		seen.add(curve);
+		const key = sampleKey(parts.index, parts.channel);
+		if (seen.has(key)) continue;
+		seen.add(key);
 		const channel = obj.samples?.[parts.index]?.[parts.channel];
 		if (!channel) continue;
 		traces.push({

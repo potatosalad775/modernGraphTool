@@ -404,6 +404,14 @@ describe('listedTraces', () => {
 			expect(summary(listedTraces(traces))).toEqual(['run:sample0_AVG']);
 		});
 
+		it('lists the run once when a share link names it by an alias of its key', () => {
+			const set = sampleSet({ dispSamples: ['sample00_AVG' as never, 'sample0_AVG'] });
+			const traces = curveTraces(set, pick);
+
+			expect(summary(traces)).toEqual(['run:sample0_AVG', 'main:AVG']);
+			expect(summary(listedTraces(traces))).toEqual(['run:sample0_AVG']);
+		});
+
 		it('lists the ghost row when that run is not shown as a run', () => {
 			const traces = curveTraces(sampleSet({ dispSamples: ['sample1_AVG'] }), pick);
 

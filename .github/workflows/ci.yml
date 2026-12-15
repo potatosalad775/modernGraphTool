@@ -1,6 +1,7 @@
 name: CI
 
-# Lint, typecheck, test and build on every PR and every push to main.
+# Lint, typecheck, test and build on every PR and every push to main, and once more as the gate
+# of publish.yml, on the commit a release is cut from.
 #
 # The app is tested across browser engines, not operating systems: the smoke job
 # boots the built output in Chromium, WebKit and Firefox.
@@ -18,6 +19,7 @@ on:
       - main
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

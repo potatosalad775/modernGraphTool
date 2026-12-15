@@ -1,4 +1,5 @@
-// Cuts a release: bumps the version, pushes main, then starts the Release and Deploy CDN workflows.
+// Cuts a release: runs the checks, bumps the version, pushes main, then starts the Publish workflow,
+// which runs CI on that commit and only then the Release and Deploy CDN workflows.
 //
 // Usage: npm run release -- [patch|minor|major|X.Y.Z] [--yes] [--dry-run]
 // With no version, releases the package.json version as it stands, for a bump that is already
@@ -12,7 +13,9 @@ const CHANGELOGS = [
 	'docs/src/content/docs/changelog.mdx',
 	'docs/src/content/docs/ko/changelog.mdx'
 ];
-const WORKFLOWS = ['release.yml', 'deploy.yml'];
+const WORKFLOW = 'publish.yml';
+// What CI's quality job runs. A failure here stops the release before anything is committed.
+const CHECKS = ['lint', 'check', 'test'];
 const BRANCH = 'main';
 
 const args = process.argv.slice(2);
@@ -30,7 +33,7 @@ const read = (command, ...commandArgs) =>
 		encoding: 'utf8',
 		stdio: ['ignore', 'pipe', 'pipe']
 	}).trim();
-// A step that changes something: printed always, run unless --dry-run.
+// A step that changes something or takes minutes: printed always, run unless --dry-run.
 const run = (command, ...commandArgs) => {
 	console.log(`$ ${command} ${commandArgs.join(' ')}`);
 	if (dryRun) return;
@@ -107,7 +110,7 @@ for (const file of CHANGELOGS) {
 
 console.log(bumping ? `Release ${tag} (bump from v${current})` : `Release ${tag}`);
 console.log(
-	`  ${bumping ? 'commits the bump, ' : ''}pushes ${BRANCH}, runs ${WORKFLOWS.join(' and ')}`
+	`  runs ${CHECKS.join(', ')}, ${bumping ? 'commits the bump, ' : ''}pushes ${BRANCH}, starts ${WORKFLOW}`
 );
 if (!yes && !dryRun) {
 	if (!process.stdin.isTTY) fail('pass --yes to release without a prompt.');
@@ -117,6 +120,9 @@ if (!yes && !dryRun) {
 	if (!/^y(es)?$/i.test(answer.trim())) fail('cancelled.');
 }
 
+for (const check of CHECKS) {
+	run('npm', 'run', check);
+}
 if (bumping) {
 	run('npm', 'version', version, '--no-git-tag-version');
 	run(
@@ -131,10 +137,10 @@ if (bumping) {
 	);
 }
 run('git', 'push', 'origin', BRANCH);
-for (const workflow of WORKFLOWS) {
-	run('gh', 'workflow', 'run', workflow, '--ref', BRANCH);
-}
+run('gh', 'workflow', 'run', WORKFLOW, '--ref', BRANCH);
 
 console.log(
-	dryRun ? '\nDry run: nothing changed.' : `\n${tag} is on its way. Watch with: gh run list`
+	dryRun
+		? '\nDry run: nothing changed.'
+		: `\n${tag} is released once CI passes. Watch with: gh run watch`
 );

@@ -1802,7 +1802,7 @@ Sets the default display range for the Y-axis (dB).
 
 #### `LABEL`
 
-Sets the position, size, weight and row limit of the legend drawn on the graph: one pill per Phone/Target, with its name and, under it, a word that names each of its lines (`Left`, `Right`, a sample run’s label) followed by a sample of that line. Optional — the defaults below produce the layout modernGraphTool ships with, so set this only to move or resize the legend.
+Sets the position, size, weight and row limit of the legend drawn on the graph: one pill per Phone/Target, with its name and, under it, a word that names each of its lines (`Left`, `Right`, a sample run’s label) followed by a sample of that line. A sample set whose curves are drawn for more than one channel is listed run by run instead: each run’s label, then `Left`, `Right` or `AVG` with a sample for each channel it is drawn for. Up to three runs take a line each; with more, two or more share a line where the pill is wide enough, and each takes a line of its own where it is not. One exception: while a device’s EQ curve is drawn with it, the pill keeps a single key line (`With EQ`, `Before EQ`, then each run’s label once, with one sample), and the channels follow the device’s name. Optional — the defaults below produce the layout modernGraphTool ships with, so set this only to move or resize the legend.
 
 * `LOCATION` : Legend corner — default `BOTTOM_LEFT`
   * Choose from `BOTTOM_LEFT`, `BOTTOM_RIGHT`, `TOP_LEFT`, `TOP_RIGHT`. In a right-hand corner the pills line up on their right edges; the text inside each one still reads from the left.
@@ -1814,7 +1814,7 @@ Sets the position, size, weight and row limit of the legend drawn on the graph: 
 
 * `TEXT_SIZE` : Legend text size (in px) — default `"11px"`. The lines under a name are drawn a little smaller: 10 for 11. The legend keeps this size at every graph width (see `ENLARGE_ON_PHONE`). The pointer readout uses the same size, or `12px` when this is not set, and on a graph rendered under 600px wide its text is kept at least 9 screen pixels tall.
 
-* `TEXT_WEIGHT` : Name weight (a number from 100 to 900) — default `"650"`.
+* `TEXT_WEIGHT` : Name weight (a number from 100 to 900) — default `"650"`. The label of a run in a sample set listed run by run is drawn at 600, or at this weight when this is lighter.
 
 * `MAX_ROWS` : The most lines the legend shows, at every graph width — default `10`. Every line of a pill counts: its name, a caption that moved under the name, and each line of samples. A pill is shown whole or left out; past the limit, a `+N more` pill ends the list. The first pill is always shown, even when it alone has more lines than the limit. With `ENLARGE_ON_PHONE`, fewer lines are shown on a narrow graph when the pills would otherwise stand taller than the plot.
 
@@ -5967,6 +5967,12 @@ Full explanation and worked examples: [Why `BASE_PATH` is almost always required
 Everything that isn’t the app bundle itself (data, config, theme, Preference Bound files) is identical between the two options. You can switch back and forth by swapping your `index.html` file and optionally adding or removing the `CDN_MODE` section from `config.js`. There’s no lock-in.
 
 # modernGraphTool v2 Changelog
+
+### v2.4.4
+
+* Fix: In the legend, a sample set whose curves are drawn for more than one channel is now listed run by run. Under the name, each run has its label in bold, then `Left`, `Right` or `AVG` for each channel it is drawn for, each followed by a sample of that curve’s line. The set’s own average comes first, as `Set average`. Up to three of these take a line each; with more, two or more share a line where the pill is wide enough, so the pill stays short. While a device’s EQ curve is drawn with it, the pill keeps its single key line instead, with each run named once. Before, a run had a single sample however many of its channels were drawn, and the channels were only named after the device’s name, so a run’s second channel had no sample to tell it by. See [`LABEL`](/modernGraphTool/docs/guide-for-admins/customize-page/#label). (#174)
+* Fix: The legend and the pointer readout now call a sample set’s own average `Set average` wherever it is drawn beside the set’s runs, whatever its channel. Before, it read `AVG`, `Average Left` or `Average Right`, and `AVG` is also the channel that averages left and right. When every curve of a set is drawn for one channel, the legend says that channel once, after the device’s name. (#174)
+* Fix: The pointer readout now lists a sample set’s curves in the legend’s order: the set’s average, then run by run, each left, right, then `AVG`, whatever was ticked first. On a narrow phone, a row too long for the card keeps its channel and shortens the name before it (`Set av… Left`), so the left and right rows no longer read the same. (#177)
 
 ### v2.4.3
 

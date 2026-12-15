@@ -433,6 +433,17 @@ describe('layoutPill', () => {
 			expect(layout.width).toBeCloseTo(7.7 + COLUMN + 7.7);
 		});
 
+		it('draws a group name no heavier than a lighter TEXT_WEIGHT makes the item names', () => {
+			const weights = (weight: string) => [
+				...heads(laid(two, options({ weight }))).map((t) => t.weight),
+				pillProbes(two, options({ weight })).groups[0].head.weight
+			];
+			expect(weights('400')).toEqual(['400', '400', '400']);
+			expect(weights('900')).toEqual([HEAD_WEIGHT, HEAD_WEIGHT, HEAD_WEIGHT]);
+			// Not a number: the default.
+			expect(weights('bold')).toEqual([HEAD_WEIGHT, HEAD_WEIGHT, HEAD_WEIGHT]);
+		});
+
 		it('wraps the keys of a group too long for one line under its first key', () => {
 			const wide = pill('Set', {
 				groups: [group('Center', 'Left', 'Right', 'AVG'), group('Front', 'Left')]
@@ -760,6 +771,10 @@ describe('cutLine', () => {
 			name: 'Sennheiser…',
 			suffix: null
 		});
+	});
+
+	it('cuts the name and keeps the suffix whole for a fit that kept it', () => {
+		expect(cutLine('Set average', 'Left', 6, true)).toEqual({ name: 'Set av…', suffix: 'Left' });
 	});
 
 	it('never cuts between the two halves of a surrogate pair', () => {

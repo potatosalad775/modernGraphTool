@@ -192,11 +192,14 @@ function bandSample(e: Entry, fill: FillTrace, style: TraceStyle): BandSample {
 	return { kind: 'band', color: fill.color, opacity: style.fillOpacity * stroke.opacity };
 }
 
-/** The runs listed, one per run of the set (the first channel shown stands for it), in order. */
+/**
+ * The runs listed, one per run of the set (the first channel shown stands for
+ * it), in the set's order, whatever was picked first.
+ */
 function runsByIndex(lines: LineTrace[]): RunTrace[] {
 	const runs = new Map<number, RunTrace>();
 	for (const t of lines) if (t.kind === 'run' && !runs.has(t.index)) runs.set(t.index, t);
-	return [...runs.values()];
+	return [...runs.values()].sort((a, b) => a.index - b.index);
 }
 
 /** A channel as the key line and the readout name it. */
@@ -628,26 +631,29 @@ function readoutChildren(e: Entry, eqChannel: string | null, style: TraceStyle):
 		return [
 			...eqd.map((t) => valueRow(withEq, t, 'With EQ', joined([channelOf(t), eqOffset]))),
 			...before.map((t) => valueRow(e, t, 'Before EQ', joined([channelOf(t), offset]))),
-			...curveRows(rest, (t, name, suffix) => valueRow(e, t, name, joined([suffix, offset])))
+			...curveRows(e, rest, (t, name, suffix) => valueRow(e, t, name, joined([suffix, offset])))
 		];
 	}
-	return curveRows(lines, (t, name, suffix) => valueRow(e, t, name, suffix));
+	return curveRows(e, lines, (t, name, suffix) => valueRow(e, t, name, suffix));
 }
 
 /**
  * A row per curve: a run by its label (`Center  Left`); an average by its channel
  * (`Left`), or as `Set average  Left` beside runs, so it is not read as a run's;
- * the EQ source run standing in for the average by that run's label.
+ * the EQ source run standing in for the average by that run's label. A set's
+ * rows are in the legend's order (`setCurves`): its average, then run by run,
+ * each left, right, average.
  */
 function curveRows<T>(
+	e: Entry,
 	lines: LineTrace[],
 	row: (trace: LineTrace, name: string, suffix: string | null) => T
 ): T[] {
-	const hasRuns = lines.some((t) => t.kind === 'run');
-	return lines.map((t) => {
-		const channel = CHANNEL_WORD[t.channel];
-		if (t.kind === 'run') return row(t, t.label, channel);
-		if (t.fromRun && t.runLabel) return row(t, t.runLabel, channel);
-		return hasRuns ? row(t, SET_AVERAGE, channel) : row(t, channel, null);
-	});
+	const sets = setCurves(e, lines);
+	if (!sets) return lines.map((t) => row(t, CHANNEL_WORD[t.channel], null));
+	return sets.flatMap(({ name, traces }) =>
+		[...traces]
+			.sort((a, b) => CHANNELS.indexOf(a.channel) - CHANNELS.indexOf(b.channel))
+			.map((t) => row(t, name, CHANNEL_WORD[t.channel]))
+	);
 }

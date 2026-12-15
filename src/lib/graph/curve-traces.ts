@@ -292,9 +292,14 @@ function fillTraces(obj: FRDataObject, ghost: boolean): FillTrace[] {
 
 function runTraces(obj: FRDataObject): RunTrace[] {
 	const traces: RunTrace[] = [];
+	// A key a share link carries twice draws one curve: every reader keys by it.
+	const seen = new Set<string>();
 	for (const key of obj.dispSamples ?? []) {
 		const parts = sampleKeyParts(obj, key);
 		if (!parts) continue;
+		const curve = `${parts.index}/${parts.channel}`;
+		if (seen.has(curve)) continue;
+		seen.add(curve);
 		const channel = obj.samples?.[parts.index]?.[parts.channel];
 		if (!channel) continue;
 		traces.push({

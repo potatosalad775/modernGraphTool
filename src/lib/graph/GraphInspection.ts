@@ -288,7 +288,10 @@ class GraphInspection {
 		const cut: number[] = [];
 		for (const [i, node] of nodes.entries()) {
 			if (node.fit) continue;
-			node.fit = fitText(node.name.node() as SVGTextElement, cap, ellipsis);
+			// A curve's row is told from its neighbours by its suffix (its channel): cut its name instead.
+			const row = rows[i];
+			const tailFrom = row.child && row.suffix ? row.name.length : undefined;
+			node.fit = fitText(node.name.node() as SVGTextElement, cap, ellipsis, tailFrom);
 			if (node.fit.kept !== null) cut.push(i);
 		}
 		const valueWidths = nodes.map((node) =>
@@ -297,7 +300,8 @@ class GraphInspection {
 
 		// Write: the cut names, then the layout.
 		for (const i of cut) {
-			const line = cutLine(rows[i].name, rows[i].suffix, nodes[i].fit?.kept ?? null);
+			const fit = nodes[i].fit;
+			const line = cutLine(rows[i].name, rows[i].suffix, fit?.kept ?? null, fit?.keepSuffix);
 			writeName(nodes[i].name, rows[i], line.name, line.suffix, size, this._config.weight);
 		}
 		const layout = layoutReadout({

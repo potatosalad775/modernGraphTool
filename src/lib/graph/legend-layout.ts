@@ -185,6 +185,15 @@ export const MUTED_WEIGHT = '400';
  * colour, so it reads as their label and not as one more curve.
  */
 export const HEAD_WEIGHT = '600';
+/**
+ * The weight a group's name is drawn at: `HEAD_WEIGHT`, or the names' own
+ * `weight` where that is lighter, so a light `TEXT_WEIGHT` does not leave the
+ * labels under an item's name bolder than the name.
+ */
+export function headWeight(weight: string): string {
+	const own = Number(weight);
+	return own > 0 && own < Number(HEAD_WEIGHT) ? weight : HEAD_WEIGHT;
+}
 /** A group's name is cut past this share of the pill's inner width, so its keys always have room. */
 const HEAD_SHARE = 0.4;
 /** Groups stack one to a line up to this many; more go side by side, in as many columns as keep to it. */
@@ -323,7 +332,12 @@ export function pillProbes(pill: LegendPill, opts: PillOptions): PillProbes {
 		// A key is cut as if its group's name were as wide as a name gets: a
 		// probe's cap cannot wait for the names to be measured.
 		groups: pill.groups.map((group) => ({
-			head: { text: group.name, size: m.subSize, weight: HEAD_WEIGHT, cap: HEAD_SHARE * inner },
+			head: {
+				text: group.name,
+				size: m.subSize,
+				weight: headWeight(opts.weight),
+				cap: HEAD_SHARE * inner
+			},
 			words: group.keys.map((k) => ({
 				text: k.word,
 				size: m.subSize,
@@ -523,7 +537,7 @@ export function layoutPill(
 			y,
 			text: item.text,
 			size: m.subSize,
-			weight: item.sample ? MUTED_WEIGHT : HEAD_WEIGHT,
+			weight: item.sample ? MUTED_WEIGHT : headWeight(opts.weight),
 			muted: item.sample !== null
 		});
 	}

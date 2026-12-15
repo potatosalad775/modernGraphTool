@@ -204,6 +204,14 @@ describe('curveTraces', () => {
 			expect(summary(curveTraces(phone, null))).toEqual(['run:sample0_L']);
 		});
 
+		it('draws a run key listed twice once, as a hand-edited share link can carry it', () => {
+			const phone = sampleSet({
+				showAvg: false,
+				dispSamples: ['sample0_L', 'sample0_L', 'sample0_R']
+			});
+			expect(summary(curveTraces(phone, null))).toEqual(['run:sample0_L', 'run:sample0_R']);
+		});
+
 		it('does not let an undrawable key stand in for a drawn trace', () => {
 			const phone = sampleSet({ showFill: true, showAvg: false });
 			phone.dispSamples = ['sample9_L'];

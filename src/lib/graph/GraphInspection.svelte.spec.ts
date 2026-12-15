@@ -393,6 +393,26 @@ describe('GraphInspection', () => {
 			expect(dots()).toHaveLength(5);
 		});
 
+		it('keeps the channel of a curve whose name is too long for a narrow phone, cutting the name', () => {
+			frStore.delete('a');
+			addPhone('set', 'Set', 80, {
+				dispChannel: ['L', 'R'],
+				samples: [{ label: 'Center', L: channel(81), R: channel(79) }],
+				dispSamples: ['sample0_L']
+			} as Partial<FRDataObject>);
+			engine.renderedWidth = 320;
+			hoverAt(1000);
+
+			const lines = readout();
+			expect(lines[1]).toMatch(/^Set.*… {2}Left = \+80\.0 dB$/);
+			expect(lines[2]).toMatch(/^Set.*… {2}Right = \+78\.0 dB$/);
+			expect(lines[3]).toBe('Center  Left = +81.0 dB');
+			// Still within the cap, so the card stays beside the pointer.
+			const { x, width } = card();
+			const pointer = engine.xScale(1000);
+			expect(x >= pointer || x + width <= pointer).toBe(true);
+		});
+
 		it("shrinks its text, not the legend's, where a large TEXT_SIZE would not fit beside the pointer", () => {
 			addPhone('b', 'An Extraordinarily Long Headphone Name '.repeat(4).trim(), 70);
 			(inspection as unknown as { _config: { readoutTextSize: number } })._config.readoutTextSize =

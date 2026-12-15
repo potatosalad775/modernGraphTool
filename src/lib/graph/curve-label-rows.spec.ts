@@ -403,6 +403,14 @@ describe('legendPills', () => {
 			expect(reads(pill)).toEqual(['Phone A  Front · AVG', 'With EQ | Before EQ | Center | Front']);
 		});
 
+		it("keys the runs in the set's order, whatever was picked first", () => {
+			const set = sampleSet({ showAvg: false, dispSamples: ['sample1_AVG', 'sample0_AVG'] });
+			const eqSet = { ...eqCurve, dispChannel: ['AVG'] } as FRDataObject;
+			const run: LiveEq = { sourceUuid: 'a', sample: { index: 1, variant: '' }, curveUuid: 'eq' };
+			const [pill] = legendPills(input([set, eqSet], run));
+			expect(reads(pill)[1]).toBe('With EQ | Before EQ | Center | Front');
+		});
+
 		it('keeps its one key line when the runs are drawn for two channels', () => {
 			const set = sampleSet({ showAvg: false, dispSamples: ['sample0_L', 'sample0_R'] });
 			const eqSet = { ...eqCurve, dispChannel: ['AVG'] } as FRDataObject;
@@ -514,6 +522,22 @@ describe('readoutItems', () => {
 		expect(readoutItems(input([set]))[0].rows.map(line)).toEqual([
 			'Phone A',
 			'Set average  Left',
+			'Front  Left'
+		]);
+	});
+
+	it('lists a set as the legend does: its average, then run by run, left, right, average', () => {
+		const set = sampleSet({
+			dispChannel: ['R', 'L'],
+			dispSamples: ['sample1_L', 'sample0_AVG', 'sample0_R', 'sample0_L']
+		});
+		expect(readoutItems(input([set]))[0].rows.map(line)).toEqual([
+			'Phone A',
+			'Set average  Left',
+			'Set average  Right',
+			'Center  Left',
+			'Center  Right',
+			'Center  AVG',
 			'Front  Left'
 		]);
 	});

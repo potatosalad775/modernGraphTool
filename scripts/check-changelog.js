@@ -3,6 +3,9 @@
 // the base's package.json version is closed. A release commit bumps the version and so may fill its
 // own section; an edit to an existing line (a typo fix) is allowed, but not a new line beside it.
 //
+// Also fails when an entry of a section that has not shipped is longer than MAX_ENTRY characters,
+// link targets not counted. An entry says what changed; the guide page it links holds the detail.
+//
 // Usage: node scripts/check-changelog.js [base]
 // The base defaults to the merge base with origin/main, else HEAD. The working tree is compared,
 // so uncommitted edits count.
@@ -11,6 +14,9 @@ import { readFileSync } from 'node:fs';
 
 const FILES = ['docs/src/content/docs/changelog.mdx', 'docs/src/content/docs/ko/changelog.mdx'];
 const HEADING = /^#{2,3} v(\d+)\.(\d+)\.(\d+)\b/;
+const MAX_ENTRY = 300;
+// A link to the guide is what a short entry leans on, so its target is free.
+const entryLength = (line) => line.trimEnd().replace(/\]\([^)]*\)/g, ']').length;
 
 const git = (...args) =>
 	execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
@@ -30,6 +36,7 @@ const isReleased = ([a, b, c]) =>
 	(a === released[0] && (b < released[1] || (b === released[1] && c <= released[2])));
 
 const problems = [];
+const tooLong = [];
 for (const file of FILES) {
 	const lines = readFileSync(file, 'utf8').split('\n');
 	const sectionAt = (lineNumber) => {
@@ -39,6 +46,12 @@ for (const file of FILES) {
 		}
 		return null;
 	};
+	for (const [index, line] of lines.entries()) {
+		if (!line.startsWith('- ') || entryLength(line) <= MAX_ENTRY) continue;
+		const section = sectionAt(index);
+		if (!section || isReleased(section)) continue;
+		tooLong.push(`${file}:${index + 1} is ${entryLength(line)} characters, over ${MAX_ENTRY}`);
+	}
 	const diff = git('diff', '--no-color', '--no-ext-diff', '--unified=0', base, '--', file);
 	for (const hunk of diff.split('\n@@').slice(1)) {
 		const [header, ...body] = hunk.split('\n');
@@ -63,5 +76,12 @@ if (problems.length) {
 		`package.json at ${base} is v${released.join('.')}, so that section is closed. Leave the changelog out ` +
 			'of the change and say in the PR that an entry is owed; the release adds the next section.'
 	);
-	process.exit(1);
 }
+if (tooLong.length) {
+	console.error(tooLong.join('\n'));
+	console.error(
+		'Say what changed for a visitor or a site admin in a sentence or two and link the guide page. ' +
+			'Move the detail there if it is not there yet, or to the PR description.'
+	);
+}
+if (problems.length || tooLong.length) process.exit(1);

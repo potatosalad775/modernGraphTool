@@ -4,7 +4,7 @@
 // With no version, releases the package.json version as it stands, for a bump that is already
 // committed but not yet tagged. The changelog section for the version is written by hand first,
 // in both languages; uncommitted changelog edits go into the bump commit.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 
@@ -33,7 +33,13 @@ const read = (command, ...commandArgs) =>
 // A step that changes something: printed always, run unless --dry-run.
 const run = (command, ...commandArgs) => {
 	console.log(`$ ${command} ${commandArgs.join(' ')}`);
-	if (!dryRun) execFileSync(command, commandArgs, { stdio: 'inherit' });
+	if (dryRun) return;
+	// npm is npm.cmd on Windows, which only a shell can start.
+	if (command === 'npm' && process.platform === 'win32') {
+		execSync(`npm ${commandArgs.join(' ')}`, { stdio: 'inherit' });
+	} else {
+		execFileSync(command, commandArgs, { stdio: 'inherit' });
+	}
 };
 
 if (flags.size || extra.length) {

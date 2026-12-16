@@ -18,6 +18,7 @@
 		"An exact number like \"=0\": \"No bands\" beats the forms above.",
 		"Guide: https://potatosalad775.github.io/modernGraphTool/docs/guide-for-developers/i18n/"
 	],
+	"screenshot_button_ready": "Screenshot is ready",
 	"graph_line_style_label": "Line style",
 	"graph_line_style_solid": "Solid",
 	"graph_line_style_dashed": "Dashed",

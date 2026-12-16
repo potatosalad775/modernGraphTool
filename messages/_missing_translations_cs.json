@@ -218,6 +218,7 @@
 	"smoothing_variable_label": "Variable smoothing",
 	"smoothing_psychoacoustic_label": "Psychoacoustic smoothing",
 	"screenshot_button_failed": "Screenshot failed",
+	"screenshot_button_ready": "Screenshot is ready",
 	"freq_guide_btn_label": "Freq. Guide",
 	"share_button_copy_failed": "Failed to copy URL",
 	"share_button_manual_copy": "Your browser blocked copying. Copy the link below yourself.",

@@ -1,15 +1,21 @@
 name: i18n tidy
 
-# Pushes an `npm run i18n:tidy` commit to a translation PR, so a Fink PR from a
-# fork behind main stops re-adding keys main already has. It runs by itself on
+# Brings a translation PR's messages/*.json up to date with main, so a Fink PR
+# from a fork behind main neither conflicts nor re-adds keys main already has.
+# It merges main key by key (scripts/merge-translations.js), tidies the result
+# (`npm run i18n:tidy`) and pushes it as a merge commit. It runs by itself on
 # every PR that touches messages/*.json; a `/tidy` comment on the PR (repo
 # owner, members and collaborators only) or the Actions tab with the PR number
 # runs it again by hand.
 #
-# An automatic run stays quiet when there is nothing to tidy. When the tidy
-# can't finish (a key twice with different values, or a PR that refuses
-# maintainer edits) it fails the check and keeps ONE comment up to date, so a
-# contributor pushing fixes isn't answered once per push.
+# Why a merge: a commit that only moves keys to main's position conflicts as
+# soon as main also removed the lines next to them.
+#
+# An automatic run stays quiet when merging the PR as it is gives the same
+# files. When it can't finish (a key with two different values, a conflict in
+# another file, or a PR that refuses maintainer edits) it fails the check and
+# keeps ONE comment up to date, so a contributor pushing fixes isn't answered
+# once per push.
 #
 # `/apply` (or the "apply" box in the Actions tab) also runs `i18n:apply`
 # first: it merges the `_missing_translations_*.json` staging files this PR
@@ -19,23 +25,31 @@ name: i18n tidy
 # maintainer's call.
 #
 # ── Required secret ──────────────────────────────────────────────────────
-# I18N_TIDY_TOKEN — a classic PAT with the `public_repo` scope, from an
-# account with write access here. GITHUB_TOKEN cannot push to a fork, even
+# I18N_TIDY_TOKEN — a classic PAT with the `public_repo` and `workflow`
+# scopes, from an account with write access here. `workflow` because the merge
+# brings main's own changes under .github/workflows to the PR branch, and
+# GitHub refuses that push without it. GITHUB_TOKEN cannot push to a fork, even
 # with "Allow edits by maintainers" ticked, and fine-grained PATs only reach
 # repositories their owner owns, which a contributor's fork is not. Without it
-# this workflow fails at the clone step; nothing else is affected.
+# this workflow fails at the fetch step; nothing else is affected.
+#
+# ── Required setting ─────────────────────────────────────────────────────
+# GitHub blocks `pull_request_target` in public repositories unless an Actions
+# policy allows it (Settings → Actions → Policies). Without one for this file
+# the automatic runs end in `startup_failure`; `/tidy` and `/apply` still work.
 #
 # ── Why this is safe with a write token ──────────────────────────────────
 # `pull_request_target` and comment-triggered runs use this file and the
 # scripts as they are on main; a PR cannot change either. Never switch the
 # trigger to `pull_request`: a fork PR gets no secrets there, and a same-repo
 # one would run the PR's copy of this file with the token.
-# Nothing from the PR is executed: the job checks
-# out main, copies in only the PR's locale and staging JSON (allow-listed by
-# name, so no `.prettierrc.json` or `package.json` can steer Prettier into
-# loading a plugin), tidies it with main's script and dependencies, and
-# copies the result back. Every value the PR controls (branch name, repo
-# name) reaches the shell through env, never through `${{ }}` in a script.
+# Nothing from the PR is executed or checked out: the job checks out main,
+# fetches the PR's commits as objects, and main's script reads only the locale
+# and staging JSON out of them (allow-listed by name, so no `.prettierrc.json`
+# or `package.json` can steer Prettier into loading a plugin). The commit is
+# built in a separate index, so no other PR file ever reaches the disk.
+# Every value the PR controls (branch name, repo name) reaches the shell
+# through env, never through `${{ }}` in a script.
 
 on:
   pull_request_target:
@@ -105,7 +119,7 @@ jobs:
              [ "$(jq -r .maintainerCanModify pr.json)" != true ]; then
             # An automatic run still tidies a copy, to say whether one is needed.
             if [ "$AUTO" != true ]; then
-              gh pr comment "$PR" --body "Can't push the tidy: this PR doesn't allow edits by maintainers. Tick **Allow edits by maintainers** in the PR sidebar, or run \`npm run i18n:tidy -- --base origin/main\` on the branch yourself."
+              gh pr comment "$PR" --body "Can't push the tidy: this PR doesn't allow edits by maintainers. Tick **Allow edits by maintainers** in the PR sidebar."
               exit 1
             fi
             can_push=false
@@ -122,22 +136,25 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           path: trusted
+          fetch-depth: 0
           persist-credentials: false
 
-      - name: Clone the PR branch
+      - name: Fetch the PR branch
         env:
           TOKEN: ${{ secrets.I18N_TIDY_TOKEN }}
           HEAD_REPO: ${{ steps.pr.outputs.repo }}
           HEAD_REF: ${{ steps.pr.outputs.ref }}
           HEAD_SHA: ${{ steps.pr.outputs.sha }}
+        working-directory: trusted
         run: |
           if [ -z "$TOKEN" ]; then
             echo "::error::The I18N_TIDY_TOKEN secret is not set. See the header of i18n-tidy.yml."
             exit 1
           fi
-          git clone --quiet --depth 1 --branch "$HEAD_REF" -- \
-            "https://x-access-token:$TOKEN@github.com/$HEAD_REPO.git" pr
-          if [ "$(git -C pr rev-parse HEAD)" != "$HEAD_SHA" ]; then
+          git fetch --quiet --no-tags \
+            "https://x-access-token:$TOKEN@github.com/$HEAD_REPO.git" \
+            "+refs/heads/$HEAD_REF:refs/pr/head"
+          if [ "$(git rev-parse refs/pr/head)" != "$HEAD_SHA" ]; then
             echo "::error::The PR branch moved while this ran. The push that moved it starts a new run; otherwise comment /tidy."
             exit 1
           fi
@@ -155,34 +172,25 @@ jobs:
         working-directory: trusted
         run: npm ci --ignore-scripts
 
-      - name: Tidy the PR's translation files
+      - name: Merge and tidy the PR's translation files
         id: tidy
         run: |
-          # Locale and staging files only: `en.json`, `pt-BR.json`,
-          # `_missing_translations_uk.json`. Regular files, no symlinks.
-          is_messages_file() {
-            local name
-            name=$(basename "$1")
-            [ -f "$1" ] && [ ! -L "$1" ] &&
-              [[ "$name" =~ ^(_missing_translations_)?[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*\.json$ ]]
-          }
-          rm -f trusted/messages/*.json
-          for f in pr/messages/*.json; do
-            if is_messages_file "$f"; then cp "$f" trusted/messages/; fi
-          done
-
           # HEAD is main here, so --base HEAD orders en.json like main's.
           tidy() {
             (cd trusted && node scripts/tidy-translations.js --base HEAD) 2>&1 | tee -a tidy.log
             return "${PIPESTATUS[0]}"
           }
           set +e
-          stage=tidy
-          tidy
-          status=$?
-          # The tidy runs first because the apply reads with JSON.parse, which
-          # would quietly pick one copy of a key that is there twice. It runs
-          # again afterwards to put what the apply wrote in main's order.
+          stage=merge
+          (cd trusted && node scripts/merge-translations.js refs/pr/head) 2>&1 | tee -a tidy.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" = 0 ]; then
+            stage=tidy
+            tidy
+            status=$?
+          fi
+          # The tidy runs again after the apply, to put what it wrote in main's
+          # order.
           if [ "$APPLY" = true ] && [ "$status" = 0 ]; then
             stage=apply
             # The apply merges and deletes every staging file it finds, so the
@@ -237,27 +245,55 @@ jobs:
           echo "status=$status" >> "$GITHUB_OUTPUT"
           echo "stage=$stage" >> "$GITHUB_OUTPUT"
 
-          # Write back only the files copied in above, including the ones the tidy deleted.
-          for f in pr/messages/*.json; do
-            if is_messages_file "$f" && [ ! -e "trusted/messages/$(basename "$f")" ]; then
-              rm "$f"
-            fi
-          done
-          cp trusted/messages/*.json pr/messages/
-
       - name: Commit and push
         id: push
         if: steps.tidy.outputs.status == '0'
         env:
           HEAD_REF: ${{ steps.pr.outputs.ref }}
+          HEAD_REPO: ${{ steps.pr.outputs.repo }}
+          TOKEN: ${{ secrets.I18N_TIDY_TOKEN }}
           CAN_PUSH: ${{ steps.pr.outputs.can_push }}
-        working-directory: pr
+        working-directory: trusted
         run: |
-          tidy_subject='i18n: tidy translation files'
+          tidy_subject='i18n: merge main and tidy translation files'
           subject=$tidy_subject
           if [ "$APPLY" = true ]; then subject='i18n: apply translation staging files'; fi
-          git add -A messages
-          if git diff --cached --quiet; then
+          main=$(git rev-parse HEAD)
+          pr=$(git rev-parse refs/pr/head)
+          is_messages_file() {
+            [[ "$1" =~ ^messages/(_missing_translations_)?[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*\.json$ ]]
+          }
+
+          # What merging the PR as it is would give: a tree, then the files
+          # that conflict. Those in messages/ are settled already; any other
+          # is not this job's to resolve.
+          status=0
+          git merge-tree --write-tree --name-only --no-messages -z "$main" "$pr" > ../merge.out || status=$?
+          if [ "$status" -gt 1 ]; then exit "$status"; fi
+          mapfile -d '' -t merge < ../merge.out
+          others=''
+          for f in "${merge[@]:1}"; do
+            [ -n "$f" ] || continue
+            if ! is_messages_file "$f"; then others+="$f"$'\n'; fi
+          done
+          if [ -n "$others" ]; then
+            printf '\nConflicts outside the translation files:\n%s' "$others" >> ../tidy.log
+            echo "conflict=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # The same tree with messages/ as the steps above left it.
+          export GIT_INDEX_FILE="$RUNNER_TEMP/i18n-tidy.index"
+          git read-tree "${merge[0]}"
+          git ls-files -z -- messages > ../tracked.out
+          while IFS= read -r -d '' f; do
+            if is_messages_file "$f"; then git update-index --force-remove -- "$f"; fi
+          done < ../tracked.out
+          git add -- messages/*.json
+          tree=$(git write-tree)
+          unset GIT_INDEX_FILE
+
+          if [ "$status" = 0 ] && [ "$tree" = "${merge[0]}" ]; then
             echo "pushed=" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -265,17 +301,23 @@ jobs:
             echo "unpushed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # The push below starts the next automatic run. If the tidy ever
-          # stopped being idempotent, the two would feed each other forever.
-          if [ "$AUTO" = true ] && [ "$(git log -1 --format=%s)" = "$tidy_subject" ]; then
-            echo "::error::The tidy commit itself still needs a tidy. Not pushing another one."
-            exit 1
+          parents=(-p "$pr")
+          if git merge-base --is-ancestor "$main" "$pr"; then
+            # The push below starts the next automatic run. If the tidy ever
+            # stopped being idempotent, the two would feed each other forever.
+            if [ "$AUTO" = true ] && [ "$(git log -1 --format=%s "$pr")" = "$tidy_subject" ]; then
+              echo "::error::The tidy commit itself still needs a tidy. Not pushing another one."
+              exit 1
+            fi
+          else
+            parents+=(-p "$main")
           fi
-          git -c user.name='github-actions[bot]' \
+          commit=$(git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit --quiet -m "$subject"
-          git push --quiet origin "HEAD:refs/heads/$HEAD_REF"
-          echo "pushed=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+              commit-tree "$tree" "${parents[@]}" -m "$subject")
+          git push --quiet "https://x-access-token:$TOKEN@github.com/$HEAD_REPO.git" \
+            "$commit:refs/heads/$HEAD_REF"
+          echo "pushed=$(git rev-parse --short "$commit")" >> "$GITHUB_OUTPUT"
 
       - name: Report on the PR
         if: always() && steps.tidy.outcome == 'success'
@@ -285,6 +327,7 @@ jobs:
           PUSHED: ${{ steps.push.outputs.pushed }}
           PUSH_OUTCOME: ${{ steps.push.outcome }}
           UNPUSHED: ${{ steps.push.outputs.unpushed }}
+          CONFLICT: ${{ steps.push.outputs.conflict }}
         run: |
           # A zero-width space after @ keeps a key name from pinging anyone.
           log=$(sed 's/@/@\xe2\x80\x8b/g' tidy.log)
@@ -296,21 +339,23 @@ jobs:
           if [ "$STATUS" != 0 ] && [ "$STAGE" = apply ]; then
             head="The apply stopped and nothing was pushed: it would have dropped a translated entry along with its staging file. The output below names each one and what is wrong with it."
           elif [ "$STATUS" != 0 ]; then
-            head="The tidy stopped: a key appears twice with different values, so one has to be kept by hand. Nothing was pushed."
+            head="The merge stopped and nothing was pushed: a key has two different values, and which one is right is a person's call. The output below names each one. Where main changed it too, merge main into the branch by hand and keep one."
           elif [ "$PUSH_OUTCOME" != success ]; then
-            head="The $what ran but the push failed. See the [run log]($RUN_URL)."
+            head="The $what ran but the push failed. See the [run log]($RUN_URL). If it says a workflow can't be updated without the \`workflow\` scope, \`I18N_TIDY_TOKEN\` lacks that scope."
+          elif [ "$CONFLICT" = true ]; then
+            head="Nothing was pushed: this PR conflicts with main outside the translation files. Merge main into the branch by hand, then comment \`/tidy\`."
           elif [ "$UNPUSHED" = true ]; then
-            head="These translation files need a tidy, and it can't be pushed here: this PR doesn't allow edits by maintainers. Tick **Allow edits by maintainers** in the PR sidebar and push again (or ask a maintainer to comment \`/tidy\`), or run \`npm run i18n:tidy -- --base origin/main\` on the branch yourself."
+            head="These translation files need main merged into them, and it can't be pushed here: this PR doesn't allow edits by maintainers. Tick **Allow edits by maintainers** in the PR sidebar and push again (or ask a maintainer to comment \`/tidy\`)."
           elif [ -n "$PUSHED" ]; then
             open=false
-            head="Pushed $PUSHED with the tidied translation files."
+            head="Pushed $PUSHED: the translation files are tidy and up to date with main."
             if [ "$APPLY" = true ]; then
               head="Pushed $PUSHED: the staging files are merged into the locale files. What is still untranslated stays in the staging file, as English."
             fi
           else
             open=false
             clean=true
-            head="Nothing to tidy: the translation files are already in order."
+            head="Nothing to do: this PR merges cleanly and its translation files are in order."
             if [ "$APPLY" = true ]; then
               head="Nothing to apply: this PR has no staging file with a translation to merge, and the translation files are in order."
             fi

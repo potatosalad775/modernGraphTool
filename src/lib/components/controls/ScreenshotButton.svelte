@@ -7,26 +7,16 @@
 	import { Camera } from '@lucide/svelte';
 
 	import { exportBackgroundFills, resolveLightTheme } from '#lib/utils/light-theme.js';
+	import { embeddedFontCss, fetchAsDataUrl } from '#lib/utils/export-fonts.js';
 
 	async function inlineImageHref(image: SVGImageElement): Promise<void> {
 		const href =
 			image.getAttribute('href') ?? image.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
 		if (!href || href.startsWith('data:')) return;
-		try {
-			const res = await fetch(href);
-			if (!res.ok) return;
-			const blob = await res.blob();
-			const dataUrl = await new Promise<string>((resolve, reject) => {
-				const reader = new FileReader();
-				reader.onload = () => resolve(reader.result as string);
-				reader.onerror = () => reject(reader.error ?? new Error('FileReader failed'));
-				reader.readAsDataURL(blob);
-			});
-			image.setAttribute('href', dataUrl);
-			image.removeAttributeNS('http://www.w3.org/1999/xlink', 'href');
-		} catch {
-			// leave the original href; the image will simply be missing from the PNG
-		}
+		const dataUrl = await fetchAsDataUrl(href);
+		if (!dataUrl) return; // the image will simply be missing from the PNG
+		image.setAttribute('href', dataUrl);
+		image.removeAttributeNS('http://www.w3.org/1999/xlink', 'href');
 	}
 
 	async function downloadScreenshot() {
@@ -62,7 +52,6 @@
 		lightContainer.appendChild(clone);
 		document.body.appendChild(lightContainer);
 
-		let svgUrl: string;
 		try {
 			// Apply computed styles to all elements in the clone (read from the
 			// clone so styles resolve under the forced light-theme container).
@@ -95,13 +84,20 @@
 				return rect;
 			});
 			clone.prepend(...bgRects);
-
-			const svgData = new XMLSerializer().serializeToString(clone);
-			const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
-			svgUrl = URL.createObjectURL(svgBlob);
 		} finally {
 			lightContainer.remove();
 		}
+
+		const fontCss = await embeddedFontCss(clone);
+		if (fontCss) {
+			const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+			style.textContent = fontCss;
+			clone.prepend(style);
+		}
+
+		const svgData = new XMLSerializer().serializeToString(clone);
+		const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+		const svgUrl = URL.createObjectURL(svgBlob);
 
 		const scale = 2;
 		const canvas = document.createElement('canvas');

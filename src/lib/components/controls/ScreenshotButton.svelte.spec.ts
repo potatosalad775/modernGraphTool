@@ -38,9 +38,9 @@ describe('ScreenshotButton', () => {
 		// The last thing the export does, so none of it runs on into the next spec.
 		await vi.waitFor(() => expect(download).toHaveBeenCalledOnce(), { timeout: 5000 });
 		await expect.element(button).not.toHaveAttribute('aria-disabled', 'true');
-		const exported = createObjectURL.mock.calls.map(([blob]) => (blob as Blob).text());
-		expect((await Promise.all(exported)).at(-1)).toContain(
-			`url("data:font/woff2;base64,${btoa('font')}")`
-		);
+		const blobs = createObjectURL.mock.calls.map(([blob]) => blob as Blob);
+		expect(blobs.at(-1)?.type).toBe('image/png');
+		const exported = blobs.filter(({ type }) => type.startsWith('image/svg+xml')).at(-1);
+		expect(await exported?.text()).toContain(`url("data:font/woff2;base64,${btoa('font')}")`);
 	});
 });

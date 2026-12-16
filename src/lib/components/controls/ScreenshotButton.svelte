@@ -8,6 +8,7 @@
 
 	import { exportBackgroundFills, resolveLightTheme } from '#lib/utils/light-theme.js';
 	import { fetchAsDataUrl, rasterizeSvg } from '#lib/utils/export-fonts.js';
+	import { saveImage } from '#lib/utils/save-image.js';
 
 	async function inlineImageHref(image: SVGImageElement): Promise<void> {
 		const href =
@@ -19,7 +20,7 @@
 		image.removeAttributeNS('http://www.w3.org/1999/xlink', 'href');
 	}
 
-	async function downloadScreenshot() {
+	async function drawScreenshot(): Promise<Blob> {
 		const svgNode = graphEngine.svg.node();
 		if (!svgNode) throw new Error('The graph has no SVG');
 
@@ -86,10 +87,12 @@
 		}
 
 		const canvas = await rasterizeSvg(clone, vbWidth, vbHeight, 2);
-		const a = document.createElement('a');
-		a.href = canvas.toDataURL('image/png');
-		a.download = 'graph.png';
-		a.click();
+		return new Promise((resolve, reject) => {
+			canvas.toBlob(
+				(png) => (png ? resolve(png) : reject(new Error('The PNG could not be encoded'))),
+				'image/png'
+			);
+		});
 	}
 
 	let exporting = $state(false);
@@ -100,8 +103,8 @@
 		if (!graphEngine.isInitialized) return;
 		exporting = true;
 		try {
-			await downloadScreenshot();
-			toast.success(m.screenshot_button_label());
+			const saved = await saveImage(await drawScreenshot(), 'graph.png');
+			if (saved) toast.success(m.screenshot_button_label());
 		} catch (error) {
 			console.error('Screenshot failed:', error);
 			toast.error(m.screenshot_button_failed());

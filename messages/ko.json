@@ -240,6 +240,7 @@
 	"smoothing_psychoacoustic_label": "심리음향 스무딩",
 	"screenshot_button_label": "스크린샷",
 	"screenshot_button_failed": "스크린샷을 생성하지 못했습니다",
+	"screenshot_button_ready": "스크린샷이 준비되었습니다",
 	"y_axis_scale_button_label": "Y축 스케일",
 	"inspection_toggle_label": "조사",
 	"freq_guide_btn_label": "주파수 가이드",

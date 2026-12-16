@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { coversAny, embeddedFontCss } from './export-fonts.js';
+import { coversAny, embeddedFontCss, pickSource } from './export-fonts.js';
 
 const FACES = `
 	@font-face { font-family: 'Spec Font'; font-weight: 45 920; unicode-range: U+20-7E;
@@ -97,6 +97,19 @@ describe('embeddedFontCss with a malformed font URL', () => {
 	it('leaves the font out instead of failing the export', async () => {
 		addFaces(`@font-face { font-family: 'Spec Font'; src: url('https://[bad/a.woff2'); }`);
 		expect(await embeddedFontCss(svgWith('Name'))).toBe('');
+	});
+});
+
+describe('pickSource', () => {
+	it('takes the best format an SVG can use, whatever the order', () => {
+		const eot = `url("a.eot?#iefix") format("embedded-opentype")`;
+		const svg = `url("a.svg#a") format("svg")`;
+		const woff = `url("a.woff") format("woff")`;
+		const ttf = `url("a.ttf") format("truetype")`;
+		expect(pickSource([eot, ttf, woff, svg].join(', '))?.url).toBe('a.woff');
+		expect(pickSource([eot, svg, ttf].join(', '))?.url).toBe('a.ttf');
+		expect(pickSource('url("a.eot"), url("a.otf")')?.url).toBe('a.otf');
+		expect(pickSource([eot, svg].join(', '))).toBeNull();
 	});
 });
 

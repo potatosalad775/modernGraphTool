@@ -1,5 +1,5 @@
 /**
- * The web fonts of an exported SVG, as `@font-face` rules that carry their own font data.
+ * Drawing the graph SVG to a canvas in the page's web fonts, for the PNG export.
  *
  * An SVG drawn through an `<img>` cannot load anything, so its text falls back to a system font
  * while the legend pills keep the widths measured in the page's font (#180). The rules come from
@@ -7,12 +7,12 @@
  * cannot be read (cross-origin without CORS) is skipped, and its text keeps the fallback.
  */
 
-const FETCH_TIMEOUT_MS = 5000;
+const FONT_TIMEOUT_MS = 5000;
 
-/** The file at `url` as a data URL, or null when it cannot be had in time. */
-export async function fetchAsDataUrl(url: string): Promise<string | null> {
+/** The file at `url` as a data URL, or null when it cannot be had. */
+export async function fetchAsDataUrl(url: string, signal?: AbortSignal): Promise<string | null> {
 	try {
-		const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+		const res = await fetch(url, { signal });
 		if (!res.ok) return null;
 		const blob = await res.blob();
 		return await new Promise<string>((resolve, reject) => {
@@ -102,18 +102,36 @@ export function coversAny(unicodeRange: string, points: Iterable<number>): boole
 /** `url(...)` with the `format()` and `tech()` hints after it. */
 const SRC_URL = /url\(\s*(["']?)(.*?)\1\s*\)((?:\s*(?:format|tech)\([^)]*\))*)/g;
 
-async function embedFace({ style, base }: FontFace): Promise<string | null> {
-	const sources = [...style.getPropertyValue('src').matchAll(SRC_URL)];
-	const source = sources.find(([, , url, hints]) => /woff2/i.test(url + hints)) ?? sources.at(0);
-	if (!source) return null;
-	const [, , url, hints] = source;
-	let href: string;
+/** Best first. The formats an SVG cannot use (`embedded-opentype`, `svg`) are not here. */
+const FORMATS = [/woff2/i, /woff(?!2)/i, /truetype|["'(]opentype|\.[ot]tf\b/i];
+
+/** The source to embed from a `src` descriptor, as its URL and the hints after it. */
+export function pickSource(src: string): { url: string; hints: string } | null {
+	const sources = [...src.matchAll(SRC_URL)].map(([, , url, hints]) => ({
+		url,
+		hints,
+		// The hint names the format; the file name only stands in for a missing one.
+		format: hints || (url.startsWith('data:') ? url.slice(0, 50) : url)
+	}));
+	for (const format of FORMATS) {
+		const source = sources.find((candidate) => format.test(candidate.format));
+		if (source) return source;
+	}
+	return null;
+}
+
+async function fontData(url: string, base: string): Promise<string | null> {
+	if (url.startsWith('data:')) return url;
 	try {
-		href = new URL(url, base).href;
+		return await fetchAsDataUrl(new URL(url, base).href, AbortSignal.timeout(FONT_TIMEOUT_MS));
 	} catch {
 		return null; // a malformed URL
 	}
-	const data = url.startsWith('data:') ? url : await fetchAsDataUrl(href);
+}
+
+async function embedFace({ style, base }: FontFace): Promise<string | null> {
+	const source = pickSource(style.getPropertyValue('src'));
+	const data = source && (await fontData(source.url, base));
 	if (!data) return null;
 	const descriptors = [
 		'font-family',
@@ -121,6 +139,8 @@ async function embedFace({ style, base }: FontFace): Promise<string | null> {
 		'font-weight',
 		'font-stretch',
 		'unicode-range',
+		'font-feature-settings',
+		'font-variation-settings',
 		'size-adjust',
 		'ascent-override',
 		'descent-override',
@@ -129,7 +149,7 @@ async function embedFace({ style, base }: FontFace): Promise<string | null> {
 		const value = style.getPropertyValue(name);
 		return value ? [`${name}:${value}`] : [];
 	});
-	return `@font-face{${descriptors.join(';')};src:url("${data}")${hints}}`;
+	return `@font-face{${descriptors.join(';')};src:url("${data}")${source.hints}}`;
 }
 
 /**
@@ -149,4 +169,71 @@ export async function embeddedFontCss(svg: SVGSVGElement): Promise<string> {
 	});
 	const rules = await Promise.all(needed.map(embedFace));
 	return rules.filter((rule) => rule !== null).join('\n');
+}
+
+/** Between two looks at whether the fonts have been applied, and the longest to keep looking. */
+const SETTLE_STEP_MS = 50;
+const SETTLE_LIMIT_MS = 1500;
+
+async function loadSvg(svg: SVGSVGElement): Promise<HTMLImageElement> {
+	const markup = new XMLSerializer().serializeToString(svg);
+	const url = URL.createObjectURL(new Blob([markup], { type: 'image/svg+xml;charset=utf-8' }));
+	try {
+		const img = new Image();
+		await new Promise((resolve, reject) => {
+			img.onload = resolve;
+			img.onerror = () => reject(new Error('The graph SVG could not be drawn'));
+			img.src = url;
+		});
+		return img;
+	} finally {
+		URL.revokeObjectURL(url);
+	}
+}
+
+const samePixels = (a: Uint32Array, b: Uint32Array) => a.every((pixel, i) => pixel === b[i]);
+
+/**
+ * `svg` drawn on a canvas `scale` times its size, in the web fonts its text names. Adds a `<style>`
+ * to `svg`.
+ *
+ * WebKit fires an SVG image's `load` before its embedded fonts are applied, and neither `decode()`
+ * nor a second draw waits for them. So the image is drawn until it looks different from the same
+ * SVG without the fonts, and the same twice in a row.
+ */
+export async function rasterizeSvg(
+	svg: SVGSVGElement,
+	width: number,
+	height: number,
+	scale: number
+): Promise<HTMLCanvasElement> {
+	const canvas = document.createElement('canvas');
+	canvas.width = width * scale;
+	canvas.height = height * scale;
+	const ctx = canvas.getContext('2d', { willReadFrequently: true });
+	if (!ctx) throw new Error('No 2d canvas context');
+	ctx.scale(scale, scale);
+	const draw = (img: HTMLImageElement) => {
+		ctx.clearRect(0, 0, width, height);
+		ctx.drawImage(img, 0, 0);
+		return new Uint32Array(ctx.getImageData(0, 0, canvas.width, canvas.height).data.buffer);
+	};
+
+	const fallback = draw(await loadSvg(svg));
+	const fontCss = await embeddedFontCss(svg);
+	if (!fontCss) return canvas;
+
+	const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+	style.textContent = fontCss;
+	svg.prepend(style);
+	const img = await loadSvg(svg);
+	const deadline = performance.now() + SETTLE_LIMIT_MS;
+	let last = draw(img);
+	while (performance.now() < deadline) {
+		await new Promise((resolve) => setTimeout(resolve, SETTLE_STEP_MS));
+		const next = draw(img);
+		if (samePixels(next, last) && !samePixels(next, fallback)) break;
+		last = next;
+	}
+	return canvas;
 }

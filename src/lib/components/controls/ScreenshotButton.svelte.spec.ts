@@ -24,17 +24,23 @@ describe('ScreenshotButton', () => {
 				: realFetch(input, init)
 		);
 		// The PNG itself is not looked at, and must not land in the downloads folder.
-		vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+		const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 		const createObjectURL = vi.spyOn(URL, 'createObjectURL');
 
 		await render(GraphContainer);
 		await render(ScreenshotButton);
 		await vi.waitFor(() => expect(graphEngine.isInitialized).toBe(true));
 		document.head.append(style);
-		await page.getByRole('button', { name: 'Screenshot' }).click();
+		const button = page.getByRole('button', { name: 'Screenshot' });
+		await button.click();
+		await expect.element(button).toHaveAttribute('aria-disabled', 'true');
 
-		await vi.waitFor(() => expect(createObjectURL).toHaveBeenCalled());
-		const svg = await (createObjectURL.mock.calls[0][0] as Blob).text();
-		expect(svg).toContain(`url("data:font/woff2;base64,${btoa('font')}")`);
+		// The last thing the export does, so none of it runs on into the next spec.
+		await vi.waitFor(() => expect(download).toHaveBeenCalledOnce(), { timeout: 5000 });
+		await expect.element(button).not.toHaveAttribute('aria-disabled', 'true');
+		const exported = createObjectURL.mock.calls.map(([blob]) => (blob as Blob).text());
+		expect((await Promise.all(exported)).at(-1)).toContain(
+			`url("data:font/woff2;base64,${btoa('font')}")`
+		);
 	});
 });

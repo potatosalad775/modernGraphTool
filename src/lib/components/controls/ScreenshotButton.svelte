@@ -7,7 +7,7 @@
 	import { Camera } from '@lucide/svelte';
 
 	import { exportBackgroundFills, resolveLightTheme } from '#lib/utils/light-theme.js';
-	import { embeddedFontCss, fetchAsDataUrl } from '#lib/utils/export-fonts.js';
+	import { fetchAsDataUrl, rasterizeSvg } from '#lib/utils/export-fonts.js';
 
 	async function inlineImageHref(image: SVGImageElement): Promise<void> {
 		const href =
@@ -20,11 +20,8 @@
 	}
 
 	async function downloadScreenshot() {
-		analyticsService.trackGeneralEvent('clicked_download');
-		// `svg` is only set by `init()`, whatever its type says.
-		if (!graphEngine.isInitialized) return;
 		const svgNode = graphEngine.svg.node();
-		if (!svgNode) return;
+		if (!svgNode) throw new Error('The graph has no SVG');
 
 		const clone = svgNode.cloneNode(true) as SVGSVGElement;
 
@@ -88,51 +85,36 @@
 			lightContainer.remove();
 		}
 
-		const fontCss = await embeddedFontCss(clone);
-		if (fontCss) {
-			const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
-			style.textContent = fontCss;
-			clone.prepend(style);
-		}
+		const canvas = await rasterizeSvg(clone, vbWidth, vbHeight, 2);
+		const a = document.createElement('a');
+		a.href = canvas.toDataURL('image/png');
+		a.download = 'graph.png';
+		a.click();
+	}
 
-		const svgData = new XMLSerializer().serializeToString(clone);
-		const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
-		const svgUrl = URL.createObjectURL(svgBlob);
+	let exporting = $state(false);
 
-		const scale = 2;
-		const canvas = document.createElement('canvas');
-		canvas.width = vbWidth * scale;
-		canvas.height = vbHeight * scale;
-		const ctx = canvas.getContext('2d');
-		if (!ctx) {
-			URL.revokeObjectURL(svgUrl);
-			return;
-		}
-
-		const img = new Image();
-		img.onload = () => {
-			ctx.scale(scale, scale);
-			ctx.drawImage(img, 0, 0);
-			URL.revokeObjectURL(svgUrl);
-
-			const pngUrl = canvas.toDataURL('image/png');
-			const a = document.createElement('a');
-			a.href = pngUrl;
-			a.download = 'graph.png';
-			a.click();
+	async function onclick() {
+		analyticsService.trackGeneralEvent('clicked_download');
+		// `svg` is only set by `init()`, whatever its type says.
+		if (!graphEngine.isInitialized) return;
+		exporting = true;
+		try {
+			await downloadScreenshot();
 			toast.success(m.screenshot_button_label());
-		};
-		img.onerror = () => {
-			URL.revokeObjectURL(svgUrl);
+		} catch (error) {
+			console.error('Screenshot failed:', error);
 			toast.error(m.screenshot_button_failed());
-		};
-		img.src = svgUrl;
+		} finally {
+			exporting = false;
+		}
 	}
 </script>
 
 <Button
 	label={m.screenshot_button_label()}
-	onclick={downloadScreenshot}
+	{onclick}
+	blocked={exporting}
 	variant="muted"
 	size="toolbar"
 >

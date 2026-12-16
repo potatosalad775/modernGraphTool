@@ -315,7 +315,11 @@ jobs:
           commit=$(git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
               commit-tree "$tree" "${parents[@]}" -m "$subject")
-          git push --quiet "https://x-access-token:$TOKEN@github.com/$HEAD_REPO.git" \
+          # The lease makes the push conditional on the head this was built from.
+          # A plain one would also go through if the branch had been reset to
+          # an older commit of main meanwhile, and bring the old work back.
+          git push --quiet --force-with-lease="refs/heads/$HEAD_REF:$pr" \
+            "https://x-access-token:$TOKEN@github.com/$HEAD_REPO.git" \
             "$commit:refs/heads/$HEAD_REF"
           echo "pushed=$(git rev-parse --short "$commit")" >> "$GITHUB_OUTPUT"
 
@@ -339,7 +343,7 @@ jobs:
           if [ "$STATUS" != 0 ] && [ "$STAGE" = apply ]; then
             head="The apply stopped and nothing was pushed: it would have dropped a translated entry along with its staging file. The output below names each one and what is wrong with it."
           elif [ "$STATUS" != 0 ]; then
-            head="The merge stopped and nothing was pushed: a key has two different values, and which one is right is a person's call. The output below names each one. Where main changed it too, merge main into the branch by hand and keep one."
+            head="The merge stopped and nothing was pushed: something in the translation files needs a person's call, such as a key with two different values. The output below names each one. Where main changed it too, merge main into the branch by hand and keep the right one."
           elif [ "$PUSH_OUTCOME" != success ]; then
             head="The $what ran but the push failed. See the [run log]($RUN_URL). If it says a workflow can't be updated without the \`workflow\` scope, \`I18N_TIDY_TOKEN\` lacks that scope."
           elif [ "$CONFLICT" = true ]; then

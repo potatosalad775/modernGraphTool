@@ -77,6 +77,17 @@ describe('the translation merge', () => {
 		expect(result.get(staging)!.conflicts).toEqual([]);
 	});
 
+	it('gives an untranslated staging entry its current English', () => {
+		// Left in the old wording, i18n:apply would take it for a translation.
+		const staging = '_missing_translations_ru.json';
+		const result = merge(
+			{ 'en.json': { a: 'A', b: 'B' }, [staging]: { a: 'A', b: 'B' } },
+			{ 'en.json': { a: 'A', b: 'B, reworded' }, [staging]: { a: 'A', b: 'B' } },
+			{ 'en.json': { a: 'A', b: 'B' }, [staging]: { a: 'а', b: 'B' } }
+		);
+		expect({ ...result.get(staging)!.merged }).toEqual({ a: 'а', b: 'B, reworded' });
+	});
+
 	it('removes a staging file the PR finished, and keeps files the PR never had', () => {
 		const staging = '_missing_translations_ru.json';
 		const en = { 'en.json': { a: 'A' } };

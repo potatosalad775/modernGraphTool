@@ -17,7 +17,14 @@
 import { execFileSync } from 'child_process';
 import { unlinkSync } from 'fs';
 import { join } from 'path';
-import { MESSAGES_DIR, has, parseMessages, same, writeJson } from './i18n-shared.js';
+import {
+	MESSAGES_DIR,
+	MISSING_PREFIX,
+	has,
+	parseMessages,
+	same,
+	writeJson
+} from './i18n-shared.js';
 import { mergeAll } from './i18n-merge.js';
 
 /** `en.json`, `pt-BR.json`, `_missing_translations_uk.json`; i18n-tidy.yml uses the same rule. */
@@ -63,6 +70,21 @@ const base = git('merge-base', main, pr).trim();
 
 const files = { base: readCommit(base), main: readCommit(main), pr: readCommit(pr) };
 const result = mergeAll(files);
+
+// Merged by name, a renamed locale would lose what main changed under the old name.
+// Rare enough to leave to a person, and harmless when main didn't touch the file.
+const renames = git(
+	...['diff', '-z', '-M', '--diff-filter=R', '--name-status', base, pr, '--', 'messages/']
+).split('\0');
+for (let i = 0; i + 2 < renames.length; i += 3) {
+	const [from, to] = renames.slice(i + 1, i + 3).map((path) => path.slice('messages/'.length));
+	if (from.startsWith(MISSING_PREFIX) || !files.base[from]) continue;
+	if (same(files.base[from], files.main[from])) continue;
+	failed = true;
+	console.log(
+		`${from}: the PR renames it to ${to}, and main changed it since. Merge main into the branch by hand.`
+	);
+}
 
 for (const [name, { conflicts }] of result) {
 	for (const key of conflicts) {

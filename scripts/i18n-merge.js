@@ -13,6 +13,7 @@ import {
 	same,
 	unionOrder
 } from './i18n-shared.js';
+import { toShorthand } from './i18n-plural.js';
 
 const empty = () => Object.create(null);
 const changed = (from, to, key) =>
@@ -53,6 +54,21 @@ export const mergeMessages = ({ base, main, pr, staging = false, retired = new S
 };
 
 /**
+ * Gives each untranslated staging entry its current English. i18n:apply and i18n:tidy tell an
+ * untranslated entry by its being the English text, so one left in the old wording after `main`
+ * changed it would pass for a translation.
+ */
+const refreshStubs = (stub, oldEnglish, english) => {
+	for (const key of messageKeys(stub)) {
+		if (!has(english, key)) continue;
+		const untouched = oldEnglish.some(
+			(en) => has(en, key) && (same(stub[key], en[key]) || same(stub[key], toShorthand(en[key])))
+		);
+		if (untouched) stub[key] = toShorthand(english[key]) ?? english[key];
+	}
+};
+
+/**
  * Merges every file. `base`, `main` and `pr` map a file name to its parsed content. Returns a map
  * of file name to { merged, conflicts, dropped }, with `merged` null for a file that should go.
  */
@@ -62,7 +78,8 @@ export const mergeAll = ({ base, main, pr }) => {
 		messageKeys(base[en] ?? {}).filter((key) => main[en] && !has(main[en], key))
 	);
 	const result = new Map();
-	for (const name of new Set([...Object.keys(main), ...Object.keys(pr)])) {
+	// en.json first: the staging files need the merged English.
+	for (const name of new Set([en, ...Object.keys(main), ...Object.keys(pr)])) {
 		const file = mergeMessages({
 			base: base[name] ?? {},
 			main: main[name] ?? {},
@@ -71,6 +88,10 @@ export const mergeAll = ({ base, main, pr }) => {
 			// en.json itself still conflicts: rewording a key main removed needs a person.
 			retired: name === en ? undefined : retired
 		});
+		// Only where the PR edited the file: i18n:apply reads no other, and main's are main's.
+		if (name.startsWith(MISSING_PREFIX) && pr[name] && !same(base[name], pr[name])) {
+			refreshStubs(file.merged, [base[en] ?? {}, pr[en] ?? {}], result.get(en)?.merged ?? {});
+		}
 		const gone = (!main[name] || !pr[name]) && messageKeys(file.merged).length === 0;
 		result.set(name, gone ? { ...file, merged: null } : file);
 	}

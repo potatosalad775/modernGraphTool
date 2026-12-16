@@ -72,6 +72,19 @@ describe('embeddedFontCss', () => {
 		expect(fetched(spy)).toEqual(['https://fonts.test/page.woff2', 'https://fonts.test/all.woff2']);
 	});
 
+	it('skips a print-only import, also where the imported sheet reports no media', async () => {
+		const face = `@font-face { font-family: 'Spec Font'; src: url(https://fonts.test/print.woff2); }`;
+		addFaces(`@import url("data:text/css,${encodeURIComponent(face)}") print;`);
+		const sheet = document.querySelector<HTMLStyleElement>('style[data-spec]')?.sheet;
+		const rule = sheet?.cssRules[0] as CSSImportRule;
+		await vi.waitFor(() => expect(rule.styleSheet?.cssRules).toHaveLength(1));
+		// What WebKit does; these specs run in Chromium only.
+		Object.defineProperty(rule.styleSheet, 'media', { value: { mediaText: '' } });
+		const spy = mockFetch(font);
+		expect(await embeddedFontCss(svgWith('Name'))).toBe('');
+		expect(spy).not.toHaveBeenCalled();
+	});
+
 	it('finds a family whose quoted name holds a comma', async () => {
 		addFaces(`@font-face { font-family: 'Acme, Inc.'; src: url(https://fonts.test/acme.woff2); }`);
 		const spy = mockFetch(font);

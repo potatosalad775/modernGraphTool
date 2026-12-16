@@ -42,13 +42,15 @@ function groupApplies(rule: CSSGroupingRule): boolean {
 }
 
 function collectFontFaces(sheet: CSSStyleSheet, base: string, into: FontFace[]): void {
-	// An imported sheet carries the media of its `@import`.
 	if (sheet.disabled || !mediaMatches(sheet.media)) return;
 	const walk = (rules: CSSRuleList) => {
 		for (const rule of rules) {
 			if (rule instanceof CSSFontFaceRule) into.push({ style: rule.style, base });
 			else if (rule instanceof CSSImportRule) {
-				if (rule.styleSheet) collectFontFaces(rule.styleSheet, rule.styleSheet.href ?? base, into);
+				// WebKit leaves the media of an imported sheet empty, so the rule's own is checked.
+				if (rule.styleSheet && mediaMatches(rule.media)) {
+					collectFontFaces(rule.styleSheet, rule.styleSheet.href ?? base, into);
+				}
 			} else if (rule instanceof CSSGroupingRule && groupApplies(rule)) walk(rule.cssRules);
 		}
 	};

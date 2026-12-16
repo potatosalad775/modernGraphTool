@@ -7,34 +7,21 @@
 	import { Camera } from '@lucide/svelte';
 
 	import { exportBackgroundFills, resolveLightTheme } from '#lib/utils/light-theme.js';
+	import { fetchAsDataUrl, rasterizeSvg } from '#lib/utils/export-fonts.js';
 
 	async function inlineImageHref(image: SVGImageElement): Promise<void> {
 		const href =
 			image.getAttribute('href') ?? image.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
 		if (!href || href.startsWith('data:')) return;
-		try {
-			const res = await fetch(href);
-			if (!res.ok) return;
-			const blob = await res.blob();
-			const dataUrl = await new Promise<string>((resolve, reject) => {
-				const reader = new FileReader();
-				reader.onload = () => resolve(reader.result as string);
-				reader.onerror = () => reject(reader.error ?? new Error('FileReader failed'));
-				reader.readAsDataURL(blob);
-			});
-			image.setAttribute('href', dataUrl);
-			image.removeAttributeNS('http://www.w3.org/1999/xlink', 'href');
-		} catch {
-			// leave the original href; the image will simply be missing from the PNG
-		}
+		const dataUrl = await fetchAsDataUrl(href);
+		if (!dataUrl) return; // the image will simply be missing from the PNG
+		image.setAttribute('href', dataUrl);
+		image.removeAttributeNS('http://www.w3.org/1999/xlink', 'href');
 	}
 
 	async function downloadScreenshot() {
-		analyticsService.trackGeneralEvent('clicked_download');
-		// `svg` is only set by `init()`, whatever its type says.
-		if (!graphEngine.isInitialized) return;
 		const svgNode = graphEngine.svg.node();
-		if (!svgNode) return;
+		if (!svgNode) throw new Error('The graph has no SVG');
 
 		const clone = svgNode.cloneNode(true) as SVGSVGElement;
 
@@ -62,7 +49,6 @@
 		lightContainer.appendChild(clone);
 		document.body.appendChild(lightContainer);
 
-		let svgUrl: string;
 		try {
 			// Apply computed styles to all elements in the clone (read from the
 			// clone so styles resolve under the forced light-theme container).
@@ -95,48 +81,40 @@
 				return rect;
 			});
 			clone.prepend(...bgRects);
-
-			const svgData = new XMLSerializer().serializeToString(clone);
-			const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
-			svgUrl = URL.createObjectURL(svgBlob);
 		} finally {
 			lightContainer.remove();
 		}
 
-		const scale = 2;
-		const canvas = document.createElement('canvas');
-		canvas.width = vbWidth * scale;
-		canvas.height = vbHeight * scale;
-		const ctx = canvas.getContext('2d');
-		if (!ctx) {
-			URL.revokeObjectURL(svgUrl);
-			return;
-		}
+		const canvas = await rasterizeSvg(clone, vbWidth, vbHeight, 2);
+		const a = document.createElement('a');
+		a.href = canvas.toDataURL('image/png');
+		a.download = 'graph.png';
+		a.click();
+	}
 
-		const img = new Image();
-		img.onload = () => {
-			ctx.scale(scale, scale);
-			ctx.drawImage(img, 0, 0);
-			URL.revokeObjectURL(svgUrl);
+	let exporting = $state(false);
 
-			const pngUrl = canvas.toDataURL('image/png');
-			const a = document.createElement('a');
-			a.href = pngUrl;
-			a.download = 'graph.png';
-			a.click();
+	async function onclick() {
+		analyticsService.trackGeneralEvent('clicked_download');
+		// `svg` is only set by `init()`, whatever its type says.
+		if (!graphEngine.isInitialized) return;
+		exporting = true;
+		try {
+			await downloadScreenshot();
 			toast.success(m.screenshot_button_label());
-		};
-		img.onerror = () => {
-			URL.revokeObjectURL(svgUrl);
+		} catch (error) {
+			console.error('Screenshot failed:', error);
 			toast.error(m.screenshot_button_failed());
-		};
-		img.src = svgUrl;
+		} finally {
+			exporting = false;
+		}
 	}
 </script>
 
 <Button
 	label={m.screenshot_button_label()}
-	onclick={downloadScreenshot}
+	{onclick}
+	blocked={exporting}
 	variant="muted"
 	size="toolbar"
 >

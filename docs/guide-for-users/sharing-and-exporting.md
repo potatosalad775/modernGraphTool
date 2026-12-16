@@ -42,7 +42,7 @@ If you want the recipient to see exactly what you saw, make sure they open the U
 
 ## Screenshot
 
-Click the **Screenshot** button and modernGraphTool generates a PNG of the current graph view, labels and all, and downloads it to your browser's default download location.
+Click the **Screenshot** button and modernGraphTool generates a PNG of the current graph view, labels and all, and downloads it to your browser's default download location. On an iPhone or iPad it opens the share sheet instead, where you can save the image to Photos or Files, or send it to another app. If the image takes more than a few seconds to draw, a message with a **Share** button appears first; tap it to open the sheet.
 
 The screenshot includes:
 

@@ -1,1 +1,0 @@
-import"../chunks/BLkmVp5e.js";import{t as e}from"../chunks/BpFyoA8Z.js";function t(t){e(t,{})}export{t as component};

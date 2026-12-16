@@ -54,6 +54,15 @@ describe('saveImage', () => {
 		expect(downloadBlob).not.toHaveBeenCalled();
 	});
 
+	it('asks for another tap when drawing the image outlasted the first', async () => {
+		browser(IPHONE, 5);
+		share.mockRejectedValue(new DOMException('no tap', 'NotAllowedError'));
+		const onTapExpired = vi.fn();
+		expect(await saveImage(png, 'graph.png', onTapExpired)).toBe(false);
+		expect(onTapExpired).toHaveBeenCalledOnce();
+		expect(downloadBlob).not.toHaveBeenCalled();
+	});
+
 	it('downloads when the browser refuses to open the sheet', async () => {
 		vi.spyOn(console, 'warn').mockImplementation(() => {});
 		browser(IPHONE, 5);

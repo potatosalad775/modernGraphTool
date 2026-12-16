@@ -95,6 +95,20 @@
 		});
 	}
 
+	async function save(png: Blob, onTapExpired?: () => void) {
+		const saved = await saveImage(png, 'graph.png', onTapExpired);
+		if (saved) toast.success(m.screenshot_button_label());
+	}
+
+	/** iOS no longer counts the tap on the button, so this asks for another one. */
+	function offerShare(png: Blob) {
+		toast.message(m.screenshot_button_ready(), {
+			id: 'screenshot-ready',
+			duration: Infinity,
+			action: { label: m.share_button_label(), onClick: () => void save(png) }
+		});
+	}
+
 	let exporting = $state(false);
 
 	async function onclick() {
@@ -103,8 +117,8 @@
 		if (!graphEngine.isInitialized) return;
 		exporting = true;
 		try {
-			const saved = await saveImage(await drawScreenshot(), 'graph.png');
-			if (saved) toast.success(m.screenshot_button_label());
+			const png = await drawScreenshot();
+			await save(png, () => offerShare(png));
 		} catch (error) {
 			console.error('Screenshot failed:', error);
 			toast.error(m.screenshot_button_failed());

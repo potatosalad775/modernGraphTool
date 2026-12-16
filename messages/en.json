@@ -330,6 +330,7 @@
 	"smoothing_psychoacoustic_label": "Psychoacoustic smoothing",
 	"screenshot_button_label": "Screenshot",
 	"screenshot_button_failed": "Screenshot failed",
+	"screenshot_button_ready": "Screenshot is ready",
 	"y_axis_scale_button_label": "Y-Axis Scale",
 	"inspection_toggle_label": "Inspect",
 	"freq_guide_btn_label": "Freq. Guide",

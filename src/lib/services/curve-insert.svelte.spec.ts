@@ -130,6 +130,12 @@ describe('curve-insert target styling', () => {
 		expect(getDashForType('phone', 'KEMAR DF Target')).toBe('1 0');
 	});
 
+	it('reads a blank TARGET_TRACE_DASH entry as no entry', () => {
+		setTraceStyling({ TARGET_TRACE_DASH: [{ name: 'KEMAR DF', dash: ' ' }] });
+
+		expect(lineStyleOf(getDashForType('target', 'KEMAR DF Target'))).toBe('dashed');
+	});
+
 	it('starts each target at a line style no other target draws', () => {
 		setTraceStyling({});
 		const dashes: string[] = [];

@@ -106,10 +106,15 @@ export function getDashForType(sourceType: FRDataType, identifier: string): stri
 	return configuredTargetDash(identifier) ?? nextTargetDash(used);
 }
 
-/** The dash the site sets for a target in `TRACE_STYLING.TARGET_TRACE_DASH`, if it sets one. */
+/**
+ * The dash the site sets for a target in `TRACE_STYLING.TARGET_TRACE_DASH`, if it sets one. A
+ * blank `dash`, as the config editor's new row has, sets none.
+ */
 export function configuredTargetDash(identifier: string): string | undefined {
 	return targetStyleValue('TRACE_STYLING.TARGET_TRACE_DASH', 'dash', identifier, (value) =>
-		typeof value === 'string' || Number.isFinite(value) ? String(value) : undefined
+		typeof value === 'string' || Number.isFinite(value)
+			? String(value).trim() || undefined
+			: undefined
 	);
 }
 

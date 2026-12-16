@@ -11,6 +11,7 @@ import { frStore } from '#lib/stores/fr-store.svelte.js';
 import { commandHistory } from './command-history.svelte.js';
 import { AddFRDataCommand } from './commands.js';
 import { curveDataFromRaw } from './curve-data.js';
+import { nextTargetDash } from '#lib/graph/line-styles.js';
 import { getConfigValue } from '#lib/utils/config.js';
 import { randomUuid } from '#lib/utils/uuid.js';
 import {
@@ -101,18 +102,20 @@ export function getColorForType(sourceType: FRDataType, identifier?: string): FR
 
 export function getDashForType(sourceType: FRDataType, identifier: string): string {
 	if (sourceType !== 'target') return '1 0';
-	const dash = targetStyleValue('TRACE_STYLING.TARGET_TRACE_DASH', 'dash', identifier, (value) =>
-		typeof value === 'string' || Number.isFinite(value) ? String(value) : undefined
-	);
-	return dash ?? randomDash();
+	const used = [...frStore.entries.values()].filter(isTargetType).map((e) => e.dash);
+	return configuredTargetDash(identifier) ?? nextTargetDash(used);
 }
 
-function randomDash(): string {
-	const numPairs = 1 + Math.floor(Math.random() * 3);
-	const space = 5 + Math.floor(Math.random() * 3);
-	return Array.from({ length: numPairs }, (_, i) =>
-		i % 2 === 0 ? `${5 + Math.floor(Math.random() * 5)} ${space}` : `2 ${space}`
-	).join(' ');
+/**
+ * The dash the site sets for a target in `TRACE_STYLING.TARGET_TRACE_DASH`, if it sets one. A
+ * blank `dash`, as the config editor's new row has, sets none.
+ */
+export function configuredTargetDash(identifier: string): string | undefined {
+	return targetStyleValue('TRACE_STYLING.TARGET_TRACE_DASH', 'dash', identifier, (value) =>
+		typeof value === 'string' || Number.isFinite(value)
+			? String(value).trim() || undefined
+			: undefined
+	);
 }
 
 /**

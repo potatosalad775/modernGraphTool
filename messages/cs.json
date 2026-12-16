@@ -98,8 +98,6 @@
 	"graph_color_picker_label_hue": "H",
 	"graph_color_picker_label_chroma": "C",
 	"graph_color_picker_label_lightness": "L",
-	"graph_color_picker_label_tick": "Bod",
-	"graph_color_picker_label_space": "Mezera",
 	"graph_color_picker_btn_random": "Náhodně",
 	"graph_color_picker_btn_close": "Zavřít",
 	"tutorial_freq_sub_bass_name": "Sub Basy",

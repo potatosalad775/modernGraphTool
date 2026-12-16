@@ -1,8 +1,8 @@
 /**
  * `GraphColorPicker` is the per-curve swatch in the selection list: a hex input,
- * three OKLCH number fields and the dash tick/space pair.
+ * three OKLCH number fields and the line style tiles.
  *
- * Every edit is debounced by 50 ms before it reaches `dataProvider`, so the
+ * Every color edit is debounced by 50 ms before it reaches `dataProvider`, so the
  * assertions go through `vi.waitFor` rather than reading straight after the
  * input event.
  */
@@ -89,20 +89,6 @@ describe('GraphColorPicker', () => {
 			expect((numberField('L').element() as HTMLInputElement).value).toBe('0.68');
 			expect((numberField('C').element() as HTMLInputElement).value).toBe('0.16');
 			expect((numberField('H').element() as HTMLInputElement).value).toBe('30');
-		});
-
-		it('seeds the dash fields from the stored pattern', async () => {
-			await open(makeItem({ dash: '5 3' }));
-
-			expect((numberField('Tick').element() as HTMLInputElement).value).toBe('5');
-			expect((numberField('Space').element() as HTMLInputElement).value).toBe('3');
-		});
-
-		it('falls back to a solid line for an unparseable dash', async () => {
-			await open(makeItem({ dash: 'nonsense' }));
-
-			expect((numberField('Tick').element() as HTMLInputElement).value).toBe('1');
-			expect((numberField('Space').element() as HTMLInputElement).value).toBe('0');
 		});
 	});
 
@@ -223,23 +209,54 @@ describe('GraphColorPicker', () => {
 		});
 	});
 
-	// ── Dash edits ───────────────────────────────────────────────────────────
+	// ── Line style ───────────────────────────────────────────────────────────
 
-	describe('dash edits', () => {
-		it('sends the tick/space pair as one dasharray string', async () => {
-			await open(makeItem());
-			await numberField('Space').fill('4');
+	describe('line style', () => {
+		const tile = (name: string) => page.getByRole('radio', { name, exact: true });
 
-			await vi.waitFor(() => expect(updateDashPattern).toHaveBeenCalled());
-			expect(updateDashPattern.mock.calls.at(-1)).toEqual(['p', '5 4']);
+		it("marks the curve's own style", async () => {
+			await open(makeItem({ dash: '8 6 2 6' }));
+
+			await expect.element(tile('Dash and dot')).toBeChecked();
+			await expect.element(tile('Dashed')).not.toBeChecked();
+			await expect.element(tile('Site default')).not.toBeInTheDocument();
 		});
 
-		it('leaves the colour alone when only the dash changes', async () => {
-			await open(makeItem());
-			await numberField('Tick').fill('2');
+		it('writes the whole pattern of the picked style, and no color', async () => {
+			await open(makeItem({ dash: '1 0' }));
+			await tile('Long and short dash').click();
 
-			await vi.waitFor(() => expect(updateDashPattern).toHaveBeenCalled());
+			expect(updateDashPattern.mock.calls).toEqual([['p', '16 6 6 6']]);
 			expect(updateColors).not.toHaveBeenCalled();
+		});
+
+		it('writes nothing when the current style is pressed again', async () => {
+			await open(makeItem({ dash: '8 6' }));
+			await tile('Dashed').click();
+
+			expect(updateDashPattern).not.toHaveBeenCalled();
+			await expect.element(tile('Dashed')).toBeChecked();
+		});
+
+		it("offers the site's own pattern for a target, also after it was changed", async () => {
+			window.GRAPHTOOL_CONFIG = {
+				TRACE_STYLING: { TARGET_TRACE_DASH: [{ name: 'KEMAR DF', dash: '24 6 3 6' }] }
+			} as never;
+			await open(makeItem({ type: 'target', identifier: 'KEMAR DF Target', dash: '1 0' }));
+			await expect.element(tile('Solid')).toBeChecked();
+			await tile('Site default').click();
+
+			expect(updateDashPattern.mock.calls).toEqual([['p', '24 6 3 6']]);
+		});
+
+		it('adds no tile when the site sets one of the styles, however it is written', async () => {
+			window.GRAPHTOOL_CONFIG = {
+				TRACE_STYLING: { TARGET_TRACE_DASH: [{ name: 'KEMAR DF', dash: '8,6' }] }
+			} as never;
+			await open(makeItem({ type: 'target', identifier: 'KEMAR DF Target', dash: '8,6' }));
+
+			await expect.element(tile('Dashed')).toBeChecked();
+			await expect.element(tile('Site default')).not.toBeInTheDocument();
 		});
 	});
 
@@ -281,23 +298,6 @@ describe('GraphColorPicker', () => {
 				// 360° wraps to 0°
 				expect(H).toBeCloseTo(0, 5);
 			});
-		});
-
-		it('writes no dash pattern when tick or space is cleared', async () => {
-			await open(makeItem());
-			await numberField('Tick').fill('');
-			await numberField('Space').fill('');
-
-			await new Promise((resolve) => setTimeout(resolve, 120));
-			expect(updateDashPattern).not.toHaveBeenCalled();
-		});
-
-		it('clamps a negative dash value to zero', async () => {
-			await open(makeItem());
-			await numberField('Space').fill('-3');
-
-			await vi.waitFor(() => expect(updateDashPattern).toHaveBeenCalled());
-			expect(updateDashPattern.mock.calls.at(-1)).toEqual(['p', '5 0']);
 		});
 	});
 

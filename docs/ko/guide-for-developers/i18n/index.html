@@ -114,26 +114,29 @@
 <li>기여자가 언어를 추가했다면 <code dir="auto">project.inlang/settings.json</code> 변경도 함께 들어옵니다.</li>
 <li>Fink가 복수형을 직접 다루므로, 복수형은 이미 Paraglide의 variant 형식입니다.</li>
 </ul>
-<p>병합하기 전에 PR 브랜치에서 <code dir="auto">npm run i18n:tidy -- --base origin/main</code>을 실행하고 결과를 푸시하세요.
-포크에서 온 PR은 기본적으로 메인테이너의 푸시를 받습니다. Fink는 기여자의 파일에 없는 메시지를 파일
-끝에 추가하는데, <code dir="auto">main</code>보다 뒤처진 포크에는 그 뒤에 추가된 키가 전부 없습니다. 그래서 러시아어 번역
-PR에 <code dir="auto">main</code>의 다른 위치에 이미 있는 영어·한국어 키가 함께 들어올 수 있습니다. Git은 두 사본을 충돌
-없이 병합하고, <code dir="auto">JSON.parse</code>는 그중 하나만 조용히 남깁니다. tidy는 각 키를 <code dir="auto">main</code>에 있는 위치로
-되돌리므로, 병합할 때 두 사본이 하나로 합쳐집니다.</p>
-<p>직접 할 일은 거의 없습니다. <strong>i18n tidy</strong> 워크플로가 <code dir="auto">messages/*.json</code> 파일을 바꾸는 모든 PR에서,
-그리고 그 PR에 푸시가 올라올 때마다 실행됩니다. <code dir="auto">main</code>을 기준으로 같은 tidy를 실행해 결과를 PR
-브랜치에 커밋으로 푸시하고, 무엇이 바뀌었는지 댓글로 알려 줍니다. 정리할 것이 없으면 아무 말도 하지
-않습니다. 끝내지 못하면 체크가 실패하고, PR의 댓글 하나에 이유를 적습니다. 이 댓글은 푸시가 올라올
-때마다 새로 달리지 않고 갱신됩니다.</p>
+<p>Fink는 기여자의 파일에 없는 메시지를 파일 끝에 추가하는데, <code dir="auto">main</code>보다 뒤처진 포크에는 그 뒤에 추가된
+키가 전부 없습니다. 그래서 러시아어 번역 PR에 <code dir="auto">main</code>의 다른 위치에 이미 있는 영어·한국어 키가 함께
+들어올 수 있습니다. 이런 PR을 줄 단위로 병합하면 충돌 없이 같은 키가 두 번 남거나(<code dir="auto">JSON.parse</code>는 그중
+하나만 조용히 고릅니다), <code dir="auto">main</code>이 새 키 바로 옆의 줄을 지운 곳에서 충돌이 납니다.</p>
+<p>두 경우 모두 <strong>i18n tidy</strong> 워크플로가 처리합니다. <code dir="auto">messages/*.json</code> 파일을 바꾸는 모든 PR에서, 그리고
+그 PR에 푸시가 올라올 때마다 실행됩니다. 줄이 아니라 키 단위로 <code dir="auto">main</code>을 PR에 병합하고, 결과를 tidy한 뒤
+PR 브랜치에 병합 커밋으로 푸시하고, 무엇이 바뀌었는지 댓글로 알려 줍니다. PR이 이미 깔끔하게 병합되고
+정리할 것도 없으면 아무 일도 하지 않고 댓글도 달지 않습니다. <code dir="auto">main</code>에서 그사이 삭제된 키의 번역은 버리고
+목록으로 알려 줍니다. 끝내지 못하면 체크가 실패하고, PR의 댓글 하나에 이유를 적습니다. 이 댓글은 푸시가
+올라올 때마다 새로 달리지 않고 갱신됩니다.</p>
 <ul>
-<li>같은 키가 서로 다른 값으로 두 번 들어 있는 경우. 어느 쪽을 남길지는 사람이 정해야 하며, 댓글에 키와
-줄 번호가 나옵니다.</li>
-<li>PR이 메인테이너의 수정을 허용하지 않아 tidy를 푸시할 수 없는 경우. 기여자가 해당 옵션을 켜거나, 자기
-브랜치에서 tidy를 실행하면 됩니다.</li>
+<li>한 키에 서로 다른 두 값이 있는 경우. 한 파일에 두 번 들어 있거나, <code dir="auto">main</code>과 PR이 각각 다르게 바꾼
+경우입니다. 어느 쪽을 남길지는 사람이 정해야 하며, 댓글에 키가 하나씩 나옵니다. <code dir="auto">main</code>도 바꾼 키라면
+브랜치에 <code dir="auto">main</code>을 직접 병합하고 맞는 값을 남기세요.</li>
+<li>PR이 번역 파일이 아닌 곳에서 <code dir="auto">main</code>과 충돌하는 경우. <code dir="auto">main</code>을 직접 병합하세요.</li>
+<li>PR이 메인테이너의 수정을 허용하지 않아 푸시할 수 없는 경우. 기여자가 해당 옵션을 켜면 됩니다.</li>
 </ul>
 <p>다시 실행하려면 PR에 <code dir="auto">/tidy</code>라고 댓글을 달거나(저장소 소유자, 멤버, 협업자만 가능), Actions 탭에서 PR
-번호를 넣고 워크플로를 실행하세요. tidy 커밋이 PR 브랜치에 올라가므로, 자신의 브랜치라면 커밋을 더
-쌓기 전에 pull 하세요.</p>
+번호를 넣고 워크플로를 실행하세요. 커밋이 PR 브랜치에 올라가므로, 자신의 브랜치라면 커밋을 더 쌓기
+전에 pull 하세요.</p>
+<p>같은 병합을 로컬에서 하려면 최신 <code dir="auto">main</code>에서 <code dir="auto">git fetch origin pull/&#x3C;번호>/head</code>,
+<code dir="auto">node scripts/merge-translations.js FETCH_HEAD</code>, <code dir="auto">npm run i18n:tidy</code>를 차례로 실행하세요. 결과는
+커밋되지 않은 채 <code dir="auto">messages/</code>에 남습니다.</p>
 <p>PR이 <code dir="auto">messages/&#x3C;locale>.json</code> 대신 스테이징 파일을 고친 경우(아래의 오프라인 방식), 번역이 끝났을 때
 <code dir="auto">/apply</code>라고 댓글을 달거나 워크플로를 직접 실행할 때 <strong>apply</strong>를 체크하세요. PR이 바꾼 스테이징
 파일에 <code dir="auto">i18n:apply</code>를 실행하고, 결과를 tidy한 뒤 커밋 하나로 푸시합니다. 그러면 PR에 로케일 파일의
@@ -142,11 +145,15 @@ PR에 <code dir="auto">main</code>의 다른 위치에 이미 있는 영어·한
 다시 쓰는 작업이라 자동으로는 실행되지 않습니다. 적용할 수 없는 항목(복수형이 아닌 키를 쓴 복수형,
 <code dir="auto">en.json</code>이 넘기지 않는 입력)이 있으면 아무것도 푸시하지 않고 댓글에 항목을 하나씩 적습니다. 그대로
 두면 번역자가 쓴 문장이 영어 원문으로 바뀌어 버리기 때문입니다.</p>
-<p>PR의 코드는 실행하지 않습니다. <code dir="auto">main</code>의 스크립트가 PR의 번역 파일 사본을 정리할 뿐입니다. 워크플로
-파일도 항상 <code dir="auto">main</code>에 있는 것이 쓰이므로, 워크플로를 고친 내용은 병합된 뒤에야 적용됩니다.</p>
+<p>PR의 코드는 실행하지 않습니다. <code dir="auto">main</code>의 스크립트가 PR의 번역 파일을 읽을 뿐입니다. 워크플로 파일도 항상
+<code dir="auto">main</code>에 있는 것이 쓰이므로, 워크플로를 고친 내용은 병합된 뒤에야 적용됩니다.</p>
 <p>워크플로는 <code dir="auto">I18N_TIDY_TOKEN</code> 저장소 시크릿으로 푸시합니다. 쓰기 권한이 있는 계정의 클래식 개인 액세스
-토큰(<code dir="auto">public_repo</code> 범위)이어야 합니다. <code dir="auto">GITHUB_TOKEN</code>은 포크에 푸시할 수 없고, 세분화된 토큰은 그
-소유자의 저장소가 아니면 접근할 수 없는데, 기여자의 포크가 바로 그런 경우입니다.</p>
+토큰(<code dir="auto">public_repo</code>와 <code dir="auto">workflow</code> 범위)이어야 합니다. 병합 커밋은 <code dir="auto">main</code>의 워크플로 변경까지 PR 브랜치로
+가져가는데, GitHub은 <code dir="auto">workflow</code> 범위가 없으면 이 푸시를 거부합니다. <code dir="auto">GITHUB_TOKEN</code>은 포크에 푸시할 수
+없고, 세분화된 토큰은 그 소유자의 저장소가 아니면 접근할 수 없는데, 기여자의 포크가 바로 그런 경우입니다.</p>
+<p>자동 실행은 <code dir="auto">pull_request_target</code> 이벤트를 쓰는데, GitHub은 공개 저장소에서 이 이벤트를 기본으로
+차단합니다. <strong>Settings → Actions → Policies</strong>에서 이 워크플로에 허용하세요. 허용하지 않으면 자동 실행은
+<code dir="auto">startup_failure</code>로 끝나고, 댓글과 Actions 탭으로만 실행할 수 있습니다.</p>
 <p>병합한 뒤에는 <code dir="auto">npm run i18n:missing</code>, 그다음 <code dir="auto">npm run i18n:tidy</code>를 실행하세요. <code dir="auto">i18n:missing</code>은
 PR이 새로 추가한 언어에 첫 스테이징 파일을 만들어 주는데, tidy는 스테이징 파일을 만들지 않습니다.
 그런 다음 tidy가 방금 번역된 스테이징 항목을 지우고, 남은 항목이 없는 스테이징 파일은 삭제합니다.</p>

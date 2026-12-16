@@ -15,6 +15,7 @@ draft: false
 ### v2.4.5
 - Feat: A curve's line style is now picked from drawn samples, such as dotted or dash and dot, in place of the Tick and Space numbers. Targets start with one of these styles, so a changed one can be set back. See [Per-curve color and line style](./guide-for-users/appearance-and-language.mdx#per-curve-color). (#179)
 - Feat: On an iPhone or iPad, **Screenshot** now opens the share sheet, where you can save the image to Photos or send it to another app. Before, Safari's **View** option did nothing. See [Screenshot](./guide-for-users/sharing-and-exporting.mdx#screenshot). (#183)
+- Fix: An exported screenshot now uses the same font as the page, so a long name no longer runs out of its legend pill. Before, the image fell back to a system font. See [Screenshot](./guide-for-users/sharing-and-exporting.mdx#screenshot). (#181)
 
 ### v2.4.4
 - Feat: In the legend and the pointer readout, only a device's name is bold now. A variant's `suffix`, such as `Foam Tip`, follows it at regular weight, so you can see where the name ends. See [`LABEL`](./guide-for-admins/customize-page.mdx#label). (#178)

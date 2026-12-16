@@ -10,9 +10,9 @@
  * What it does, per file:
  *  - Duplicate keys are collapsed to their first position. If the copies hold different values
  *    the file is left alone and the script fails: which one is right is a human call.
- *  - en.json keeps its own order, or with --base <ref> the order of that ref's en.json. Use the
- *    latter on a contributor branch that forked from an older main: keys main already has go back
- *    to main's position, so the PR stops touching them at all.
+ *  - en.json keeps its own order, or with --base <ref> the order of that ref's en.json. The
+ *    /tidy workflow uses the latter after merge-translations.js. On its own it is not enough for a
+ *    branch behind main: keys moved next to lines main has removed conflict.
  *  - Every other locale follows en.json order (as `i18n:apply` writes it). Keys en.json lacks keep
  *    their place after their neighbour; `i18n:check` lists them as stale.
  *  - _missing_translations_*.json staging files drop entries the locale has since translated, but
@@ -40,7 +40,13 @@ import {
 	writeJson,
 	messageKeys,
 	listLocales,
-	listMissingFiles
+	listMissingFiles,
+	has,
+	same,
+	unionOrder,
+	orderLike,
+	parseMessages,
+	rebuild
 } from './i18n-shared.js';
 import { toShorthand } from './i18n-plural.js';
 
@@ -66,104 +72,7 @@ const annotate = (level, fileName, line, text) => {
 	}
 };
 
-/**
- * Top-level entries of a JSON object in source order, duplicates included — the one thing
- * JSON.parse can't show. Each entry is { key, line, value }. Assumes valid JSON (it's re-parsed
- * per value, so malformed input still throws).
- */
-const scanEntries = (text) => {
-	const entries = [];
-	let depth = 0;
-	let line = 1;
-	let state = 'key'; // at depth 1: 'key' → 'colon' → 'value' → (',' →) 'key'
-	let current = null;
-	let valueStart = -1;
-
-	const close = (end) => {
-		current.value = JSON.parse(text.slice(valueStart, end));
-		entries.push(current);
-		current = null;
-		state = 'key';
-	};
-
-	for (let i = 0; i < text.length; i++) {
-		const c = text[i];
-		if (c === '\n') line++;
-		else if (c === '"') {
-			const start = i;
-			for (i++; text[i] !== '"'; i++) if (text[i] === '\\') i++;
-			if (depth === 1 && state === 'key') {
-				current = { key: JSON.parse(text.slice(start, i + 1)), line };
-				state = 'colon';
-			}
-		} else if (depth === 1 && c === ':' && state === 'colon') {
-			state = 'value';
-			valueStart = i + 1;
-		} else if (depth === 1 && c === ',' && state === 'value') close(i);
-		else if (c === '{' || c === '[') depth++;
-		else if (c === '}' || c === ']') {
-			if (depth === 1 && state === 'value') close(i);
-			depth--;
-		}
-	}
-	return entries;
-};
-
-/**
- * Every key of `reference` and `keys`, in `reference` order. Keys only `keys` has stay right after
- * the key that preceded them there, so a block of new keys keeps its place and its internal order.
- */
-const unionOrder = (keys, reference) => {
-	const known = new Set(reference);
-	const out = [...reference];
-	keys.forEach((key, i) => {
-		if (known.has(key)) return;
-		out.splice(i === 0 ? 0 : out.indexOf(keys[i - 1]) + 1, 0, key);
-	});
-	return out;
-};
-
-/** `keys` reordered to follow `reference`, as {@link unionOrder} places them. */
-const orderLike = (keys, reference) => {
-	const present = new Set(keys);
-	return unionOrder(keys, reference).filter((k) => present.has(k));
-};
-
-const has = (obj, key) => Object.hasOwn(obj, key);
-
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-
-/**
- * Reads a file and collapses its duplicates. Returns { text, obj, duplicates, conflicts }, where
- * `obj` keeps each key's first position. A conflict is a duplicate whose copies differ.
- */
-const load = (fileName) => {
-	const text = readFileSync(join(MESSAGES_DIR, fileName), 'utf-8');
-	// Null prototype: a key named `__proto__` or `constructor` is just a key here.
-	const obj = Object.create(null);
-	const firstLine = Object.create(null);
-	const duplicates = [];
-	const conflicts = [];
-	for (const { key, line, value } of scanEntries(text)) {
-		if (!has(obj, key)) {
-			obj[key] = value;
-			firstLine[key] = line;
-			continue;
-		}
-		duplicates.push({ key, line, firstLine: firstLine[key] });
-		if (!same(obj[key], value)) conflicts.push({ key, line, firstLine: firstLine[key] });
-	}
-	return { text, obj, duplicates, conflicts };
-};
-
-/** `obj` rebuilt with its metadata keys first, then the message keys in `order`. */
-const rebuild = (obj, order) => {
-	const messages = new Set(messageKeys(obj));
-	const next = Object.create(null);
-	for (const key of Object.keys(obj)) if (!messages.has(key)) next[key] = obj[key];
-	for (const key of order) next[key] = obj[key];
-	return next;
-};
+const load = (fileName) => parseMessages(readFileSync(join(MESSAGES_DIR, fileName), 'utf-8'));
 
 const fileNames = [
 	`${BASE_LOCALE}.json`,
@@ -300,7 +209,7 @@ else if (check && untidy > 0) {
 	console.log(`\n${untidy} file(s) need 'npm run i18n:tidy'.`);
 	if (!baseRef) {
 		console.log(
-			`On a contributor branch behind main, use 'npm run i18n:tidy -- --base origin/main'.`
+			`On a PR branch behind main, comment /tidy on the PR: it merges main by key first.`
 		);
 	}
 }

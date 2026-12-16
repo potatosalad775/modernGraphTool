@@ -455,8 +455,6 @@
 	"graph_color_picker_label_hue": "Тон",
 	"graph_color_picker_label_chroma": "Насич.",
 	"graph_color_picker_label_lightness": "Світлота",
-	"graph_color_picker_label_tick": "Мітка",
-	"graph_color_picker_label_space": "Пробіл",
 	"graph_color_picker_btn_random": "Випадково",
 	"graph_color_picker_btn_close": "Закрити",
 	"graph_color_picker_sheet_label": "Колір і лінія",

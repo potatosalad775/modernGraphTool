@@ -123,13 +123,28 @@ export function traceStroke(
 	const ghost = trace.ghost ? GHOST_OPACITY : 1;
 	if (trace.kind === 'fill')
 		return { width: style.phoneThickness / 2, dash: '1 0', opacity: ghost };
-	const dash = obj.dash || (obj.type === 'target' ? '4 4' : '1 0');
+	const dash = itemDash(obj);
 	if (trace.kind === 'run') {
 		const behind = item.eqSource || item.traces.some((t) => t.kind === 'main');
 		return { width: style.phoneThickness * 0.6, dash, opacity: behind ? 0.5 : 1 };
 	}
 	const width = isTargetType(obj) ? style.targetThickness : style.phoneThickness;
 	return { width, dash, opacity: ghost };
+}
+
+/** The dash an item's own curves are drawn with: its `dash`, or the default of its type. */
+export function itemDash(obj: FRDataObject): string {
+	return obj.dash || (obj.type === 'target' ? '4 4' : '1 0');
+}
+
+/** Whether two `stroke-dasharray` values draw the same line, however each is written. */
+export function sameDash(a: string, b: string): boolean {
+	const normal = (dash: string) => {
+		if (dashPeriod(dash) === 0) return 'solid';
+		const parts = dashParts(dash);
+		return (parts.length % 2 === 1 ? [...parts, ...parts] : parts).join(' ');
+	};
+	return normal(a) === normal(b);
 }
 
 /**

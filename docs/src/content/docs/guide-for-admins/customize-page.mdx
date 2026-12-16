@@ -779,7 +779,8 @@ Sets the thickness, dash style, color palette, etc., of graph lines. You can als
   - The `dash` field sets the target's line style.
     - Accepts values according to the 'stroke-dasharray' attribute. For a detailed explanation, refer to the [MDN documentation](https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/stroke-dasharray).
     - Setting to `0 1` will not display the line.
-    - Setting to `null` will display the line as solid.
+    - Setting to `1 0` will display the line as solid.
+    - Setting to `null`, or leaving the target out of the list, gives it an automatic [line style](../guide-for-users/appearance-and-language.mdx#per-curve-color).
 - `TARGET_TRACE_COLOR` : Sets the color a specific target starts with.
   - The `name` field specifies the target's name, written as in `TARGET_TRACE_DASH`.
   - The `color` field accepts an opaque color: `#rgb` or `#rrggbb`, `oklch(L C H)` with plain numbers, `rgb(...)`, `hsl(...)` or a CSS color name. A value with transparency, or one that is not a color, is ignored and the target gets its default color.

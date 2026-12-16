@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { getColorForType, getDashForType } from './curve-insert.js';
+import { lineStyleOf } from '#lib/graph/line-styles.js';
 import { frStore } from '#lib/stores/fr-store.svelte.js';
 import { formatOklch, hexToOklch, parseOklch } from '#lib/utils/curve-palette.js';
 import type { FRDataObject } from '#lib/types/data-types.js';
@@ -127,5 +128,19 @@ describe('curve-insert target styling', () => {
 
 		expect(getDashForType('target', 'KEMAR DF Target')).toBe('10 10');
 		expect(getDashForType('phone', 'KEMAR DF Target')).toBe('1 0');
+	});
+
+	it('starts each target at a line style no other target draws', () => {
+		setTraceStyling({});
+		const dashes: string[] = [];
+		for (let i = 0; i < 5; i++) {
+			const dash = getDashForType('target', `t${i} Target`);
+			dashes.push(dash);
+			frStore.set(`t${i}`, { ...target(`t${i}`, GREY), dash });
+		}
+
+		expect(new Set(dashes).size).toBe(5);
+		expect(dashes.map(lineStyleOf)).not.toContain(undefined);
+		expect(dashes.map(lineStyleOf)).not.toContain('solid');
 	});
 });

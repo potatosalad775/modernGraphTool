@@ -3,6 +3,7 @@ import {
 	combineEnvelopes,
 	curveTraces,
 	dashPeriod,
+	wholeDashLength,
 	listedTraces,
 	selectEnvelope,
 	traceStroke,
@@ -203,6 +204,14 @@ describe('curveTraces', () => {
 			expect(summary(curveTraces(phone, null))).toEqual(['run:sample0_L']);
 		});
 
+		it('draws a run key listed twice once, as a hand-edited share link can carry it', () => {
+			const phone = sampleSet({
+				showAvg: false,
+				dispSamples: ['sample0_L', 'sample0_L', 'sample0_R']
+			});
+			expect(summary(curveTraces(phone, null))).toEqual(['run:sample0_L', 'run:sample0_R']);
+		});
+
 		it('does not let an undrawable key stand in for a drawn trace', () => {
 			const phone = sampleSet({ showFill: true, showAvg: false });
 			phone.dispSamples = ['sample9_L'];
@@ -395,6 +404,14 @@ describe('listedTraces', () => {
 			expect(summary(listedTraces(traces))).toEqual(['run:sample0_AVG']);
 		});
 
+		it('lists the run once when a share link names it by an alias of its key', () => {
+			const set = sampleSet({ dispSamples: ['sample00_AVG' as never, 'sample0_AVG'] });
+			const traces = curveTraces(set, pick);
+
+			expect(summary(traces)).toEqual(['run:sample0_AVG', 'main:AVG']);
+			expect(summary(listedTraces(traces))).toEqual(['run:sample0_AVG']);
+		});
+
 		it('lists the ghost row when that run is not shown as a run', () => {
 			const traces = curveTraces(sampleSet({ dispSamples: ['sample1_AVG'] }), pick);
 
@@ -517,5 +534,24 @@ describe('dashPeriod', () => {
 		['4PX,2', 6]
 	])('reads %j as %d', (dash, period) => {
 		expect(dashPeriod(dash)).toBe(period);
+	});
+});
+
+describe('wholeDashLength', () => {
+	it.each([
+		// Solid: the least asked for.
+		['1 0', 17.6, 38.5, 17.6],
+		// One repeat, less the gap it ends on.
+		['8 5 2 5 6 5', 17.6, 38.5, 26],
+		// The fewest repeats that reach the least.
+		['4 4', 17.6, 38.5, 20],
+		['5', 17.6, 38.5, 25],
+		// Those would pass the most: as many as fit.
+		['12 10', 17.6, 38.5, 34],
+		['4 4', 39, 39, 36],
+		// Not one repeat fits.
+		['40 20', 17.6, 38.5, 38.5]
+	])('draws %j from %d to %d as %d', (dash, min, max, length) => {
+		expect(wholeDashLength(dash, min, max)).toBeCloseTo(length);
 	});
 });

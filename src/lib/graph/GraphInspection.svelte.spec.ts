@@ -388,14 +388,35 @@ describe('GraphInspection', () => {
 			const lines = readout();
 			expect(lines).toHaveLength(7);
 			expect(lines[0]).toBe('Set');
-			expect(lines[1]).toBe('Average  L = +80.0 dB');
+			expect(lines[1]).toBe('Set average  Left = +80.0 dB');
 			expect(lines.at(-1)).toBe('+3 more');
 			expect(dots()).toHaveLength(5);
 		});
 
+		it('keeps the channel of a curve whose name is too long for a narrow phone, cutting the name', () => {
+			frStore.delete('a');
+			addPhone('set', 'Set', 80, {
+				dispChannel: ['L', 'R'],
+				samples: [{ label: 'Center', L: channel(81), R: channel(79) }],
+				dispSamples: ['sample0_L']
+			} as Partial<FRDataObject>);
+			engine.renderedWidth = 320;
+			hoverAt(1000);
+
+			const lines = readout();
+			expect(lines[1]).toMatch(/^Set.*… {2}Left = \+80\.0 dB$/);
+			expect(lines[2]).toMatch(/^Set.*… {2}Right = \+78\.0 dB$/);
+			expect(lines[3]).toBe('Center  Left = +81.0 dB');
+			// Still within the cap, so the card stays beside the pointer.
+			const { x, width } = card();
+			const pointer = engine.xScale(1000);
+			expect(x >= pointer || x + width <= pointer).toBe(true);
+		});
+
 		it("shrinks its text, not the legend's, where a large TEXT_SIZE would not fit beside the pointer", () => {
 			addPhone('b', 'An Extraordinarily Long Headphone Name '.repeat(4).trim(), 70);
-			(inspection as unknown as { _config: { textSize: number } })._config.textSize = 40;
+			(inspection as unknown as { _config: { readoutTextSize: number } })._config.readoutTextSize =
+				40;
 			for (const hz of [60, 632, 6000]) {
 				hoverAt(hz);
 				const { x, width } = card();
@@ -434,7 +455,7 @@ describe('GraphInspection', () => {
 			addPhone('a', 'Phone A', 80, { dispChannel: ['L', 'R'] });
 			hoverAt(1000);
 
-			expect(readout()).toEqual(['Phone A', 'L = +80.0 dB', 'R = +78.0 dB']);
+			expect(readout()).toEqual(['Phone A', 'Left = +80.0 dB', 'Right = +78.0 dB']);
 		});
 
 		it('puts a phone that draws one curve on one row', () => {
@@ -463,6 +484,30 @@ describe('GraphInspection', () => {
 				'Phone A Stock  AVG = +79.0 dB',
 				'Phone A Modded  AVG = +69.0 dB'
 			]);
+		});
+
+		it('draws the variant after the name, in its colour at regular weight', () => {
+			addPhone('a', 'Phone A', 80, { dispSuffix: 'Stock' });
+			hoverAt(1000);
+
+			const name = rowNodes()[0].querySelector('.inspection-name')!;
+			const variant = name.querySelector('.inspection-variant')!;
+			expect(text(variant)).toBe(' Stock');
+			expect(variant.getAttribute('font-weight')).toBe('400');
+			expect(variant.getAttribute('fill')).toBeNull();
+			expect(name.querySelector('.inspection-suffix')!.getAttribute('fill')).not.toBeNull();
+		});
+
+		it('cuts a variant too long for the card, keeping the name and dropping the suffix', () => {
+			const dispSuffix = 'An Extraordinarily Long Variant Suffix '.repeat(4).trim();
+			addPhone('a', 'Phone A', 80, { dispSuffix });
+			hoverAt(1000);
+
+			const name = rowNodes()[0].querySelector('.inspection-name') as SVGTextElement;
+			expect(text(name)).toMatch(/^Phone A An Extraordinarily.*…$/);
+			expect(text(name.querySelector('.inspection-variant'))).toMatch(/…$/);
+			expect(name.querySelector('.inspection-suffix')).toBeNull();
+			expect(name.getComputedTextLength()).toBeLessThanOrEqual(240 + 0.5);
 		});
 
 		it('prints a level below zero with a real minus sign', () => {
@@ -513,7 +558,11 @@ describe('GraphInspection', () => {
 			} as Partial<FRDataObject>);
 
 			hoverAt(1000);
-			expect(readout()).toEqual(['Phone A', 'Average  AVG = +79.0 dB', 'Front  L = +83.0 dB']);
+			expect(readout()).toEqual([
+				'Phone A',
+				'Set average  AVG = +79.0 dB',
+				'Front  Left = +83.0 dB'
+			]);
 			const run = rowNodes()[2].querySelector('.inspection-sample line')!;
 			expect(run.getAttribute('stroke')).toBe(runShade('#ff0000', 1, 2));
 		});
@@ -528,7 +577,7 @@ describe('GraphInspection', () => {
 			} as Partial<FRDataObject>);
 
 			hoverAt(1000);
-			expect(readout()).toEqual(['Phone A  Sample 2 · L = +83.0 dB']);
+			expect(readout()).toEqual(['Phone A  Sample 2 · Left = +83.0 dB']);
 		});
 
 		it('lists nothing for a set that draws only its band', () => {
@@ -597,7 +646,7 @@ describe('GraphInspection', () => {
 			it("rides on the item's header when it lists several curves", () => {
 				addPhone('a', 'Phone A', 80, { yOffset: 2, dispChannel: ['L', 'R'] });
 				hoverAt(1000);
-				expect(readout()).toEqual(['Phone A  offset +2 dB', 'L = +80.0 dB', 'R = +78.0 dB']);
+				expect(readout()).toEqual(['Phone A  offset +2 dB', 'Left = +80.0 dB', 'Right = +78.0 dB']);
 			});
 		});
 	});

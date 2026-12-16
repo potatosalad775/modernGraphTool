@@ -2,6 +2,9 @@ name: Release
 
 # Builds both full and CDN distributions and creates a GitHub Release with
 # both zips attached. Does NOT publish to the cdn branch — see deploy.yml.
+#
+# A release goes through publish.yml, which runs this after CI passes. Started by
+# hand it runs with no checks, for rebuilding a release that is already out.
 
 on:
   workflow_dispatch:
@@ -12,6 +15,12 @@ on:
         type: string
       release_notes:
         description: 'Additional release notes (optional)'
+        required: false
+        type: string
+  workflow_call:
+    inputs:
+      version_override:
+        description: 'Version override (defaults to package.json version)'
         required: false
         type: string
 
@@ -38,8 +47,8 @@ jobs:
       - name: Determine version
         id: version
         run: |
-          if [ -n "${{ github.event.inputs.version_override }}" ]; then
-            VERSION="${{ github.event.inputs.version_override }}"
+          if [ -n "${{ inputs.version_override }}" ]; then
+            VERSION="${{ inputs.version_override }}"
           else
             VERSION=$(node -p "require('./package.json').version")
           fi
@@ -55,7 +64,7 @@ jobs:
         continue-on-error: true
         env:
           VERSION: ${{ steps.version.outputs.version }}
-          EXTRA_NOTES: ${{ github.event.inputs.release_notes }}
+          EXTRA_NOTES: ${{ inputs.release_notes }}
         run: |
           : > release-body.md
           : > changelog-section.md

@@ -104,14 +104,24 @@ describe('PopoverPanel sheet mode', () => {
 		expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
 	});
 
-	it('gives the five number fields one row in the sheet', async () => {
+	it('gives the three number fields one row in the sheet', async () => {
 		await page.viewport(390, 844);
 		await openPicker();
 
-		const tops = ['L', 'C', 'H', 'Tick', 'Space'].map((label) =>
+		const tops = ['L', 'C', 'H'].map((label) =>
 			Math.round(page.getByLabelText(label, { exact: true }).element().getBoundingClientRect().top)
 		);
 		expect(new Set(tops).size).toBe(1);
+	});
+
+	it('fills the row with the three number fields in the popover', async () => {
+		await openPicker();
+
+		const box = (label: string) =>
+			page.getByLabelText(label, { exact: true }).element().getBoundingClientRect();
+		const row = box('Curve color');
+		expect(box('L').left).toBeCloseTo(row.left, 0);
+		expect(box('H').right).toBeCloseTo(row.right, 0);
 	});
 
 	it('stays a popover beside its trigger on a wide screen', async () => {

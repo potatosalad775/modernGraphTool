@@ -313,8 +313,6 @@
 	"graph_color_picker_label_hue": "색상",
 	"graph_color_picker_label_chroma": "채도",
 	"graph_color_picker_label_lightness": "명도",
-	"graph_color_picker_label_tick": "선 길이",
-	"graph_color_picker_label_space": "간격",
 	"graph_line_style_label": "선 스타일",
 	"graph_line_style_solid": "실선",
 	"graph_line_style_dashed": "파선",

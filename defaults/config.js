@@ -31,8 +31,10 @@ const CONFIG = {
 		RIG_DESCRIPTION: 'Measured with IEC 60318-4 (711)' // Please don't leave this line empty, pretty please?
 		// Add LABEL / BASELINE_LABEL here to move the on-graph labels. LOCATION is
 		// the anchor corner (BOTTOM_LEFT, BOTTOM_RIGHT, TOP_LEFT, TOP_RIGHT) and
-		// POSITION nudges it from there (the legend sits 30 units in from its corner).
-		// LABEL.MAX_ROWS caps the legend's rows: 8 by default, 5 on a narrow graph.
+		// POSITION nudges it from there (the legend sits 45 units in from its corner, 21 up or down).
+		// LABEL.MAX_ROWS caps the legend's lines: 10 by default.
+		// LABEL.BACKGROUND_OPACITY (0 to 1, 0.8 by default) is how solid the legend's pills are.
+		// LABEL.ENLARGE_ON_PHONE: true draws the legend's text larger on a phone; by default it keeps its size.
 		// → docs: VISUALIZATION
 	},
 
@@ -163,7 +165,7 @@ const CONFIG = {
 			TYPE: 'TEXT',
 			CONTENT: '© 2025 modernGraphTool',
 			LOCATION: 'BOTTOM_RIGHT',
-			POSITION: { UP: '43', DOWN: '0', LEFT: '32', RIGHT: '0' },
+			POSITION: { UP: '28', DOWN: '0', LEFT: '32', RIGHT: '0' },
 			OPACITY: '0.3',
 			SIZE: '14px',
 			FONT_FAMILY: 'sans-serif',

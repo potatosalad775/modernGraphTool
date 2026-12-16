@@ -123,13 +123,38 @@ export function traceStroke(
 	const ghost = trace.ghost ? GHOST_OPACITY : 1;
 	if (trace.kind === 'fill')
 		return { width: style.phoneThickness / 2, dash: '1 0', opacity: ghost };
-	const dash = obj.dash || (obj.type === 'target' ? '4 4' : '1 0');
+	const dash = itemDash(obj);
 	if (trace.kind === 'run') {
 		const behind = item.eqSource || item.traces.some((t) => t.kind === 'main');
 		return { width: style.phoneThickness * 0.6, dash, opacity: behind ? 0.5 : 1 };
 	}
 	const width = isTargetType(obj) ? style.targetThickness : style.phoneThickness;
 	return { width, dash, opacity: ghost };
+}
+
+/** The dash an item's own curves are drawn with: its `dash`, or the default of its type. */
+export function itemDash(obj: FRDataObject): string {
+	return obj.dash || (obj.type === 'target' ? '4 4' : '1 0');
+}
+
+/** Whether two `stroke-dasharray` values draw the same line, however each is written. */
+export function sameDash(a: string, b: string): boolean {
+	const normal = (dash: string) => {
+		// A length in `%` or `em` cannot be read here, so such a pattern only matches itself.
+		const raw = dash.trim();
+		if (raw !== 'none' && raw.split(/[\s,]+/).some((part) => Number.isNaN(parseLength(part))))
+			return raw;
+		if (dashPeriod(dash) === 0) return 'solid';
+		const parts = dashParts(dash);
+		const even = parts.length % 2 === 1 ? [...parts, ...parts] : parts;
+		// `8 6 8 6` draws what `8 6` does: keep the shortest unit the list repeats.
+		for (let size = 2; size < even.length; size += 2) {
+			if (even.length % size === 0 && even.every((part, i) => part === even[i % size]))
+				return even.slice(0, size).join(' ');
+		}
+		return even.join(' ');
+	};
+	return normal(a) === normal(b);
 }
 
 /**
@@ -139,15 +164,41 @@ export function traceStroke(
  * unit; other units are not converted.
  */
 export function dashPeriod(dash: string): number {
-	const parts = dash
-		.trim()
-		.split(/[\s,]+/)
-		.map((part) => Number(part.replace(/px$/i, '')))
-		.filter((n) => Number.isFinite(n) && n >= 0);
+	const parts = dashParts(dash);
 	const gaps = parts.filter((_, i) => i % 2 === 1);
 	if (parts.length === 0 || (parts.length % 2 === 0 && gaps.every((g) => g === 0))) return 0;
 	const sum = parts.reduce((a, b) => a + b, 0);
 	return parts.length % 2 === 1 ? sum * 2 : sum;
+}
+
+function dashParts(dash: string): number[] {
+	return dash
+		.trim()
+		.split(/[\s,]+/)
+		.map(parseLength)
+		.filter((n) => Number.isFinite(n) && n >= 0);
+}
+
+function parseLength(part: string): number {
+	return Number(part.replace(/px$/i, ''));
+}
+
+/**
+ * How long a sample of a line with `dash` is drawn, so the pattern is never cut
+ * part-way: whole repeats, less the gap the last one ends on. The fewest repeats
+ * that reach `min`; where those pass `max`, the most that fit in it. A solid
+ * line is `min` long, and a pattern with a repeat longer than `max` is cut at `max`.
+ */
+export function wholeDashLength(dash: string, min: number, max: number): number {
+	const period = dashPeriod(dash);
+	if (period === 0) return min;
+	// The last length written is a gap, in an odd list too: it is read twice over.
+	const trailing = dashParts(dash).at(-1) ?? 0;
+	const EPSILON = 1e-6;
+	const fewest = Math.max(1, Math.ceil((min + trailing - EPSILON) / period));
+	if (fewest * period - trailing <= max + EPSILON) return fewest * period - trailing;
+	const most = Math.floor((max + trailing + EPSILON) / period);
+	return most >= 1 ? most * period - trailing : max;
 }
 
 /**
@@ -270,9 +321,16 @@ function fillTraces(obj: FRDataObject, ghost: boolean): FillTrace[] {
 
 function runTraces(obj: FRDataObject): RunTrace[] {
 	const traces: RunTrace[] = [];
-	for (const key of obj.dispSamples ?? []) {
-		const parts = sampleKeyParts(obj, key);
+	// A key a share link carries twice draws one curve: every reader keys by it.
+	// The key is the canonical one, so an alias (`sample00_L`) is the same curve
+	// too, and matches the EQ source run's `runKey` in `listedTraces`.
+	const seen = new Set<string>();
+	for (const listed of obj.dispSamples ?? []) {
+		const parts = sampleKeyParts(obj, listed);
 		if (!parts) continue;
+		const key = sampleKey(parts.index, parts.channel);
+		if (seen.has(key)) continue;
+		seen.add(key);
 		const channel = obj.samples?.[parts.index]?.[parts.channel];
 		if (!channel) continue;
 		traces.push({

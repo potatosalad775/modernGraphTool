@@ -207,10 +207,20 @@
 		 */
 		--motion-fast: 150ms;
 		--motion-slow: 250ms;
+
+		/*
+		 * How much of an item's colour a legend pill takes over the background: its
+		 * fill, then its border. Amounts, not colours; the prefix is what gets them
+		 * into the light palette of the PNG export (utils/light-theme.ts).
+		 */
+		--color-graph-pill-tint: 10%;
+		--color-graph-pill-border: 62%;
 	}
 
 	.dark {
 		/* Graph */
+		--color-graph-pill-tint: 18%;
+		--color-graph-pill-border: 55%;
 		--color-graph-grid-major: rgba(255, 255, 255, 0.15);
 		--color-graph-grid-minor: rgba(255, 255, 255, 0.06);
 		--color-graph-axis-label: rgba(255, 255, 255, 0.72);

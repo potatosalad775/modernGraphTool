@@ -16,18 +16,11 @@
 	import { frStore } from '#lib/stores/fr-store.svelte.js';
 	import Button from '../atoms/Button.svelte';
 	import PopoverPanel from '../atoms/PopoverPanel.svelte';
+	import LineStylePicker from './LineStylePicker.svelte';
 	import { Shuffle } from '@lucide/svelte';
 
 	// `name` is what a screen reader calls the curve; without it the trigger keeps its generic name.
 	let { uuid, item, name }: { uuid: string; item: FRDataObject; name?: string } = $props();
-
-	// Upper bound for a dash tick / space, in px. A longer stroke pattern is not a dash any more.
-	const MAX_DASH = 1000;
-
-	function parseDash(dash: string): [number, number] {
-		const parts = dash.trim().split(/\s+/);
-		return [parseFloat(parts[0]) || 1, parseFloat(parts[1]) || 0];
-	}
 
 	let hexColor = $derived(oklchToHex(...parseOklch(item.colors.AVG)));
 
@@ -38,8 +31,6 @@
 	let localC = $state(0.16);
 	let localH = $state(0);
 	let localHex = $state('#000000');
-	let localTick = $state(1);
-	let localSpace = $state(0);
 
 	function syncFromItem(): void {
 		const [L, C, H] = parseOklch(item.colors.AVG);
@@ -47,9 +38,6 @@
 		localC = round2(C);
 		localH = Math.round(H);
 		localHex = oklchToHex(L, C, H);
-		const [tick, space] = parseDash(item.dash);
-		localTick = tick;
-		localSpace = space;
 	}
 
 	function round2(n: number): number {
@@ -62,7 +50,6 @@
 	}
 
 	let colorTimer: ReturnType<typeof setTimeout> | null = null;
-	let dashTimer: ReturnType<typeof setTimeout> | null = null;
 
 	function buildColors(L: number, C: number, H: number): FRColors {
 		if (isTargetType(item)) {
@@ -80,14 +67,6 @@
 		colorTimer = setTimeout(() => {
 			dataProvider.updateColors(uuid, buildColors(L, C, H));
 			colorTimer = null;
-		}, 50);
-	}
-
-	function scheduleDashUpdate(ntick: number, nspace: number): void {
-		if (dashTimer !== null) clearTimeout(dashTimer);
-		dashTimer = setTimeout(() => {
-			dataProvider.updateDashPattern(uuid, `${ntick} ${nspace}`);
-			dashTimer = null;
 		}, 50);
 	}
 
@@ -121,25 +100,12 @@
 		scheduleColorUpdate(L, C, H);
 	}
 
-	function onDashInput(): void {
-		const tick = bounded(localTick, 0, MAX_DASH);
-		const space = bounded(localSpace, 0, MAX_DASH);
-		if (tick === null || space === null) return;
-		scheduleDashUpdate(tick, space);
-	}
-
 	// Leaving a field: put back what the curve actually uses (the last value that was valid) for an
 	// emptied box, and show the clamped number for one that was out of range.
 	function onLchCommit(): void {
 		localL = bounded(localL, 0, 1) ?? round2(parseOklch(item.colors.AVG)[0]);
 		localC = bounded(localC, 0, 0.4) ?? round2(parseOklch(item.colors.AVG)[1]);
 		localH = bounded(localH, 0, 360) ?? Math.round(parseOklch(item.colors.AVG)[2]);
-	}
-
-	function onDashCommit(): void {
-		const [tick, space] = parseDash(item.dash);
-		localTick = bounded(localTick, 0, MAX_DASH) ?? tick;
-		localSpace = bounded(localSpace, 0, MAX_DASH) ?? space;
 	}
 
 	// A finger gets a taller box and larger digits, in the popover of a touch tablet too.
@@ -199,92 +165,58 @@
 			/>
 		</div>
 
-		<!-- OKLCH inputs. In the sheet the five number fields share one row. -->
-		<div class={sheet ? 'mb-3 grid grid-cols-5 gap-1.5' : 'contents'}>
-			<div class={sheet ? 'contents' : 'mb-3 flex items-center gap-2'}>
-				<div class="flex flex-col items-center gap-0.5">
-					<label for="{uuid}-lch-l" class="text-xs text-muted">
-						{m.graph_color_picker_label_lightness()}
-					</label>
-					<input
-						type="number"
-						id="{uuid}-lch-l"
-						min="0"
-						max="1"
-						step="0.01"
-						bind:value={localL}
-						oninput={onLchInput}
-						onchange={onLchCommit}
-						class="{sheet ? 'w-full text-center' : 'w-14'} {numberClass}"
-					/>
-				</div>
-				<div class="flex flex-col items-center gap-0.5">
-					<label for="{uuid}-lch-c" class="text-xs text-muted">
-						{m.graph_color_picker_label_chroma()}
-					</label>
-					<input
-						type="number"
-						id="{uuid}-lch-c"
-						min="0"
-						max="0.4"
-						step="0.01"
-						bind:value={localC}
-						oninput={onLchInput}
-						onchange={onLchCommit}
-						class="{sheet ? 'w-full text-center' : 'w-14'} {numberClass}"
-					/>
-				</div>
-				<div class="flex flex-col items-center gap-0.5">
-					<label for="{uuid}-lch-h" class="text-xs text-muted">
-						{m.graph_color_picker_label_hue()}
-					</label>
-					<input
-						type="number"
-						id="{uuid}-lch-h"
-						min="0"
-						max="360"
-						bind:value={localH}
-						oninput={onLchInput}
-						onchange={onLchCommit}
-						class="{sheet ? 'w-full text-center' : 'w-14'} {numberClass}"
-					/>
-				</div>
+		<!-- OKLCH inputs, in the columns of the line style tiles below. -->
+		<div class="mb-3 grid grid-cols-3 gap-1.5">
+			<div class="flex flex-col items-center gap-0.5">
+				<label for="{uuid}-lch-l" class="text-xs text-muted">
+					{m.graph_color_picker_label_lightness()}
+				</label>
+				<input
+					type="number"
+					id="{uuid}-lch-l"
+					min="0"
+					max="1"
+					step="0.01"
+					bind:value={localL}
+					oninput={onLchInput}
+					onchange={onLchCommit}
+					class="w-full text-center {numberClass}"
+				/>
 			</div>
-
-			<!-- Dash inputs -->
-			<div class={sheet ? 'contents' : 'mb-3 flex items-center gap-2'}>
-				<div class="flex flex-col items-center gap-0.5">
-					<label for="{uuid}-dash-tick" class="text-xs text-muted">
-						{m.graph_color_picker_label_tick()}
-					</label>
-					<input
-						type="number"
-						id="{uuid}-dash-tick"
-						min="0"
-						step="0.5"
-						bind:value={localTick}
-						oninput={onDashInput}
-						onchange={onDashCommit}
-						class="{sheet ? 'w-full text-center' : 'w-14'} {numberClass}"
-					/>
-				</div>
-				<div class="flex flex-col items-center gap-0.5">
-					<label for="{uuid}-dash-space" class="text-xs text-muted">
-						{m.graph_color_picker_label_space()}
-					</label>
-					<input
-						type="number"
-						id="{uuid}-dash-space"
-						min="0"
-						step="0.5"
-						bind:value={localSpace}
-						oninput={onDashInput}
-						onchange={onDashCommit}
-						class="{sheet ? 'w-full text-center' : 'w-14'} {numberClass}"
-					/>
-				</div>
+			<div class="flex flex-col items-center gap-0.5">
+				<label for="{uuid}-lch-c" class="text-xs text-muted">
+					{m.graph_color_picker_label_chroma()}
+				</label>
+				<input
+					type="number"
+					id="{uuid}-lch-c"
+					min="0"
+					max="0.4"
+					step="0.01"
+					bind:value={localC}
+					oninput={onLchInput}
+					onchange={onLchCommit}
+					class="w-full text-center {numberClass}"
+				/>
+			</div>
+			<div class="flex flex-col items-center gap-0.5">
+				<label for="{uuid}-lch-h" class="text-xs text-muted">
+					{m.graph_color_picker_label_hue()}
+				</label>
+				<input
+					type="number"
+					id="{uuid}-lch-h"
+					min="0"
+					max="360"
+					bind:value={localH}
+					oninput={onLchInput}
+					onchange={onLchCommit}
+					class="w-full text-center {numberClass}"
+				/>
 			</div>
 		</div>
+
+		<LineStylePicker {uuid} {item} />
 
 		<!-- Action buttons -->
 		<div class="flex items-center justify-between gap-2">

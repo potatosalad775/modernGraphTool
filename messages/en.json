@@ -412,8 +412,6 @@
 	"graph_color_picker_label_hue": "H",
 	"graph_color_picker_label_chroma": "C",
 	"graph_color_picker_label_lightness": "L",
-	"graph_color_picker_label_tick": "Tick",
-	"graph_color_picker_label_space": "Space",
 	"graph_line_style_label": "Line style",
 	"graph_line_style_solid": "Solid",
 	"graph_line_style_dashed": "Dashed",

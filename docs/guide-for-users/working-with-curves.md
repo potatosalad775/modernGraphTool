@@ -35,7 +35,7 @@ On a touch screen of any size, the checkboxes, number boxes and sliders in these
 
 ## Color picker
 
-The small colored square on the left is the curve's **color on the graph**. Click it to open the [color picker](./appearance-and-language.mdx#per-curve-color) — a small popover with a native color field, HSL inputs, dash-pattern controls, and a randomize button. Use it when you have several curves in similar hues and want to make one stand out.
+The small colored square on the left is the curve's **color on the graph**. Click it to open the [color picker](./appearance-and-language.mdx#per-curve-color) — a small popover with a native color field, L, C and H inputs, line style tiles, and a randomize button. Use it when you have several curves in similar hues and want to make one stand out.
 
 New curves are assigned automatic colors from a palette, so you rarely need to set them manually.
 

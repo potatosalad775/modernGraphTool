@@ -32,18 +32,20 @@ If the site hasn't enabled i18n, the selector is hidden and the UI uses whatever
 
 Missing your language, or spotted a clumsy translation? You can fix it yourself in your browser, no code required. See [Translating](../guide-for-developers/translating.mdx).
 
-## Per-curve color
+## Per-curve color and line style \{#per-curve-color\}
 
 The color swatch at the start of each selection-list row opens a small **color picker** popover. Use it when the auto-assigned palette doesn't give you enough contrast — for example, two loaded headphones ended up in similar blues and you can't tell which line is which.
 
 The popover contains:
 
 - A native **color field** you can click to open your system's color picker, or type a hex value into directly.
-- **HSL inputs** (hue, saturation, lightness) for numeric precision.
-- **Dash-pattern inputs** to draw the curve as a dashed line instead of solid — useful for distinguishing a second copy of the same device or for matching a convention you've set elsewhere.
+- **L, C and H inputs** (lightness, chroma, hue) for numeric precision.
+- **Line style** tiles: solid, dashed, long dash, dotted, dash and dot, and long and short dash. Click the sample you want. This is useful for distinguishing a second copy of the same device or for matching a convention you've set elsewhere. A target the site gives a pattern that is not one of these styles also has a **Site default** tile, so you can always go back to it.
 - A **randomize** button that picks a fresh color for you.
 
-Changes apply live as you edit. Close the popover when you're done. Colors and dash patterns are saved into share URLs, so if you set a specific style to make a point, the link you send will preserve it.
+Changes apply live as you edit. Close the popover when you're done. A share URL does not carry colors or line styles. To show someone the styles you picked, send a [screenshot](./sharing-and-exporting.mdx).
+
+A target starts with a line style that no other target on the graph uses, until all five broken styles are taken.
 
 To reset a curve back to its auto-assigned color, remove it and reload it from the Device panel — or just pick a fresh color.
 

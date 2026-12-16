@@ -2242,7 +2242,8 @@ Sets the thickness, dash style, color palette, etc., of graph lines. You can als
 
     * Accepts values according to the ‘stroke-dasharray’ attribute. For a detailed explanation, refer to the [MDN documentation](https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/stroke-dasharray).
     * Setting to `0 1` will not display the line.
-    * Setting to `null` will display the line as solid.
+    * Setting to `1 0` will display the line as solid.
+    * Setting to `null`, or leaving the target out of the list, gives it an automatic [line style](/modernGraphTool/docs/guide-for-users/appearance-and-language/#per-curve-color).
 
 * `TARGET_TRACE_COLOR` : Sets the color a specific target starts with.
 
@@ -4682,18 +4683,20 @@ If the site hasn’t enabled i18n, the selector is hidden and the UI uses whatev
 
 Missing your language, or spotted a clumsy translation? You can fix it yourself in your browser, no code required. See [Translating](/modernGraphTool/docs/guide-for-developers/translating/).
 
-## Per-curve color
+## Per-curve color and line style
 
 The color swatch at the start of each selection-list row opens a small **color picker** popover. Use it when the auto-assigned palette doesn’t give you enough contrast — for example, two loaded headphones ended up in similar blues and you can’t tell which line is which.
 
 The popover contains:
 
 * A native **color field** you can click to open your system’s color picker, or type a hex value into directly.
-* **HSL inputs** (hue, saturation, lightness) for numeric precision.
-* **Dash-pattern inputs** to draw the curve as a dashed line instead of solid — useful for distinguishing a second copy of the same device or for matching a convention you’ve set elsewhere.
+* **L, C and H inputs** (lightness, chroma, hue) for numeric precision.
+* **Line style** tiles: solid, dashed, long dash, dotted, dash and dot, and long and short dash. Click the sample you want. This is useful for distinguishing a second copy of the same device or for matching a convention you’ve set elsewhere. A target the site gives a pattern that is not one of these styles also has a **Site default** tile, so you can always go back to it.
 * A **randomize** button that picks a fresh color for you.
 
-Changes apply live as you edit. Close the popover when you’re done. Colors and dash patterns are saved into share URLs, so if you set a specific style to make a point, the link you send will preserve it.
+Changes apply live as you edit. Close the popover when you’re done. A share URL does not carry colors or line styles. To show someone the styles you picked, send a [screenshot](/modernGraphTool/docs/guide-for-users/sharing-and-exporting/).
+
+A target starts with a line style that no other target on the graph uses, until all five broken styles are taken.
 
 To reset a curve back to its auto-assigned color, remove it and reload it from the Device panel — or just pick a fresh color.
 
@@ -5612,7 +5615,7 @@ On a touch screen of any size, the checkboxes, number boxes and sliders in these
 
 ## Color picker
 
-The small colored square on the left is the curve’s **color on the graph**. Click it to open the [color picker](/modernGraphTool/docs/guide-for-users/appearance-and-language/#per-curve-color) — a small popover with a native color field, HSL inputs, dash-pattern controls, and a randomize button. Use it when you have several curves in similar hues and want to make one stand out.
+The small colored square on the left is the curve’s **color on the graph**. Click it to open the [color picker](/modernGraphTool/docs/guide-for-users/appearance-and-language/#per-curve-color) — a small popover with a native color field, L, C and H inputs, line style tiles, and a randomize button. Use it when you have several curves in similar hues and want to make one stand out.
 
 New curves are assigned automatic colors from a palette, so you rarely need to set them manually.
 
@@ -5967,6 +5970,10 @@ Full explanation and worked examples: [Why `BASE_PATH` is almost always required
 Everything that isn’t the app bundle itself (data, config, theme, Preference Bound files) is identical between the two options. You can switch back and forth by swapping your `index.html` file and optionally adding or removing the `CDN_MODE` section from `config.js`. There’s no lock-in.
 
 # modernGraphTool v2 Changelog
+
+### v2.4.5
+
+* Feat: A curve’s line style is now picked from drawn samples, such as dotted or dash and dot, in place of the Tick and Space numbers. Targets start with one of these styles, so a changed one can be set back. See [Per-curve color and line style](/modernGraphTool/docs/guide-for-users/appearance-and-language/#per-curve-color). (#179)
 
 ### v2.4.4
 

@@ -12,6 +12,9 @@ pagefind: true
 draft: false
 ---
 
+### v2.4.5
+- Feat: A curve's line style is now picked from drawn samples, such as dotted or dash and dot, in place of the Tick and Space numbers. Targets start with one of these styles, so a changed one can be set back. See [Per-curve color and line style](./guide-for-users/appearance-and-language.mdx#per-curve-color). (#179)
+
 ### v2.4.4
 - Feat: In the legend and the pointer readout, only a device's name is bold now. A variant's `suffix`, such as `Foam Tip`, follows it at regular weight, so you can see where the name ends. See [`LABEL`](./guide-for-admins/customize-page.mdx#label). (#178)
 - Fix: In the legend, a sample set drawn for more than one channel is now listed run by run, and each curve has its own line sample. Before, a run's second channel had none. See [`LABEL`](./guide-for-admins/customize-page.mdx#label). (#174)

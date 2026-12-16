@@ -777,7 +777,8 @@ TRACE_STYLING: {
   - `dash` 필드는 타겟의 선 스타일을 설정합니다.
     - 'stroke-dasharray' 속성에 따른 값을 입력받습니다. 자세한 설명은 [MDN 문서](https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/stroke-dasharray)를 참고하세요.
     - `0 1`로 설정하면 선이 표시되지 않습니다.
-    - `null`로 설정하면 선이 실선으로 표시됩니다.
+    - `1 0`으로 설정하면 선이 실선으로 표시됩니다.
+    - `null`로 설정하거나 목록에 타겟을 넣지 않으면 [선 스타일](../guide-for-users/appearance-and-language.mdx#per-curve-color)이 자동으로 지정됩니다.
 - `TARGET_TRACE_COLOR` : 특정 타겟이 처음에 가질 색을 설정합니다.
   - `name` 필드는 타겟의 이름을 지정합니다. `TARGET_TRACE_DASH`와 같은 방식으로 적습니다.
   - `color` 필드는 불투명한 색을 입력받습니다: `#rgb` 또는 `#rrggbb`, 숫자만 쓴 `oklch(L C H)`, `rgb(...)`, `hsl(...)`, CSS 색 이름. 투명도가 있는 값이나 색이 아닌 값은 무시되고, 타겟은 기본 색을 받습니다.

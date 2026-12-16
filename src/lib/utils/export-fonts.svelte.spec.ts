@@ -20,10 +20,10 @@ function svgWith(text: string, family = `'Spec Font', sans-serif`): SVGSVGElemen
 	return svg;
 }
 
-function addFaces() {
+function addFaces(css = FACES) {
 	const style = document.createElement('style');
 	style.dataset.spec = '';
-	style.textContent = FACES;
+	style.textContent = css;
 	document.head.append(style);
 }
 
@@ -60,6 +60,25 @@ describe('embeddedFontCss', () => {
 		]);
 	});
 
+	it('skips faces whose @media or @supports condition does not hold', async () => {
+		const face = (file: string) =>
+			`@font-face { font-family: 'Spec Font'; src: url(https://fonts.test/${file}.woff2); }`;
+		addFaces(`${face('page')}
+			@media print { ${face('print')} }
+			@supports (display: nonsense) { ${face('unsupported')} }
+			@media all { ${face('all')} }`);
+		const spy = mockFetch(font);
+		await embeddedFontCss(svgWith('Name'));
+		expect(fetched(spy)).toEqual(['https://fonts.test/page.woff2', 'https://fonts.test/all.woff2']);
+	});
+
+	it('finds a family whose quoted name holds a comma', async () => {
+		addFaces(`@font-face { font-family: 'Acme, Inc.'; src: url(https://fonts.test/acme.woff2); }`);
+		const spy = mockFetch(font);
+		await embeddedFontCss(svgWith('Name', `'Acme, Inc.', sans-serif`));
+		expect(fetched(spy)).toEqual(['https://fonts.test/acme.woff2']);
+	});
+
 	it('embeds nothing for text in a system font', async () => {
 		addFaces();
 		const spy = mockFetch(font);
@@ -70,6 +89,13 @@ describe('embeddedFontCss', () => {
 	it('leaves out a font that cannot be fetched, so the export still goes ahead', async () => {
 		addFaces();
 		mockFetch(() => Promise.reject(new TypeError('offline')));
+		expect(await embeddedFontCss(svgWith('Name'))).toBe('');
+	});
+});
+
+describe('embeddedFontCss with a malformed font URL', () => {
+	it('leaves the font out instead of failing the export', async () => {
+		addFaces(`@font-face { font-family: 'Spec Font'; src: url('https://[bad/a.woff2'); }`);
 		expect(await embeddedFontCss(svgWith('Name'))).toBe('');
 	});
 });

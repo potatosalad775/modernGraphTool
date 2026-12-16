@@ -32,13 +32,24 @@ interface FontFace {
 	base: string;
 }
 
+const mediaMatches = ({ mediaText }: MediaList) => !mediaText || matchMedia(mediaText).matches;
+
+/** Whether the rules inside `rule` apply: a face in `@media print` must not stand in for the page's. */
+function groupApplies(rule: CSSGroupingRule): boolean {
+	if (rule instanceof CSSMediaRule) return mediaMatches(rule.media);
+	if (rule instanceof CSSSupportsRule) return CSS.supports(rule.conditionText);
+	return true;
+}
+
 function collectFontFaces(sheet: CSSStyleSheet, base: string, into: FontFace[]): void {
+	// An imported sheet carries the media of its `@import`.
+	if (sheet.disabled || !mediaMatches(sheet.media)) return;
 	const walk = (rules: CSSRuleList) => {
 		for (const rule of rules) {
 			if (rule instanceof CSSFontFaceRule) into.push({ style: rule.style, base });
 			else if (rule instanceof CSSImportRule) {
 				if (rule.styleSheet) collectFontFaces(rule.styleSheet, rule.styleSheet.href ?? base, into);
-			} else if (rule instanceof CSSGroupingRule) walk(rule.cssRules);
+			} else if (rule instanceof CSSGroupingRule && groupApplies(rule)) walk(rule.cssRules);
 		}
 	};
 	try {
@@ -52,7 +63,12 @@ const familyKey = (name: string) =>
 	name
 		.trim()
 		.replace(/^(["'])(.*)\1$/, '$2')
+		.replace(/\\(.)/g, '$1')
 		.toLowerCase();
+
+/** The names of a `font-family` list. A quoted name may hold a comma. */
+const familyKeys = (list: string) =>
+	(list.match(/(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^,"'])+/g) ?? []).map(familyKey);
 
 /** The code points drawn in each font family `svg` names. Reads inline styles, so inline them first. */
 function codePointsByFamily(svg: SVGSVGElement): Map<string, Set<number>> {
@@ -61,8 +77,7 @@ function codePointsByFamily(svg: SVGSVGElement): Map<string, Set<number>> {
 	while (walker.nextNode()) {
 		const parent = walker.currentNode.parentElement as Element | null;
 		if (!(parent instanceof SVGTextContentElement)) continue;
-		for (const name of parent.style.fontFamily.split(',')) {
-			const key = familyKey(name);
+		for (const key of familyKeys(parent.style.fontFamily)) {
 			const points = used.get(key) ?? new Set<number>();
 			for (const char of walker.currentNode.textContent ?? '') points.add(char.codePointAt(0) ?? 0);
 			used.set(key, points);
@@ -92,7 +107,13 @@ async function embedFace({ style, base }: FontFace): Promise<string | null> {
 	const source = sources.find(([, , url, hints]) => /woff2/i.test(url + hints)) ?? sources.at(0);
 	if (!source) return null;
 	const [, , url, hints] = source;
-	const data = url.startsWith('data:') ? url : await fetchAsDataUrl(new URL(url, base).href);
+	let href: string;
+	try {
+		href = new URL(url, base).href;
+	} catch {
+		return null; // a malformed URL
+	}
+	const data = url.startsWith('data:') ? url : await fetchAsDataUrl(href);
 	if (!data) return null;
 	const descriptors = [
 		'font-family',

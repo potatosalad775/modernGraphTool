@@ -27,8 +27,8 @@ only eqcaps package there.
 - **Picking an EQ reads nothing.** uniPEQ reads the EQ and asks about unwritten changes because its
   list is the device's document; here the list is the user's EQ for a headphone, and connecting
   never reads either. Don't port that dialog.
-- **EarFun Tune Pro and Topping network devices were dropped** with the old bridge (no eqcaps
-  profile; Topping was never registered).
+- **EarFun Tune Pro and Topping network devices are not supported**: neither has an eqcaps
+  profile.
 
 ## Testing
 

@@ -133,14 +133,25 @@
 				Description
 				<span class="ceLabelHint">optional</span>
 			</label>
-			<input
-				id="{id}-f{i}-desc"
-				type="text"
-				class="ceInput"
-				value={f.description ?? ''}
-				oninput={(e) => setDescription(i, e.currentTarget.value)}
-				placeholder="Low shelf at 105 Hz."
-			/>
+			{#if typeof f.description === 'object'}
+				<!-- One text per language has no field here: it is kept, and exported as it came in. -->
+				<input
+					id="{id}-f{i}-desc"
+					type="text"
+					class="ceInput"
+					value="Translated: edit it in config.js"
+					disabled
+				/>
+			{:else}
+				<input
+					id="{id}-f{i}-desc"
+					type="text"
+					class="ceInput"
+					value={f.description ?? ''}
+					oninput={(e) => setDescription(i, e.currentTarget.value)}
+					placeholder="Low shelf at 105 Hz."
+				/>
+			{/if}
 		</div>
 	</div>
 {/each}

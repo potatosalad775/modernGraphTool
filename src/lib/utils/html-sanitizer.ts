@@ -348,6 +348,19 @@ export function sanitizeHtml(input: string | null | undefined): string {
 }
 
 /**
+ * Operator text as paragraphs of sanitized HTML, one per line of the input: the allowlist is
+ * inline-only, so a line break is how a description gets a second paragraph. Each line is
+ * sanitized on its own, so a tag left open in one does not run into the next.
+ */
+export function sanitizeParagraphs(input: string | null | undefined): string[] {
+	if (!input) return [];
+	return input
+		.split(/\r?\n/)
+		.map((line) => sanitizeHtml(line.trim()))
+		.filter(Boolean);
+}
+
+/**
  * Flatten the same input to plain text — for `title` attributes and anywhere
  * else markup would show up as literal angle brackets.
  *

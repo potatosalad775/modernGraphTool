@@ -157,6 +157,40 @@ describe('parseFilterDefs', () => {
 		expect(warn).not.toHaveBeenCalled();
 	});
 
+	describe('a description', () => {
+		const parse = (description: unknown, lang: string) =>
+			parseFilterDefs([{ ...pk, description }], KEY, FILTER_TYPES, lang)?.[0].description;
+
+		it('comes back in the visitor’s language, and in the default without one', () => {
+			const warn = warnings();
+			const texts = { default: 'Around 3 kHz.', i18n: { ko: '3 kHz 부근.' } };
+			expect(parse(texts, 'ko')).toBe('3 kHz 부근.');
+			expect(parse(texts, 'ru')).toBe('Around 3 kHz.');
+			expect(parse({ default: 'Around 3 kHz.' }, 'ko')).toBe('Around 3 kHz.');
+			expect(parse({ default: 'Around 3 kHz.', i18n: { ko: ' ' } }, 'ko')).toBe('Around 3 kHz.');
+			expect(warn).not.toHaveBeenCalled();
+		});
+
+		it('is left out when there is no text for the language, and nothing is said', () => {
+			const warn = warnings();
+			expect(parse({ i18n: { ko: '3 kHz 부근.' } }, 'en')).toBeUndefined();
+			expect(parse('  ', 'en')).toBeUndefined();
+			expect(warn).not.toHaveBeenCalled();
+		});
+
+		it('is left out with a warning when it is no text, and the filter stays', () => {
+			const warn = warnings();
+			expect(parseFilterDefs([{ ...pk, description: 42 }], KEY, FILTER_TYPES, 'en')).toEqual([
+				{ ...pk, description: undefined }
+			]);
+			expect(parse({ default: ['Around 3 kHz.'] }, 'en')).toBeUndefined();
+			expect(warn.mock.calls.map(([line]) => line as string)).toEqual([
+				expect.stringMatching(/FILTERS "ear": description has to be a text/),
+				expect.stringMatching(/FILTERS "ear": description has to be a text/)
+			]);
+		});
+	});
+
 	it('leaves the default to the caller where there is no list, or no array', () => {
 		const warn = warnings();
 		expect(parseFilterDefs(undefined, KEY, FILTER_TYPES)).toBeUndefined();

@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { sanitizeHtml, sanitizeHttpUrl, sanitizeUrl, stripHtml } from './html-sanitizer.js';
+import {
+	sanitizeHtml,
+	sanitizeHttpUrl,
+	sanitizeParagraphs,
+	sanitizeUrl,
+	stripHtml
+} from './html-sanitizer.js';
 
 describe('sanitizeHttpUrl', () => {
 	it('keeps an absolute http(s) URL verbatim, trimming outer whitespace', () => {
@@ -185,6 +191,23 @@ describe('sanitizeHtml', () => {
 		expect(sanitizeHtml('')).toBe('');
 		expect(sanitizeHtml(null)).toBe('');
 		expect(sanitizeHtml(undefined)).toBe('');
+	});
+});
+
+describe('sanitizeParagraphs', () => {
+	it('makes a paragraph of each line, and skips the empty ones', () => {
+		expect(sanitizeParagraphs('One.\n\n  Two <b>bold</b>.\r\nThree.')).toEqual([
+			'One.',
+			'Two <b>bold</b>.',
+			'Three.'
+		]);
+		expect(sanitizeParagraphs('')).toEqual([]);
+		expect(sanitizeParagraphs(undefined)).toEqual([]);
+	});
+
+	it('sanitizes each line on its own, so an open tag ends with its paragraph', () => {
+		expect(sanitizeParagraphs('<b>One\nTwo</b>')).toEqual(['<b>One</b>', 'Two']);
+		expect(sanitizeParagraphs('<script>alert(1)</script>\n<p>Kept</p>')).toEqual(['Kept']);
 	});
 });
 

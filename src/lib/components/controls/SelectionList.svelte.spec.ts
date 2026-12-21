@@ -4,7 +4,7 @@
  *
  * The spec seeds `frStore` directly and asserts the accessible names (a screen-reader user
  * must be able to tell the rows apart), the baseline toggle state, and the Y-offset steps:
- * once for a keyboard activation, tenths then whole dB for a held button.
+ * once for a keyboard activation or a tap, tenths then whole dB for a held button.
  */
 import { describe, it, expect, beforeEach, afterEach, vi, type MockInstance } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -13,6 +13,7 @@ import SelectionList from './SelectionList.svelte';
 import { frStore } from '#lib/stores/fr-store.svelte.js';
 import { baseline } from '#lib/graph/baseline.js';
 import { dataProvider } from '#lib/services/data-provider.svelte.js';
+import { commandHistory } from '#lib/services/command-history.svelte.js';
 import type { FRDataObject, PhoneFileVariant, PhoneMetadata } from '#lib/types/data-types.js';
 
 function channel(db = 80) {
@@ -103,32 +104,56 @@ describe('SelectionList', () => {
 		expect(updateYOffset).toHaveBeenCalledExactlyOnceWith('a', 0.1);
 	});
 
-	it('rounds a step to the tenth, so no float noise reaches the box', async () => {
-		frStore.set('a', makeItem('a', 'Alpha One', { yOffset: 0.2 }));
+	it.each([
+		['Increase', 0.2, 0.3],
+		['Decrease', 1.15, 1.05],
+		['Decrease', -0.05, -0.15]
+	])('%s from %s steps exactly a tenth, with no float noise', async (verb, from, to) => {
+		frStore.set('a', makeItem('a', 'Alpha One', { yOffset: from }));
 		await render(SelectionList);
-		const plus = page.getByRole('button', { name: 'Increase Y offset of Alpha One' });
-		(plus.element() as HTMLElement).focus();
+		const button = page.getByRole('button', { name: `${verb} Y offset of Alpha One` });
+		(button.element() as HTMLElement).focus();
 		await userEvent.keyboard('{Enter}');
-		expect(updateYOffset).toHaveBeenCalledExactlyOnceWith('a', 0.3);
+		expect(updateYOffset).toHaveBeenCalledExactlyOnceWith('a', to);
 	});
 
-	it('steps a held button in tenths for about a second, then in whole dB', async () => {
-		vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-		updateYOffset.mockImplementation((uuid, yOffset) =>
-			frStore.set(uuid, { ...frStore.get(uuid)!, yOffset })
-		);
+	it.each([
+		['Increase', 1],
+		['Decrease', -1]
+	])('%s held steps in tenths, then whole dB, as one undo step', async (verb, sign) => {
+		// The real command history, so a wait past its merge window would split the hold.
+		updateYOffset.mockRestore();
+		const steps = vi.spyOn(dataProvider, 'updateYOffset');
+		commandHistory.clear();
 		await render(SelectionList);
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+		const button = page.getByRole('button', { name: `${verb} Y offset of Alpha One` }).element();
+		const pointer = { bubbles: true, isPrimary: true, button: 0, pointerId: 1 };
+
+		button.dispatchEvent(new PointerEvent('pointerdown', pointer));
+		vi.advanceTimersByTime(300 + 150 * 8);
+		button.dispatchEvent(new PointerEvent('pointerup', pointer));
+		vi.advanceTimersByTime(1000);
+
+		expect(steps.mock.calls.map(([, yOffset]) => yOffset)).toEqual(
+			[0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 1, 2, 3].map((y) => y * sign)
+		);
+		commandHistory.undo(frStore);
+		expect(frStore.get('a')?.yOffset).toBe(0);
+	});
+
+	it('steps once for a tap held shorter than the wait before repeating', async () => {
+		await render(SelectionList);
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 		const plus = page.getByRole('button', { name: 'Increase Y offset of Alpha One' }).element();
 		const pointer = { bubbles: true, isPrimary: true, button: 0, pointerId: 1 };
 
 		plus.dispatchEvent(new PointerEvent('pointerdown', pointer));
-		vi.advanceTimersByTime(150 * 9);
+		vi.advanceTimersByTime(250);
 		plus.dispatchEvent(new PointerEvent('pointerup', pointer));
 		vi.advanceTimersByTime(1000);
 
-		expect(updateYOffset.mock.calls.map(([, yOffset]) => yOffset)).toEqual([
-			0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 1, 2, 3
-		]);
+		expect(updateYOffset).toHaveBeenCalledExactlyOnceWith('a', 0.1);
 	});
 
 	describe('the info button of a device with a description', () => {

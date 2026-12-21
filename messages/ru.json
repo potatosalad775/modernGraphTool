@@ -464,7 +464,7 @@
 	"graph_line_style_dotted": "Состоящая из точек",
 	"graph_line_style_dash_dot": "Тире и точка",
 	"graph_line_style_long_short": "Длинный и короткий пунктир",
-	"graph_line_style_site": "Определённая администратором сайта",
+	"graph_line_style_site": "Стандартная",
 	"graph_color_picker_btn_random": "Случайно",
 	"graph_color_picker_btn_close": "Закрыть",
 	"graph_color_picker_sheet_label": "Цвет и линия",

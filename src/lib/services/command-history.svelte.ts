@@ -18,8 +18,9 @@ export interface FRStoreWriteAPI {
  */
 /**
  * How long after the top entry was recorded (or last merged into) a new command may still fold into
- * it, for a command with `mergeWith`. Longer than the Y-offset button's 150 ms repeat tick, so a
- * hold stays one entry, and the same as the EQ coalescer's burst window.
+ * it, for a command with `mergeWith`. Longer than the Y-offset button's wait before it repeats, so
+ * a hold stays one entry (`SelectionList.svelte.spec.ts` holds one), and the same as the EQ
+ * coalescer's burst window.
  */
 export const MERGE_WINDOW_MS = 400;
 

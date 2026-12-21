@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { sanitizeHtml, sanitizeHttpUrl, sanitizeUrl, stripHtml } from './html-sanitizer.js';
+import {
+	sanitizeHtml,
+	sanitizeHttpUrl,
+	sanitizeParagraphs,
+	sanitizeUrl,
+	stripHtml
+} from './html-sanitizer.js';
 
 describe('sanitizeHttpUrl', () => {
 	it('keeps an absolute http(s) URL verbatim, trimming outer whitespace', () => {
@@ -185,6 +191,34 @@ describe('sanitizeHtml', () => {
 		expect(sanitizeHtml('')).toBe('');
 		expect(sanitizeHtml(null)).toBe('');
 		expect(sanitizeHtml(undefined)).toBe('');
+	});
+});
+
+describe('sanitizeParagraphs', () => {
+	it('makes a paragraph of each line, and skips the empty ones', () => {
+		expect(sanitizeParagraphs('One.\n\n  Two <b>bold</b>.\r\nThree.')).toEqual([
+			'One.',
+			'Two <b>bold</b>.',
+			'Three.'
+		]);
+		expect(sanitizeParagraphs('')).toEqual([]);
+		expect(sanitizeParagraphs(undefined)).toEqual([]);
+	});
+
+	it('ends an open tag with its paragraph', () => {
+		expect(sanitizeParagraphs('<b>One\nTwo</b>')).toEqual(['<b>One</b>', 'Two']);
+		expect(sanitizeParagraphs('<script>alert(1)</script>\n<p>Kept</p>')).toEqual(['Kept']);
+	});
+
+	// As in a template literal, where a tag or a comment may wrap.
+	it('does not break a paragraph inside a tag, a comment or dropped content', () => {
+		expect(sanitizeParagraphs('See <a\n  href="https://a.b">here</a>.\nTwo.')).toEqual([
+			'See <a href="https://a.b" target="_blank" rel="external noopener noreferrer">here</a>.',
+			'Two.'
+		]);
+		expect(sanitizeParagraphs('One.<!-- a\nnote -->\n<style>\nb { color: red }\n</style>')).toEqual(
+			['One.']
+		);
 	});
 });
 

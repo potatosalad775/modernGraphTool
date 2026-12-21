@@ -6,6 +6,7 @@
 	import Switch from '../atoms/Switch.svelte';
 	import Button from '../atoms/Button.svelte';
 	import InfoPopover from '../atoms/InfoPopover.svelte';
+	import FilterDescription from '../controls/FilterDescription.svelte';
 	import Tooltip from '../atoms/Tooltip.svelte';
 	import { mergeTooltipProps } from '../atoms/tooltip-tether.js';
 	import { eqConstraintsStore } from '#lib/stores/eq-constraints-store.svelte.js';
@@ -211,7 +212,7 @@
 				<p class="font-medium">{summary}</p>
 			{/each}
 			{#if def.description}
-				<p>{def.description}</p>
+				<FilterDescription text={def.description} />
 			{/if}
 			{#if fixedViolation}
 				<p class="text-error">

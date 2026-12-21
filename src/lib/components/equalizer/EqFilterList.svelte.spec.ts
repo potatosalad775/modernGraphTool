@@ -909,6 +909,25 @@ describe('EqFilterList', () => {
 			await expect.element(page.getByText('Tilts the bass.')).toBeVisible();
 		});
 
+		it('shows a description’s formatting, links and paragraphs, and nothing else of its markup', async () => {
+			const description =
+				'Tilts the <b>bass</b>. <a href="https://example.com/bass" onclick="alert(1)">Why</a>\n' +
+				'Second paragraph.<script>alert(1)</script>';
+			setSiteFilters([{ ...BASS_FILTER, description }]);
+			eqStore.filters = [bass];
+			await render(EqFilterList);
+
+			await page.getByRole('button', { name: 'About Bass (dB)' }).click();
+			const link = page.getByRole('link', { name: 'Why' });
+			await expect.element(link).toHaveAttribute('href', 'https://example.com/bass');
+			await expect.element(link).toHaveAttribute('target', '_blank');
+			await expect.element(link).not.toHaveAttribute('onclick');
+
+			const first = link.element().closest('p')!;
+			expect(first.querySelector('b')?.textContent).toBe('bass');
+			expect(first.nextElementSibling?.outerHTML).toMatch(/^<p[^>]*>Second paragraph\.<\/p>$/);
+		});
+
 		it('removes one with its own X, and Undo brings it back', async () => {
 			eqStore.filters = [bass];
 			await render(EqFilterList);

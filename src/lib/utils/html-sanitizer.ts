@@ -296,19 +296,41 @@ function endOfOpaqueContent(src: string, name: string, from: number): number {
  * out. Safe to hand to `{@html}`.
  */
 export function sanitizeHtml(input: string | null | undefined): string {
-	if (!input) return '';
-	const src = input;
+	return input ? sanitize(input, false)[0] : '';
+}
+
+/**
+ * `src` sanitized in one pass. With `perLine`, each line break in the text starts a new piece and
+ * closes the tags still open; one inside a tag, a comment or an opaque tag's content does not.
+ */
+function sanitize(src: string, perLine: boolean): string[] {
+	const pieces: string[] = [];
 	let out = '';
 	const open: string[] = [];
 	let i = 0;
 
+	const closeAll = () => {
+		while (open.length) out += `</${open.pop()}>`;
+	};
+	const text = (chunk: string) => {
+		const lines = perLine ? chunk.split('\n') : [chunk];
+		lines.forEach((line, n) => {
+			if (n > 0) {
+				closeAll();
+				pieces.push(out);
+				out = '';
+			}
+			out += escapeText(line);
+		});
+	};
+
 	while (i < src.length) {
 		const lt = src.indexOf('<', i);
 		if (lt === -1) {
-			out += escapeText(src.slice(i));
+			text(src.slice(i));
 			break;
 		}
-		out += escapeText(src.slice(i, lt));
+		text(src.slice(i, lt));
 
 		const declarationEnd = endOfDeclaration(src, lt);
 		if (declarationEnd !== null) {
@@ -343,8 +365,21 @@ export function sanitizeHtml(input: string | null | undefined): string {
 		if (!VOID_TAGS.has(tag.name)) open.push(tag.name);
 	}
 
-	while (open.length) out += `</${open.pop()}>`;
-	return out;
+	closeAll();
+	pieces.push(out);
+	return pieces;
+}
+
+/**
+ * Operator text as paragraphs of sanitized HTML, one per line of the input: the allowlist is
+ * inline-only, so a line break is how a description gets a second paragraph. A tag left open in
+ * one line is closed with it and does not run into the next.
+ */
+export function sanitizeParagraphs(input: string | null | undefined): string[] {
+	if (!input) return [];
+	return sanitize(input, true)
+		.map((paragraph) => paragraph.trim())
+		.filter(Boolean);
 }
 
 /**

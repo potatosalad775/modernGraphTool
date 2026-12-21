@@ -1045,6 +1045,8 @@ A site filter is a band with a name and a fixed type, frequency and Q. It is add
 * AutoEQ leaves site filters as they are. It fits the other bands to the target without them, and the site filters stay on top of the result. They don’t count toward [AutoEQ’s band count](#autoeq-band-count).
 * If the active [EQ constraint](#eq-constraints) can’t take a site filter’s type, frequency or Q, the filter’s info button is marked, and **Fit** turns it into an ordinary band that the constraint accepts.
 
+A site filter can also be a tilt: a slope across the whole curve, set in dB per octave, where a positive value raises the treble and lowers the bass. It is one row with one slider, made of a low shelf at 112 Hz and a high shelf at 3550 Hz that move together, and its info button lists both. On the graph each shelf has its own handle, and dragging one moves the other too. An export writes two filter lines, and a tilt counts as two bands toward a device’s band limit.
+
 ## Per-channel EQ
 
 Under the filter list’s title row is a **Channel** switch with three positions — **L+R**, **L** and **R**. It chooses which bands the list below is editing:
@@ -2481,17 +2483,19 @@ Each entry has the same fields as a target customizer filter:
 
 * `id` — Unique identifier. Share links carry it, so a link to a filter whose `id`, `type`, `freq` or `q` has since changed opens with an ordinary band in its place.
 * `name` — The name visitors see, shown as written.
-* `type` — `LSQ` (Low Shelf), `HSQ` (High Shelf) or `PK` (Peaking). `TILT` is a slope across the whole curve, not a band, so it is not accepted here.
-* `freq` — Center or corner frequency in Hz, above 0.
-* `q` — Q factor, above 0.
+* `type` — `LSQ` (Low Shelf), `HSQ` (High Shelf), `PK` (Peaking) or `TILT`, described below.
+* `freq` — Center or corner frequency in Hz, above 0. A `TILT` has none: write `0` or leave it out.
+* `q` — Q factor, above 0. A `TILT` has none either.
 * `description` — Optional. Text shown behind an info button next to the name. It takes formatting, paragraphs and translations: see [Filter descriptions](#filter-descriptions).
-* `min`, `max`, `step` — Optional. The gain’s limits and step in dB, with the defaults and rules of a [target customizer filter](#target_customizer): -20 to 20 in steps of 0.5, a range that includes 0, and a step that divides both limits.
+* `min`, `max`, `step` — Optional. The gain’s limits and step in dB (dB/oct for `TILT`), with the defaults and rules of a [target customizer filter](#target_customizer): -20 to 20 in steps of 0.5, or -2 to 2 in steps of 0.1 for `TILT`, a range that includes 0, and a step that divides both limits.
+
+A `TILT` is a slope across the whole curve, in dB per octave: `{ id: "tilt", name: "Tilt", type: "TILT" }`. As in the target customizer, a positive value raises the treble and lowers the bass. In the EQ it is two bands that move together, a low shelf at 112 Hz and a high shelf at 3550 Hz, both at Q 0.35, and each moves 5 dB for 1 dB/oct. Between 20 Hz and 20 kHz the two follow a straight line to within about 0.4 dB for each dB/oct. The visitor gets one row with one slider. The graph, an export and a device get the two shelves, so a tilt counts as two bands toward a device’s band limit.
 
 As in the target customizer, an entry without an `id` or a `name`, with another `type`, with a `freq` or `q` that is not a number above 0, or with an `id` already used is skipped. A `min`, `max` or `step` that breaks the rules falls back to its default. For `step`, where the default of 0.5 does not fit the limits, as with `min: -0.7` and `max: 0.7`, that is 0.1, 0.01 or 0.001 instead. Both are reported once in the browser console, with the filter’s `id`, or its position in the list when it has none.
 
 One list for both
 
-`config.js` is plain JavaScript, so to offer the same filters in the target customizer, declare the list once above `const CONFIG` and use it in both places. Keep `TILT` out of the shared list and add it to the target customizer’s own:
+`config.js` is plain JavaScript, so to offer the same filters in the target customizer, declare the list once above `const CONFIG` and use it in both places. The shared list can hold a `TILT` too. In this example only the target customizer has one:
 
 ```javascript
 const SITE_FILTERS = [

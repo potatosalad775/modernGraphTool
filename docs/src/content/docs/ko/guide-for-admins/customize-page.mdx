@@ -1024,7 +1024,7 @@ const CONFIG = {
 
 `TARGET_CUSTOMIZER.FILTERS`와 `EQUALIZER.FILTERS` 모두, 필터의 `description`에는 한 줄짜리 일반 텍스트 이상을 쓸 수 있습니다.
 
-- **서식과 링크**: `phone_book.json`의 기기 설명과 같은 인라인 HTML을 씁니다. `<b>`, `<i>`, `<code>`, `<a href="…">` 등입니다. 그 밖의 마크업은 제거되고, 링크는 새 탭에서 열립니다. 쓸 수 있는 태그와 규칙은 [서식 있는 설명](./manage-data.mdx#rich-descriptions)을 참고하세요.
+- **서식과 링크**: `phone_book.json`의 기기 설명과 같은 인라인 HTML을 씁니다. `<b>`, `<i>`, `<code>`, 링크를 거는 `<a>` 등입니다. 그 밖의 마크업은 제거되고, 링크는 새 탭에서 열립니다. 쓸 수 있는 태그와 규칙은 [서식 있는 설명](./manage-data.mdx#rich-descriptions)을 참고하세요.
 - **문단**: 줄바꿈(`\n`)마다 새 문단이 시작됩니다. 문단 안에서 줄만 바꾸려면 `<br>`을 쓰세요.
 - **언어**: 텍스트 자리에 `{ default: "…", i18n: { ko: "…" } }`를 적습니다. 방문자는 자기 언어의 텍스트를, 없으면 `default`를 봅니다. `i18n`의 키는 `LANGUAGE.LANGUAGE_LIST`의 언어 코드입니다.
 

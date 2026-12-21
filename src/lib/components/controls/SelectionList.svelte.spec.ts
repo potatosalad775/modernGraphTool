@@ -3,10 +3,10 @@
  * picker, baseline / visibility / remove buttons, channel select and Y-offset stepper.
  *
  * The spec seeds `frStore` directly and asserts the accessible names (a screen-reader user
- * must be able to tell the rows apart), the baseline toggle state, and that a keyboard
- * activation of a Y-offset button steps once.
+ * must be able to tell the rows apart), the baseline toggle state, and the Y-offset steps:
+ * once for a keyboard activation, tenths then whole dB for a held button.
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi, type MockInstance } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import SelectionList from './SelectionList.svelte';
@@ -34,7 +34,7 @@ function makeItem(uuid: string, identifier: string, overrides: Partial<FRDataObj
 }
 
 describe('SelectionList', () => {
-	let updateYOffset: ReturnType<typeof vi.spyOn>;
+	let updateYOffset: MockInstance<typeof dataProvider.updateYOffset>;
 
 	beforeEach(() => {
 		updateYOffset = vi.spyOn(dataProvider, 'updateYOffset').mockImplementation(() => {});
@@ -46,6 +46,7 @@ describe('SelectionList', () => {
 		baseline.restoreFromURL(null);
 		frStore.clear();
 		vi.restoreAllMocks();
+		vi.useRealTimers();
 	});
 
 	it('says so when no curve is loaded', async () => {
@@ -99,7 +100,35 @@ describe('SelectionList', () => {
 		const plus = page.getByRole('button', { name: 'Increase Y offset of Alpha One' });
 		(plus.element() as HTMLElement).focus();
 		await userEvent.keyboard('{Enter}');
-		expect(updateYOffset).toHaveBeenCalledExactlyOnceWith('a', 1);
+		expect(updateYOffset).toHaveBeenCalledExactlyOnceWith('a', 0.1);
+	});
+
+	it('rounds a step to the tenth, so no float noise reaches the box', async () => {
+		frStore.set('a', makeItem('a', 'Alpha One', { yOffset: 0.2 }));
+		await render(SelectionList);
+		const plus = page.getByRole('button', { name: 'Increase Y offset of Alpha One' });
+		(plus.element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}');
+		expect(updateYOffset).toHaveBeenCalledExactlyOnceWith('a', 0.3);
+	});
+
+	it('steps a held button in tenths for about a second, then in whole dB', async () => {
+		vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+		updateYOffset.mockImplementation((uuid, yOffset) =>
+			frStore.set(uuid, { ...frStore.get(uuid)!, yOffset })
+		);
+		await render(SelectionList);
+		const plus = page.getByRole('button', { name: 'Increase Y offset of Alpha One' }).element();
+		const pointer = { bubbles: true, isPrimary: true, button: 0, pointerId: 1 };
+
+		plus.dispatchEvent(new PointerEvent('pointerdown', pointer));
+		vi.advanceTimersByTime(150 * 9);
+		plus.dispatchEvent(new PointerEvent('pointerup', pointer));
+		vi.advanceTimersByTime(1000);
+
+		expect(updateYOffset.mock.calls.map(([, yOffset]) => yOffset)).toEqual([
+			0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 1, 2, 3
+		]);
 	});
 
 	describe('the info button of a device with a description', () => {

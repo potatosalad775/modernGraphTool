@@ -57,19 +57,30 @@
 	}
 
 	// ── Y-offset long-press ──────────────────────────────────────────────────────
+	// A press steps a tenth of a dB, fine enough to match two curves' levels. Held, the button
+	// repeats in tenths for about a second, then in whole dB, so stacking curves apart stays quick.
 	// Timer lives at component level to survive re-renders triggered by frStore updates.
 	// Per-render closures (via {@const}) would lose the timer reference on each re-render,
 	// causing the interval to keep running after release (runaway increment).
 	// Pointer events, not mouse events: a touch press gets the same hold-to-repeat, and pointer
 	// capture keeps the release coming to the button even after the finger or cursor drifts off.
 	// A keyboard activation has no pointer, so `onclick` (detail 0) steps once instead.
+	const Y_OFFSET_REPEAT_MS = 150;
+	/** Repeats of a held button that still step a tenth, after the press's own step. */
+	const Y_OFFSET_FINE_REPEATS = 6;
 	let yOffsetTimer: ReturnType<typeof setInterval> | null = null;
 
-	function stepYOffset(uuid: string, direction: 'inc' | 'dec'): boolean {
+	/** A tenth of a dB on, or with `whole` on to the next whole dB. */
+	function nextYOffset(current: number, direction: 'inc' | 'dec', whole: boolean): number {
+		if (whole) return direction === 'inc' ? Math.floor(current) + 1 : Math.ceil(current) - 1;
+		// Rounded, or 0.1 + 0.2 would put 0.30000000000000004 in the box and the share link.
+		return Math.round((current + (direction === 'inc' ? 0.1 : -0.1)) * 10) / 10;
+	}
+
+	function stepYOffset(uuid: string, direction: 'inc' | 'dec', whole = false): boolean {
 		const item = frStore.get(uuid);
 		if (!item) return false;
-		const next = (item.yOffset ?? 0) + (direction === 'inc' ? 1 : -1);
-		dataProvider.updateYOffset(uuid, next);
+		dataProvider.updateYOffset(uuid, nextYOffset(item.yOffset ?? 0, direction, whole));
 		return true;
 	}
 
@@ -83,9 +94,11 @@
 			// The pointer is already gone; the step below still runs and pointerup cleans up.
 		}
 		if (!stepYOffset(uuid, direction)) return;
+		let repeats = 0;
 		yOffsetTimer = setInterval(() => {
-			if (!stepYOffset(uuid, direction)) stopYOffset();
-		}, 150);
+			repeats++;
+			if (!stepYOffset(uuid, direction, repeats > Y_OFFSET_FINE_REPEATS)) stopYOffset();
+		}, Y_OFFSET_REPEAT_MS);
 	}
 
 	function stopYOffset() {
@@ -439,7 +452,7 @@
 								value={item.yOffset ?? 0}
 								onchange={(e) => handleYOffsetChange(uuid, e.currentTarget)}
 								aria-label={m.selection_list_y_offset_named({ name })}
-								class="w-12 px-0.5 text-center"
+								class="w-14 px-0.5 text-center"
 							/>
 
 							<Button

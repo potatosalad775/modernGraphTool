@@ -13,6 +13,7 @@
 	import * as m from '#lib/paraglide/messages.js';
 	import PopoverPanel from '../atoms/PopoverPanel.svelte';
 	import InfoPopover from '../atoms/InfoPopover.svelte';
+	import FilterDescription from '../controls/FilterDescription.svelte';
 	import Tooltip from '../atoms/Tooltip.svelte';
 	import { mergeTooltipProps } from '../atoms/tooltip-tether.js';
 	import Button from '../atoms/Button.svelte';
@@ -162,7 +163,7 @@
 									{#if summary || def.description}
 										<InfoPopover label={m.info_popover_about({ topic: def.name })} class="ml-0.5">
 											{#if summary}<p class="font-medium">{summary}</p>{/if}
-											{#if def.description}<p>{def.description}</p>{/if}
+											{#if def.description}<FilterDescription text={def.description} />{/if}
 										</InfoPopover>
 									{/if}
 								</div>

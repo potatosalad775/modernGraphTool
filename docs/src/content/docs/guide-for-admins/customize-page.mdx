@@ -899,7 +899,7 @@ Setting `FILTERS` discards the four built-in filters entirely. If you are adding
   - `type` — Filter type: `TILT`, `LSQ` (Low Shelf), `HSQ` (High Shelf), or `PK` (Peaking).
   - `freq` — Center or corner frequency in Hz, above 0. A `TILT` has none: write `0` or leave it out.
   - `q` — Q factor (bandwidth), above 0. A `TILT` has none either.
-  - `description` — Optional. Text shown behind an info button next to the slider.
+  - `description` — Optional. Text shown behind an info button next to the slider. It takes formatting, paragraphs and translations: see [Filter descriptions](#filter-descriptions).
   - `min`, `max`, `step` — Optional. The slider's limits and step, in dB (dB/oct for `TILT`). Each one left out keeps the default: -20 to 20 in steps of 0.5, or -2 to 2 in steps of 0.1 for `TILT`. For a filter meant for small corrections: `{ id: "hrtf", name: "HRTF", type: "PK", freq: 8000, q: 2, min: -3, max: 3, step: 0.1 }`. The limits apply to the slider only, so keep the values in `FILTER_PRESET` and `INITIAL_TARGET_FILTERS` inside them.
     - The range has to include 0, where a filter does nothing and where a newly added one starts: `min` at or below 0, `max` at or above it.
     - `step` has to be at least 0.001, no larger than `max - min`, and divide both `min` and `max` evenly, so the slider can sit on 0 and reach both ends. With `step` left out, the default is used when it fits the limits, otherwise 0.1, 0.01 or 0.001.
@@ -992,7 +992,7 @@ Each entry has the same fields as a target customizer filter:
 - `type` — `LSQ` (Low Shelf), `HSQ` (High Shelf) or `PK` (Peaking). `TILT` is a slope across the whole curve, not a band, so it is not accepted here.
 - `freq` — Center or corner frequency in Hz, above 0.
 - `q` — Q factor, above 0.
-- `description` — Optional. Text shown behind an info button next to the name.
+- `description` — Optional. Text shown behind an info button next to the name. It takes formatting, paragraphs and translations: see [Filter descriptions](#filter-descriptions).
 - `min`, `max`, `step` — Optional. The gain's limits and step in dB, with the defaults and rules of a [target customizer filter](#target_customizer): -20 to 20 in steps of 0.5, a range that includes 0, and a step that divides both limits.
 
 As in the target customizer, an entry without an `id` or a `name`, with another `type`, with a `freq` or `q` that is not a number above 0, or with an `id` already used is skipped. A `min`, `max` or `step` that breaks the rules falls back to its default. For `step`, where the default of 0.5 does not fit the limits, as with `min: -0.7` and `max: 0.7`, that is 0.1, 0.01 or 0.001 instead. Both are reported once in the browser console, with the filter's `id`, or its position in the list when it has none.
@@ -1026,6 +1026,24 @@ The three dots in `...SITE_FILTERS` are part of the code, not an omission: they 
 
 Both `FILTERS` and `SITE_FILTERS` list the filters a visitor can add, not the sliders on screen. A target starts with a slider only for the filters named in `INITIAL_TARGET_FILTERS`; with none, as in this example, it starts with no slider and Tilt, Bass and Ear gain wait in its add-filter list.
 :::
+
+#### Filter descriptions
+
+```javascript
+{ id: "bass", name: "Bass", type: "LSQ", freq: 105, q: 0.707,
+  description: {
+    default: "Low shelf at <b>105 Hz</b>.\nSee <a href='https://example.com/bass'>how to set it</a>.",
+    i18n: { ko: "<b>105 Hz</b> 로우 쉘프.\n<a href='https://example.com/ko/bass'>설정 방법</a>을 참고하세요." },
+  } },
+```
+
+The `description` of a filter, in `TARGET_CUSTOMIZER.FILTERS` and in `EQUALIZER.FILTERS` alike, can be more than one plain sentence:
+
+- **Formatting and links**: the same inline HTML as a device's description in `phone_book.json`, such as `<b>`, `<i>`, `<code>` and `<a>` for a link. Other markup is removed and links open in a new tab. The text is read as HTML, so write `&lt;` for a `<` that is not a tag. See [Rich Descriptions](./manage-data.mdx#rich-descriptions) for the tags and the rules.
+- **Paragraphs**: each line break (`\n`) starts a new paragraph. Use `<br>` for a line break inside one.
+- **Languages**: write `{ default: "…", i18n: { ko: "…" } }` in place of the text. A visitor reads the text of their language, or `default` when it has none. The keys of `i18n` are the language codes of `LANGUAGE.LANGUAGE_LIST`.
+
+A filter's `name` stays one text in every language: the target customizer writes it into the curve's label on the graph.
 
 ### `UNIPEQ_LINK`
 
@@ -1104,6 +1122,7 @@ Some items in `config.js` can be written in languages other than English.
   - `TOPBAR` → `LINK_LIST`
   - `TOPBAR` → `TITLE` → `ALT` (a single text, written as `{ default: "…", i18n: { ko: "…" } }`)
   - `DESCRIPTION`
+  - `TARGET_CUSTOMIZER` → `FILTERS` and `EQUALIZER` → `FILTERS` → `description` (a single text, see [Filter descriptions](#filter-descriptions))
 
 ```javascript
 // Example: TOPBAR.LINK_LIST with multilingual support

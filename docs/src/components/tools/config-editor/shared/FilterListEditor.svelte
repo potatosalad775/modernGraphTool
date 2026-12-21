@@ -26,6 +26,11 @@
 		}
 	}
 
+	/** Whether the description fits the field: a text, or none yet. */
+	function isText(description: FilterForm['description']): description is string | undefined {
+		return description == null || typeof description === 'string';
+	}
+
 	/** `min` / `max` / `step` are optional too: blank means "the type's default", so drop the key. */
 	function setRange(index: number, key: 'min' | 'max' | 'step', raw: string) {
 		if (raw === '') {
@@ -133,14 +138,19 @@
 				Description
 				<span class="ceLabelHint">optional</span>
 			</label>
-			<input
+			<!--
+				A textarea, since a line break starts a paragraph. One text per language has no field
+				here: it is kept, and exported as it came in.
+			-->
+			<textarea
 				id="{id}-f{i}-desc"
-				type="text"
-				class="ceInput"
-				value={f.description ?? ''}
+				class="ceTextarea"
+				value={isText(f.description) ? (f.description ?? '') : ''}
 				oninput={(e) => setDescription(i, e.currentTarget.value)}
-				placeholder="Low shelf at 105 Hz."
-			/>
+				placeholder={isText(f.description)
+					? 'Low shelf at 105 Hz.'
+					: 'Translated: edit it in config.js'}
+				disabled={!isText(f.description)}></textarea>
 		</div>
 	</div>
 {/each}

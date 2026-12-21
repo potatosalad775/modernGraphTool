@@ -157,6 +157,49 @@ describe('parseFilterDefs', () => {
 		expect(warn).not.toHaveBeenCalled();
 	});
 
+	describe('a description', () => {
+		const parse = (description: unknown, lang: string) =>
+			parseFilterDefs([{ ...pk, description }], KEY, FILTER_TYPES, lang)?.[0].description;
+
+		it('comes back in the visitor’s language, and in the default without one', () => {
+			const warn = warnings();
+			const texts = { default: 'Around 3 kHz.', i18n: { ko: '3 kHz 부근.' } };
+			expect(parse(texts, 'ko')).toBe('3 kHz 부근.');
+			expect(parse(texts, 'ru')).toBe('Around 3 kHz.');
+			expect(parse({ default: 'Around 3 kHz.' }, 'ko')).toBe('Around 3 kHz.');
+			expect(parse({ default: 'Around 3 kHz.', i18n: { ko: ' ' } }, 'ko')).toBe('Around 3 kHz.');
+			expect(warn).not.toHaveBeenCalled();
+		});
+
+		it('is left out when there is no text for the language, and nothing is said', () => {
+			const warn = warnings();
+			expect(parse({ i18n: { ko: '3 kHz 부근.' } }, 'en')).toBeUndefined();
+			expect(parse('  ', 'en')).toBeUndefined();
+			expect(parse(null, 'en')).toBeUndefined();
+			// Nothing of it would show, and the info button would open an empty popover.
+			expect(parse('<style>b { color: red }</style>', 'en')).toBeUndefined();
+			expect(warn).not.toHaveBeenCalled();
+		});
+
+		it('is left out with a warning when it is no text, and the filter stays', () => {
+			const warn = warnings();
+			expect(parseFilterDefs([{ ...pk, description: 42 }], KEY, FILTER_TYPES, 'en')).toEqual([
+				{ ...pk, description: undefined }
+			]);
+			const malformed = [
+				{ default: ['Around 3 kHz.'] },
+				{ en: 'Around 3 kHz.', ko: '3 kHz 부근.' },
+				{ i18n: '3 kHz 부근.' },
+				{ default: 'Around 3 kHz.', i18n: { ko: 42 } }
+			];
+			for (const description of malformed) expect(parse(description, 'en')).toBeUndefined();
+			expect(warn).toHaveBeenCalledTimes(1 + malformed.length);
+			for (const [line] of warn.mock.calls) {
+				expect(line).toMatch(/FILTERS "ear": description has to be a text/);
+			}
+		});
+	});
+
 	it('leaves the default to the caller where there is no list, or no array', () => {
 		const warn = warnings();
 		expect(parseFilterDefs(undefined, KEY, FILTER_TYPES)).toBeUndefined();

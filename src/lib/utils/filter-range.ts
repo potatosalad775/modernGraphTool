@@ -1,4 +1,6 @@
+import { getLocale } from '#lib/paraglide/runtime.js';
 import { uniqueBy } from '#lib/utils/config.js';
+import { sanitizeParagraphs } from '#lib/utils/html-sanitizer.js';
 import { isRecord } from '#lib/utils/type-guards.js';
 
 /**
@@ -13,6 +15,10 @@ export interface FilterDef {
 	/** Above 0 for a shelf or a peak. A `TILT` has neither, so `parseFilterDefs` ignores both. */
 	freq: number;
 	q: number;
+	/**
+	 * In the visitor's language, as `parseFilterDefs` leaves it: config.js may hold one text or
+	 * `{ default, i18n }`. Inline HTML, a line break between paragraphs (`sanitizeParagraphs`).
+	 */
 	description?: string;
 	/**
 	 * Gain limits and step, in the filter's own unit. Each falls back to the type's default, and
@@ -160,16 +166,42 @@ function withNumbers(entry: unknown): unknown {
 }
 
 /**
+ * A filter's description in `lang`: the text itself, or out of `{ default, i18n }` the language's
+ * text and else the default. `undefined` for no text; `report` hears of a value that is neither.
+ */
+function resolveDescription(raw: unknown, lang: string, report: RangeReport): string | undefined {
+	if (raw == null) return undefined;
+	const text = isRecord(raw) ? localizedText(raw, lang) : raw;
+	if (typeof text !== 'string') {
+		report('description has to be a text or { default, i18n } with texts, leaving it out');
+		return undefined;
+	}
+	// Markup with nothing to read in it would open an empty popover.
+	return sanitizeParagraphs(text).length > 0 ? text.trim() : undefined;
+}
+
+/** The text for `lang` out of `{ default, i18n }`, or null when `texts` is not of that form. */
+function localizedText(texts: Record<string, unknown>, lang: string): string | null {
+	const { default: fallback = '', i18n = {} } = texts;
+	if (!('default' in texts) && !('i18n' in texts)) return null;
+	if (typeof fallback !== 'string' || !isRecord(i18n)) return null;
+	if (!Object.values(i18n).every((text) => typeof text === 'string')) return null;
+	const localized = i18n[lang] as string | undefined;
+	return localized?.trim() ? localized : fallback;
+}
+
+/**
  * The filters of the config.js list at `key`, keeping only `types`. An entry the app could not
  * use is skipped: no id or name, another type, a shelf or peak without a `freq` and `q` above 0,
  * an id already taken. Each skip and each range key `filterGainRange` drops is said once in the
  * console, here, since the range is read again on every render. `undefined` when there is no
- * list, so the caller picks its own default.
+ * list, so the caller picks its own default. A description comes back in `lang`.
  */
 export function parseFilterDefs<T extends FilterType>(
 	raw: unknown,
 	key: string,
-	types: readonly T[]
+	types: readonly T[],
+	lang: string = getLocale()
 ): FilterDefOf<T>[] | undefined {
 	const warn = (problem: string) => console.warn(`[modernGraphTool] config.js: ${key} ${problem}`);
 	if (raw == null) return undefined;
@@ -187,8 +219,12 @@ export function parseFilterDefs<T extends FilterType>(
 		return fault === null;
 	});
 	const defs = uniqueBy(usable, (def) => def.id, `${key} id`);
-	for (const def of defs) filterGainRange(def, (problem) => warn(`"${def.id}": ${problem}`));
-	return defs;
+	return defs.map((def) => {
+		const report = (problem: string) => warn(`"${def.id}": ${problem}`);
+		filterGainRange(def, report);
+		const description = resolveDescription(def.description, lang, report);
+		return description === def.description ? def : { ...def, description };
+	});
 }
 
 /** How many decimals `value` needs to print exactly, up to `MAX_DECIMALS`. */

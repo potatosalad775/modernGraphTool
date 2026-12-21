@@ -3,8 +3,12 @@ import type { EQFilter } from '#lib/utils/equalizer.js';
 import {
 	carrySiteFilters,
 	resolveSiteFilters,
+	siteBandGains,
+	siteFilterBands,
 	siteFilterDefs,
 	siteFilterGain,
+	siteFilterGainIn,
+	siteFilterGroups,
 	siteFiltersIn,
 	type EqSiteFilterDef
 } from './eq-site-filter.js';
@@ -27,13 +31,19 @@ const EAR: EqSiteFilterDef = {
 	max: 3,
 	step: 1
 };
-const DEFS = [BASS, EAR];
+const TILT: EqSiteFilterDef = { id: 'tilt', name: 'Tilt', type: 'TILT', freq: 0, q: 0 };
+const DEFS = [BASS, EAR, TILT];
 const PEAK: EQFilter = { enabled: true, type: 'PK', freq: 1000, q: 1, gain: 3 };
 
 /** `def` as a band in the list, named for it. */
 function siteBand(def: EqSiteFilterDef, overrides: Partial<EQFilter> = {}): EQFilter {
-	const { type, freq, q, id } = def;
-	return { enabled: true, type, freq, q, gain: 2, siteFilter: id, ...overrides };
+	return { ...siteFilterBands(def)[0], gain: 2, ...overrides };
+}
+
+/** A tilt of `slope` dB/oct as its two shelves in the list, low then high. */
+function tiltBands(slope: number): EQFilter[] {
+	const gains = siteBandGains(TILT, slope);
+	return siteFilterBands(TILT).map((band, part) => ({ ...band, gain: gains[part] }));
 }
 
 /** `band` without the name of its filter, as a device or another build hands it back. */
@@ -74,7 +84,6 @@ describe('siteFilterDefs', () => {
 		config.value = {
 			EQUALIZER: {
 				FILTERS: [
-					{ id: 'tilt', name: 'Tilt', type: 'TILT', freq: 0, q: 0 },
 					{ id: 'notch', name: 'Notch', type: 'NO', freq: 6000, q: 4 },
 					{ ...EAR, id: 'deaf', freq: 0 },
 					{ ...EAR, id: 'wide', q: Number.NaN },
@@ -89,13 +98,22 @@ describe('siteFilterDefs', () => {
 
 		expect(siteFilterDefs()).toEqual([BASS]);
 		const said = warn.mock.calls.map(([message]) => String(message));
-		expect(said).toHaveLength(8);
+		expect(said).toHaveLength(7);
 		for (const message of said)
 			expect(message).toMatch(/^\[modernGraphTool\] config\.js: .*EQUALIZER\.FILTERS/);
-		for (const id of ['tilt', 'notch', 'deaf', 'wide', 'nameless', 'entry 6', 'entry 7']) {
+		for (const id of ['notch', 'deaf', 'wide', 'nameless', 'entry 5', 'entry 6']) {
 			expect(said.filter((message) => message.includes(id))).toHaveLength(1);
 		}
 		expect(said.at(-1)).toContain('duplicate EQUALIZER.FILTERS id "bass"');
+	});
+
+	it('takes a tilt, which needs no frequency or Q', () => {
+		const warn = warnings();
+		const tilt = { id: 'tilt', name: 'Tilt', type: 'TILT', min: -1 };
+		config.value = { EQUALIZER: { FILTERS: [tilt] } };
+
+		expect(siteFilterDefs()).toEqual([tilt]);
+		expect(warn).not.toHaveBeenCalled();
 	});
 
 	it('says what is wrong with a range once, however often it is read', () => {
@@ -138,6 +156,49 @@ describe('siteFiltersIn', () => {
 	it('counts only the first band of a filter', () => {
 		expect([...siteFiltersIn([siteBand(BASS), siteBand(BASS)], DEFS).keys()]).toEqual([0]);
 	});
+
+	it('finds both shelves of a tilt', () => {
+		const [low, high] = tiltBands(-1);
+		const found = siteFiltersIn([high, PEAK, low], DEFS);
+		expect([...found]).toEqual([
+			[0, TILT],
+			[2, TILT]
+		]);
+	});
+});
+
+describe('siteFilterGroups', () => {
+	it('lists the filters in list order, a tilt with its low shelf first', () => {
+		const [low, high] = tiltBands(0.5);
+		expect(siteFilterGroups([high, siteBand(BASS), low], DEFS)).toEqual([
+			{ def: TILT, indices: [2, 0] },
+			{ def: BASS, indices: [1] }
+		]);
+	});
+
+	it('reads a tilt’s slope off its shelves: 5 dB each per dB/oct, the low one the other way', () => {
+		const filters = tiltBands(-1);
+		expect(filters.map((band) => band.gain)).toEqual([5, -5]);
+		const [group] = siteFilterGroups(filters, DEFS);
+		expect(siteFilterGainIn(filters, group)).toBe(-1);
+	});
+
+	it('takes two shelves that are not one slope, switched alike, for ordinary bands', () => {
+		const [low, high] = tiltBands(1);
+		const apart = [
+			[low, { ...high, gain: 4 }],
+			[low, { ...high, enabled: false }],
+			[low, { ...high, channel: 'R' as const }],
+			[low]
+		];
+		for (const filters of apart) expect(siteFilterGroups(filters, DEFS)).toEqual([]);
+	});
+
+	it('passes over a shelf that fits no slope for the pair that does', () => {
+		const [low, high] = tiltBands(1);
+		const filters = [{ ...low, gain: 3 }, low, high];
+		expect(siteFilterGroups(filters, DEFS)).toEqual([{ def: TILT, indices: [1, 2] }]);
+	});
 });
 
 describe('resolveSiteFilters', () => {
@@ -148,6 +209,11 @@ describe('resolveSiteFilters', () => {
 			plain(siteBand(BASS, { freq: 120 })),
 			PEAK
 		]);
+	});
+
+	it('leaves the name off half a tilt', () => {
+		const [low] = tiltBands(1);
+		expect(resolveSiteFilters([low, PEAK], DEFS)).toEqual([plain(low), PEAK]);
 	});
 });
 
@@ -174,6 +240,19 @@ describe('carrySiteFilters', () => {
 			plain(siteBand(EAR))
 		]);
 	});
+
+	it('names both shelves of a tilt that came back, on a new slope or not', () => {
+		const previous = tiltBands(1);
+		for (const next of [tiltBands(1), tiltBands(-0.4)]) {
+			expect(carrySiteFilters(previous, [PEAK, ...next.map(plain)], DEFS)).toEqual([PEAK, ...next]);
+		}
+	});
+
+	it('names neither shelf of a tilt that came back as two slopes', () => {
+		const [low, high] = tiltBands(1).map(plain);
+		const next = [low, { ...high, gain: 3 }];
+		expect(carrySiteFilters(tiltBands(1), next, DEFS)).toEqual(next);
+	});
 });
 
 describe('siteFilterGain', () => {
@@ -186,5 +265,10 @@ describe('siteFilterGain', () => {
 	it('falls back to the type’s own range where the admin set none', () => {
 		expect(siteFilterGain(BASS, 3.3)).toBe(3.5);
 		expect(siteFilterGain(BASS, 50)).toBe(20);
+	});
+
+	it('holds a tilt to a tenth of a dB/oct, within 2 either way', () => {
+		expect(siteFilterGain(TILT, 0.26)).toBe(0.3);
+		expect(siteFilterGain(TILT, -9)).toBe(-2);
 	});
 });

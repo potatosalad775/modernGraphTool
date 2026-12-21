@@ -101,6 +101,12 @@ slider, or type a value in the box. Both keep to the steps and limits the admin 
 - If the active [EQ constraint](#eq-constraints) can't take a site filter's type, frequency or Q,
   the filter's info button is marked, and **Fit** turns it into an ordinary band that the constraint accepts.
 
+A site filter can also be a tilt: a slope across the whole curve, set in dB per octave, where a
+positive value raises the treble and lowers the bass. It is one row with one slider, made of a low
+shelf at 112 Hz and a high shelf at 3550 Hz that move together, and its info button lists both.
+On the graph each shelf has its own handle, and dragging one moves the other too. An export writes
+two filter lines, and a tilt counts as two bands toward a device's band limit.
+
 ## Per-channel EQ
 
 Under the filter list's title row is a **Channel** switch with three positions — **L+R**, **L** and

@@ -145,6 +145,7 @@
 	"equalizer_site_filter_added": "Уже в списку",
 	"equalizer_site_filter_enable": "Увімкнути «{name}»",
 	"equalizer_site_filter_gain": "Підсилення «{name}», дБ",
+	"equalizer_site_filter_slope": "Нахил «{name}», дБ/окт",
 	"equalizer_site_filter_remove": "Видалити «{name}»",
 	"equalizer_site_filter_summary": "{type}, {freq} Гц, Q {q}",
 	"equalizer_filter_list_band_count": "{count} з {max}",

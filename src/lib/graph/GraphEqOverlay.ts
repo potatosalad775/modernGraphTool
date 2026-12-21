@@ -3,7 +3,6 @@ import type { GraphEngine } from './GraphEngine.svelte.js';
 import { eqStore } from '#lib/stores/eq-store.svelte.js';
 import { frStore } from '#lib/stores/fr-store.svelte.js';
 import { eqCommands } from '#lib/services/eq-commands.js';
-import { filterGainRange } from '#lib/utils/filter-range.js';
 import { eqConstraintsStore } from '#lib/stores/eq-constraints-store.svelte.js';
 import { linkStore } from '#lib/stores/link-store.svelte.js';
 import { Equalizer, usesGain, type EQFilter } from '#lib/utils/equalizer.js';
@@ -326,10 +325,10 @@ export class GraphEqOverlay {
 		if (key === 'ArrowUp' || key === 'ArrowDown') {
 			const dir = key === 'ArrowUp' ? 1 : -1;
 			// A site filter moves by its own step: 0.1 dB would round back onto the gain it has.
-			const site = eqCommands.siteFilterAt(idx);
-			const step = site ? filterGainRange(site).step : 0.1;
+			const siteStep = eqCommands.siteGainStep(idx);
+			const step = siteStep ?? 0.1;
 			const newGain = Math.max(-40, Math.min(40, (filter.gain ?? 0) + dir * step * multiplier));
-			eqCommands.updateBand(idx, { gain: Number(newGain.toFixed(site ? 3 : 1)) });
+			eqCommands.updateBand(idx, { gain: Number(newGain.toFixed(siteStep === null ? 1 : 3)) });
 			eqCommands.flushBand(idx);
 		} else if (!this._freqPinned(idx)) {
 			const dir = key === 'ArrowRight' ? 1 : -1;

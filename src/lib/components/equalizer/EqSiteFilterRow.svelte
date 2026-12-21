@@ -12,18 +12,22 @@
 	import { eqConstraintsStore } from '#lib/stores/eq-constraints-store.svelte.js';
 	import { eqStore } from '#lib/stores/eq-store.svelte.js';
 	import { linkStore } from '#lib/stores/link-store.svelte.js';
-	import type { EQFilter } from '#lib/utils/equalizer.js';
-	import { isPastMaxBands, slotOf, type FilterViolation } from '#lib/utils/eq-constraint.js';
+	import { isPastMaxBands, slotOf } from '#lib/utils/eq-constraint.js';
 	import { domainHint } from '#lib/utils/eq-domain-hint.js';
 	import { filterGainRange, formatFilterGain } from '#lib/utils/filter-range.js';
 	import { filterSummary } from '#lib/utils/filter-summary.js';
-	import type { EqSiteFilterDef } from '#lib/services/eq-site-filter.js';
+	import {
+		siteFilterGainIn,
+		siteFilterParts,
+		type EqSiteFilterDef
+	} from '#lib/services/eq-site-filter.js';
 	import { isImeComposing } from '#lib/utils/ime.js';
 
 	/**
 	 * One site filter in the band list: the admin's filter by name, with what it is (type and
 	 * frequency) and the admin's description behind the info button. Only its switch and gain
-	 * change; its type, frequency and Q are the admin's.
+	 * change; its type, frequency and Q are the admin's. A tilt is one row too, in dB/oct, though it
+	 * is two shelves in the list.
 	 *
 	 * Two lines at every width, so the name has the first to itself beside the fixed controls: on
 	 * one line with the slider it was always cut. The second line, from under the name to the row's
@@ -31,21 +35,25 @@
 	 * exact value.
 	 */
 	let {
-		filter,
-		index,
 		def,
-		onUpdate,
-		onRestoreGain,
+		indices,
+		onGain,
+		onEnabled,
+		onRestoreGains,
 		onCommitGain,
 		onRemove
 	}: {
-		filter: EQFilter;
-		/** The band's index in the flat `eqStore.filters`, which the constraint analysis is keyed by. */
-		index: number;
 		def: EqSiteFilterDef;
-		onUpdate: (partial: Partial<EQFilter>) => void;
-		/** Puts back a gain the band held, as it was: `onUpdate` would move one off the site's grid onto it. */
-		onRestoreGain: (gain: number) => void;
+		/**
+		 * Its bands' indices in the flat `eqStore.filters`, which the constraint analysis is keyed by:
+		 * one, or a tilt's two shelves.
+		 */
+		indices: number[];
+		/** Asks for a gain, in the filter's own unit. What lands is read back from the store. */
+		onGain: (gain: number) => void;
+		onEnabled: (enabled: boolean) => void;
+		/** Puts back the gains its bands held, as they were: `onGain` would move one off the site's grid onto it. */
+		onRestoreGains: (gains: (number | null)[]) => void;
 		/** The slider was let go: its drag becomes one undo entry now, not when the next edit ends. */
 		onCommitGain: () => void;
 		onRemove: () => void;
@@ -54,21 +62,48 @@
 	const uid = $props.id();
 	const gainNoteId = `${uid}-gain-note`;
 
-	const summary = $derived(filterSummary(def));
+	/** What it is: a line for each of its bands. */
+	const summaries = $derived(siteFilterParts(def).flatMap((part) => filterSummary(part) ?? []));
 
-	const constraintLabel = $derived(eqConstraintsStore.active.label);
-	const PASS: FilterViolation = { type: false, freq: false, q: false, gain: false };
-	const violation: FilterViolation = $derived(eqConstraintsStore.violations[index] ?? PASS);
-	/** Its type, frequency or Q is outside the constraint: only Fit can move them. */
-	const fixedViolation = $derived(violation.type || violation.freq || violation.q);
-	const gainViolation = $derived(violation.gain);
-	const inactive = $derived(isPastMaxBands(index, eqConstraintsStore.profile, eqStore.filters));
-	const slot = $derived(
-		slotOf(eqConstraintsStore.profile, eqConstraintsStore.slots[index] ?? index, filter)
+	const tilt = $derived(def.type === 'TILT');
+	const unit = $derived(tilt ? 'dB/oct' : 'dB');
+	const gainLabel = $derived(
+		tilt
+			? m.equalizer_site_filter_slope({ name: def.name })
+			: m.equalizer_site_filter_gain({ name: def.name })
 	);
 
+	const constraintLabel = $derived(eqConstraintsStore.active.label);
+	const violations = $derived(
+		indices.flatMap((index) => eqConstraintsStore.violations[index] ?? [])
+	);
+	/** A type, frequency or Q of its is outside the constraint: only Fit can move them. */
+	const fixedViolation = $derived(violations.some((v) => v.type || v.freq || v.q));
+	/** The band whose gain is outside the constraint, if one is. */
+	const gainViolationIndex = $derived(
+		indices.find((index) => eqConstraintsStore.violations[index]?.gain)
+	);
+	const gainViolation = $derived(gainViolationIndex !== undefined);
+	const inactive = $derived(
+		indices.some((index) => isPastMaxBands(index, eqConstraintsStore.profile, eqStore.filters))
+	);
+	const slot = $derived.by(() => {
+		const index = gainViolationIndex ?? indices[0];
+		return slotOf(
+			eqConstraintsStore.profile,
+			eqConstraintsStore.slots[index] ?? index,
+			eqStore.filters[index]
+		);
+	});
+
 	const range = $derived(filterGainRange(def));
-	const gain = $derived(filter.gain ?? 0);
+	const enabled = $derived(eqStore.filters[indices[0]]?.enabled ?? false);
+
+	/** The filter's gain as the store holds it now, which an edit a moment ago may have changed. */
+	function storedGain(): number {
+		return siteFilterGainIn(eqStore.filters, { def, indices });
+	}
+	const gain = $derived(storedGain());
 
 	/**
 	 * The gain the box shows for `value`, as the target customizer prints it. The stored gain as it
@@ -78,22 +113,25 @@
 		return formatFilterGain(def, value);
 	}
 
-	/** What the field held on focus, so Escape can undo arrow-key steps that already landed. */
-	let focusGain: number | null = null;
+	/**
+	 * What the field held on focus, and each band with it, so Escape can undo arrow-key steps that
+	 * already landed.
+	 */
+	let focus: { gain: number; bands: (number | null)[] } | null = null;
 
 	function commit(input: HTMLInputElement, value: number) {
-		onUpdate({ gain: value });
+		onGain(value);
 		// The gain that landed, from the store: the admin's grid and the constraint both move what
 		// was asked, and a refused edit changes nothing for the `value` prop to re-render.
-		input.value = shown(eqStore.filters[index]?.gain ?? gain);
+		input.value = shown(storedGain());
 	}
 
 	function handleSlide(e: Event & { currentTarget: HTMLInputElement }) {
 		const input = e.currentTarget;
-		onUpdate({ gain: parseFloat(input.value) });
-		// As in `commit`: the store already holds what landed, while `gain` is still the old prop. A
-		// refused or clamped edit changes nothing for `value` to re-render, so the thumb is put back.
-		input.value = String(eqStore.filters[index]?.gain ?? gain);
+		onGain(parseFloat(input.value));
+		// As in `commit`: the store already holds what landed. A refused or clamped edit changes
+		// nothing for `value` to re-render, so the thumb is put back.
+		input.value = String(storedGain());
 	}
 
 	function handleChange(e: Event) {
@@ -109,8 +147,8 @@
 		if (e.key === 'Enter') {
 			input.blur();
 		} else if (e.key === 'Escape') {
-			if (focusGain !== null && focusGain !== gain) onRestoreGain(focusGain);
-			input.value = shown(focusGain ?? gain);
+			if (focus && focus.gain !== gain) onRestoreGains(focus.bands);
+			input.value = shown(focus?.gain ?? gain);
 			input.blur();
 		} else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
 			e.preventDefault();
@@ -134,9 +172,9 @@
 			<Switch
 				size="sm"
 				variant="muted"
-				checked={filter.enabled}
+				checked={enabled}
 				aria-label={m.equalizer_site_filter_enable({ name: def.name })}
-				onCheckedChange={(checked) => onUpdate({ enabled: checked })}
+				onCheckedChange={onEnabled}
 			/>
 		{/if}
 	</span>
@@ -146,7 +184,7 @@
 			Only a name longer than the line truncates; the tooltip reads it whole, over what it is.
 			The empty `title` keeps the row's native one from showing over the tooltip.
 		-->
-		<Tooltip text={def.name} hint={summary}>
+		<Tooltip text={def.name} hint={summaries.join(' + ') || undefined}>
 			{#snippet trigger({ props })}
 				<span
 					{...mergeTooltipProps(
@@ -170,7 +208,9 @@
 			class={fixedViolation ? 'text-error opacity-100 ring-1 ring-error' : ''}
 		>
 			{#snippet icon()}<Info class="size-3" />{/snippet}
-			<p class="font-medium">{summary}</p>
+			{#each summaries as summary (summary)}
+				<p class="font-medium">{summary}</p>
+			{/each}
 			{#if def.description}
 				<FilterDescription text={def.description} />
 			{/if}
@@ -190,16 +230,17 @@
 			min={range.min}
 			max={range.max}
 			step={range.step}
-			onfocus={() => (focusGain = gain)}
-			onblur={() => (focusGain = null)}
+			onfocus={() =>
+				(focus = { gain, bands: indices.map((index) => eqStore.filters[index]?.gain ?? null) })}
+			onblur={() => (focus = null)}
 			onchange={handleChange}
 			onkeydown={handleKeydown}
 			class="w-14 text-right"
-			aria-label={m.equalizer_site_filter_gain({ name: def.name })}
+			aria-label={gainLabel}
 			aria-invalid={gainViolation ? 'true' : undefined}
 			aria-describedby={gainViolation ? gainNoteId : undefined}
 		/>
-		<span class="text-2xs text-muted select-none" aria-hidden="true">dB</span>
+		<span class="text-2xs text-muted select-none" aria-hidden="true">{unit}</span>
 	</label>
 	{#if gainViolation}
 		<span id={gainNoteId} class="sr-only">
@@ -233,9 +274,9 @@
 			value={gain}
 			oninput={handleSlide}
 			onchange={onCommitGain}
-			aria-label={m.equalizer_site_filter_gain({ name: def.name })}
-			aria-valuetext="{shown(gain)} dB"
-			class="flex-1 {filter.enabled ? '' : 'opacity-70'}"
+			aria-label={gainLabel}
+			aria-valuetext="{shown(gain)} {unit}"
+			class="flex-1 {enabled ? '' : 'opacity-70'}"
 		/>
 	</span>
 </div>

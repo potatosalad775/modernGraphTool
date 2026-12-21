@@ -10,7 +10,7 @@ import {
 import { graphicPreset, parametricPreset } from '#lib/utils/__fixtures__/eq-profiles.js';
 import { eqCommands } from './eq-commands.js';
 import { eqChannelConflict } from './eq-channel-conflict.svelte.js';
-import { BASS_FILTER, EAR_FILTER } from './eq-site-filter.fixtures.js';
+import { BASS_FILTER, EAR_FILTER, TILT_FILTER } from './eq-site-filter.fixtures.js';
 import { flushSync } from 'svelte';
 
 // No config.js runs in node: `EQUALIZER.FILTERS` is handed to `getConfigValue` here.
@@ -792,6 +792,183 @@ describe('eqCommands', () => {
 			eqCommands.applySnapshot([bass], eqStore.preamp);
 
 			expect(eqStore.filters).toEqual([bass]);
+		});
+
+		// One filter to the user, two shelves in the list: 5 dB each per dB/oct, the low one reversed.
+		describe('a tilt', () => {
+			const low: EQFilter = {
+				enabled: true,
+				type: 'LSQ',
+				freq: 112,
+				q: 0.35,
+				gain: 0,
+				siteFilter: 'tilt'
+			};
+			const high: EQFilter = { ...low, type: 'HSQ', freq: 3550 };
+			const gains = () => eqStore.filters.map((f) => f.gain);
+
+			beforeEach(() => {
+				siteFilters.value = [TILT_FILTER];
+			});
+
+			it('is added as two shelves, and only once', () => {
+				expect(eqCommands.addSiteFilter(TILT_FILTER)).toBe(true);
+				expect(eqCommands.addSiteFilter(TILT_FILTER)).toBe(false);
+
+				expect(eqStore.filters).toEqual([low, high]);
+				commandHistory.undo(frStore);
+				expect(eqStore.filters).toEqual([]);
+			});
+
+			it('takes a slope in dB/oct on both shelves, as one undo entry', () => {
+				eqStore.filters = [low, high];
+
+				eqCommands.setSiteFilterGain(0, -0.52);
+				eqCommands.setSiteFilterGain(0, -1);
+				eqCommands.flushBand(1);
+				expect(gains()).toEqual([5, -5]);
+				expect(eqStore.isEnabled).toBe(true);
+
+				eqCommands.setSiteFilterGain(1, 9);
+				eqCommands.flushBand(0);
+				expect(gains()).toEqual([-10, 10]);
+
+				commandHistory.undo(frStore);
+				expect(gains()).toEqual([5, -5]);
+				commandHistory.undo(frStore);
+				expect(eqStore.filters).toEqual([low, high]);
+				expect(commandHistory.canUndo).toBe(false);
+			});
+
+			// A node on the graph is one shelf: dragging it moves the slope, and the other shelf with it.
+			it('moves both shelves with either, on the slope’s step', () => {
+				eqStore.filters = [low, makeFilter(), high];
+
+				eqCommands.updateBand(2, { freq: 900, gain: 3.3 });
+				eqCommands.flushBand(2);
+				expect(eqStore.filters).toEqual([
+					{ ...low, gain: -3.5 },
+					makeFilter(),
+					{ ...high, gain: 3.5 }
+				]);
+				expect(eqCommands.siteGain(0, 3.3)).toBe(3.5);
+				expect(eqCommands.siteGainStep(0)).toBe(0.5);
+				expect(eqCommands.siteGainStep(1)).toBeNull();
+
+				commandHistory.undo(frStore);
+				expect(eqStore.filters).toEqual([low, makeFilter(), high]);
+			});
+
+			it('puts back the gains both shelves held, in the same undo entry as the steps', () => {
+				const held = [
+					{ ...low, gain: -1.2 },
+					{ ...high, gain: 1.2 }
+				];
+				eqStore.filters = held;
+
+				eqCommands.setSiteFilterGain(0, 0.5);
+				expect(gains()).toEqual([-2.5, 2.5]);
+				eqCommands.restoreBandGains([0, 1], [-1.2, 1.2]);
+				eqCommands.flushAll();
+
+				expect(eqStore.filters).toEqual(held);
+				expect(commandHistory.canUndo).toBe(false);
+			});
+
+			it('is switched and removed whole, each as one undo entry', () => {
+				eqStore.filters = [low, makeFilter(), high];
+
+				eqCommands.toggleBandEnabled(2, false);
+				expect(eqStore.filters.map((f) => f.enabled)).toEqual([false, true, false]);
+				commandHistory.undo(frStore);
+				expect(eqStore.filters).toEqual([low, makeFilter(), high]);
+
+				eqCommands.removeBand(2);
+				expect(eqStore.filters).toEqual([makeFilter()]);
+				commandHistory.undo(frStore);
+				expect(eqStore.filters).toEqual([low, makeFilter(), high]);
+			});
+
+			describe('under a constraint', () => {
+				function constrain(gain: { min: number; max: number; step?: number }, maxBands = 0) {
+					const preset = parametricPreset('device', { maxBands, gain });
+					eqConstraintsStore.presets = [preset];
+					eqConstraintsStore.activeId = preset.id;
+				}
+
+				it('takes two bands of the cap, and a cap with one left refuses it', () => {
+					constrain({ min: -12, max: 12 }, 2);
+					eqStore.filters = [makeFilter()];
+
+					expect(eqCommands.addSiteFilter(TILT_FILTER)).toBe(false);
+					expect(eqStore.filters).toEqual([makeFilter()]);
+				});
+
+				// 2 dB/oct asks for -10 and +10 dB: the steepest slope both shelves reach is 1.2.
+				it('stops at the slope both shelves can reach', () => {
+					constrain({ min: -12, max: 6 });
+					eqStore.filters = [low, high];
+
+					eqCommands.setSiteFilterGain(0, 2);
+
+					expect(gains()).toEqual([-6, 6]);
+				});
+
+				// 0.1 dB/oct is half a dB a shelf, which a 1 dB grid rounds to 1 on one and 0 on the other.
+				it('steps on to the next slope the device holds on both shelves', () => {
+					constrain({ min: -12, max: 12, step: 1 });
+					eqStore.filters = [low, high];
+
+					eqCommands.setSiteFilterGain(0, 0.1);
+					expect(gains()).toEqual([-1, 1]);
+
+					eqCommands.setSiteFilterGain(0, 0.3);
+					expect(gains()).toEqual([-2, 2]);
+				});
+
+				it('comes out of a fold that parts its shelves as two ordinary shelves', () => {
+					constrain({ min: -12, max: 6 });
+					const steep = [
+						{ ...low, gain: -10 },
+						{ ...high, gain: 10 }
+					];
+
+					eqCommands.replaceFilters(steep);
+
+					expect(gains()).toEqual([-10, 6]);
+					expect(eqStore.filters.some((f) => 'siteFilter' in f)).toBe(false);
+				});
+
+				it('comes out of a constraint picked over it that parts its shelves as two ordinary shelves', () => {
+					const preset = parametricPreset('device', { gain: { min: -12, max: 6 } });
+					eqConstraintsStore.presets = [preset];
+					eqStore.filters = [
+						{ ...low, gain: -10 },
+						{ ...high, gain: 10 }
+					];
+
+					eqCommands.applyConstraintDroppingPerChannel(preset.id);
+
+					expect(gains()).toEqual([-10, 6]);
+					expect(eqStore.filters.some((f) => 'siteFilter' in f)).toBe(false);
+				});
+
+				// Most devices take whole hertz: Fit has nothing to move.
+				it('sits as added on a device that takes whole hertz', () => {
+					const preset = parametricPreset('device', { freq: { min: 20, max: 20000, step: 1 } });
+					eqConstraintsStore.presets = [preset];
+					eqConstraintsStore.activeId = preset.id;
+					eqCommands.addSiteFilter(TILT_FILTER);
+
+					expect(eqCommands.reclampToActiveConstraint()).toBe(false);
+				});
+			});
+
+			it('comes back from History as two ordinary shelves with one of them gone', () => {
+				eqCommands.applySnapshot([{ ...low, gain: -5 }, makeFilter()], 0);
+
+				expect(eqStore.filters[0]).not.toHaveProperty('siteFilter');
+			});
 		});
 	});
 });

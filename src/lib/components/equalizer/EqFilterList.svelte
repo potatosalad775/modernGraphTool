@@ -27,7 +27,8 @@
 	import { allowsType } from '#lib/utils/eq-constraint.js';
 	import {
 		siteFilterDefs,
-		siteFiltersIn,
+		siteFilterGroups,
+		siteFilterParts,
 		type EqSiteFilterDef
 	} from '#lib/services/eq-site-filter.js';
 	import { limitsSummaryOf } from '#lib/utils/eq-domain-hint.js';
@@ -73,11 +74,10 @@
 	const scope = $derived(eqStore.channelScope);
 	/** The admin's filters the Add menu offers. Config, so fixed for the page. */
 	const siteDefs = siteFilterDefs();
-	/** Which bands are site filters, by flat index. They reach both ears, so every scope lists them. */
-	const sites = $derived(siteFiltersIn(eqStore.filters, siteDefs));
-	const siteRows = $derived(
-		[...sites].map(([index, def]) => ({ index, def, filter: eqStore.filters[index] }))
-	);
+	/** The site filters in the list, a row each. They reach both ears, so every scope lists them. */
+	const siteRows = $derived(siteFilterGroups(eqStore.filters, siteDefs));
+	/** Which bands are theirs, by flat index: one a filter, or the two shelves of a tilt. */
+	const sites = $derived(new Set(siteRows.flatMap((row) => row.indices)));
 	/** The other bands of the active bucket, still carrying their index in the flat array. */
 	const visibleBands = $derived(
 		indexedFiltersInScope(eqStore.filters, scope).filter(({ index }) => !sites.has(index))
@@ -147,18 +147,20 @@
 	}
 
 	/**
-	 * Whether one more band for `channel`, or for both ears without one, passes the cap. It costs
-	 * a slot on one ear or on both, so the cap is measured against the busiest output.
+	 * Whether `count` more bands for `channel`, or for both ears without one, pass the cap. Each
+	 * costs a slot on one ear or on both, so the cap is measured against the busiest output.
 	 */
-	function overCap(channel?: EqChannel): boolean {
+	function overCap(channel?: EqChannel, count = 1): boolean {
 		const max = eqConstraintsStore.maxBands;
 		if (max <= 0) return false;
 		const probe: EQFilter = { enabled: true, type: 'PK', freq: null, q: null, gain: null, channel };
-		return countBandsPerOutput([...eqStore.filters, probe]) > max;
+		return countBandsPerOutput([...eqStore.filters, ...Array<EQFilter>(count).fill(probe)]) > max;
 	}
 	const atMaxBands = $derived(overCap(scope === 'BOTH' ? undefined : scope));
-	/** Site filters reach both ears, whichever one is in view. */
-	const sitesFull = $derived(overCap());
+	/** Site filters reach both ears, whichever one is in view, and a tilt takes two bands. */
+	function siteFull(def: EqSiteFilterDef): boolean {
+		return overCap(undefined, siteFilterParts(def).length);
+	}
 
 	/** Graphic mode: the band list is fixed, so add/remove/sort/import are no-ops. */
 	const isGraphic = $derived(eqConstraintsStore.isGraphic);
@@ -178,7 +180,7 @@
 
 	function addBand(type: EQFilter['type'] = 'PK') {
 		// A new band joins the bucket the user is looking at.
-		added(
+		add(() =>
 			eqCommands.addBand({
 				enabled: true,
 				type,
@@ -191,14 +193,16 @@
 	}
 
 	function addSiteFilter(def: EqSiteFilterDef) {
-		added(eqCommands.addSiteFilter(def));
+		add(() => eqCommands.addSiteFilter(def));
 	}
 
-	/** After an add: switch the EQ on for the first band, or say the cap refused it. */
-	function added(ok: boolean) {
-		// Only the first band flips the master toggle. Adding a band to a stack
+	/** Run an add, then switch the EQ on for the first one, or say the cap refused it. */
+	function add(run: () => boolean) {
+		const first = eqStore.filters.length === 0;
+		const ok = run();
+		// Only the first add flips the master toggle. Adding a band to a stack
 		// the user has deliberately bypassed is an edit, not a fresh start.
-		if (ok && eqStore.filters.length === 1) eqCommands.ensureEnabled();
+		if (ok && first) eqCommands.ensureEnabled();
 		if (!ok && eqConstraintsStore.maxBands > 0) {
 			toast.warning(
 				m.eq_constraint_max_bands_reached({
@@ -218,7 +222,7 @@
 	/** With site filters, Add is a menu: a band of each type, then the site's filters. */
 	const addItems: MenuGroup[] = $derived.by(() => {
 		const label = eqConstraintsStore.active.label;
-		const added = new Set([...sites.values()].map((def) => def.id));
+		const added = new Set(siteRows.map((row) => row.def.id));
 		return [
 			{
 				heading: m.equalizer_filter_list_bands(),
@@ -234,16 +238,19 @@
 			},
 			{
 				heading: m.equalizer_site_filters_title(),
-				items: siteDefs.map((def): MenuItem => ({
-					label: def.name,
-					hint: added.has(def.id)
-						? m.equalizer_site_filter_added()
-						: sitesFull
-							? m.equalizer_filter_list_band_limit()
-							: undefined,
-					disabled: added.has(def.id) || sitesFull,
-					onSelect: () => addSiteFilter(def)
-				}))
+				items: siteDefs.map((def): MenuItem => {
+					const full = siteFull(def);
+					return {
+						label: def.name,
+						hint: added.has(def.id)
+							? m.equalizer_site_filter_added()
+							: full
+								? m.equalizer_filter_list_band_limit()
+								: undefined,
+						disabled: added.has(def.id) || full,
+						onSelect: () => addSiteFilter(def)
+					};
+				})
 			}
 		];
 	});
@@ -350,11 +357,18 @@
 		eqCommands.replaceFilters([]);
 	}
 
-	/** Remove the band at `index`, keeping the open band open when it moves up a row. */
-	function removeBand(index: number) {
-		if (expandedIndex === index) expandedIndex = null;
-		else if (expandedIndex !== null && expandedIndex > index) expandedIndex--;
-		eqCommands.removeBand(index);
+	/**
+	 * Remove the band at `index`, or the bands of one site filter, keeping the open band open when
+	 * it moves up the list.
+	 */
+	function removeBands(...indices: number[]) {
+		const open = expandedIndex;
+		if (open !== null) {
+			expandedIndex = indices.includes(open)
+				? null
+				: open - indices.filter((index) => index < open).length;
+		}
+		eqCommands.removeBand(indices[0]);
 	}
 
 	function updateFilter(index: number, partial: Partial<EQFilter>) {
@@ -611,15 +625,15 @@
 			aria-labelledby="{uid}-sites"
 		>
 			<div class="divide-y divide-line-subtle overflow-hidden rounded-lg border border-line">
-				{#each siteRows as { index, def, filter } (def.id)}
+				{#each siteRows as { def, indices } (def.id)}
 					<EqSiteFilterRow
-						{filter}
-						{index}
 						{def}
-						onUpdate={(partial) => updateFilter(index, partial)}
-						onRestoreGain={(gain) => eqCommands.restoreBandGain(index, gain)}
-						onCommitGain={() => eqCommands.flushBand(index)}
-						onRemove={() => removeBand(index)}
+						{indices}
+						onGain={(gain) => eqCommands.setSiteFilterGain(indices[0], gain)}
+						onEnabled={(enabled) => eqCommands.toggleBandEnabled(indices[0], enabled)}
+						onRestoreGains={(gains) => eqCommands.restoreBandGains(indices, gains)}
+						onCommitGain={() => eqCommands.flushBand(indices[0])}
+						onRemove={() => removeBands(...indices)}
 					/>
 				{/each}
 			</div>
@@ -674,7 +688,7 @@
 						expanded={expandedIndex === index}
 						onToggle={() => (expandedIndex = expandedIndex === index ? null : index)}
 						onUpdate={(partial) => updateFilter(index, partial)}
-						onRemove={() => removeBand(index)}
+						onRemove={() => removeBands(index)}
 					/>
 				{/each}
 			</div>

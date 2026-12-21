@@ -12,8 +12,9 @@ The root lint needs `docs/`'s dependencies (`cd docs && npm ci`); without them e
   not in a guide.** Its message names the fix.
 - **Commit messages: a subject line alone by default.** A body only when the why cannot be read off
   the diff, capped at one paragraph of two or three lines. The rest goes in the PR description.
-- **A changelog entry says what changed for a visitor or a site admin, in a sentence or two,** and
-  links the guide page. How it works, the edge cases and the reasons go in that guide page or the
+- **Changelog entries are written only when asked for:** branches that all add to the top of
+  `changelog.mdx` conflict. An entry says what changed for a visitor or a site admin, in a
+  sentence or two, and links the guide page. How it works, the edge cases and the reasons go in that guide page or the
   PR, and a detail most readers would not miss is left out.
 - Issues are GitHub Issues on `potatosalad775/modernGraphTool` through `gh`; tracker and label
   conventions are in [docs/agents/](docs/agents/).

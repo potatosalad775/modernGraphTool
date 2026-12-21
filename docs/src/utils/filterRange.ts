@@ -6,6 +6,9 @@ import type { FilterForm } from './configDefaults';
  * `src/lib/utils/filter-range.ts`), and what it makes of `min` / `max` / `step`.
  */
 
+/** The types both lists take, Target Customizer and site filters, as the select offers them. */
+export const FILTER_TYPES = ['TILT', 'LSQ', 'HSQ', 'PK'];
+
 /**
  * Why the app would skip this filter in a list that takes `types`, or `null` when it keeps it.
  * A duplicate id is the one reason not said here: it is a fault of the list, not of the filter.

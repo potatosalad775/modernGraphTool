@@ -924,7 +924,7 @@ describe('EqFilterList', () => {
 		// Two shelves in the list, one row here: the slope, in dB/oct.
 		describe('a tilt', () => {
 			const [low, high] = siteFilterBands(TILT_FILTER);
-			const slopeBox = () => page.getByRole('spinbutton', { name: 'Tilt, dB/oct' });
+			const slopeBox = () => page.getByRole('spinbutton', { name: 'Tilt slope, dB/oct' });
 
 			beforeEach(() => setSiteFilters([TILT_FILTER]));
 
@@ -943,7 +943,7 @@ describe('EqFilterList', () => {
 				expect(box.value).toBe('-1.0');
 
 				await page.getByRole('button', { name: 'About Tilt' }).click();
-				await expect.element(page.getByText('Low Shelf, 112.5 Hz, Q 0.35')).toBeVisible();
+				await expect.element(page.getByText('Low Shelf, 112 Hz, Q 0.35')).toBeVisible();
 				await expect.element(page.getByText('High Shelf, 3550 Hz, Q 0.35')).toBeVisible();
 			});
 

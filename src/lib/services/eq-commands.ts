@@ -261,10 +261,14 @@ export class ApplyConstraintCommand implements Command {
 		this.#prevId = eqConstraintsStore.activeId;
 		this.#oldFilters = eqStore.filters.map((f) => ({ ...f }));
 		eqConstraintsStore.setActive(this.#id);
-		// Computed once, so a redo lands the same list even if the profile has gone since.
-		this.#newFilters ??= conformFilters(
-			this.#incoming ?? eqStore.filters.filter((f) => f.channel == null),
-			eqConstraintsStore.profile
+		// Computed once, so a redo lands the same list even if the profile has gone since. As in
+		// `reclampToActiveConstraint`, a tilt the fold parted is two ordinary shelves.
+		this.#newFilters ??= resolveSiteFilters(
+			conformFilters(
+				this.#incoming ?? eqStore.filters.filter((f) => f.channel == null),
+				eqConstraintsStore.profile
+			),
+			siteFilterDefs()
 		);
 		eqStore.filters = this.#newFilters.map((f) => ({ ...f }));
 	}

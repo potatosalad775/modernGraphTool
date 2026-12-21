@@ -799,7 +799,7 @@ describe('eqCommands', () => {
 			const low: EQFilter = {
 				enabled: true,
 				type: 'LSQ',
-				freq: 112.5,
+				freq: 112,
 				q: 0.35,
 				gain: 0,
 				siteFilter: 'tilt'
@@ -937,6 +937,30 @@ describe('eqCommands', () => {
 
 					expect(gains()).toEqual([-10, 6]);
 					expect(eqStore.filters.some((f) => 'siteFilter' in f)).toBe(false);
+				});
+
+				it('comes out of a constraint picked over it that parts its shelves as two ordinary shelves', () => {
+					const preset = parametricPreset('device', { gain: { min: -12, max: 6 } });
+					eqConstraintsStore.presets = [preset];
+					eqStore.filters = [
+						{ ...low, gain: -10 },
+						{ ...high, gain: 10 }
+					];
+
+					eqCommands.applyConstraintDroppingPerChannel(preset.id);
+
+					expect(gains()).toEqual([-10, 6]);
+					expect(eqStore.filters.some((f) => 'siteFilter' in f)).toBe(false);
+				});
+
+				// Most devices take whole hertz: Fit has nothing to move.
+				it('sits as added on a device that takes whole hertz', () => {
+					const preset = parametricPreset('device', { freq: { min: 20, max: 20000, step: 1 } });
+					eqConstraintsStore.presets = [preset];
+					eqConstraintsStore.activeId = preset.id;
+					eqCommands.addSiteFilter(TILT_FILTER);
+
+					expect(eqCommands.reclampToActiveConstraint()).toBe(false);
 				});
 			});
 

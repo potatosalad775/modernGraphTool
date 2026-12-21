@@ -1,6 +1,12 @@
 import { getConfigValue } from '#lib/utils/config.js';
 import type { EQFilter } from '#lib/utils/equalizer.js';
-import { filterGainRange, parseFilterDefs, type FilterDefOf } from '#lib/utils/filter-range.js';
+import {
+	FILTER_TYPES,
+	filterGainRange,
+	parseFilterDefs,
+	type FilterDefOf,
+	type FilterType
+} from '#lib/utils/filter-range.js';
 
 /**
  * Site filters in the Equalizer: the admin's `EQUALIZER.FILTERS` added to the band list.
@@ -11,10 +17,8 @@ import { filterGainRange, parseFilterDefs, type FilterDefOf } from '#lib/utils/f
  * site filter is decided here, from the bands and this site's filters, never from the id alone.
  */
 
-const TYPES = ['LSQ', 'HSQ', 'PK', 'TILT'] as const;
-
 /** A site filter as the admin defines it: a tilt, or a shelf or peak with a usable frequency and Q. */
-export type EqSiteFilterDef = FilterDefOf<(typeof TYPES)[number]>;
+export type EqSiteFilterDef = FilterDefOf<FilterType>;
 
 /**
  * One band of a site filter: its type, frequency and Q, and the gain it takes per unit of the
@@ -30,10 +34,10 @@ export interface SiteFilterPart {
 /**
  * A `TILT` as bands: a slope is no band, so it is a low and a high shelf moving opposite ways,
  * 5 dB each per dB/oct. From 20 Hz to 20 kHz the pair stays within 0.4 dB of a straight 1 dB/oct
- * line, set 0.7 dB off it.
+ * line, set 0.7 dB off it. Whole hertz, as an export writes them and most devices take them.
  */
 const TILT_PARTS: readonly SiteFilterPart[] = [
-	{ type: 'LSQ', freq: 112.5, q: 0.35, per: -5 },
+	{ type: 'LSQ', freq: 112, q: 0.35, per: -5 },
 	{ type: 'HSQ', freq: 3550, q: 0.35, per: 5 }
 ];
 
@@ -60,7 +64,7 @@ let parsed: { raw: unknown; defs: EqSiteFilterDef[] } | undefined;
 export function siteFilterDefs(): readonly EqSiteFilterDef[] {
 	const raw = getConfigValue(KEY);
 	if (!parsed || parsed.raw !== raw) {
-		parsed = { raw, defs: parseFilterDefs(raw, KEY, TYPES) ?? [] };
+		parsed = { raw, defs: parseFilterDefs(raw, KEY, FILTER_TYPES) ?? [] };
 	}
 	return parsed.defs;
 }

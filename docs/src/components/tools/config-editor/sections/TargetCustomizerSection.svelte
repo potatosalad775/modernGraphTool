@@ -4,9 +4,11 @@
 	import AccordionSection from '../shared/AccordionSection.svelte';
 	import FilterListEditor from '../shared/FilterListEditor.svelte';
 	import StringArrayEditor from '../shared/StringArrayEditor.svelte';
-	import { isGainOutsideRange, resolveFilterRange } from '../../../../utils/filterRange';
-
-	const FILTER_TYPES = ['TILT', 'LSQ', 'HSQ', 'PK'];
+	import {
+		FILTER_TYPES,
+		isGainOutsideRange,
+		resolveFilterRange
+	} from '../../../../utils/filterRange';
 
 	let config = $derived(configEditor.config);
 	let tc = $derived(config.TARGET_CUSTOMIZER);

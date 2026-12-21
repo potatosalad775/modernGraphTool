@@ -2,8 +2,7 @@
 	import { configEditor } from '../config-store.svelte';
 	import AccordionSection from '../shared/AccordionSection.svelte';
 	import FilterListEditor from '../shared/FilterListEditor.svelte';
-
-	const SITE_FILTER_TYPES = ['TILT', 'LSQ', 'HSQ', 'PK'];
+	import { FILTER_TYPES } from '../../../../utils/filterRange';
 
 	/**
 	 * `min` only constrains the spinner arrows — a cleared or pasted field still
@@ -73,6 +72,6 @@
 			Named filters visitors add to their EQ from the <strong>Add</strong> menu. Only the gain
 			moves, within <em>Min gain</em> and <em>Max gain</em>. Leave the list empty for none.
 		</div>
-		<FilterListEditor bind:filters={config.EQUALIZER.FILTERS} types={SITE_FILTER_TYPES} />
+		<FilterListEditor bind:filters={config.EQUALIZER.FILTERS} types={FILTER_TYPES} />
 	</div>
 </AccordionSection>

@@ -66,9 +66,10 @@
 
 	const tilt = $derived(def.type === 'TILT');
 	const unit = $derived(tilt ? 'dB/oct' : 'dB');
-	/** No message of its own: a tilt's name says what it is, and the unit is the same in every language. */
 	const gainLabel = $derived(
-		tilt ? `${def.name}, ${unit}` : m.equalizer_site_filter_gain({ name: def.name })
+		tilt
+			? m.equalizer_site_filter_slope({ name: def.name })
+			: m.equalizer_site_filter_gain({ name: def.name })
 	);
 
 	const constraintLabel = $derived(eqConstraintsStore.active.label);

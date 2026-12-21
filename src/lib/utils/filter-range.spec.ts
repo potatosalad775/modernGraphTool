@@ -175,6 +175,9 @@ describe('parseFilterDefs', () => {
 			const warn = warnings();
 			expect(parse({ i18n: { ko: '3 kHz 부근.' } }, 'en')).toBeUndefined();
 			expect(parse('  ', 'en')).toBeUndefined();
+			expect(parse(null, 'en')).toBeUndefined();
+			// Nothing of it would show, and the info button would open an empty popover.
+			expect(parse('<style>b { color: red }</style>', 'en')).toBeUndefined();
 			expect(warn).not.toHaveBeenCalled();
 		});
 
@@ -183,11 +186,17 @@ describe('parseFilterDefs', () => {
 			expect(parseFilterDefs([{ ...pk, description: 42 }], KEY, FILTER_TYPES, 'en')).toEqual([
 				{ ...pk, description: undefined }
 			]);
-			expect(parse({ default: ['Around 3 kHz.'] }, 'en')).toBeUndefined();
-			expect(warn.mock.calls.map(([line]) => line as string)).toEqual([
-				expect.stringMatching(/FILTERS "ear": description has to be a text/),
-				expect.stringMatching(/FILTERS "ear": description has to be a text/)
-			]);
+			const malformed = [
+				{ default: ['Around 3 kHz.'] },
+				{ en: 'Around 3 kHz.', ko: '3 kHz 부근.' },
+				{ i18n: '3 kHz 부근.' },
+				{ default: 'Around 3 kHz.', i18n: { ko: 42 } }
+			];
+			for (const description of malformed) expect(parse(description, 'en')).toBeUndefined();
+			expect(warn).toHaveBeenCalledTimes(1 + malformed.length);
+			for (const [line] of warn.mock.calls) {
+				expect(line).toMatch(/FILTERS "ear": description has to be a text/);
+			}
 		});
 	});
 

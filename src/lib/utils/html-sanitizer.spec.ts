@@ -205,9 +205,20 @@ describe('sanitizeParagraphs', () => {
 		expect(sanitizeParagraphs(undefined)).toEqual([]);
 	});
 
-	it('sanitizes each line on its own, so an open tag ends with its paragraph', () => {
+	it('ends an open tag with its paragraph', () => {
 		expect(sanitizeParagraphs('<b>One\nTwo</b>')).toEqual(['<b>One</b>', 'Two']);
 		expect(sanitizeParagraphs('<script>alert(1)</script>\n<p>Kept</p>')).toEqual(['Kept']);
+	});
+
+	// As in a template literal, where a tag or a comment may wrap.
+	it('does not break a paragraph inside a tag, a comment or dropped content', () => {
+		expect(sanitizeParagraphs('See <a\n  href="https://a.b">here</a>.\nTwo.')).toEqual([
+			'See <a href="https://a.b" target="_blank" rel="external noopener noreferrer">here</a>.',
+			'Two.'
+		]);
+		expect(sanitizeParagraphs('One.<!-- a\nnote -->\n<style>\nb { color: red }\n</style>')).toEqual(
+			['One.']
+		);
 	});
 });
 

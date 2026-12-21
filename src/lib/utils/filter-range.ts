@@ -1,5 +1,6 @@
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { uniqueBy } from '#lib/utils/config.js';
+import { sanitizeParagraphs } from '#lib/utils/html-sanitizer.js';
 import { isRecord } from '#lib/utils/type-guards.js';
 
 /**
@@ -169,14 +170,24 @@ function withNumbers(entry: unknown): unknown {
  * text and else the default. `undefined` for no text; `report` hears of a value that is neither.
  */
 function resolveDescription(raw: unknown, lang: string, report: RangeReport): string | undefined {
-	let text = raw;
-	if (isRecord(raw)) {
-		const localized = isRecord(raw.i18n) ? raw.i18n[lang] : undefined;
-		text = typeof localized === 'string' && localized.trim() ? localized : (raw.default ?? '');
+	if (raw == null) return undefined;
+	const text = isRecord(raw) ? localizedText(raw, lang) : raw;
+	if (typeof text !== 'string') {
+		report('description has to be a text or { default, i18n } with texts, leaving it out');
+		return undefined;
 	}
-	if (text === undefined || typeof text === 'string') return text?.trim() || undefined;
-	report('description has to be a text or { default, i18n } with texts, leaving it out');
-	return undefined;
+	// Markup with nothing to read in it would open an empty popover.
+	return sanitizeParagraphs(text).length > 0 ? text.trim() : undefined;
+}
+
+/** The text for `lang` out of `{ default, i18n }`, or null when `texts` is not of that form. */
+function localizedText(texts: Record<string, unknown>, lang: string): string | null {
+	const { default: fallback = '', i18n = {} } = texts;
+	if (!('default' in texts) && !('i18n' in texts)) return null;
+	if (typeof fallback !== 'string' || !isRecord(i18n)) return null;
+	if (!Object.values(i18n).every((text) => typeof text === 'string')) return null;
+	const localized = i18n[lang] as string | undefined;
+	return localized?.trim() ? localized : fallback;
 }
 
 /**

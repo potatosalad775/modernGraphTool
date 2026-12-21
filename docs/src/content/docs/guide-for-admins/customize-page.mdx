@@ -1039,7 +1039,7 @@ Both `FILTERS` and `SITE_FILTERS` list the filters a visitor can add, not the sl
 
 The `description` of a filter, in `TARGET_CUSTOMIZER.FILTERS` and in `EQUALIZER.FILTERS` alike, can be more than one plain sentence:
 
-- **Formatting and links**: the same inline HTML as a device's description in `phone_book.json`, such as `<b>`, `<i>`, `<code>` and `<a>` for a link. Other markup is removed and links open in a new tab. See [Rich Descriptions](./manage-data.mdx#rich-descriptions) for the tags and the rules.
+- **Formatting and links**: the same inline HTML as a device's description in `phone_book.json`, such as `<b>`, `<i>`, `<code>` and `<a>` for a link. Other markup is removed and links open in a new tab. The text is read as HTML, so write `&lt;` for a `<` that is not a tag. See [Rich Descriptions](./manage-data.mdx#rich-descriptions) for the tags and the rules.
 - **Paragraphs**: each line break (`\n`) starts a new paragraph. Use `<br>` for a line break inside one.
 - **Languages**: write `{ default: "…", i18n: { ko: "…" } }` in place of the text. A visitor reads the text of their language, or `default` when it has none. The keys of `i18n` are the language codes of `LANGUAGE.LANGUAGE_LIST`.
 

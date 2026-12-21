@@ -5,7 +5,7 @@
  * that can run code: `innerHTML`, a script's `src`, the `Worker` constructor. Each of ours goes
  * through one of the two functions here, so the places that can inject markup or load a script
  * are the callers of this file and nothing else. Svelte's own templates use its
- * `svelte-trusted-html` policy; `{@html}` assigns whatever it is given, which is why its three
+ * `svelte-trusted-html` policy; `{@html}` assigns whatever it is given, which is why its
  * call sites wrap their value in `trustedHtml`.
  *
  * Without Trusted Types (Firefox and Safari before 2025, or no such CSP) both functions hand

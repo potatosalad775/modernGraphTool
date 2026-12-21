@@ -3,8 +3,7 @@
 	import AccordionSection from '../shared/AccordionSection.svelte';
 	import FilterListEditor from '../shared/FilterListEditor.svelte';
 
-	/** A site filter is a band: `TILT` is a slope across the whole curve, so the app skips it. */
-	const SITE_FILTER_TYPES = ['LSQ', 'HSQ', 'PK'];
+	const SITE_FILTER_TYPES = ['TILT', 'LSQ', 'HSQ', 'PK'];
 
 	/**
 	 * `min` only constrains the spinner arrows — a cleared or pasted field still

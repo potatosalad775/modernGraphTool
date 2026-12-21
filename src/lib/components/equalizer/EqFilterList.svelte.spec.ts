@@ -31,7 +31,13 @@ import { conformFilters } from '#lib/utils/eq-constraint.js';
 import { toast } from '#lib/services/toast.js';
 import { downloadText } from '#lib/utils/download-text.js';
 import { parametricPreset } from '#lib/utils/__fixtures__/eq-profiles.js';
-import { BASS_FILTER, EAR_FILTER, setSiteFilters } from '#lib/services/eq-site-filter.fixtures.js';
+import {
+	BASS_FILTER,
+	EAR_FILTER,
+	TILT_FILTER,
+	setSiteFilters
+} from '#lib/services/eq-site-filter.fixtures.js';
+import { siteFilterBands } from '#lib/services/eq-site-filter.js';
 
 vi.mock('#lib/services/toast.js', () => ({
 	toast: { info: vi.fn(), success: vi.fn(), error: vi.fn(), warning: vi.fn() }
@@ -913,6 +919,45 @@ describe('EqFilterList', () => {
 
 			commandHistory.undo(frStore);
 			await expect.element(siteGroup().getByText('Bass (dB)')).toBeVisible();
+		});
+
+		// Two shelves in the list, one row here: the slope, in dB/oct.
+		describe('a tilt', () => {
+			const [low, high] = siteFilterBands(TILT_FILTER);
+			const slopeBox = () => page.getByRole('spinbutton', { name: 'Tilt, dB/oct' });
+
+			beforeEach(() => setSiteFilters([TILT_FILTER]));
+
+			it('is one row over its two shelves, and says behind its info button what they are', async () => {
+				eqStore.filters = [low, high];
+				await render(EqFilterList);
+
+				await expect.element(siteGroup().getByText('Tilt', { exact: true })).toBeVisible();
+				expect(document.querySelectorAll('input[type="number"]')).toHaveLength(1);
+
+				const box = slopeBox().element() as HTMLInputElement;
+				box.focus();
+				await slopeBox().fill('-1');
+				box.blur();
+				await vi.waitFor(() => expect(eqStore.filters.map((f) => f.gain)).toEqual([5, -5]));
+				expect(box.value).toBe('-1.0');
+
+				await page.getByRole('button', { name: 'About Tilt' }).click();
+				await expect.element(page.getByText('Low Shelf, 112.5 Hz, Q 0.35')).toBeVisible();
+				await expect.element(page.getByText('High Shelf, 3550 Hz, Q 0.35')).toBeVisible();
+			});
+
+			it('is added and removed whole', async () => {
+				await render(EqFilterList);
+
+				await addMenu().click();
+				await page.getByRole('menuitem', { name: 'Tilt', exact: true }).click();
+				await vi.waitFor(() => expect(eqStore.filters).toEqual([low, high]));
+				expect(eqStore.isEnabled).toBe(true);
+
+				await page.getByRole('button', { name: 'Remove Tilt' }).click();
+				await vi.waitFor(() => expect(eqStore.filters).toEqual([]));
+			});
 		});
 
 		it('shows a band named for a filter the site does not have as an ordinary band', async () => {

@@ -5,20 +5,49 @@ import { filterGainRange, parseFilterDefs, type FilterDefOf } from '#lib/utils/f
 /**
  * Site filters in the Equalizer: the admin's `EQUALIZER.FILTERS` added to the band list.
  *
- * A site filter is an ordinary entry of the one band list that also carries its filter's id
- * (`EQFilter.siteFilter`), so everything that reads the bands (the curve, the audio, exports,
- * history, share links, the device) takes it in with no change. What makes it a site filter is
- * decided here, from the band and this site's filters, never from the id alone.
+ * A site filter is one ordinary entry of the one band list, or two for a `TILT`, that also carries
+ * its filter's id (`EQFilter.siteFilter`), so everything that reads the bands (the curve, the
+ * audio, exports, history, share links, the device) takes it in with no change. What makes it a
+ * site filter is decided here, from the bands and this site's filters, never from the id alone.
  */
+
+const TYPES = ['LSQ', 'HSQ', 'PK', 'TILT'] as const;
+
+/** A site filter as the admin defines it: a tilt, or a shelf or peak with a usable frequency and Q. */
+export type EqSiteFilterDef = FilterDefOf<(typeof TYPES)[number]>;
 
 /**
- * The types a site filter takes: a shelf or a peak. A `TILT` is a slope across the whole curve,
- * not a band, so it stays the target customizer's.
+ * One band of a site filter: its type, frequency and Q, and the gain it takes per unit of the
+ * filter's own gain (`per`).
  */
-const BAND_TYPES = ['LSQ', 'HSQ', 'PK'] as const;
+export interface SiteFilterPart {
+	type: 'LSQ' | 'HSQ' | 'PK';
+	freq: number;
+	q: number;
+	per: number;
+}
 
-/** A site filter as the admin defines it: a shelf or a peak with a usable frequency and Q. */
-export type EqSiteFilterDef = FilterDefOf<(typeof BAND_TYPES)[number]>;
+/**
+ * A `TILT` as bands: a slope is no band, so it is a low and a high shelf moving opposite ways,
+ * 5 dB each per dB/oct. From 20 Hz to 20 kHz the pair stays within 0.4 dB of a straight 1 dB/oct
+ * line, set 0.7 dB off it.
+ */
+const TILT_PARTS: readonly SiteFilterPart[] = [
+	{ type: 'LSQ', freq: 112.5, q: 0.35, per: -5 },
+	{ type: 'HSQ', freq: 3550, q: 0.35, per: 5 }
+];
+
+/** The bands `def` is made of: the filter itself for a shelf or a peak, two shelves for a `TILT`. */
+export function siteFilterParts(def: EqSiteFilterDef): readonly SiteFilterPart[] {
+	if (def.type === 'TILT') return TILT_PARTS;
+	return [{ type: def.type, freq: def.freq, q: def.q, per: 1 }];
+}
+
+/** A site filter in a band list: the flat index of each of its bands, in `siteFilterParts` order. */
+export interface SiteFilterGroup {
+	def: EqSiteFilterDef;
+	indices: number[];
+}
 
 const KEY = 'EQUALIZER.FILTERS';
 
@@ -31,38 +60,81 @@ let parsed: { raw: unknown; defs: EqSiteFilterDef[] } | undefined;
 export function siteFilterDefs(): readonly EqSiteFilterDef[] {
 	const raw = getConfigValue(KEY);
 	if (!parsed || parsed.raw !== raw) {
-		parsed = { raw, defs: parseFilterDefs(raw, KEY, BAND_TYPES) ?? [] };
+		parsed = { raw, defs: parseFilterDefs(raw, KEY, TYPES) ?? [] };
 	}
 	return parsed.defs;
 }
 
-/** Whether `band` still is `def`: its type, frequency and Q, on both ears. */
-function isBandOf(band: EQFilter, def: EqSiteFilterDef): boolean {
+/** Whether `band` still is `part`: its type, frequency and Q, on both ears. */
+function isBandOf(band: EQFilter, part: SiteFilterPart): boolean {
 	return (
-		band.channel == null && band.type === def.type && band.freq === def.freq && band.q === def.q
+		band.channel == null && band.type === part.type && band.freq === part.freq && band.q === part.q
 	);
 }
 
+/** The filter's gain that `band` holds as `part`. */
+function gainAs(band: EQFilter, part: SiteFilterPart): number {
+	return (band.gain ?? 0) / part.per + 0;
+}
+
 /**
- * The site filters in `filters`, by flat index. A band is one while its `siteFilter` names one of
- * `defs` and it is still that filter (`isBandOf`); only the first band of each filter counts.
- * Any other band is an ordinary band, whatever its `siteFilter` says: a link from another site, a
- * bookmark saved before the admin changed the filter.
+ * The first bands of `filters` that together are `def`, one for each part, among those `free`
+ * lets through. The bands of a `TILT` are switched alike and hold one slope: a pair that does not
+ * is two ordinary shelves.
  */
+function bandsOf(
+	filters: readonly EQFilter[],
+	def: EqSiteFilterDef,
+	free: (band: EQFilter, index: number, part: number) => boolean
+): number[] | undefined {
+	const [lead, ...rest] = siteFilterParts(def);
+	for (const [index, band] of filters.entries()) {
+		if (!free(band, index, 0) || !isBandOf(band, lead)) continue;
+		const indices = [index];
+		for (const [k, part] of rest.entries()) {
+			const at = filters.findIndex(
+				(other, i) =>
+					!indices.includes(i) &&
+					free(other, i, k + 1) &&
+					isBandOf(other, part) &&
+					other.enabled === band.enabled &&
+					Math.abs(gainAs(other, part) - gainAs(band, lead)) < 1e-6
+			);
+			if (at < 0) break;
+			indices.push(at);
+		}
+		if (indices.length === rest.length + 1) return indices;
+	}
+	return undefined;
+}
+
+/**
+ * The site filters in `filters`, in list order. Bands are one while their `siteFilter` names one
+ * of `defs` and they are still that filter (`bandsOf`); only the first such bands of each filter
+ * count. Any other band is an ordinary band, whatever its `siteFilter` says: a link from another
+ * site, a bookmark saved before the admin changed the filter.
+ */
+export function siteFilterGroups(
+	filters: readonly EQFilter[],
+	defs: readonly EqSiteFilterDef[]
+): SiteFilterGroup[] {
+	const groups: SiteFilterGroup[] = [];
+	for (const def of defs) {
+		const indices = bandsOf(filters, def, (band) => band.siteFilter === def.id);
+		if (indices) groups.push({ def, indices });
+	}
+	return groups.sort((a, b) => Math.min(...a.indices) - Math.min(...b.indices));
+}
+
+/** The bands of `filters` that are site filters (`siteFilterGroups`), by flat index. */
 export function siteFiltersIn(
 	filters: readonly EQFilter[],
 	defs: readonly EqSiteFilterDef[]
 ): Map<number, EqSiteFilterDef> {
-	const found = new Map<number, EqSiteFilterDef>();
-	const taken = new Set<string>();
-	filters.forEach((band, index) => {
-		const def =
-			band.siteFilter === undefined ? undefined : defs.find((d) => d.id === band.siteFilter);
-		if (!def || taken.has(def.id) || !isBandOf(band, def)) return;
-		taken.add(def.id);
-		found.set(index, def);
-	});
-	return found;
+	const found = siteFilterGroups(filters, defs).flatMap(({ def, indices }) =>
+		indices.map((index) => [index, def] as const)
+	);
+	return new Map(found.sort(([a], [b]) => a - b));
 }
 
 /** `filters` with `siteFilter` left off every band that is not a site filter (`siteFiltersIn`). */
@@ -80,9 +152,9 @@ export function resolveSiteFilters(
 
 /**
  * `next` with the site filters of `previous` put back on the bands that still are them. A list
- * that went through a device or the uniPEQ link comes back as plain bands. Where an ordinary band
- * has a site filter's type, frequency and Q, the one with the filter's gain is taken for it, and
- * the first of them where none has: the gain may have changed on the way.
+ * that went through a device or the uniPEQ link comes back as plain bands. Where ordinary bands
+ * have a site filter's type, frequency and Q, the ones with the filter's gain are taken for it,
+ * and the first of them where none has: the gain may have changed on the way.
  */
 export function carrySiteFilters(
 	previous: readonly EQFilter[],
@@ -90,20 +162,26 @@ export function carrySiteFilters(
 	defs: readonly EqSiteFilterDef[]
 ): EQFilter[] {
 	const named = new Map<number, string>();
-	for (const [index, def] of siteFiltersIn(previous, defs)) {
-		const free = (band: EQFilter, i: number) =>
-			band.siteFilter === undefined && !named.has(i) && isBandOf(band, def);
-		const gain = previous[index].gain;
-		let at = next.findIndex((band, i) => free(band, i) && band.gain === gain);
-		if (at < 0) at = next.findIndex(free);
-		if (at >= 0) named.set(at, def.id);
+	for (const { def, indices } of siteFilterGroups(previous, defs)) {
+		const free = (band: EQFilter, i: number) => band.siteFilter === undefined && !named.has(i);
+		const at =
+			bandsOf(next, def, (b, i, part) => free(b, i) && b.gain === previous[indices[part]].gain) ??
+			bandsOf(next, def, free);
+		for (const index of at ?? []) named.set(index, def.id);
 	}
 	return next.map((band, i) => (named.has(i) ? { ...band, siteFilter: named.get(i) } : band));
 }
 
-/** A site filter as it is added: on, for both ears, at 0 dB. */
-export function siteFilterBand(def: EqSiteFilterDef): EQFilter {
-	return { enabled: true, type: def.type, freq: def.freq, q: def.q, gain: 0, siteFilter: def.id };
+/** A site filter as it is added: its bands on, for both ears, at 0 dB. */
+export function siteFilterBands(def: EqSiteFilterDef): EQFilter[] {
+	return siteFilterParts(def).map(({ type, freq, q }) => ({
+		enabled: true,
+		type,
+		freq,
+		q,
+		gain: 0,
+		siteFilter: def.id
+	}));
 }
 
 /** `gain` on the filter's own grid: its step, inside its limits (`filterGainRange`). */
@@ -113,10 +191,13 @@ export function siteFilterGain(def: EqSiteFilterDef, gain: number): number {
 	return Math.min(max, Math.max(min, stepped));
 }
 
-/** The part of an edit a site filter takes: switching it on or off, and its gain on its grid. */
-export function siteFilterEdit(def: EqSiteFilterDef, edit: Partial<EQFilter>): Partial<EQFilter> {
-	const taken: Partial<EQFilter> = {};
-	if (edit.enabled !== undefined) taken.enabled = edit.enabled;
-	if (edit.gain != null) taken.gain = siteFilterGain(def, edit.gain);
-	return taken;
+/** The gain each band of `def` takes with the filter at `gain`, in `siteFilterParts` order. */
+export function siteBandGains(def: EqSiteFilterDef, gain: number): number[] {
+	return siteFilterParts(def).map((part) => Number((part.per * gain).toFixed(3)) + 0);
+}
+
+/** The filter's gain as its bands in `filters` hold it: dB, or dB/oct for a `TILT`. */
+export function siteFilterGainIn(filters: readonly EQFilter[], group: SiteFilterGroup): number {
+	const band = filters.at(group.indices[0]);
+	return band ? gainAs(band, siteFilterParts(group.def)[0]) : 0;
 }

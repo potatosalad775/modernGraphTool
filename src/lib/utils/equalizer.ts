@@ -50,8 +50,8 @@ export interface EQFilter {
 	channel?: 'L' | 'R';
 	/**
 	 * The id of the site filter (`EQUALIZER.FILTERS`) this band was added as. While `siteFiltersIn`
-	 * (`services/eq-site-filter.ts`) counts it as that filter, only its switch and gain take edits
-	 * (`siteFilterEdit`); otherwise it is an ordinary band. Absent on every other band, so their
+	 * (`services/eq-site-filter.ts`) counts it as that filter, or as one of the two shelves of a
+	 * tilt, only its switch and gain take edits; otherwise it is an ordinary band. Absent on every other band, so their
 	 * payloads are unchanged, and a build without site filters reads it as an ordinary band.
 	 */
 	siteFilter?: string;

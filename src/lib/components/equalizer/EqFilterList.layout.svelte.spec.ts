@@ -8,9 +8,9 @@ import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import '../../../routes/layout.css';
 import EqFilterList from './EqFilterList.svelte';
-import { eqStore, type EQFilter } from '#lib/stores/eq-store.svelte.js';
+import { eqStore } from '#lib/stores/eq-store.svelte.js';
 import { setSiteFilters } from '#lib/services/eq-site-filter.fixtures.js';
-import type { EqSiteFilterDef } from '#lib/services/eq-site-filter.js';
+import { siteFilterBands, type EqSiteFilterDef } from '#lib/services/eq-site-filter.js';
 
 const LONG: EqSiteFilterDef = {
 	id: 'pssr',
@@ -22,10 +22,6 @@ const LONG: EqSiteFilterDef = {
 };
 const AIR: EqSiteFilterDef = { id: 'air', name: 'Air', type: 'HSQ', freq: 12000, q: 0.7 };
 
-function band({ id, type, freq, q }: EqSiteFilterDef): EQFilter {
-	return { enabled: true, type, freq, q, gain: 0, siteFilter: id };
-}
-
 const siteGroup = () => page.getByRole('group', { name: 'Site filters' });
 const box = (el: Element) => el.getBoundingClientRect();
 
@@ -33,7 +29,7 @@ describe('EqFilterList site filter rows', () => {
 	beforeEach(async () => {
 		await page.viewport(390, 844);
 		setSiteFilters([LONG, AIR]);
-		eqStore.filters = [band(LONG), band(AIR)];
+		eqStore.filters = [LONG, AIR].flatMap(siteFilterBands);
 		await render(EqFilterList);
 		await expect.element(siteGroup().getByText(AIR.name, { exact: true })).toBeVisible();
 	});

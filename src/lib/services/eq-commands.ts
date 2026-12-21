@@ -16,12 +16,16 @@ import type { EqChannelScope } from '#lib/utils/eq-channel.js';
 import {
 	carrySiteFilters,
 	resolveSiteFilters,
-	siteFilterBand,
+	siteBandGains,
+	siteFilterBands,
 	siteFilterDefs,
-	siteFilterEdit,
 	siteFilterGain,
+	siteFilterGainIn,
+	siteFilterGroups,
+	siteFilterParts,
 	siteFiltersIn,
-	type EqSiteFilterDef
+	type EqSiteFilterDef,
+	type SiteFilterGroup
 } from './eq-site-filter.js';
 
 /**
@@ -49,98 +53,118 @@ function liveSiteFilters(): Map<number, EqSiteFilterDef> {
 	return siteFiltersIn(eqStore.filters, siteFilterDefs());
 }
 
-/**
- * `filters` folded onto the active constraint, as a bulk replace lands it. Its site filters take
- * only the gain projection, as in `updateBand`: they stay the admin's, flagged until Fit.
- */
-function conformReplacement(filters: EQFilter[]): EQFilter[] {
-	const sites = siteFiltersIn(filters, siteFilterDefs());
-	const fixed = new Set(filters.filter((_, i) => sites.has(i)));
-	return conformFilters(filters, eqConstraintsStore.profile, fixed);
+/** The site filters of the live list, each with the flat index of its bands (`siteFilterGroups`). */
+function liveSiteGroups(): SiteFilterGroup[] {
+	return siteFilterGroups(eqStore.filters, siteFilterDefs());
 }
 
-// ─── Update a single filter ──────────────────────────────────────────────────
+/** The site filter the band at `index` is one of, with which of its bands it is. */
+function siteBandAt(index: number): { group: SiteFilterGroup; part: number } | undefined {
+	for (const group of liveSiteGroups()) {
+		const part = group.indices.indexOf(index);
+		if (part >= 0) return { group, part };
+	}
+	return undefined;
+}
 
-export class UpdateEqFilterCommand implements Command {
+/**
+ * `filters` folded onto the active constraint, as a bulk replace lands it. Its site filters take
+ * only the gain projection, as in `updateBand`: they stay the admin's, flagged until Fit. A tilt
+ * whose two shelves the fold left on different slopes comes out as two ordinary shelves.
+ */
+function conformReplacement(filters: EQFilter[]): EQFilter[] {
+	const defs = siteFilterDefs();
+	const sites = siteFiltersIn(filters, defs);
+	const fixed = new Set(filters.filter((_, i) => sites.has(i)));
+	return resolveSiteFilters(conformFilters(filters, eqConstraintsStore.profile, fixed), defs);
+}
+
+// ─── Update filters ──────────────────────────────────────────────────────────
+
+/** One band of an update: where it is, and the band before and after. */
+interface EqFilterChange {
+	index: number;
+	from: EQFilter;
+	to: EQFilter;
+}
+
+/**
+ * Update one band, or the bands of one site filter together. `from` is the band before the edit:
+ * for drag/burst flows a snapshot taken before any direct mutation, so the command stands for the
+ * whole drag rather than its final mid-drag tick.
+ */
+export class UpdateEqFiltersCommand implements Command {
 	readonly uuid = EQ_COMMAND_UUID;
-	readonly #index: number;
-	readonly #oldFilter: EQFilter;
-	readonly #newFilter: EQFilter;
+	readonly #changes: EqFilterChange[];
 
-	/**
-	 * @param index Filter index in eqStore.filters
-	 * @param newFilter The full new filter state
-	 * @param oldFilter The pre-edit filter state. Defaults to the current
-	 *   `eqStore.filters[index]` at construction time. For drag/burst flows,
-	 *   pass a pre-captured snapshot taken before any direct mutations so the
-	 *   command represents the whole drag rather than its final mid-drag tick.
-	 */
-	constructor(index: number, newFilter: EQFilter, oldFilter?: EQFilter) {
-		this.#index = index;
-		const cur = oldFilter ?? filterAt(index);
-		if (!cur) {
-			throw new Error(`UpdateEqFilterCommand: index ${index} out of range`);
-		}
-		this.#oldFilter = { ...cur };
-		this.#newFilter = { ...newFilter };
+	constructor(changes: readonly EqFilterChange[]) {
+		this.#changes = changes.map(({ index, from, to }) => ({
+			index,
+			from: { ...from },
+			to: { ...to }
+		}));
 	}
 
 	execute(_store: FRStoreWriteAPI): void {
-		const next = this.#newFilter;
-		eqStore.filters = eqStore.filters.map((f, i) => (i === this.#index ? next : f));
+		const next = new Map(this.#changes.map(({ index, to }) => [index, to]));
+		eqStore.filters = eqStore.filters.map((f, i) => next.get(i) ?? f);
 	}
 
 	undo(_store: FRStoreWriteAPI): void {
-		const prev = this.#oldFilter;
-		eqStore.filters = eqStore.filters.map((f, i) => (i === this.#index ? prev : f));
+		const prev = new Map(this.#changes.map(({ index, from }) => [index, from]));
+		eqStore.filters = eqStore.filters.map((f, i) => prev.get(i) ?? f);
 	}
 }
 
-// ─── Add a filter ────────────────────────────────────────────────────────────
+// ─── Add filters ─────────────────────────────────────────────────────────────
 
-export class AddEqFilterCommand implements Command {
+/** Append one band, or the bands of one site filter. */
+export class AddEqFiltersCommand implements Command {
 	readonly uuid = EQ_COMMAND_UUID;
-	readonly #filter: EQFilter;
+	readonly #filters: EQFilter[];
 	#insertedIndex = -1;
 
-	constructor(filter: EQFilter) {
-		this.#filter = { ...filter };
+	constructor(filters: readonly EQFilter[]) {
+		this.#filters = filters.map((f) => ({ ...f }));
 	}
 
 	execute(_store: FRStoreWriteAPI): void {
 		this.#insertedIndex = eqStore.filters.length;
-		eqStore.filters = [...eqStore.filters, { ...this.#filter }];
+		eqStore.filters = [...eqStore.filters, ...this.#filters.map((f) => ({ ...f }))];
 	}
 
 	undo(_store: FRStoreWriteAPI): void {
 		if (this.#insertedIndex < 0) return;
-		eqStore.filters = eqStore.filters.filter((_, i) => i !== this.#insertedIndex);
+		const end = this.#insertedIndex + this.#filters.length;
+		eqStore.filters = eqStore.filters.filter((_, i) => i < this.#insertedIndex || i >= end);
 	}
 }
 
-// ─── Remove a filter ─────────────────────────────────────────────────────────
+// ─── Remove filters ──────────────────────────────────────────────────────────
 
-export class RemoveEqFilterCommand implements Command {
+/** Remove one band, or the bands of one site filter. */
+export class RemoveEqFiltersCommand implements Command {
 	readonly uuid = EQ_COMMAND_UUID;
-	readonly #index: number;
-	#removed: EQFilter | null = null;
+	readonly #indices: number[];
+	#removed: [index: number, filter: EQFilter][] = [];
 
-	constructor(index: number) {
-		this.#index = index;
+	constructor(indices: readonly number[]) {
+		this.#indices = [...indices].sort((a, b) => a - b);
 	}
 
 	execute(_store: FRStoreWriteAPI): void {
-		const target = filterAt(this.#index);
-		if (!target) return;
-		this.#removed = { ...target };
-		eqStore.filters = eqStore.filters.filter((_, i) => i !== this.#index);
+		this.#removed = this.#indices.flatMap((index) => {
+			const target = filterAt(index);
+			return target ? [[index, { ...target }] as [number, EQFilter]] : [];
+		});
+		const gone = new Set(this.#indices);
+		eqStore.filters = eqStore.filters.filter((_, i) => !gone.has(i));
 	}
 
 	undo(_store: FRStoreWriteAPI): void {
-		if (!this.#removed) return;
-		const restored = this.#removed;
 		const next = [...eqStore.filters];
-		next.splice(this.#index, 0, restored);
+		// Lowest first, so each band lands back on the index it left.
+		for (const [index, filter] of this.#removed) next.splice(index, 0, filter);
 		eqStore.filters = next;
 	}
 }
@@ -256,12 +280,15 @@ export class ApplyConstraintCommand implements Command {
 
 const COALESCE_WINDOW_MS = 400;
 
+/** A burst of edits to one band, or to the bands of one site filter: one history entry. */
 interface PendingBurst {
-	capturedOld: EQFilter;
+	/** Each band of the burst as it was before it, by flat index. */
+	capturedOld: Map<number, EQFilter>;
 	timer: ReturnType<typeof setTimeout> | null;
 }
 
 class EqEditCoalescer {
+	/** The burst each band is in. The bands of one site filter share theirs. */
 	#pending = new Map<number, PendingBurst>();
 
 	/**
@@ -270,36 +297,51 @@ class EqEditCoalescer {
 	 * extend the deadline and merge into a single history entry.
 	 */
 	updateBand(index: number, partial: Partial<EQFilter>): void {
-		const cur = filterAt(index);
-		if (!cur) return;
+		this.updateBands(new Map([[index, partial]]));
+	}
 
-		let pending = this.#pending.get(index);
-		if (!pending) {
-			pending = { capturedOld: { ...cur }, timer: null };
-			this.#pending.set(index, pending);
+	/** `updateBand` for several bands at once, as one history entry: the bands of a site filter. */
+	updateBands(edits: ReadonlyMap<number, Partial<EQFilter>>): void {
+		const indices = [...edits.keys()].filter((index) => filterAt(index));
+		if (indices.length === 0) return;
+
+		let pending = this.#pending.get(indices[0]);
+		const same =
+			pending?.capturedOld.size === indices.length &&
+			indices.every((index) => pending?.capturedOld.has(index));
+		if (!pending || !same) {
+			// A burst over other bands ends here: an entry covers one set of bands.
+			for (const index of indices) this.flushBand(index);
+			pending = {
+				capturedOld: new Map(indices.map((index) => [index, { ...eqStore.filters[index] }])),
+				timer: null
+			};
+			for (const index of indices) this.#pending.set(index, pending);
 		} else if (pending.timer) {
 			clearTimeout(pending.timer);
 		}
 
 		// Apply directly to the store — live preview without history churn.
-		eqStore.updateBandAt(index, partial);
+		eqStore.filters = eqStore.filters.map((f, i) => (edits.has(i) ? { ...f, ...edits.get(i) } : f));
 
-		pending.timer = setTimeout(() => this.flushBand(index), COALESCE_WINDOW_MS);
+		pending.timer = setTimeout(() => this.flushBand(indices[0]), COALESCE_WINDOW_MS);
 	}
 
-	/** Force-commit any pending burst for one band (e.g. on drag-end). */
+	/** Force-commit any pending burst the band at `index` is in (e.g. on drag-end). */
 	flushBand(index: number): void {
 		const entry = this.#pending.get(index);
 		if (!entry) return;
-		this.#pending.delete(index);
+		for (const i of entry.capturedOld.keys()) this.#pending.delete(i);
 		if (entry.timer) clearTimeout(entry.timer);
 
-		const final = filterAt(index);
-		if (!final) return;
-		if (eqFiltersEqual(entry.capturedOld, final)) return; // no-op burst
+		const changes = [...entry.capturedOld].flatMap(([i, from]) => {
+			const to = filterAt(i);
+			// A band that ended where it began is left out: a no-op burst commits nothing.
+			return to && !eqFiltersEqual(from, to) ? [{ index: i, from, to }] : [];
+		});
+		if (changes.length === 0) return;
 
-		const cmd = new UpdateEqFilterCommand(index, final, entry.capturedOld);
-		commandHistory.execute(cmd, frStore);
+		commandHistory.execute(new UpdateEqFiltersCommand(changes), frStore);
 	}
 
 	/** Force-commit all pending bursts (e.g. on phone-source change). */
@@ -331,27 +373,58 @@ function projectInPlace(filters: EQFilter[], index: number, band: EQFilter): EQF
 }
 
 /**
- * The gain a site filter's band ends on: `projected`, the device's answer to `band.gain`, where
- * that is still inside the site's limits. A device step coarser than the site's can round past
- * them (3.3 onto a 0.5 grid is 3.5), so from there the site's steps are tried inward until the
- * device's answer fits. Null when the two share no gain.
+ * The gains the bands of a site filter end on with the filter asked to `gain`: the device's answer
+ * for each band, where they are still one filter gain inside the site's limits. Null where they
+ * are not, or a band has no answer.
  */
-function siteGainOnDevice(
-	index: number,
-	band: EQFilter,
-	def: EqSiteFilterDef,
-	projected: number | null
-): number | null {
-	const { min, max, step } = filterGainRange(def);
-	const inside = (gain: number) => gain >= min && gain <= max;
-	if (projected === null || band.gain === null || inside(projected)) return projected;
-	const inward = projected > max ? -step : step;
+function siteAnswer(group: SiteFilterGroup, enabled: boolean, gain: number): number[] | null {
+	const { def, indices } = group;
+	const { min, max } = filterGainRange(def);
+	const parts = siteFilterParts(def);
+	const profile = eqConstraintsStore.profile;
+	const asked = siteBandGains(def, gain);
+	const list = [...eqStore.filters];
+	for (const [part, index] of indices.entries()) {
+		list[index] = { ...list[index], enabled, gain: asked[part] };
+	}
+	const slots = assignSlots(list, profile);
+	const answers: number[] = [];
+	for (const [part, index] of indices.entries()) {
+		const answer = projectFilter(list[index], profile, slots[index]).gain;
+		if (answer === null) return null;
+		const held = answer / parts[part].per;
+		if (held < min || held > max) return null;
+		if (part > 0 && Math.abs(held - answers[0] / parts[0].per) > 1e-6) return null;
+		answers.push(answer + 0);
+	}
+	return answers;
+}
+
+/**
+ * The band gains a site filter at `from` ends on when asked to `gain`, on the active constraint.
+ * A device step coarser than the site's can round past the site's limits (3.3 onto a 0.5 grid is
+ * 3.5), and can round the two shelves of a tilt apart, so from there the site's steps around
+ * `gain` are tried, nearest first, back towards `from` before onward: back alone would leave a
+ * tilt that the device rounds apart at its first step stuck at 0. Null when no gain will do.
+ */
+function siteGainsOnDevice(
+	group: SiteFilterGroup,
+	enabled: boolean,
+	from: number,
+	gain: number
+): number[] | null {
+	const direct = siteAnswer(group, enabled, gain);
+	if (direct || gain === from) return direct;
+	const { min, max, step } = filterGainRange(group.def);
+	const onward = gain > from ? step : -step;
 	const steps = Math.ceil((max - min) / step);
 	for (let n = 1; n <= steps; n++) {
-		const asked = Number((band.gain + n * inward).toFixed(3));
-		if (asked < min || asked > max) break;
-		const answer = projectInPlace(eqStore.filters, index, { ...band, gain: asked }).gain;
-		if (answer !== null && inside(answer)) return answer;
+		for (const moved of [gain - n * onward, gain + n * onward]) {
+			const asked = Number(moved.toFixed(3));
+			if (asked < min || asked > max || (asked - from) * onward <= 0) continue;
+			const answer = siteAnswer(group, enabled, asked);
+			if (answer) return answer;
+		}
 	}
 	return null;
 }
@@ -361,6 +434,40 @@ function siteGainOnDevice(
 /** Whether a band leaves the curve untouched: disabled, or no gain yet. */
 function isFlat(f: EQFilter): boolean {
 	return !f.enabled || !f.gain;
+}
+
+/**
+ * Edit a site filter: its switch, its gain (in its own unit, dB or dB/oct), or both. Every band of
+ * it moves together, as one undo entry. Only the gain is projected onto the active constraint: its
+ * type, frequency and Q stay the admin's, flagged until Fit moves them.
+ */
+function updateSiteFilter(
+	group: SiteFilterGroup,
+	edit: { enabled?: boolean; gain?: number }
+): void {
+	const { def, indices } = group;
+	const enabled = edit.enabled ?? eqStore.filters[indices[0]].enabled;
+	const from = siteFilterGainIn(eqStore.filters, group);
+	const gains =
+		edit.gain === undefined
+			? null
+			: siteGainsOnDevice(group, enabled, from, siteFilterGain(def, edit.gain));
+	const edits = new Map<number, Partial<EQFilter>>();
+	let changed = false;
+	for (const [part, index] of indices.entries()) {
+		const cur = eqStore.filters[index];
+		const diff: Partial<EQFilter> = {};
+		if (enabled !== cur.enabled) diff.enabled = enabled;
+		if (gains && gains[part] !== cur.gain) diff.gain = gains[part];
+		changed ||= Object.keys(diff).length > 0;
+		// Every band of the filter, changed or not: its burst is the one set, whichever band moved.
+		edits.set(index, diff);
+	}
+	if (!changed) return;
+	const wasFlat = eqStore.filters.every(isFlat);
+	coalescer.updateBands(edits);
+	// As in `updateBand`: the first gain on an all-flat list switches the EQ on.
+	if (wasFlat && !eqStore.filters.every(isFlat)) eqCommands.ensureEnabled();
 }
 
 export const eqCommands = {
@@ -374,23 +481,27 @@ export const eqCommands = {
 	 * the nearest grid step / listed value) rather than silently letting the
 	 * store hold a value the target can't take.
 	 *
-	 * A site filter takes only its switch and its gain, on the admin's grid, and only the gain is
-	 * projected: its type, frequency and Q stay the admin's, flagged until Fit moves them.
+	 * A band of a site filter takes only its switch and its gain, on the admin's grid
+	 * (`updateSiteFilter`), and the filter's other band, where it has one, follows it.
 	 */
 	updateBand(index: number, partial: Partial<EQFilter>): void {
 		const cur = filterAt(index);
 		if (!cur) return;
-		const site = liveSiteFilters().get(index);
-		const edit = site ? siteFilterEdit(site, partial) : partial;
-		const merged: EQFilter = { ...cur, ...edit };
-		const projected = projectInPlace(eqStore.filters, index, merged);
-		const clamped = site
-			? { ...merged, gain: siteGainOnDevice(index, merged, site, projected.gain) ?? cur.gain }
-			: projected;
+		const site = siteBandAt(index);
+		if (site) {
+			const { per } = siteFilterParts(site.group.def)[site.part];
+			updateSiteFilter(site.group, {
+				enabled: partial.enabled,
+				gain: partial.gain == null ? undefined : partial.gain / per
+			});
+			return;
+		}
+		const merged: EQFilter = { ...cur, ...partial };
+		const clamped = projectInPlace(eqStore.filters, index, merged);
 		// Translate the clamped result back into a partial diff so the coalescer
 		// only commits what actually changed.
 		const diff: Partial<EQFilter> = {};
-		(Object.keys(edit) as (keyof EQFilter)[]).forEach((k) => {
+		(Object.keys(partial) as (keyof EQFilter)[]).forEach((k) => {
 			if (clamped[k] !== cur[k]) (diff[k] as unknown) = clamped[k];
 		});
 		// Also include any field that projection moved beyond the original partial
@@ -409,29 +520,47 @@ export const eqCommands = {
 	},
 
 	/**
-	 * Put back a gain the band at `index` held, exactly: a field's Escape undoing its own steps.
-	 * `updateBand` would move it onto the constraint's grid, or a site filter's, though the band
-	 * held it before the steps.
+	 * Set the gain of the site filter the band at `index` is one of, in the filter's own unit: dB,
+	 * or dB/oct for a tilt. Coalesced like `updateBand`.
 	 */
-	restoreBandGain(index: number, gain: number): void {
-		const cur = filterAt(index);
-		if (cur && cur.gain !== gain) coalescer.updateBand(index, { gain });
+	setSiteFilterGain(index: number, gain: number): void {
+		const site = siteBandAt(index);
+		if (site) updateSiteFilter(site.group, { gain });
 	},
 
-	/** Whether the band at `index` is a site filter, which takes only its switch and its gain. */
+	/**
+	 * Put back the gains the bands at `indices` held, exactly: a field's Escape undoing its own
+	 * steps. `updateBand` would move them onto the constraint's grid, or a site filter's, though the
+	 * bands held them before the steps.
+	 */
+	restoreBandGains(indices: readonly number[], gains: readonly (number | null)[]): void {
+		if (indices.every((index, i) => filterAt(index)?.gain === gains[i])) return;
+		coalescer.updateBands(new Map(indices.map((index, i) => [index, { gain: gains[i] }])));
+	},
+
+	/** Whether the band at `index` is a site filter's, which takes only its switch and its gain. */
 	isSiteFilter(index: number): boolean {
 		return liveSiteFilters().has(index);
 	},
 
-	/** The site filter the band at `index` is, for the gain range and step it keeps to. */
-	siteFilterAt(index: number): EqSiteFilterDef | undefined {
-		return liveSiteFilters().get(index);
+	/**
+	 * `gain` as the band at `index` would take it as a site filter's, on the filter's grid; null for
+	 * an ordinary band.
+	 */
+	siteGain(index: number, gain: number): number | null {
+		const site = siteBandAt(index);
+		if (!site) return null;
+		const { def } = site.group;
+		const { per } = siteFilterParts(def)[site.part];
+		return siteBandGains(def, siteFilterGain(def, gain / per))[site.part];
 	},
 
-	/** `gain` as a site filter at `index` would take it, on its grid; null for an ordinary band. */
-	siteGain(index: number, gain: number): number | null {
-		const site = liveSiteFilters().get(index);
-		return site ? siteFilterGain(site, gain) : null;
+	/** The gain step of the band at `index` as a site filter's, in dB; null for an ordinary band. */
+	siteGainStep(index: number): number | null {
+		const site = siteBandAt(index);
+		if (!site) return null;
+		const { def } = site.group;
+		return Math.abs(siteBandGains(def, filterGainRange(def).step)[site.part]);
 	},
 
 	/** Force-commit any pending burst for `index` (no-op if none pending). */
@@ -467,17 +596,19 @@ export const eqCommands = {
 	},
 
 	/**
-	 * Toggle the enabled state of a single band. Bypasses the burst coalescer
-	 * so the toggle is always its own distinct undo entry, independent of any
+	 * Toggle the enabled state of a single band, or of a site filter by any band of it. Bypasses
+	 * the burst coalescer so the toggle is always its own distinct undo entry, independent of any
 	 * concurrent gain/freq drag.
 	 */
 	toggleBandEnabled(index: number, enabled: boolean): void {
 		const pre = filterAt(index);
 		if (!pre || pre.enabled === enabled) return;
 		coalescer.flushAll();
-		const cur = filterAt(index);
-		if (!cur) throw new Error(`toggleBandEnabled: index ${index} out of range`);
-		commandHistory.execute(new UpdateEqFilterCommand(index, { ...cur, enabled }, cur), frStore);
+		const changes = (siteBandAt(index)?.group.indices ?? [index]).map((i) => {
+			const from = eqStore.filters[i];
+			return { index: i, from, to: { ...from, enabled } };
+		});
+		commandHistory.execute(new UpdateEqFiltersCommand(changes), frStore);
 	},
 
 	/**
@@ -495,29 +626,34 @@ export const eqCommands = {
 		if (max > 0 && countBandsPerOutput([...eqStore.filters, filter]) > max) return false;
 		const next = [...eqStore.filters, filter];
 		const clamped = projectInPlace(next, next.length - 1, filter);
-		commandHistory.execute(new AddEqFilterCommand(clamped), frStore);
+		commandHistory.execute(new AddEqFiltersCommand([clamped]), frStore);
 		return true;
 	},
 
 	/**
-	 * Append site filter `def` at 0 dB, for both ears, whatever channel is in view. Unlike `addBand`
-	 * it is not projected: under a constraint it is flagged like any band, and Fit moves it. Returns
-	 * whether it was added: not when the list holds it already, or when it would pass the band cap.
+	 * Append site filter `def` at 0, for both ears, whatever channel is in view: one band, or the
+	 * two shelves of a tilt as one undo entry. Unlike `addBand` it is not projected: under a
+	 * constraint it is flagged like any band, and Fit moves it. Returns whether it was added: not
+	 * when the list holds it already, or when it would pass the band cap.
 	 */
 	addSiteFilter(def: EqSiteFilterDef): boolean {
 		coalescer.flushAll();
-		if ([...liveSiteFilters().values()].some((d) => d.id === def.id)) return false;
-		const band = siteFilterBand(def);
+		if (liveSiteGroups().some((group) => group.def.id === def.id)) return false;
+		const bands = siteFilterBands(def);
 		const max = eqConstraintsStore.maxBands;
-		if (max > 0 && countBandsPerOutput([...eqStore.filters, band]) > max) return false;
-		commandHistory.execute(new AddEqFilterCommand(band), frStore);
+		if (max > 0 && countBandsPerOutput([...eqStore.filters, ...bands]) > max) return false;
+		commandHistory.execute(new AddEqFiltersCommand(bands), frStore);
 		return true;
 	},
 
-	/** Remove the band at `index`. Pushes immediately to history. */
+	/**
+	 * Remove the band at `index`, and with a band of a site filter the rest of that filter. Pushes
+	 * immediately to history.
+	 */
 	removeBand(index: number): void {
 		coalescer.flushAll();
-		commandHistory.execute(new RemoveEqFilterCommand(index), frStore);
+		const indices = siteBandAt(index)?.group.indices ?? [index];
+		commandHistory.execute(new RemoveEqFiltersCommand(indices), frStore);
 	},
 
 	/**
@@ -651,7 +787,8 @@ export const eqCommands = {
 	reclampToActiveConstraint(): boolean {
 		coalescer.clear();
 		const profile = eqConstraintsStore.profile;
-		const next = conformFilters(eqStore.filters, profile);
+		// A tilt with a shelf the fold moved is no tilt: its other shelf becomes an ordinary band too.
+		const next = resolveSiteFilters(conformFilters(eqStore.filters, profile), siteFilterDefs());
 		// Skip if nothing actually changes.
 		if (
 			next.length === eqStore.filters.length &&

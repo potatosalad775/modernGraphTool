@@ -244,7 +244,7 @@ const CONFIG = {
 	// mirror of the eqcaps EQ database (default: the official /v1/ channel).
 	// FILTERS are site filters: named shelves and peaks a visitor adds to the EQ from
 	// the menu beside Add; only their gain changes, within min/max (default: none). Entries are shaped like
-	// TARGET_CUSTOMIZER.FILTERS, without TILT.
+	// TARGET_CUSTOMIZER.FILTERS. A TILT is a low and a high shelf moved together by one slider.
 	// To use one list in both, declare it above `const CONFIG` (const SITE_FILTERS = [...];) and set FILTERS: SITE_FILTERS in each.
 	// → docs: EQUALIZER
 	// EQUALIZER: {

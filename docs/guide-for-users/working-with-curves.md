@@ -114,7 +114,7 @@ This is how you drill into "is this headphone a consistent performer across unit
 
 ## Y-offset
 
-To the right of the channel selector are **`−`** and **`+`** buttons with a **number input** between them. They shift the curve up or down by whole dB. The text input accepts decimals too if you want finer steps.
+To the right of the channel selector are **`−`** and **`+`** buttons with a **number input** between them. Each press shifts the curve up or down by 0.1 dB. Hold a button to keep going: it steps in tenths for about a second, then a whole dB at a time. Type a value into the input to jump straight to it.
 
 Y-offset is useful when:
 

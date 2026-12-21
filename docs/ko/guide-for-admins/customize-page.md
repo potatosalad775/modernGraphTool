@@ -891,7 +891,7 @@ TARGET_CUSTOMIZER: {
   - `type` — 필터 타입. `TILT`, `LSQ`(Low Shelf), `HSQ`(High Shelf), `PK`(Peaking) 중 하나
   - `freq` — 중심·코너 주파수 (Hz). 0보다 커야 합니다. `TILT`에는 주파수가 없으므로 `0`을 적거나 생략합니다.
   - `q` — Q값 (대역폭). 0보다 커야 합니다. `TILT`에는 Q도 없습니다.
-  - `description` — 선택 사항. 슬라이더 옆 정보 버튼을 누르면 표시되는 설명
+  - `description` — 선택 사항. 슬라이더 옆 정보 버튼을 누르면 표시되는 설명. 서식, 문단, 번역을 쓸 수 있습니다. [필터 설명](#filter-descriptions) 참고.
   - `min`, `max`, `step` — 선택 사항. 슬라이더의 최솟값·최댓값·간격 (dB, `TILT`는 dB/oct). 생략한 항목은 기본값을 따릅니다: -20 ~ 20, 0.5 간격 (`TILT`는 -2 ~ 2, 0.1 간격). 작은 보정용 필터 예: `{ id: "hrtf", name: "HRTF", type: "PK", freq: 8000, q: 2, min: -3, max: 3, step: 0.1 }`. 범위는 슬라이더에만 적용되므로 `FILTER_PRESET`과 `INITIAL_TARGET_FILTERS`의 값은 이 범위 안으로 맞추세요.
     - 범위는 0을 포함해야 합니다. 0은 필터가 아무 작용도 하지 않는 값이자 새로 추가한 필터의 시작값입니다: `min`은 0 이하, `max`는 0 이상.
     - `step`은 0.001 이상, `max - min` 이하여야 하고 `min`과 `max`를 모두 나누어떨어지게 해야 슬라이더가 0과 양 끝에 놓일 수 있습니다. `step`을 생략하면 기본값이 범위에 맞을 때는 기본값을, 아니면 0.1, 0.01, 0.001 중 맞는 값을 씁니다.
@@ -984,7 +984,7 @@ EQUALIZER: {
 - `type` — `LSQ`(Low Shelf), `HSQ`(High Shelf), `PK`(Peaking) 중 하나. `TILT`는 곡선 전체의 기울기이지 밴드가 아니므로 받지 않습니다.
 - `freq` — 중심·코너 주파수 (Hz). 0보다 커야 합니다.
 - `q` — Q값. 0보다 커야 합니다.
-- `description` — 선택 사항. 이름 옆 정보 버튼을 누르면 표시되는 설명
+- `description` — 선택 사항. 이름 옆 정보 버튼을 누르면 표시되는 설명. 서식, 문단, 번역을 쓸 수 있습니다. [필터 설명](#filter-descriptions) 참고.
 - `min`, `max`, `step` — 선택 사항. 게인의 최솟값·최댓값·간격 (dB). 기본값과 규칙은 [타겟 커스터마이저 필터](#target_customizer)와 같습니다: -20 ~ 20, 0.5 간격이며, 범위는 0을 포함해야 하고 `step`은 양 끝을 나누어떨어지게 해야 합니다.
 
 타겟 커스터마이저와 마찬가지로, `id`나 `name`이 없거나, `type`이 다르거나, `freq`나 `q`가 0보다 큰 숫자가 아니거나, `id`가 이미 쓰인 항목은 건너뜁니다. 규칙에 어긋나는 `min`, `max`, `step`은 기본값으로 돌아갑니다. `step`은 `min: -0.7`, `max: 0.7`처럼 기본값 0.5가 범위에 맞지 않으면 0.1, 0.01, 0.001 중 맞는 값이 대신 쓰입니다. 두 경우 모두 브라우저 콘솔에 필터의 `id`와 함께, `id`가 없으면 목록에서의 순서와 함께 한 번 경고가 표시됩니다.
@@ -1018,6 +1018,24 @@ const CONFIG = {
 
 `FILTERS`와 `SITE_FILTERS`는 방문자가 추가할 수 있는 필터의 목록이지, 화면에 보이는 슬라이더가 아닙니다. 타겟에 처음부터 슬라이더가 놓이는 필터는 `INITIAL_TARGET_FILTERS`에 적은 것뿐입니다. 이 예시처럼 적지 않으면 슬라이더 없이 시작하고, Tilt, Bass, Ear gain은 필터 추가 목록에서 고를 수 있습니다.
 :::
+
+#### 필터 설명 \{#filter-descriptions\}
+
+```javascript
+{ id: "bass", name: "Bass", type: "LSQ", freq: 105, q: 0.707,
+  description: {
+    default: "Low shelf at <b>105 Hz</b>.\nSee <a href='https://example.com/bass'>how to set it</a>.",
+    i18n: { ko: "<b>105 Hz</b> 로우 쉘프.\n<a href='https://example.com/ko/bass'>설정 방법</a>을 참고하세요." },
+  } },
+```
+
+`TARGET_CUSTOMIZER.FILTERS`와 `EQUALIZER.FILTERS` 모두, 필터의 `description`에는 한 줄짜리 일반 텍스트 이상을 쓸 수 있습니다.
+
+- **서식과 링크**: `phone_book.json`의 기기 설명과 같은 인라인 HTML을 씁니다. `<b>`, `<i>`, `<code>`, 링크를 거는 `<a>` 등입니다. 그 밖의 마크업은 제거되고, 링크는 새 탭에서 열립니다. 텍스트는 HTML로 읽히므로, 태그가 아닌 `<`는 `&lt;`로 적으세요. 쓸 수 있는 태그와 규칙은 [서식 있는 설명](./manage-data.mdx#rich-descriptions)을 참고하세요.
+- **문단**: 줄바꿈(`\n`)마다 새 문단이 시작됩니다. 문단 안에서 줄만 바꾸려면 `<br>`을 쓰세요.
+- **언어**: 텍스트 자리에 `{ default: "…", i18n: { ko: "…" } }`를 적습니다. 방문자는 자기 언어의 텍스트를, 없으면 `default`를 봅니다. `i18n`의 키는 `LANGUAGE.LANGUAGE_LIST`의 언어 코드입니다.
+
+필터의 `name`은 모든 언어에서 같은 텍스트 하나입니다. 타겟 커스터마이저가 이 이름을 그래프의 커브 레이블에 적기 때문입니다.
 
 ### `UNIPEQ_LINK`
 
@@ -1096,6 +1114,7 @@ DESCRIPTION: [
   - `TOPBAR` → `LINK_LIST`
   - `TOPBAR` → `TITLE` → `ALT` (단일 텍스트이며 `{ default: "…", i18n: { ko: "…" } }` 형식으로 작성합니다)
   - `DESCRIPTION`
+  - `TARGET_CUSTOMIZER` → `FILTERS`, `EQUALIZER` → `FILTERS` → `description` (단일 텍스트이며 [필터 설명](#filter-descriptions) 참고)
 
 ```javascript
 // Example: TOPBAR.LINK_LIST with multilingual support

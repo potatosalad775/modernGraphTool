@@ -11,6 +11,7 @@ import { eqSourceChannels } from '#lib/utils/eq-source.js';
 import { lookupFRValueAtFreq } from '#lib/utils/fr-lookup.js';
 import { isWidgetFocused } from '#lib/utils/widget-focus.js';
 import { baseline, compensateAt } from './baseline.js';
+import { GraphTiltLevers } from './GraphTiltLevers.js';
 import type { Channel, FRDataPoint, ParsedFRData } from '#lib/types/data-types.js';
 
 interface BandDatum {
@@ -25,7 +26,8 @@ interface BandDatum {
  *
  * PK (peaking) filter nodes are positioned directly on the EQ-modified FR
  * curve, matching the UX of pro audio EQ plugins (FabFilter Pro-Q, etc.).
- * LSQ/HSQ (shelf) filters keep absolute (freq, gain) positioning.
+ * LSQ/HSQ (shelf) filters keep absolute (freq, gain) positioning. The two shelves of a site
+ * tilt have no nodes: `GraphTiltLevers` draws one lever for them.
  *
  * Interaction model:
  *   - Drag horizontal  → adjust frequency
@@ -55,6 +57,7 @@ export class GraphEqOverlay {
 	private graphEngine: GraphEngine;
 	private clipWrapper!: d3.Selection<SVGGElement, unknown, null, undefined>;
 	private overlayGroup!: d3.Selection<SVGGElement, unknown, null, undefined>;
+	private tiltLevers!: GraphTiltLevers;
 	private clickRect: d3.Selection<SVGRectElement, unknown, null, undefined> | null = null;
 	private _eqPanelActive = false;
 	private _dragThrottleTimers = new Map<number, ReturnType<typeof setTimeout>>();
@@ -104,6 +107,11 @@ export class GraphEqOverlay {
 
 		// Inner overlay group — handle applies transform to this
 		this.overlayGroup = this.clipWrapper.append('g').attr('class', 'fr-graph-eq-overlay');
+		// Before any node, so a node over a grip stays the one that is grabbed.
+		this.tiltLevers = new GraphTiltLevers(this.graphEngine, this.overlayGroup, {
+			get: () => this.selectedFilterIndex,
+			toggle: (index) => this._toggleSelection(index)
+		});
 
 		this.graphEngine.orderOverlayLayers();
 	}
@@ -114,6 +122,7 @@ export class GraphEqOverlay {
 		// Hide everything when EQ is globally disabled or panel is not active
 		if (!eqStore.isEnabled || !this._eqPanelActive) {
 			this.overlayGroup.selectAll('.eq-band-node').remove();
+			this.tiltLevers.clear();
 			return;
 		}
 
@@ -127,6 +136,8 @@ export class GraphEqOverlay {
 		if (this.selectedFilterIndex !== null && this.selectedFilterIndex >= filters.length) {
 			this.selectedFilterIndex = null;
 		}
+
+		const onLever = this.tiltLevers.render();
 
 		// Resolve curve color to match nodes with the visible EQ curve. Scoped to
 		// one ear, that ear's curve colour — the nodes sit on it.
@@ -146,6 +157,7 @@ export class GraphEqOverlay {
 				? indexedFiltersInScope(filters, 'BOTH')
 				: indexedEffectiveFilters(filters, scope)
 		).filter((d): d is BandDatum => {
+			if (onLever.has(d.index)) return false;
 			if (!d.filter.enabled || d.filter.freq == null || d.filter.gain == null) return false;
 			// On-curve nodes require a source phone (we need curve data for positioning)
 			if (onCurve(d.filter) && !sourceUUID) return false;
@@ -270,6 +282,11 @@ export class GraphEqOverlay {
 		merged.select<SVGTextElement>('.eq-freq-label').text((d) => this._formatFreq(d.filter.freq));
 	}
 
+	private _toggleSelection(index: number): void {
+		this.selectedFilterIndex = this.selectedFilterIndex === index ? null : index;
+		this.render();
+	}
+
 	setEqPanelActive(active: boolean): void {
 		if (active !== this._eqPanelActive) {
 			this._eqPanelActive = active;
@@ -324,6 +341,10 @@ export class GraphEqOverlay {
 		if (!filter) return;
 		if (key === 'ArrowUp' || key === 'ArrowDown') {
 			const dir = key === 'ArrowUp' ? 1 : -1;
+			if (this.tiltLevers.nudge(idx, dir * multiplier)) {
+				this.render();
+				return;
+			}
 			// A site filter moves by its own step: 0.1 dB would round back onto the gain it has.
 			const siteStep = eqCommands.siteGainStep(idx);
 			const step = siteStep ?? 0.1;
@@ -606,8 +627,7 @@ export class GraphEqOverlay {
 					this._draggingIndex = null;
 
 					if (isClick) {
-						this.selectedFilterIndex = this.selectedFilterIndex === d.index ? null : d.index;
-						this.render();
+						this._toggleSelection(d.index);
 						dragState = null;
 						return;
 					}

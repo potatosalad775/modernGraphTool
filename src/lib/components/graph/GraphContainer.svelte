@@ -423,6 +423,8 @@
 		const _isMobile = appStore.isMobile;
 		if (graphEngine.isInitialized) {
 			graphEngine.graphHandle.setMobile(appStore.isMobile);
+			// The tilt's grips keep clear of the handle, whose size just changed.
+			overlay?.render();
 		}
 	});
 

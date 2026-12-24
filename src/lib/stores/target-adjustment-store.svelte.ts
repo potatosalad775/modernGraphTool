@@ -33,7 +33,7 @@ export interface TargetAdjustment {
  *
  * Kept to the four general-purpose controls. More specialized sets — the Harman
  * 2025 MoA filters, say — are a deployment choice rather than a default, and
- * ship as a commented example in `defaults/config.js`. Setting `FILTERS`
+ * ship in `defaults/config.js`. Setting `FILTERS`
  * replaces this list outright, so an operator adding one filter has to restate
  * the ones they want to keep.
  */

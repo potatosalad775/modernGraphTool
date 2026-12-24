@@ -77,23 +77,39 @@ const CONFIG = {
 		CUSTOMIZABLE_TARGETS: ['KEMAR DF (KB006x) Target', 'ISO 11904-2 DF'],
 		// FILTER_PRESET replaces the built-in Harman 2013/2015/2018 presets.
 		// FILTERS replaces the built-in filter list — it does not extend it, so
-		// restate the ones you want to keep. This example is the four defaults
-		// plus the Harman 2025 MoA set:
-		// FILTERS: [
-		//   { id: 'tilt', name: 'Tilt (dB/oct)', type: 'TILT', freq: 0, q: 0 },
-		//   { id: 'bass', name: 'Bass (dB)', type: 'LSQ', freq: 105, q: 0.707 },
-		//   { id: 'treble', name: 'Treble (dB)', type: 'HSQ', freq: 2500, q: 0.42 },
-		//   { id: 'ear', name: 'Ear (dB)', type: 'PK', freq: 2750, q: 1 },
-		//   { id: 'harman_moa_2025_bass', name: 'Harman MoA 2025 Bass (dB)',
-		//     type: 'LSQ', freq: 164, q: 0.4, description: 'Based on Harman 2025 MoA Research.' },
-		//   { id: 'harman_moa_2025_treble', name: 'Harman MoA 2025 Treble (dB)',
-		//     type: 'HSQ', freq: 4304, q: 0.41, description: 'Based on Harman 2025 MoA Research.' },
-		//   { id: 'harman_moa_2025_ear', name: 'Harman MoA 2025 Ear (dB)',
-		//     type: 'PK', freq: 3000, q: 2, description: 'Based on Harman 2025 MoA Research.' },
-		// ],
-		// A filter may narrow its slider with min / max / step (default -20 to 20 dB
-		// in 0.5 steps; the range has to include 0):
-		// { id: 'hrtf', ..., min: -3, max: 3, step: 0.1 }
+		// keep the ones you want. These are the four defaults plus the Harman 2025
+		// MoA set. A filter may narrow its slider with min / max / step (default
+		// -20 to 20 dB in 0.5 steps; the range has to include 0).
+		FILTERS: [
+			{ id: 'tilt', name: 'Tilt (dB/oct)', type: 'TILT', freq: 0, q: 0 },
+			{ id: 'bass', name: 'Bass (dB)', type: 'LSQ', freq: 105, q: 0.707 },
+			{ id: 'treble', name: 'Treble (dB)', type: 'HSQ', freq: 2500, q: 0.42 },
+			{ id: 'ear', name: 'Ear (dB)', type: 'PK', freq: 2750, q: 1, min: -6, max: 6, step: 0.1 },
+			{
+				id: 'harman_moa_2025_bass',
+				name: 'Harman MoA 2025 Bass (dB)',
+				type: 'LSQ',
+				freq: 164,
+				q: 0.4,
+				description: 'Based on Harman 2025 MoA Research.'
+			},
+			{
+				id: 'harman_moa_2025_treble',
+				name: 'Harman MoA 2025 Treble (dB)',
+				type: 'HSQ',
+				freq: 4304,
+				q: 0.41,
+				description: 'Based on Harman 2025 MoA Research.'
+			},
+			{
+				id: 'harman_moa_2025_ear',
+				name: 'Harman MoA 2025 Ear (dB)',
+				type: 'PK',
+				freq: 3000,
+				q: 2,
+				description: 'Based on Harman 2025 MoA Research.'
+			}
+		],
 		INITIAL_TARGET_FILTERS: [
 			{ name: 'KEMAR DF (KB006x)', filter: { tilt: -0.8, bass: 6 } },
 			{ name: 'ISO 11904-2 DF', filter: { tilt: -0.8, bass: 6 } }
@@ -243,21 +259,39 @@ const CONFIG = {
 	// list always wins. EQCAPS_URL points Hardware EQ and the constraint picker at a
 	// mirror of the eqcaps EQ database (default: the official /v1/ channel).
 	// FILTERS are site filters: named shelves and peaks a visitor adds to the EQ from
-	// the menu beside Add; only their gain changes, within min/max (default: none). Entries are shaped like
-	// TARGET_CUSTOMIZER.FILTERS. A TILT is a low and a high shelf moved together by one slider.
+	// the menu beside Add; only their gain changes, within min/max. Remove FILTERS to
+	// offer none. Entries are shaped like TARGET_CUSTOMIZER.FILTERS. A TILT is a low and
+	// a high shelf moved together by one slider. A description takes inline HTML, \n for
+	// a new paragraph, and { default, i18n } for translations.
 	// To use one list in both, declare it above `const CONFIG` (const SITE_FILTERS = [...];) and set FILTERS: SITE_FILTERS in each.
 	// → docs: EQUALIZER
-	// EQUALIZER: {
-	//   AUTOEQ_DEFAULT_BAND_COUNT: 8,
-	//   EQCAPS_URL: 'https://potatosalad775.github.io/eqcaps/v1/',
-	//   FILTERS: [
-	//     { id: 'bass', name: 'Bass', type: 'LSQ', freq: 105, q: 0.707,
-	//       description: 'Low shelf at 105 Hz: more or less bass.', min: -6, max: 12 },
-	//     { id: 'ear', name: 'Ear gain', type: 'PK', freq: 2750, q: 1,
-	//       description: 'Peak at 2.75 kHz, near the ear canal resonance.', min: -6, max: 6, step: 0.1 },
-	//     { id: 'treble', name: 'Treble', type: 'HSQ', freq: 2500, q: 0.42, min: -6, max: 6 },
-	//   ],
-	// },
+	EQUALIZER: {
+		// AUTOEQ_DEFAULT_BAND_COUNT: 8,
+		// EQCAPS_URL: 'https://potatosalad775.github.io/eqcaps/v1/',
+		FILTERS: [
+			{
+				id: 'tilt',
+				name: 'Tilt',
+				type: 'TILT',
+				description: 'Slope across the whole curve, in dB per octave.'
+			},
+			{
+				id: 'bass',
+				name: 'Bass',
+				type: 'LSQ',
+				freq: 105,
+				q: 0.707,
+				min: -6,
+				max: 12,
+				description: {
+					default: 'Low shelf at <b>105 Hz</b>.\nRaise it for more bass, lower it for less.',
+					i18n: { ko: '<b>105 Hz</b> 로우 쉘프.\n올리면 저음이 늘고, 내리면 줄어듭니다.' }
+				}
+			},
+			{ id: 'ear', name: 'Ear gain', type: 'PK', freq: 2750, q: 1, min: -6, max: 6, step: 0.1 },
+			{ id: 'treble', name: 'Treble', type: 'HSQ', freq: 2500, q: 0.42, min: -6, max: 6 }
+		]
+	},
 
 	// "Link with uniPEQ" in the Equalizer panel: edit the EQ live with the uniPEQ
 	// app, which writes it to the device connected there. On by default, through

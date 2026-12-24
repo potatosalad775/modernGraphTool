@@ -18,7 +18,7 @@ The rest of the developer guide:
 
 ## Quick start
 
-Node.js 22.17 or later:
+Node.js 24 or later:
 
 ```bash
 git clone https://github.com/potatosalad775/modernGraphTool.git

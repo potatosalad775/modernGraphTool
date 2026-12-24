@@ -674,21 +674,21 @@ describe('GraphEqOverlay', () => {
 			return { x: Number(x), y: Number(y) };
 		}
 
-		/** Press the grip and move it `dy` px down; the returned function lets go. */
-		function drag(end: End, dy: number): () => void {
+		/** Press the grip and move it `dy` px down, `dx` px right; the returned function lets go. */
+		function drag(end: End, dy: number, dx = 0): () => void {
 			const box = svgEl.getBoundingClientRect();
 			const { x, y } = position(end);
-			const at = (offset: number) => ({
+			const at = (offset: number, across = 0) => ({
 				bubbles: true,
 				cancelable: true,
 				view: window,
 				button: 0,
-				clientX: box.left + x,
+				clientX: box.left + x + across,
 				clientY: box.top + y + offset
 			});
 			grip(end).dispatchEvent(new MouseEvent('mousedown', at(0)));
-			if (dy) window.dispatchEvent(new MouseEvent('mousemove', at(dy)));
-			return () => window.dispatchEvent(new MouseEvent('mouseup', at(dy)));
+			if (dy || dx) window.dispatchEvent(new MouseEvent('mousemove', at(dy, dx)));
+			return () => window.dispatchEvent(new MouseEvent('mouseup', at(dy, dx)));
 		}
 
 		function readout(): string[] {
@@ -854,6 +854,65 @@ describe('GraphEqOverlay', () => {
 			release();
 			expect(gains()).toEqual([2]);
 		});
+
+		it('does not come back hovered after it was removed under the pointer', () => {
+			grip('treble').dispatchEvent(new MouseEvent('mouseenter'));
+			grip('treble').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+			overlay.render();
+			eqStore.filters = tilt(1);
+			overlay.render();
+			expect(readout()).toEqual([]);
+		});
+
+		it('commits a drag the panel closed on, and does not select the tilt', () => {
+			const release = drag('treble', 20);
+			overlay.setEqPanelActive(false);
+			release();
+			overlay.setEqPanelActive(true);
+			expect(readout()).toEqual([]);
+			commandHistory.undo(frStore);
+			expect(gains()).toEqual([-5, 5]);
+		});
+
+		it('does not take a sideways drag for a click', () => {
+			drag('treble', 0, -60)();
+			expect(readout()).toEqual([]);
+			expect(gains()).toEqual([-5, 5]);
+		});
+
+		it('dashes the line while scoped to one ear, since it moves both', () => {
+			const dash = () => svgEl.querySelector('.eq-tilt-line')!.getAttribute('stroke-dasharray');
+			expect(dash()).toBeNull();
+			eqStore.channelScope = 'L';
+			overlay.render();
+			expect(dash()).not.toBeNull();
+		});
+
+		it.each([8, -8])('keeps the name inside the plot at a slope of %d', (slope) => {
+			setSiteFilters([{ ...TILT_FILTER, min: -8, max: 8 }]);
+			eqStore.filters = tilt(slope);
+			overlay.render();
+			const name = grip('treble').querySelector('.eq-tilt-name')!.getBoundingClientRect();
+			const top = svgEl.getBoundingClientRect().top;
+			expect(name.top - top).toBeGreaterThanOrEqual(MARGIN);
+			expect(name.bottom - top).toBeLessThanOrEqual(VIEW_H - MARGIN);
+		});
+
+		it.each([0, 0.3, 0.7, -0.3])(
+			'keeps two levers’ names apart, %d dB/oct between them',
+			(slope) => {
+				setSiteFilters([TILT_FILTER, { ...TILT_FILTER, id: 'tilt2' }]);
+				eqStore.filters = [
+					...tilt(0.3),
+					...tilt(0.3 - slope).map((f) => ({ ...f, siteFilter: 'tilt2' }))
+				];
+				overlay.render();
+				const ys = [
+					...svgEl.querySelectorAll('.eq-tilt-grip[data-side="treble"] .eq-tilt-name')
+				].map((el) => el.getBoundingClientRect().top);
+				expect(Math.abs(ys[0] - ys[1])).toBeGreaterThanOrEqual(12.9);
+			}
+		);
 
 		it('keeps two levers’ grips apart', () => {
 			setSiteFilters([TILT_FILTER, { ...TILT_FILTER, id: 'tilt2' }]);

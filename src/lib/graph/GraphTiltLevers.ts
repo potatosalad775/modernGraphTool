@@ -1,5 +1,6 @@
 import * as d3 from 'd3';
 import type { GraphEngine } from './GraphEngine.svelte.js';
+import { eqStore } from '#lib/stores/eq-store.svelte.js';
 import { linkStore } from '#lib/stores/link-store.svelte.js';
 import { eqCommands, type SiteTilt } from '#lib/services/eq-commands.js';
 import { filterGainRange, formatFilterGain } from '#lib/utils/filter-range.js';
@@ -27,6 +28,7 @@ interface TiltSelection {
 
 interface TiltDrag {
 	id: string;
+	startX: number;
 	startY: number;
 	startSlope: number;
 	/** The pointer went past the click threshold. */
@@ -44,6 +46,8 @@ const MOBILE_SCALE = 1.75;
 const GAP = 5;
 /** Reach of a grip's hit area around its centre; toward the plot edge it stops short of the handle. */
 const HIT = { inward: 32, outward: 12, y: 24 };
+/** Between the names of two levers. */
+const NAME_LINE = 13;
 
 /**
  * A site `TILT` on the graph: one lever in place of its two shelves' nodes.
@@ -61,6 +65,8 @@ export class GraphTiltLevers {
 	/** The end last pointed at: it carries the readout. */
 	private side: Side = 1;
 	private drag: TiltDrag | null = null;
+	/** Where this render has put a lever's name so far, so the next one keeps off it. */
+	private nameYs: number[] = [];
 
 	// As for a band node: a pointer that moves less than this is a click.
 	private static readonly CLICK_DRAG_THRESHOLD = 3;
@@ -87,6 +93,9 @@ export class GraphTiltLevers {
 		const data = tilts
 			.filter(({ enabled }) => enabled)
 			.map((tilt, order): TiltDatum => ({ ...tilt, index: tilt.indices[0], order }));
+		// A grip removed under the pointer never gets its `mouseleave`.
+		if (!data.some(({ def }) => def.id === this.hovered)) this.hovered = null;
+		this.nameYs = [];
 
 		const levers = this.group
 			.selectAll<SVGGElement, TiltDatum>('.eq-tilt-lever')
@@ -177,6 +186,8 @@ export class GraphTiltLevers {
 			.attr('x2', x(1))
 			.attr('y2', yAt(1, d.slope))
 			.attr('stroke-width', active ? 2.2 : 1.6)
+			// Scoped to one ear, a tilt still moves both: the lever's version of a hollow node.
+			.attr('stroke-dasharray', eqStore.channelScope === 'BOTH' ? null : '6 4')
 			.attr('opacity', active ? 1 : 0.6);
 		lever
 			.select('.eq-tilt-wedge')
@@ -212,21 +223,29 @@ export class GraphTiltLevers {
 
 		// Names and readouts go on the far side of the grip from the line, so neither covers it.
 		const above = (g: GripDatum) => g.side * d.slope >= 0;
-		// Unless the plot's edge would clip the readout there. A little over its 29 + 10 from the grip.
+		// Unless the plot's edge would clip them there. A little over the readout's 29 + 10 from the grip.
 		const room = 40 * scale;
-		const readoutAbove = (g: GripDatum) => {
+		const labelAbove = (g: GripDatum) => {
 			const gripY = inPlot(yAt(g.side, d.slope));
 			return above(g) ? gripY - room >= graphGeometry.yTop : gripY + room > graphGeometry.yBottom;
 		};
+		const treble: GripDatum = { tilt: d, side: 1 };
+		const trebleY = inPlot(yAt(1, d.slope));
+		const nameAbove = labelAbove(treble);
+		let nameY = trebleY + (nameAbove ? -21 : 30);
+		while (this.nameYs.some((other) => Math.abs(other - nameY) < NAME_LINE)) {
+			nameY += nameAbove ? -NAME_LINE : NAME_LINE;
+		}
+		this.nameYs.push(nameY);
 		grips
 			.select('.eq-tilt-name')
 			.style('display', (g) => (g.side === 1 && !active && scale === 1 ? 'inline' : 'none'))
-			.attr('y', (g) => (above(g) ? -21 : 30))
+			.attr('y', nameY - trebleY)
 			.text(d.def.name);
 		grips
 			.select('.eq-tilt-readout')
 			.style('display', (g) => (active && g.side === this.side ? 'inline' : 'none'))
-			.attr('transform', (g) => `translate(${-30 * g.side},${readoutAbove(g) ? -29 : 29})`)
+			.attr('transform', (g) => `translate(${-30 * g.side},${labelAbove(g) ? -29 : 29})`)
 			.select('text')
 			.text(readout(d.def, d.slope));
 	}
@@ -326,14 +345,21 @@ export class GraphTiltLevers {
 				)
 				.on('start', (event: GripDragEvent, { tilt, side }) => {
 					this.side = side;
-					this.drag = { id: tilt.def.id, startY: event.y, startSlope: tilt.slope, moved: false };
+					this.drag = {
+						id: tilt.def.id,
+						startX: event.x,
+						startY: event.y,
+						startSlope: tilt.slope,
+						moved: false
+					};
 					this.render();
 				})
 				.on('drag', (event: GripDragEvent, { tilt, side }) => {
 					const index = this._indexOf(tilt);
 					if (!this.drag || index === undefined) return;
-					const { startY, startSlope } = this.drag;
-					this.drag.moved ||= Math.abs(event.y - startY) >= GraphTiltLevers.CLICK_DRAG_THRESHOLD;
+					const { startX, startY, startSlope } = this.drag;
+					this.drag.moved ||=
+						Math.hypot(event.x - startX, event.y - startY) >= GraphTiltLevers.CLICK_DRAG_THRESHOLD;
 					if (!this.drag.moved) return;
 					// From where the grip was taken, so it does not jump to the pointer.
 					const y = this.graphEngine.baseYScale;
@@ -343,12 +369,13 @@ export class GraphTiltLevers {
 					this.render();
 				})
 				.on('end', (_event: GripDragEvent, { tilt }) => {
-					const moved = this.drag?.moved;
+					const { drag } = this;
 					const index = this._indexOf(tilt);
 					this.drag = null;
 					if (index === undefined) return;
 					// One undo entry for the whole drag.
-					if (moved) eqCommands.flushBand(index);
+					// No drag left: `clear()` hid the lever under the pointer, which is no click.
+					if (!drag || drag.moved) eqCommands.flushBand(index);
 					else this.selection.toggle(index);
 					this.render();
 				})

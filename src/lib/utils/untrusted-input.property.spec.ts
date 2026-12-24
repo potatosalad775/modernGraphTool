@@ -7,7 +7,7 @@
  * and sanitizing twice changes nothing.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import Base62 from './base62.js';
 import { EQ_FILTER_TYPES } from './equalizer.js';
 import { sanitizeHtml, stripHtml } from './html-sanitizer.js';
@@ -125,8 +125,8 @@ const handEdited = fc.record(
 );
 
 describe('Base62', () => {
-	it('decodes what it encodes', () => {
-		fc.assert(
+	it('decodes what it encodes', async () => {
+		await fc.assert(
 			fc.property(fc.array(word, { maxLength: 6 }), (words) => {
 				const text = words.join(' ');
 				expect(Base62.decode(Base62.encode(text))).toBe(text);
@@ -136,8 +136,8 @@ describe('Base62', () => {
 });
 
 describe('share names', () => {
-	it('round-trip through a Base62 query', () => {
-		fc.assert(
+	it('round-trip through a Base62 query', async () => {
+		await fc.assert(
 			fc.property(nameList, (names) => {
 				expect(shareRoundTrip(names, true)).toEqual(names);
 			})
@@ -145,8 +145,8 @@ describe('share names', () => {
 	});
 
 	// The plain form reads `_` as a space, which is how CrinGraph-style links write one.
-	it('round-trip through a plain query, apart from an underscore', () => {
-		fc.assert(
+	it('round-trip through a plain query, apart from an underscore', async () => {
+		await fc.assert(
 			fc.property(nameList, (names) => {
 				fc.pre(names.every((name) => !name.includes('_')));
 				expect(shareRoundTrip(names, false)).toEqual(names);
@@ -154,8 +154,8 @@ describe('share names', () => {
 		);
 	});
 
-	it('are read from any string without throwing, as trimmed non-empty names', () => {
-		fc.assert(
+	it('are read from any string without throwing, as trimmed non-empty names', async () => {
+		await fc.assert(
 			fc.property(shareValue, (value) => {
 				for (const name of parseShareParam(value)) {
 					expect(name).toBe(name.trim());
@@ -167,8 +167,8 @@ describe('share names', () => {
 });
 
 describe('state', () => {
-	it('round-trips what the encoder writes', () => {
-		fc.assert(
+	it('round-trips what the encoder writes', async () => {
+		await fc.assert(
 			fc.property(
 				fc.oneof(plainState, fc.constant<URLState>({ yScale: DEFAULT_Y_SCALE })),
 				(state) => {
@@ -186,8 +186,8 @@ describe('state', () => {
 		);
 	});
 
-	it('is read from any string without throwing', () => {
-		fc.assert(
+	it('is read from any string without throwing', async () => {
+		await fc.assert(
 			fc.property(fc.string({ unit: 'binary' }), (value) => {
 				const state = parseStateParam(value);
 				expect(state === null || typeof state === 'object').toBe(true);
@@ -195,8 +195,8 @@ describe('state', () => {
 		);
 	});
 
-	it('is read from any JSON document without throwing or touching a prototype', () => {
-		fc.assert(
+	it('is read from any JSON document without throwing or touching a prototype', async () => {
+		await fc.assert(
 			fc.property(fc.oneof(anything, handEdited), (document) => {
 				const state = parseStateParam(Base62.encode(JSON.stringify(document)));
 				const isObject =
@@ -213,8 +213,8 @@ describe('state', () => {
 		);
 	});
 
-	it('keeps only finite numbers, strings and at most 32 bands from a hand-edited state', () => {
-		fc.assert(
+	it('keeps only finite numbers, strings and at most 32 bands from a hand-edited state', async () => {
+		await fc.assert(
 			fc.property(handEdited, (raw) => {
 				const state = sanitizeState(raw);
 				if (state.yScale !== undefined) expect(Number.isFinite(state.yScale)).toBe(true);
@@ -233,12 +233,12 @@ describe('state', () => {
 		);
 	});
 
-	it('keeps the first 32 valid bands, in order', () => {
+	it('keeps the first 32 valid bands, in order', async () => {
 		const band = fc.oneof(
 			{ weight: 5, arbitrary: validBand.map((value) => ({ value, valid: true })) },
 			{ weight: 1, arbitrary: brokenBand.map((value) => ({ value, valid: false })) }
 		);
-		fc.assert(
+		await fc.assert(
 			fc.property(fc.array(band, { maxLength: 64, size: 'max' }), (bands) => {
 				const state = sanitizeState({ eq: { filters: bands.map((b) => b.value) } });
 				const valid = bands.filter((b) => b.valid).map((b) => b.value);
@@ -247,8 +247,8 @@ describe('state', () => {
 		);
 	});
 
-	it('is unchanged by a second sanitizeState', () => {
-		fc.assert(
+	it('is unchanged by a second sanitizeState', async () => {
+		await fc.assert(
 			fc.property(handEdited, (raw) => {
 				const once = sanitizeState(raw);
 				expect(sanitizeState(once as Record<string, unknown>)).toEqual(once);
@@ -357,8 +357,8 @@ function unescapeAttr(value: string): string {
 }
 
 describe('sanitizeHtml', () => {
-	it('keeps no script, event handler or javascript: URL, whatever it is given', () => {
-		fc.assert(
+	it('keeps no script, event handler or javascript: URL, whatever it is given', async () => {
+		await fc.assert(
 			fc.property(fc.oneof(htmlish, fc.string({ unit: 'binary' })), (input) => {
 				const output = sanitizeHtml(input);
 				for (const { name, attrs } of outputTags(output)) {
@@ -374,9 +374,9 @@ describe('sanitizeHtml', () => {
 		);
 	});
 
-	it('drops the content of a script, style, iframe or svg along with the tag', () => {
+	it('drops the content of a script, style, iframe or svg along with the tag', async () => {
 		const opaque = fc.constantFrom('script', 'style', 'iframe', 'svg');
-		fc.assert(
+		await fc.assert(
 			fc.property(wellFormed, opaque, wellFormed, (before, tag, after) => {
 				// Compared with the same text without the element, so a `SECRETBODY` that the
 				// surrounding text spells by chance is not taken for the one inside it.
@@ -386,8 +386,8 @@ describe('sanitizeHtml', () => {
 		);
 	});
 
-	it('is unchanged by a second pass', () => {
-		fc.assert(
+	it('is unchanged by a second pass', async () => {
+		await fc.assert(
 			fc.property(htmlish, (input) => {
 				const once = sanitizeHtml(input);
 				expect(sanitizeHtml(once)).toBe(once);
@@ -396,8 +396,8 @@ describe('sanitizeHtml', () => {
 	});
 
 	// The result is text for a `title` attribute, so a decoded `&#60;script&#62;` may stay in it.
-	it('strips any input to text without throwing', () => {
-		fc.assert(
+	it('strips any input to text without throwing', async () => {
+		await fc.assert(
 			fc.property(fc.oneof(htmlish, fc.string({ unit: 'binary' })), (input) => {
 				expect(typeof stripHtml(input)).toBe('string');
 			})

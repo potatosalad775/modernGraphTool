@@ -258,7 +258,7 @@
 			<div bind:clientHeight={dialogHeight} bind:clientWidth={dialogWidth}>
 				<div class={compact ? 'px-4 py-3' : 'px-6 py-4'}>
 					{#if step.icon}
-						{@const icon = step.icon}
+						{const icon = $derived(step.icon)}
 						<div
 							class="flex h-10 w-10 items-center justify-center rounded-lg bg-accent/10 text-lg {compact
 								? 'mb-2'
@@ -267,7 +267,7 @@
 							{#if typeof icon === 'string'}
 								{icon}
 							{:else}
-								{@const IconComponent = icon}
+								{const IconComponent = $derived(icon)}
 								<IconComponent size={20} />
 							{/if}
 						</div>

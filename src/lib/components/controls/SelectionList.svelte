@@ -61,7 +61,7 @@
 	// repeats in tenths for about a second, then in whole dB, so stacking curves apart stays quick.
 	// It waits before the first repeat, so a slow tap is still one step.
 	// Timer lives at component level to survive re-renders triggered by frStore updates.
-	// Per-render closures (via {@const}) would lose the timer reference on each re-render,
+	// Per-render closures (via {const}) would lose the timer reference on each re-render,
 	// causing the repeat to keep running after release (runaway increment).
 	// Pointer events, not mouse events: a touch press gets the same hold-to-repeat, and pointer
 	// capture keeps the release coming to the button even after the finger or cursor drifts off.
@@ -172,23 +172,26 @@
 	{/if}
 
 	{#each sortedEntries as [uuid, item] (uuid)}
-		{@const baselineMode = baseline.modeFor(uuid)}
-		{@const channelOpts = channelOptions(item)}
-		{@const currentChannelVal = dispChannelToSelectValue(item.dispChannel)}
-		{@const variantFiles =
+		{const baselineMode = $derived(baseline.modeFor(uuid))}
+		{const channelOpts = $derived(channelOptions(item))}
+		{const currentChannelVal = $derived(dispChannelToSelectValue(item.dispChannel))}
+		{const variantFiles = $derived(
 			(isTargetType(item)
 				? undefined
-				: (item.meta as { files?: PhoneFileVariant[] } | undefined)?.files) ?? []}
-		{@const hasVariants = variantFiles.length > 1}
+				: (item.meta as { files?: PhoneFileVariant[] } | undefined)?.files) ?? []
+		)}
+		{const hasVariants = $derived(variantFiles.length > 1)}
 		<!-- Only a device from the phone book has a description; an upload has no `meta`. -->
-		{@const phone = item.type === 'phone' ? (item.meta as PhoneMetadata | undefined) : undefined}
-		{@const name = curveName(item)}
-		{@const shown = curveVariant(item)}
+		{const phone = $derived(
+			item.type === 'phone' ? (item.meta as PhoneMetadata | undefined) : undefined
+		)}
+		{const name = $derived(curveName(item))}
+		{const shown = $derived(curveVariant(item))}
 		<!-- The caption describes the set, not the fill — a single-run set drawn as `avg` or
 			 `curves` still needs it. -->
-		{@const caption = item.samples?.length ? item.sampleDescription : undefined}
+		{const caption = $derived(item.samples?.length ? item.sampleDescription : undefined)}
 		<!-- A repeated suffix shows as authored, so its note is what tells two rows apart. -->
-		{@const note = shown.note !== caption ? shown.note : undefined}
+		{const note = $derived(shown.note !== caption ? shown.note : undefined)}
 
 		<div
 			class="flex items-start gap-2 border-b border-line-subtle p-3
@@ -265,12 +268,16 @@
 
 							<div class="flex flex-col">
 								{#each variantFiles as variant (variant.suffix)}
-									{@const isSelected = item.dispSuffix === variant.suffix}
-									{@const isLoaded = dataProvider.isFRDataLoaded(item.identifier, variant.suffix)}
+									{const isSelected = $derived(item.dispSuffix === variant.suffix)}
+									{const isLoaded = $derived(
+										dataProvider.isFRDataLoaded(item.identifier, variant.suffix)
+									)}
 									<!-- Keyed and loaded by `suffix`, the address; shown as authored. -->
-									{@const text = variantText(variant)}
-									{@const description = variantNote(variant)}
-									{@const variantLabel = variantName(text) || m.selection_list_variant_default()}
+									{const text = $derived(variantText(variant))}
+									{const description = $derived(variantNote(variant))}
+									{const variantLabel = $derived(
+										variantName(text) || m.selection_list_variant_default()
+									)}
 									<div
 										class="flex w-full items-start gap-1 rounded-md transition-colors
 										{isSelected ? 'bg-accent/10' : 'hover:bg-fill-subtle'}"

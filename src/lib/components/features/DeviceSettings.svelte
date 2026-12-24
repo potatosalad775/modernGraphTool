@@ -102,7 +102,7 @@
 	write: (value: number) => void,
 	readout = 'w-12'
 )}
-	{@const value = shown(id, device)}
+	{const value = $derived(shown(id, device))}
 	<label class={deviceRowClass}>
 		<span class={dim}>{label}</span>
 		<span class="flex min-w-0 items-center gap-2">
@@ -135,9 +135,9 @@
 {/snippet}
 
 {#each controls as control (control.id)}
-	{@const label = controlLabel(control)}
-	{@const choices = rangeChoices(control)}
-	{@const note = hint(control)}
+	{const label = $derived(controlLabel(control))}
+	{const choices = $derived(rangeChoices(control))}
+	{const note = $derived(hint(control))}
 	{#if control === balance?.right}
 		<!-- Shown with the left channel's. -->
 	{:else if balance?.left === control}
@@ -209,7 +209,7 @@
 			/>
 		</div>
 	{:else if control.range}
-		{@const range = control.range}
+		{const range = $derived(control.range)}
 		{@render slider(
 			control.id,
 			label,

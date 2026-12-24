@@ -44,7 +44,9 @@
 	{:else}
 		<ul class="pbPickerList">
 			{#each brands as brand, i (brand.id)}
-				{@const label = [brand.name || '(unnamed)', brand.suffix].filter(Boolean).join(' ')}
+				{const label = $derived(
+					[brand.name || '(unnamed)', brand.suffix].filter(Boolean).join(' ')
+				)}
 				<li>
 					<!--
 						The row is a <div>, not a <button>: it carries the move-up/down
@@ -52,7 +54,7 @@
 						real <button> on the label instead, so it stays keyboard-reachable
 						without the React version's role/tabindex on a clickable parent.
 					-->
-					<div class="pbBrandButton" class:pbBrandButtonSelected={brand.id === selectedBrandId}>
+					<div class={['pbBrandButton', brand.id === selectedBrandId && 'pbBrandButtonSelected']}>
 						<button
 							type="button"
 							class="pbBrandButtonSelect"

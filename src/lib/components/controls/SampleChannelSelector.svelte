@@ -57,7 +57,7 @@
 
 	/**
 	 * One row per run that loaded something, with a checkbox per channel it has.
-	 * Rows carry their own checked state so the template needs no `{@const}` or
+	 * Rows carry their own checked state so the template needs no `{const}` or
 	 * per-checkbox lookup inside the loop.
 	 */
 	let sampleRows = $derived.by(() => {

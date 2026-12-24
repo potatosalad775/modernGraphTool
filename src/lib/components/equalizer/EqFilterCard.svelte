@@ -515,8 +515,10 @@
 		<div
 			id={panelId}
 			transition:slideOrFade={{ duration: MOTION_FAST }}
-			class="col-span-full flex flex-col gap-3 px-3 pt-0.5 pb-4"
-			class:opacity-70={!filter.enabled}
+			class={[
+				'col-span-full flex flex-col gap-3 px-3 pt-0.5 pb-4',
+				!filter.enabled && 'opacity-70'
+			]}
 		>
 			{#if slot.label}
 				<!-- What the constraint calls this slot ("Lowshelf 1", "Peaking") -->

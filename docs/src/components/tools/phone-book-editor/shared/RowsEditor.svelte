@@ -33,14 +33,14 @@
 
 <div class="ceArrayEditor">
 	<div class="pbRowsTable">
-		<div class="pbRowsHeader" class:pbRowTwoCol={twoCol} class:pbRowOneCol={!twoCol}>
+		<div class={['pbRowsHeader', twoCol ? 'pbRowTwoCol' : 'pbRowOneCol']}>
 			{#each columns as c (c.key)}
 				<span>{c.label}</span>
 			{/each}
 			<span></span>
 		</div>
 		{#each rows as row, i (i)}
-			<div class="pbRow" class:pbRowTwoCol={twoCol} class:pbRowOneCol={!twoCol}>
+			<div class={['pbRow', twoCol ? 'pbRowTwoCol' : 'pbRowOneCol']}>
 				{#each columns as c (c.key)}
 					<input
 						type="text"

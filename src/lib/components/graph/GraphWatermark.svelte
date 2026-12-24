@@ -71,7 +71,7 @@
 <g class="watermark-group">
 	<!-- By index: the list never reorders, and two layers may share their content -->
 	{#each watermarkData as watermarkObj, i (i)}
-		{@const pos = resolvePosition(watermarkObj)}
+		{const pos = $derived(resolvePosition(watermarkObj))}
 		{#if watermarkObj.TYPE === 'IMAGE'}
 			<image
 				class="watermark-image"

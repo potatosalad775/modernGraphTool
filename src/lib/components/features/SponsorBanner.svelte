@@ -37,7 +37,7 @@
 </script>
 
 {#if showDialog && squiglinkStore.sponsorContent}
-	{@const sponsor = squiglinkStore.sponsorContent}
+	{const sponsor = $derived(squiglinkStore.sponsorContent)}
 	<Dialog.Root
 		bind:open
 		onOpenChange={(v) => {

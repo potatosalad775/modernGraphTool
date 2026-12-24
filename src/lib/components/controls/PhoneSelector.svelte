@@ -565,8 +565,10 @@
 		<div class="flex h-full flex-row">
 			<!-- Brand list -->
 			<div
-				class="ps-brand-pane flex flex-col overflow-y-auto border-r border-line"
-				class:ps-brand-hidden={showPhonePane}
+				class={[
+					'ps-brand-pane flex flex-col overflow-y-auto border-r border-line',
+					showPhonePane && 'ps-brand-hidden'
+				]}
 			>
 				{#each brandListData as brand (brand)}
 					<button
@@ -585,8 +587,7 @@
 
 			<!-- Phone list -->
 			<div
-				class="ps-phone-pane flex flex-col overflow-y-auto"
-				class:ps-phone-hidden={!showPhonePane}
+				class={['ps-phone-pane flex flex-col overflow-y-auto', !showPhonePane && 'ps-phone-hidden']}
 			>
 				<!-- Empty state -->
 				{#if displayPhones.length === 0 && crossSiteHits.results.length === 0 && !crossSiteIsLoading}
@@ -597,24 +598,27 @@
 
 				<!-- Local phone results -->
 				{#each displayPhones as phone, i (phone.identifier)}
-					{@const isLoaded = loadedIds.has(phone.identifier)}
-					{@const isLoading = loadingIds.has(phone.identifier)}
-					{@const rank = isLoaded ? rankOf(phone) : null}
+					{const isLoaded = $derived(loadedIds.has(phone.identifier))}
+					{const isLoading = $derived(loadingIds.has(phone.identifier))}
+					{const rank = $derived(isLoaded ? rankOf(phone) : null)}
 					<!-- Last row of the pinned block carries the divider — but not when the
 					     whole visible list is pinned, since there is nothing to divide from. -->
-					{@const isPinBoundary = i === pinnedCount - 1 && pinnedCount < displayPhones.length}
-					{@const hasMeta =
+					{const isPinBoundary = $derived(
+						i === pinnedCount - 1 && pinnedCount < displayPhones.length
+					)}
+					{const hasMeta = $derived(
 						isLoaded &&
-						!!(
-							rank != null ||
-							phone.price ||
-							phone.reviewLink ||
-							phone.shopLink ||
-							phone.links?.length
-						)}
-					{@const descId = `${uid}-desc-${i}`}
-					{@const expanded = expandedIds.has(phone.identifier)}
-					{@const canExpand = expanded || cutIds.has(phone.identifier)}
+							!!(
+								rank != null ||
+								phone.price ||
+								phone.reviewLink ||
+								phone.shopLink ||
+								phone.links?.length
+							)
+					)}
+					{const descId = $derived(`${uid}-desc-${i}`)}
+					{const expanded = $derived(expandedIds.has(phone.identifier))}
+					{const canExpand = $derived(expanded || cutIds.has(phone.identifier))}
 					<!-- The row is a container, not a button: the toggle button, the description and
 					     the link row are siblings, because links nested in a button are invalid and
 					     hidden from assistive tech (and a disabled button disables them). The
@@ -684,7 +688,9 @@
 									{isLoading ? 'opacity-50' : ''}"
 							>
 								{#if rank}
-									{@const rankTitle = m.phone_selector_item_rank({ rank: rank.display.title })}
+									{const rankTitle = $derived(
+										m.phone_selector_item_rank({ rank: rank.display.title })
+									)}
 									{#if rank.href}
 										<a
 											href={rank.href}

@@ -62,9 +62,9 @@
 			<span class="shrink-0 pl-1 text-xs font-medium text-muted">{group.type}</span>
 			<div class="flex gap-1.5">
 				{#each group.files as file (file)}
-					{@const identifier = getIdentifier(file)}
-					{@const isLoaded = loadedIds.has(identifier)}
-					{@const isLoading = loading.has(identifier)}
+					{const identifier = $derived(getIdentifier(file))}
+					{const isLoaded = $derived(loadedIds.has(identifier))}
+					{const isLoading = $derived(loading.has(identifier))}
 					<Button
 						label={getDisplayName(file)}
 						onclick={() => toggleTarget(identifier, isLoaded)}
@@ -94,7 +94,7 @@
 			</span>
 			<div class="flex gap-1.5">
 				{#each preferenceBoundStore.entries as entry (entry.name)}
-					{@const isSelected = preferenceBoundStore.selectedName === entry.name}
+					{const isSelected = $derived(preferenceBoundStore.selectedName === entry.name)}
 					<Button
 						label={entry.name}
 						onclick={() => preferenceBoundStore.toggle(entry.name)}

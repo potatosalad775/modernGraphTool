@@ -110,6 +110,11 @@ export class GraphTiltLevers {
 		return true;
 	}
 
+	/** Where a held tilt is now: Delete or an undo may take it out from under the pointer. */
+	private _indexOf({ def }: TiltDatum): number | undefined {
+		return eqCommands.siteTilts().find((tilt) => tilt.def.id === def.id)?.indices[0];
+	}
+
 	private _scale(): number {
 		return this.graphEngine.graphHandle.isMobile ? MOBILE_SCALE : 1;
 	}
@@ -207,6 +212,12 @@ export class GraphTiltLevers {
 
 		// Names and readouts go on the far side of the grip from the line, so neither covers it.
 		const above = (g: GripDatum) => g.side * d.slope >= 0;
+		// Unless the plot's edge would clip the readout there. A little over its 29 + 10 from the grip.
+		const room = 40 * scale;
+		const readoutAbove = (g: GripDatum) => {
+			const gripY = inPlot(yAt(g.side, d.slope));
+			return above(g) ? gripY - room >= graphGeometry.yTop : gripY + room > graphGeometry.yBottom;
+		};
 		grips
 			.select('.eq-tilt-name')
 			.style('display', (g) => (g.side === 1 && !active && scale === 1 ? 'inline' : 'none'))
@@ -215,7 +226,7 @@ export class GraphTiltLevers {
 		grips
 			.select('.eq-tilt-readout')
 			.style('display', (g) => (active && g.side === this.side ? 'inline' : 'none'))
-			.attr('transform', (g) => `translate(${-30 * g.side},${above(g) ? -29 : 29})`)
+			.attr('transform', (g) => `translate(${-30 * g.side},${readoutAbove(g) ? -29 : 29})`)
 			.select('text')
 			.text(readout(d.def, d.slope));
 	}
@@ -307,15 +318,20 @@ export class GraphTiltLevers {
 		return (
 			d3
 				.drag<SVGGElement, GripDatum>()
-				// As on a band node: linked uniPEQ takes no edits while it is read-only.
-				.filter((event: MouseEvent) => !event.ctrlKey && !event.button && !linkStore.readOnly)
+				// As on a band node: linked uniPEQ takes no edits while it is read-only. One grip at a
+				// time: a second finger would take over the drag of the first.
+				.filter(
+					(event: MouseEvent) =>
+						!event.ctrlKey && !event.button && !linkStore.readOnly && !this.drag
+				)
 				.on('start', (event: GripDragEvent, { tilt, side }) => {
 					this.side = side;
 					this.drag = { id: tilt.def.id, startY: event.y, startSlope: tilt.slope, moved: false };
 					this.render();
 				})
 				.on('drag', (event: GripDragEvent, { tilt, side }) => {
-					if (!this.drag) return;
+					const index = this._indexOf(tilt);
+					if (!this.drag || index === undefined) return;
 					const { startY, startSlope } = this.drag;
 					this.drag.moved ||= Math.abs(event.y - startY) >= GraphTiltLevers.CLICK_DRAG_THRESHOLD;
 					if (!this.drag.moved) return;
@@ -323,15 +339,17 @@ export class GraphTiltLevers {
 					const y = this.graphEngine.baseYScale;
 					const pulled = y.invert(event.y) - y.invert(startY);
 					const slope = startSlope + (side * pulled) / this._reach(tilt).octaves;
-					eqCommands.setSiteFilterGain(tilt.index, slope);
+					eqCommands.setSiteFilterGain(index, slope);
 					this.render();
 				})
 				.on('end', (_event: GripDragEvent, { tilt }) => {
 					const moved = this.drag?.moved;
+					const index = this._indexOf(tilt);
 					this.drag = null;
+					if (index === undefined) return;
 					// One undo entry for the whole drag.
-					if (moved) eqCommands.flushBand(tilt.index);
-					else this.selection.toggle(tilt.index);
+					if (moved) eqCommands.flushBand(index);
+					else this.selection.toggle(index);
 					this.render();
 				})
 		);

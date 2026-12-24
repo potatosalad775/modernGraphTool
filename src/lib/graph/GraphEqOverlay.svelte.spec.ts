@@ -831,6 +831,30 @@ describe('GraphEqOverlay', () => {
 			expect(eqStore.filters).toEqual([]);
 		});
 
+		it.each(['bass', 'treble'] as const)('keeps the %s readout inside the plot', (end) => {
+			setSiteFilters([{ ...TILT_FILTER, min: -8, max: 8 }]);
+			eqStore.filters = tilt(8);
+			overlay.render();
+			grip(end).dispatchEvent(new MouseEvent('mouseenter'));
+			const chip = grip(end).querySelector('.eq-tilt-readout rect')!.getBoundingClientRect();
+			const top = svgEl.getBoundingClientRect().top;
+			expect(chip.top - top).toBeGreaterThanOrEqual(MARGIN);
+			expect(chip.bottom - top).toBeLessThanOrEqual(VIEW_H - MARGIN);
+		});
+
+		it('leaves the band that takes the place of a tilt deleted mid-drag alone', () => {
+			eqStore.filters = [...tilt(1), { ...shelf('LSQ', 105, 2), q: 0.707, siteFilter: 'bass' }];
+			overlay.render();
+			drag('treble', 0)(); // selects it
+			const release = drag('treble', 10);
+			press('Delete');
+			window.dispatchEvent(
+				new MouseEvent('mousemove', { bubbles: true, view: window, clientX: 400, clientY: 100 })
+			);
+			release();
+			expect(gains()).toEqual([2]);
+		});
+
 		it('keeps two levers’ grips apart', () => {
 			setSiteFilters([TILT_FILTER, { ...TILT_FILTER, id: 'tilt2' }]);
 			eqStore.filters = [...tilt(0), ...tilt(0).map((f) => ({ ...f, siteFilter: 'tilt2' }))];

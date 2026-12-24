@@ -112,8 +112,9 @@ slider, or type a value in the box. Both keep to the steps and limits the admin 
 A site filter can also be a tilt: a slope across the whole curve, set in dB per octave, where a
 positive value raises the treble and lowers the bass. It is one row with one slider, made of a low
 shelf at 112 Hz and a high shelf at 3550 Hz that move together, and its info button lists both.
-On the graph each shelf has its own handle, and dragging one moves the other too. An export writes
-two filter lines, and a tilt counts as two bands toward a device's band limit.
+On the graph it is a lever: a line with the tilt's slope, balanced on a small triangle, with a grip at
+each end. Drag either grip up or down to change the slope. An export writes two filter lines, and a
+tilt counts as two bands toward a device's band limit.
 
 ## Per-channel EQ
 

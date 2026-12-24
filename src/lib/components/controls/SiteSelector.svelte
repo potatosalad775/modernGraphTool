@@ -254,7 +254,7 @@
 						</h3>
 						<ul class="flex flex-col">
 							{#each group.entries as entry (entry.dbId)}
-								{@const current = entry.dbId === siteIndexService.currentDbId}
+								{const current = $derived(entry.dbId === siteIndexService.currentDbId)}
 								<li>
 									<a
 										href={entry.url}

@@ -16,7 +16,7 @@
 </script>
 
 {#if phone.prefix}
-	{@const files = phone.prefix.files}
+	{const files = $derived(phone.prefix.files)}
 	<div class="ceFieldGroup">
 		<label class="ceLabel" for="{id}-name">Base Display Name</label>
 		<input

@@ -137,9 +137,9 @@
 				style:grid-template-columns={sheet ? undefined : 'repeat(auto-fit, minmax(160px, 1fr))'}
 			>
 				{#each activeFilters as def (def.id)}
-					{@const range = filterGainRange(def)}
-					{@const value = adjustment.values[def.id] ?? 0}
-					{@const summary = filterSummary(def)}
+					{const range = $derived(filterGainRange(def))}
+					{const value = $derived(adjustment.values[def.id] ?? 0)}
+					{const summary = $derived(filterSummary(def))}
 					<div
 						class="flex items-center gap-1.5 rounded-md border border-line bg-base-100 p-1.5 pb-2"
 					>

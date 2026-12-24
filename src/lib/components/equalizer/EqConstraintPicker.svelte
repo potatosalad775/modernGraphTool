@@ -179,7 +179,7 @@
 							</div>
 							{#each group.rows as row (row.kind === 'preset' ? row.preset.id : row.entry.id)}
 								{#if row.kind === 'preset'}
-									{@const selected = row.preset.id === eqConstraintsStore.activeId}
+									{const selected = $derived(row.preset.id === eqConstraintsStore.activeId)}
 									<button
 										type="button"
 										aria-pressed={selected}

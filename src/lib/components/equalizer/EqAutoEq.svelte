@@ -105,7 +105,7 @@
 {/snippet}
 
 {#snippet rangeInput(key: RangeKey)}
-	{@const f = RANGE_FIELDS[key]}
+	{const f = $derived(RANGE_FIELDS[key])}
 	<!-- Named by its group's legend plus its own Min / Max label: "Frequency Range Min". -->
 	<NumberField
 		size="xs"

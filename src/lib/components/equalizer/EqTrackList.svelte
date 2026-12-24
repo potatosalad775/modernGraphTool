@@ -60,7 +60,7 @@
 			class="divide-y divide-line-subtle overflow-y-auto"
 		>
 			{#each audioPlayerService.tracks as item (item.id)}
-				{@const current = item.id === audioPlayerService.trackId}
+				{const current = $derived(item.id === audioPlayerService.trackId)}
 				<li
 					class="flex items-center gap-1 pr-1 {current ? 'bg-accent/10' : 'hover:bg-fill-subtle'}"
 				>

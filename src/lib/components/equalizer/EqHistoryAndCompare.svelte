@@ -161,8 +161,8 @@
 <!-- `aria-disabled`, not `disabled`: the button stays focusable and points at the
      reason. Unsetting a pick that stopped fitting is still allowed. -->
 {#snippet abButtons(id: string, fit: boolean)}
-	{@const isA = eqHistoryStore.aSnapshotId === id}
-	{@const isB = eqHistoryStore.bSnapshotId === id}
+	{const isA = $derived(eqHistoryStore.aSnapshotId === id)}
+	{const isB = $derived(eqHistoryStore.bSnapshotId === id)}
 	<Button
 		title={isA ? m.eq_history_unset_a() : m.eq_history_set_a()}
 		onclick={() => {
@@ -326,8 +326,8 @@
 	{:else}
 		<ul class={listClass}>
 			{#each history as snap (snap.id)}
-				{@const saved = eqBookmarkStore.findMatch(snap.filters, snap.preamp) !== null}
-				{@const fit = fits(snap)}
+				{const saved = $derived(eqBookmarkStore.findMatch(snap.filters, snap.preamp) !== null)}
+				{const fit = $derived(fits(snap))}
 				<li class="{rowClass} {isPicked(snap.id) ? 'bg-base-200' : ''}">
 					<!-- Only adds: removing a bookmark is done in its own tab, so a stray
 					     click here can't lose a name. -->
@@ -372,7 +372,7 @@
 	{:else}
 		<ul class={listClass}>
 			{#each bookmarks as bookmark (bookmark.id)}
-				{@const fit = fits(bookmark)}
+				{const fit = $derived(fits(bookmark))}
 				<li class="{rowClass} {isPicked(bookmark.id) ? 'bg-base-200' : ''}">
 					<div class="flex min-w-0 flex-1 flex-col">
 						{#if renamingId === bookmark.id}

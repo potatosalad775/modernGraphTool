@@ -58,7 +58,7 @@
 </script>
 
 {#if phone.sampleSet}
-	{@const set = phone.sampleSet}
+	{const set = $derived(phone.sampleSet)}
 	<div class="ceFieldGroup">
 		<label class="ceLabel" for="{id}-name">Display Name</label>
 		<input
@@ -71,7 +71,7 @@
 	</div>
 
 	{#each set.variants as variant, index (index)}
-		{@const named = variant.rows.length > 0}
+		{const named = $derived(variant.rows.length > 0)}
 		<div class="pbVariantEntry">
 			<div class="pbVariantEntryHeader">
 				<span class="pbVariantEntryTitle">

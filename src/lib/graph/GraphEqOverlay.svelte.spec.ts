@@ -16,7 +16,8 @@ import { frStore } from '#lib/stores/fr-store.svelte.js';
 import { graphStore } from '#lib/stores/graph-store.svelte.js';
 import { eqCommands } from '#lib/services/eq-commands.js';
 import { eqConstraintsStore } from '#lib/stores/eq-constraints-store.svelte.js';
-import { setSiteFilters } from '#lib/services/eq-site-filter.fixtures.js';
+import { BASS_FILTER, setSiteFilters, TILT_FILTER } from '#lib/services/eq-site-filter.fixtures.js';
+import { commandHistory } from '#lib/services/command-history.svelte.js';
 import type { EQFilter } from '#lib/utils/equalizer.js';
 import type { FRDataObject, FRDataPoint } from '#lib/types/data-types.js';
 
@@ -29,6 +30,7 @@ interface FakeEngine {
 	graphGeometry: { xStart: number; xEnd: number; yTop: number; yBottom: number };
 	xScale: d3.ScaleLogarithmic<number, number>;
 	baseYScale: d3.ScaleLinear<number, number>;
+	graphHandle: { isMobile: boolean; handleRadius: number };
 	orderOverlayLayers: () => void;
 }
 
@@ -59,6 +61,7 @@ function makeEngine(): FakeEngine {
 			.scaleLinear()
 			.domain([-25, 25])
 			.range([VIEW_H - MARGIN, MARGIN]),
+		graphHandle: { isMobile: false, handleRadius: 10 },
 		orderOverlayLayers: () => {}
 	};
 }
@@ -650,6 +653,275 @@ describe('GraphEqOverlay', () => {
 			release();
 			expect(eqStore.filters[2].freq).toBeGreaterThan(2900);
 			expect(eqStore.filters[2].freq).toBeLessThan(3100);
+		});
+	});
+
+	// ── Tilt lever ───────────────────────────────────────────────────────────
+
+	describe('tilt lever', () => {
+		type End = 'bass' | 'treble';
+
+		const tilt = (slope: number): EQFilter[] => [
+			{ ...shelf('LSQ', 112, -5 * slope), q: 0.35, siteFilter: 'tilt' },
+			{ ...shelf('HSQ', 3550, 5 * slope), q: 0.35, siteFilter: 'tilt' }
+		];
+		const gains = () => eqStore.filters.map((f) => f.gain);
+		const grip = (end: End) =>
+			engine.svg.select<SVGGElement>(`.eq-tilt-grip[data-side="${end}"]`).node()!;
+
+		function position(end: End): { x: number; y: number } {
+			const [, x, y] = /translate\(([^,]+),([^)]+)\)/.exec(grip(end).getAttribute('transform')!)!;
+			return { x: Number(x), y: Number(y) };
+		}
+
+		/** Press the grip and move it `dy` px down, `dx` px right; the returned function lets go. */
+		function drag(end: End, dy: number, dx = 0): () => void {
+			const box = svgEl.getBoundingClientRect();
+			const { x, y } = position(end);
+			const at = (offset: number, across = 0) => ({
+				bubbles: true,
+				cancelable: true,
+				view: window,
+				button: 0,
+				clientX: box.left + x + across,
+				clientY: box.top + y + offset
+			});
+			grip(end).dispatchEvent(new MouseEvent('mousedown', at(0)));
+			if (dy || dx) window.dispatchEvent(new MouseEvent('mousemove', at(dy, dx)));
+			return () => window.dispatchEvent(new MouseEvent('mouseup', at(dy, dx)));
+		}
+
+		function readout(): string[] {
+			return [...svgEl.querySelectorAll<SVGGElement>('.eq-tilt-readout')]
+				.filter((el) => el.style.display !== 'none')
+				.map((el) => el.textContent);
+		}
+
+		function press(key: string, shiftKey = false): void {
+			window.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey, bubbles: true }));
+		}
+
+		beforeEach(() => {
+			setSiteFilters([TILT_FILTER, BASS_FILTER]);
+			eqStore.filters = tilt(1);
+			overlay.setEqPanelActive(true);
+		});
+
+		afterEach(async () => {
+			eqCommands.flushAll();
+			delete window.GRAPHTOOL_CONFIG;
+			await new Promise((resolve) => setTimeout(resolve));
+		});
+
+		it('stands in for the nodes of the two shelves, and leaves the other bands theirs', () => {
+			eqStore.filters = [...tilt(1), shelf('LSQ', 105)];
+			overlay.render();
+			expect(engine.svg.selectAll('.eq-tilt-lever').size()).toBe(1);
+			expect(nodes().data()).toMatchObject([{ index: 2 }]);
+		});
+
+		it('draws two shelves that hold no one slope as ordinary nodes', () => {
+			eqStore.filters = tilt(1).map((f, i) => (i ? { ...f, gain: 2 } : f));
+			overlay.render();
+			expect(engine.svg.selectAll('.eq-tilt-lever').size()).toBe(0);
+			expect(nodes().size()).toBe(2);
+		});
+
+		it('goes with the tilt’s switch and with the panel', () => {
+			eqStore.filters = tilt(1).map((f) => ({ ...f, enabled: false }));
+			overlay.render();
+			expect(engine.svg.selectAll('.eq-tilt-lever').size()).toBe(0);
+			expect(nodes().size()).toBe(0);
+
+			eqStore.filters = tilt(1);
+			overlay.render();
+			expect(engine.svg.selectAll('.eq-tilt-lever').size()).toBe(1);
+			overlay.setEqPanelActive(false);
+			expect(engine.svg.selectAll('.eq-tilt-lever').size()).toBe(0);
+		});
+
+		it('puts each grip on the slope at its own frequency, around the pivot', () => {
+			for (const end of ['bass', 'treble'] as const) {
+				const { x, y } = position(end);
+				const octaves = Math.log2(engine.xScale.invert(x) / Math.sqrt(112 * 3550));
+				expect(engine.baseYScale.invert(y)).toBeCloseTo(octaves, 3);
+			}
+		});
+
+		it.each([
+			{ isMobile: false, handleRadius: 10, halfGrip: 9 },
+			{ isMobile: true, handleRadius: 20, halfGrip: 15.75 }
+		])('keeps clear of the y-axis handle (mobile: $isMobile)', ({ halfGrip, ...handle }) => {
+			engine.graphHandle = handle;
+			overlay.render();
+			const handleEdge = VIEW_W - MARGIN - handle.handleRadius;
+			expect(position('treble').x + halfGrip).toBeLessThan(handleEdge);
+		});
+
+		it('keeps a grip inside the plot however steep the site lets the tilt be', () => {
+			setSiteFilters([{ ...TILT_FILTER, min: -8, max: 8 }]);
+			eqStore.filters = tilt(8);
+			overlay.render();
+			expect(position('treble').y).toBe(MARGIN + 14);
+			expect(position('bass').y).toBe(VIEW_H - MARGIN - 14);
+		});
+
+		it.each([
+			{ end: 'treble', dy: -30 },
+			{ end: 'bass', dy: 30 }
+		] as const)('raises the slope as the $end grip is pulled by $dy', ({ end, dy }) => {
+			eqStore.filters = tilt(0);
+			overlay.render();
+			drag(end, dy)();
+			const [low, high] = gains() as number[];
+			expect(high).toBeGreaterThan(0);
+			expect(low).toBe(-high);
+		});
+
+		it('follows the pointer, and reads out the slope on the grip that is held', () => {
+			const from = position('treble').y;
+			expect(readout()).toEqual([]);
+			const release = drag('treble', 20);
+			// To within half a step of the site's 0.1 dB/oct.
+			expect(Math.abs(position('treble').y - from - 20)).toBeLessThan(2.5);
+			expect(readout()).toEqual([`+${(gains()[1]! / 5).toFixed(1)} dB/oct`]);
+			release();
+			expect(readout()).toEqual([]);
+		});
+
+		it('stops at the site’s limits', () => {
+			drag('treble', 400)();
+			expect(gains()).toEqual([10, -10]);
+		});
+
+		it('undoes a whole drag at once', () => {
+			const release = drag('treble', 20);
+			const { x, y } = position('treble');
+			const box = svgEl.getBoundingClientRect();
+			window.dispatchEvent(
+				new MouseEvent('mousemove', {
+					bubbles: true,
+					view: window,
+					clientX: box.left + x,
+					clientY: box.top + y + 40
+				})
+			);
+			release();
+			commandHistory.undo(frStore);
+			expect(gains()).toEqual([-5, 5]);
+		});
+
+		it('steps the slope of a clicked lever with the arrow keys, up for more treble', () => {
+			drag('bass', 0)();
+			expect(gains()).toEqual([-5, 5]);
+			expect(readout()).toEqual(['+1.0 dB/oct']);
+
+			press('ArrowUp');
+			expect(gains()).toEqual([-5.5, 5.5]);
+			press('ArrowDown', true);
+			expect(gains()).toEqual([-0.5, 0.5]);
+			press('ArrowRight');
+			expect(eqStore.filters.map((f) => f.freq)).toEqual([112, 3550]);
+			press('Delete');
+			expect(eqStore.filters).toEqual([]);
+		});
+
+		it('removes the tilt on double click', () => {
+			grip('treble').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+			expect(eqStore.filters).toEqual([]);
+		});
+
+		it.each(['bass', 'treble'] as const)('keeps the %s readout inside the plot', (end) => {
+			setSiteFilters([{ ...TILT_FILTER, min: -8, max: 8 }]);
+			eqStore.filters = tilt(8);
+			overlay.render();
+			grip(end).dispatchEvent(new MouseEvent('mouseenter'));
+			const chip = grip(end).querySelector('.eq-tilt-readout rect')!.getBoundingClientRect();
+			const top = svgEl.getBoundingClientRect().top;
+			expect(chip.top - top).toBeGreaterThanOrEqual(MARGIN);
+			expect(chip.bottom - top).toBeLessThanOrEqual(VIEW_H - MARGIN);
+		});
+
+		it('leaves the band that takes the place of a tilt deleted mid-drag alone', () => {
+			eqStore.filters = [...tilt(1), { ...shelf('LSQ', 105, 2), q: 0.707, siteFilter: 'bass' }];
+			overlay.render();
+			drag('treble', 0)(); // selects it
+			const release = drag('treble', 10);
+			press('Delete');
+			window.dispatchEvent(
+				new MouseEvent('mousemove', { bubbles: true, view: window, clientX: 400, clientY: 100 })
+			);
+			release();
+			expect(gains()).toEqual([2]);
+		});
+
+		it('does not come back hovered after it was removed under the pointer', () => {
+			grip('treble').dispatchEvent(new MouseEvent('mouseenter'));
+			grip('treble').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+			overlay.render();
+			eqStore.filters = tilt(1);
+			overlay.render();
+			expect(readout()).toEqual([]);
+		});
+
+		it('commits a drag the panel closed on, and does not select the tilt', () => {
+			const release = drag('treble', 20);
+			overlay.setEqPanelActive(false);
+			release();
+			overlay.setEqPanelActive(true);
+			expect(readout()).toEqual([]);
+			commandHistory.undo(frStore);
+			expect(gains()).toEqual([-5, 5]);
+		});
+
+		it('does not take a sideways drag for a click', () => {
+			drag('treble', 0, -60)();
+			expect(readout()).toEqual([]);
+			expect(gains()).toEqual([-5, 5]);
+		});
+
+		it('dashes the line while scoped to one ear, since it moves both', () => {
+			const dash = () => svgEl.querySelector('.eq-tilt-line')!.getAttribute('stroke-dasharray');
+			expect(dash()).toBeNull();
+			eqStore.channelScope = 'L';
+			overlay.render();
+			expect(dash()).not.toBeNull();
+		});
+
+		it.each([8, -8])('keeps the name inside the plot at a slope of %d', (slope) => {
+			setSiteFilters([{ ...TILT_FILTER, min: -8, max: 8 }]);
+			eqStore.filters = tilt(slope);
+			overlay.render();
+			const name = grip('treble').querySelector('.eq-tilt-name')!.getBoundingClientRect();
+			const top = svgEl.getBoundingClientRect().top;
+			expect(name.top - top).toBeGreaterThanOrEqual(MARGIN);
+			expect(name.bottom - top).toBeLessThanOrEqual(VIEW_H - MARGIN);
+		});
+
+		it.each([0, 0.3, 0.7, -0.3])(
+			'keeps two levers’ names apart, %d dB/oct between them',
+			(slope) => {
+				setSiteFilters([TILT_FILTER, { ...TILT_FILTER, id: 'tilt2' }]);
+				eqStore.filters = [
+					...tilt(0.3),
+					...tilt(0.3 - slope).map((f) => ({ ...f, siteFilter: 'tilt2' }))
+				];
+				overlay.render();
+				const ys = [
+					...svgEl.querySelectorAll('.eq-tilt-grip[data-side="treble"] .eq-tilt-name')
+				].map((el) => el.getBoundingClientRect().top);
+				expect(Math.abs(ys[0] - ys[1])).toBeGreaterThanOrEqual(12.9);
+			}
+		);
+
+		it('keeps two levers’ grips apart', () => {
+			setSiteFilters([TILT_FILTER, { ...TILT_FILTER, id: 'tilt2' }]);
+			eqStore.filters = [...tilt(0), ...tilt(0).map((f) => ({ ...f, siteFilter: 'tilt2' }))];
+			overlay.render();
+			const xs = [...svgEl.querySelectorAll('.eq-tilt-grip[data-side="treble"]')].map((el) =>
+				Number(/translate\(([^,]+)/.exec(el.getAttribute('transform')!)![1])
+			);
+			expect(Math.abs(xs[0] - xs[1])).toBeGreaterThan(18);
 		});
 	});
 

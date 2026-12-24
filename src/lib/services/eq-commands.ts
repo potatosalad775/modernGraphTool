@@ -14,6 +14,7 @@ import { assignSlots, conformFilters, projectFilter } from '#lib/utils/eq-constr
 import { countBandsPerOutput } from '#lib/utils/eq-channel.js';
 import type { EqChannelScope } from '#lib/utils/eq-channel.js';
 import {
+	TILT_PIVOT,
 	carrySiteFilters,
 	resolveSiteFilters,
 	siteBandGains,
@@ -433,6 +434,18 @@ function siteGainsOnDevice(
 	return null;
 }
 
+/** A site `TILT` in the band list, as the graph draws it. */
+export interface SiteTilt {
+	def: EqSiteFilterDef;
+	/** The flat index of each of its shelves. */
+	indices: number[];
+	enabled: boolean;
+	/** In dB/oct. */
+	slope: number;
+	/** The frequency the slope leaves alone, in Hz. */
+	pivot: number;
+}
+
 // ─── Public API ──────────────────────────────────────────────────────────────
 
 /** Whether a band leaves the curve untouched: disabled, or no gain yet. */
@@ -557,6 +570,19 @@ export const eqCommands = {
 		const { def } = site.group;
 		const { per } = siteFilterParts(def)[site.part];
 		return siteBandGains(def, siteFilterGain(def, gain / per))[site.part];
+	},
+
+	/** The site filters that are a tilt, on or off, in list order. */
+	siteTilts(): SiteTilt[] {
+		return liveSiteGroups()
+			.filter(({ def }) => def.type === 'TILT')
+			.map((group) => ({
+				def: group.def,
+				indices: group.indices,
+				enabled: eqStore.filters[group.indices[0]].enabled,
+				slope: siteFilterGainIn(eqStore.filters, group),
+				pivot: TILT_PIVOT
+			}));
 	},
 
 	/** The gain step of the band at `index` as a site filter's, in dB; null for an ordinary band. */

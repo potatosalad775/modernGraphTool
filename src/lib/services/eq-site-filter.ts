@@ -41,6 +41,9 @@ const TILT_PARTS: readonly SiteFilterPart[] = [
 	{ type: 'HSQ', freq: 3550, q: 0.35, per: 5 }
 ];
 
+/** The frequency a `TILT` leaves alone: halfway, in octaves, between its two shelves. */
+export const TILT_PIVOT = Math.sqrt(TILT_PARTS[0].freq * TILT_PARTS[1].freq);
+
 /** The bands `def` is made of: the filter itself for a shelf or a peak, two shelves for a `TILT`. */
 export function siteFilterParts(def: EqSiteFilterDef): readonly SiteFilterPart[] {
 	if (def.type === 'TILT') return TILT_PARTS;

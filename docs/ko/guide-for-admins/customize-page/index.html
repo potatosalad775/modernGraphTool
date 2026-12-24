@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>페이지 커스터마이징 | modernGraphTool 문서</title><link rel="canonical" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-admins/customize-page/"/><link rel="alternate" hreflang="en" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/customize-page/"/><link rel="alternate" hreflang="ko" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-admins/customize-page/"/><link rel="alternate" hreflang="x-default" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/customize-page/"/><link rel="sitemap" href="/modernGraphTool/docs/sitemap-index.xml"/><link rel="shortcut icon" href="/modernGraphTool/docs/img/favicon.ico" type="image/x-icon"/><meta name="generator" content="Astro v7.5.2"/><meta name="generator" content="Starlight v0.43.3"/><meta property="og:title" content="페이지 커스터마이징"/><meta property="og:type" content="article"/><meta property="og:url" content="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-admins/customize-page/"/><meta property="og:locale" content="ko"/><meta property="og:site_name" content="modernGraphTool 문서"/><meta name="twitter:card" content="summary_large_image"/><meta property="og:image" content="https://potatosalad775.github.io/modernGraphTool/docs/img/mGT-social-card.png"/><script>
+<!DOCTYPE html><html lang="ko" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>페이지 커스터마이징 | modernGraphTool 문서</title><link rel="canonical" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-admins/customize-page/"/><link rel="alternate" hreflang="en" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/customize-page/"/><link rel="alternate" hreflang="ko" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-admins/customize-page/"/><link rel="alternate" hreflang="x-default" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/customize-page/"/><link rel="sitemap" href="/modernGraphTool/docs/sitemap-index.xml"/><link rel="shortcut icon" href="/modernGraphTool/docs/img/favicon.ico" type="image/x-icon"/><meta name="generator" content="Astro v7.5.3"/><meta name="generator" content="Starlight v0.43.4"/><meta property="og:title" content="페이지 커스터마이징"/><meta property="og:type" content="article"/><meta property="og:url" content="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-admins/customize-page/"/><meta property="og:locale" content="ko"/><meta property="og:site_name" content="modernGraphTool 문서"/><meta name="twitter:card" content="summary_large_image"/><meta property="og:image" content="https://potatosalad775.github.io/modernGraphTool/docs/img/mGT-social-card.png"/><script>
 	(() => {
 		const storedTheme =
 			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
@@ -272,76 +272,76 @@
 </div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5D6376">// 1. 링크만. 모든 랭킹 페이지, 스프레드시트, 블로그에 사용할 수 있습니다:</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">RANKING: {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">  </span></span><span style="--0:#D6DEEB;--1:#403F53">URL: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">https://docs.google.com/spreadsheets/.../pubhtml</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,  </span><span style="--0:#919F9F;--1:#5D6376">// 매개 변수 없음 → 그대로 사용</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">},</span></div></div><div class="ec-line"><div class="code">
 </div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5D6376">// 2. 동일한 서버의 squigRanking 페이지, 해당 시트에서 등급을 읽어옴:</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">RANKING: {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">  </span></span><span style="--0:#D6DEEB;--1:#403F53">URL: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">/ranking/?type={type}#{slug}</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">  </span></span><span style="--0:#D6DEEB;--1:#403F53">TYPE: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">earphone</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">  </span></span><span style="--0:#D6DEEB;--1:#403F53">CONFIG_URL: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">/ranking/ranking-config.js</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">},</span></div></div><div class="ec-line"><div class="code">
 </div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5D6376">// 3. squigRanking 없이 일반 CSV만 사용:</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">RANKING: {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">  </span></span><span style="--0:#D6DEEB;--1:#403F53">URL: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">https://reviews.example.com/#{slug}</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">  </span></span><span style="--0:#D6DEEB;--1:#403F53">SOURCE: {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">    </span></span><span style="--0:#D6DEEB;--1:#403F53">CSV_URL: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">https://docs.google.com/spreadsheets/d/e/.../pub?output=csv</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">    </span></span><span style="--0:#D6DEEB;--1:#403F53">RANK_COLUMN: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Rank</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">    </span></span><span style="--0:#D6DEEB;--1:#403F53">SCALE: [</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">      </span></span><span style="--0:#D6DEEB;--1:#403F53">{ value: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">S</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, color: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">#6c63ff</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> },</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">      </span></span><span style="--0:#D6DEEB;--1:#403F53">{ value: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">A</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, color: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">#00bfff</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> },</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">      </span></span><span style="--0:#D6DEEB;--1:#403F53">{ value: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">B</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, color: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">#8bc34a</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> },</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">    </span></span><span style="--0:#D6DEEB;--1:#403F53">],</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">  </span></span><span style="--0:#D6DEEB;--1:#403F53">},</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">},</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="클립보드로 복사" data-copied="복사 완료!" data-code="// 전체가 선택 기능입니다 — RANKING을 생략하면 기존 동작이 그대로 유지됩니다.// (phone_book.json의 점수가 링크 없는 일반 텍스트로 표시)// 1. 링크만. 모든 랭킹 페이지, 스프레드시트, 블로그에 사용할 수 있습니다:RANKING: {  URL: &#x22;https://docs.google.com/spreadsheets/.../pubhtml&#x22;,  // 매개 변수 없음 → 그대로 사용},// 2. 동일한 서버의 squigRanking 페이지, 해당 시트에서 등급을 읽어옴:RANKING: {  URL: &#x22;/ranking/?type={type}#{slug}&#x22;,  TYPE: &#x22;earphone&#x22;,  CONFIG_URL: &#x22;/ranking/ranking-config.js&#x22;,},// 3. squigRanking 없이 일반 CSV만 사용:RANKING: {  URL: &#x22;https://reviews.example.com/#{slug}&#x22;,  SOURCE: {    CSV_URL: &#x22;https://docs.google.com/spreadsheets/d/e/.../pub?output=csv&#x22;,    RANK_COLUMN: &#x22;Rank&#x22;,    SCALE: [      { value: &#x22;S&#x22;, color: &#x22;#6c63ff&#x22; },      { value: &#x22;A&#x22;, color: &#x22;#00bfff&#x22; },      { value: &#x22;B&#x22;, color: &#x22;#8bc34a&#x22; },    ],  },},"><div></div></button></div></figure></div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>옵션</th><th>설명</th></tr></thead><tbody><tr><td><code dir="auto">URL</code></td><td>등급 표시에 사용할 링크 템플릿. 비어 있거나 없으면 등급은 표시 전용이 됩니다.</td></tr><tr><td><code dir="auto">TYPE</code></td><td>이 배포가 해당하는 squigRanking <code dir="auto">types</code> 키 (<code dir="auto">earphone</code>, <code dir="auto">headphone</code> 등). 시트 선택과 <code dir="auto">{type}</code> 치환에 사용. 기본값 <code dir="auto">earphone</code>.</td></tr><tr><td><code dir="auto">CONFIG_URL</code></td><td>squigRanking의 <code dir="auto">ranking-config.js</code> 주소. 시트 URL, 등급 열, 등급 스케일을 읽어옵니다.</td></tr><tr><td><code dir="auto">SOURCE</code></td><td>게시된 CSV를 직접 선언. <code dir="auto">CONFIG_URL</code>이 유효하면 무시됩니다.</td></tr><tr><td><code dir="auto">DISPLAY</code></td><td><code dir="auto">auto</code>(기본값), <code dir="auto">badge</code>, <code dir="auto">stars</code>, <code dir="auto">text</code>. 아래 참조.</td></tr><tr><td><code dir="auto">MATCH</code></td><td><code dir="auto">strict</code>(기본값) 또는 <code dir="auto">loose</code>. 아래 참조.</td></tr><tr><td><code dir="auto">CACHE_TTL</code></td><td>불러온 시트를 다시 읽기까지의 시간(초). 기본값 <code dir="auto">900</code>(15분).</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>옵션</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">URL</code></td>
+<td>등급 표시에 사용할 링크 템플릿. 비어 있거나 없으면 등급은 표시 전용이 됩니다.</td>
+</tr>
+<tr>
+<td><code dir="auto">TYPE</code></td>
+<td>이 배포가 해당하는 squigRanking <code dir="auto">types</code> 키 (<code dir="auto">earphone</code>, <code dir="auto">headphone</code> 등). 시트 선택과 <code dir="auto">{type}</code> 치환에 사용. 기본값 <code dir="auto">earphone</code>.</td>
+</tr>
+<tr>
+<td><code dir="auto">CONFIG_URL</code></td>
+<td>squigRanking의 <code dir="auto">ranking-config.js</code> 주소. 시트 URL, 등급 열, 등급 스케일을 읽어옵니다.</td>
+</tr>
+<tr>
+<td><code dir="auto">SOURCE</code></td>
+<td>게시된 CSV를 직접 선언. <code dir="auto">CONFIG_URL</code>이 유효하면 무시됩니다.</td>
+</tr>
+<tr>
+<td><code dir="auto">DISPLAY</code></td>
+<td><code dir="auto">auto</code>(기본값), <code dir="auto">badge</code>, <code dir="auto">stars</code>, <code dir="auto">text</code>. 아래 참조.</td>
+</tr>
+<tr>
+<td><code dir="auto">MATCH</code></td>
+<td><code dir="auto">strict</code>(기본값) 또는 <code dir="auto">loose</code>. 아래 참조.</td>
+</tr>
+<tr>
+<td><code dir="auto">CACHE_TTL</code></td>
+<td>불러온 시트를 다시 읽기까지의 시간(초). 기본값 <code dir="auto">900</code>(15분).</td>
+</tr>
+</tbody>
+</table>
 <div class="sl-heading-wrapper level-h4"><h4 id="링크">링크</h4><a class="sl-anchor-link" href="#링크"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>섹션 제목: “링크”</span></a></div>
 <p><code dir="auto">URL</code>은 템플릿입니다. 다음 매개 변수가 각 행마다 대체되며 URL로 인코딩됩니다(단, <code dir="auto">{slug}</code>는 <code dir="auto">-</code>가 읽히도록 인코딩되지 않습니다).</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>매개 변수</th><th>설명</th></tr></thead><tbody><tr><td><code dir="auto">{brand}</code></td><td>기기의 브랜드</td></tr><tr><td><code dir="auto">{model}</code></td><td>기기의 모델</td></tr><tr><td><code dir="auto">{slug}</code></td><td><code dir="auto">{brand}-{model}</code> 소문자, 공백 → <code dir="auto">-</code> (squigRanking의 <code dir="auto">deepLink</code> 슬러그 형식과 일치)</td></tr><tr><td><code dir="auto">{fullName}</code></td><td><code dir="auto">{brand} {model}</code> 결합</td></tr><tr><td><code dir="auto">{type}</code></td><td><code dir="auto">TYPE</code>에 설정한 값</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>매개 변수</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">{brand}</code></td>
+<td>기기의 브랜드</td>
+</tr>
+<tr>
+<td><code dir="auto">{model}</code></td>
+<td>기기의 모델</td>
+</tr>
+<tr>
+<td><code dir="auto">{slug}</code></td>
+<td><code dir="auto">{brand}-{model}</code> 소문자, 공백 → <code dir="auto">-</code> (squigRanking의 <code dir="auto">deepLink</code> 슬러그 형식과 일치)</td>
+</tr>
+<tr>
+<td><code dir="auto">{fullName}</code></td>
+<td><code dir="auto">{brand} {model}</code> 결합</td>
+</tr>
+<tr>
+<td><code dir="auto">{type}</code></td>
+<td><code dir="auto">TYPE</code>에 설정한 값</td>
+</tr>
+</tbody>
+</table>
 <p>템플릿에 <strong>매개 변수가 없는 경우</strong>(예: Google Sheet URL), 해당 입력값이 그대로 사용됩니다 — 슬러그나 쿼리 문자열이 추가되지 않습니다.</p>
 <aside aria-label="{type}은 자동 감지가 아닌 설정값입니다" class="starlight-aside starlight-aside--note"><p class="starlight-aside__title" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="starlight-aside__icon"><path d="M12 11a1 1 0 0 0-1 1v4a1 1 0 0 0 2 0v-4a1 1 0 0 0-1-1Zm.38-3.92a1 1 0 0 0-.76 0 1 1 0 0 0-.33.21 1.15 1.15 0 0 0-.21.33 1 1 0 0 0 .21 1.09c.097.088.209.16.33.21A1 1 0 0 0 13 8a1.05 1.05 0 0 0-.29-.71 1 1 0 0 0-.33-.21ZM12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16.001A8 8 0 0 1 12 20Z"></path></svg><code dir="auto">{type}</code>은 자동 감지가 아닌 설정값입니다</p><div class="starlight-aside__content"><p><code dir="auto">phone_book.json</code>은 기기 타입을 기록하지 않으므로 <code dir="auto">{type}</code>은 <code dir="auto">TYPE</code>에 입력한 값 그대로입니다. 헤드폰 배포에는 <code dir="auto">TYPE: "headphone"</code>이 필요합니다 — 설정하지 않으면 <code dir="auto">{type}</code>은 <code dir="auto">earphone</code>으로 해석되며, <code dir="auto">CONFIG_URL</code>까지 함께 사용하는 경우 타입이 여러 개인 랭킹 설정에서는 잘못된 시트를 쓰는 대신 아예 시트를 고르지 않습니다.</p></div></aside>
 <div class="sl-heading-wrapper level-h4"><h4 id="시트에서-등급-읽어오기">시트에서 등급 읽어오기</h4><a class="sl-anchor-link" href="#시트에서-등급-읽어오기"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>섹션 제목: “시트에서 등급 읽어오기”</span></a></div>
@@ -358,32 +358,32 @@
 <li><strong>링크는 해당 행의 카드를 가리킵니다.</strong> 행이 일치한 경우 <code dir="auto">{slug}</code>는 폰북이 아니라 시트에 적힌 표기를 기준으로 만들어지므로, 두 파일의 표기가 달라도 링크가 올바른 카드로 연결됩니다.</li>
 </ul>
 <div class="sl-heading-wrapper level-h4"><h4 id="display"><code dir="auto">DISPLAY</code></h4><a class="sl-anchor-link" href="#display"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>섹션 제목: “DISPLAY”</span></a></div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>값</th><th>표시 방식</th></tr></thead><tbody><tr><td><code dir="auto">auto</code></td><td>스케일에 정의된 값이면 색상 배지, 단순 숫자면 0–5 별점, 그 외에는 일반 텍스트. <strong>기본값.</strong></td></tr><tr><td><code dir="auto">badge</code></td><td>항상 배지. 스케일에 없는 값은 테마 기본 색상을 사용합니다.</td></tr><tr><td><code dir="auto">stars</code></td><td>항상 별점. 스케일의 <code dir="auto">score</code>를 사용하며, 숫자로 환산할 수 없는 값은 텍스트로 표시됩니다.</td></tr><tr><td><code dir="auto">text</code></td><td>항상 일반 텍스트.</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>값</th>
+<th>표시 방식</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">auto</code></td>
+<td>스케일에 정의된 값이면 색상 배지, 단순 숫자면 0–5 별점, 그 외에는 일반 텍스트. <strong>기본값.</strong></td>
+</tr>
+<tr>
+<td><code dir="auto">badge</code></td>
+<td>항상 배지. 스케일에 없는 값은 테마 기본 색상을 사용합니다.</td>
+</tr>
+<tr>
+<td><code dir="auto">stars</code></td>
+<td>항상 별점. 스케일의 <code dir="auto">score</code>를 사용하며, 숫자로 환산할 수 없는 값은 텍스트로 표시됩니다.</td>
+</tr>
+<tr>
+<td><code dir="auto">text</code></td>
+<td>항상 일반 텍스트.</td>
+</tr>
+</tbody>
+</table>
 <p>배지의 글자 색은 스케일에 <code dir="auto">textColor</code>가 명시되지 않은 경우 <code dir="auto">color</code>와의 명도 대비를 계산해 자동으로 정해집니다.</p>
 <aside aria-label="숫자 스케일을 쓰면 표시 방식이 바뀝니다" class="starlight-aside starlight-aside--caution"><p class="starlight-aside__title" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="starlight-aside__icon"><path d="M12 16a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm10.67 1.47-8.05-14a3 3 0 0 0-5.24 0l-8 14A3 3 0 0 0 3.94 22h16.12a3 3 0 0 0 2.61-4.53Zm-1.73 2a1 1 0 0 1-.88.51H3.94a1 1 0 0 1-.88-.51 1 1 0 0 1 0-1l8-14a1 1 0 0 1 1.78 0l8.05 14a1 1 0 0 1 .05 1.02v-.02ZM12 8a1 1 0 0 0-1 1v4a1 1 0 0 0 2 0V9a1 1 0 0 0-1-1Z"></path></svg>숫자 스케일을 쓰면 표시 방식이 바뀝니다</p><div class="starlight-aside__content"><p><code dir="auto">auto</code>에서는 기존에 <code dir="auto">reviewScore: 4</code>를 ★★★★☆로 보여주던 배포라도, 스케일이 <code dir="auto">4</code>를 하나의 단계로 정의하는 순간 <strong>배지</strong>로 표시됩니다. 스케일 정의가 “숫자다”라는 사실보다 더 구체적인 정보이기 때문입니다. 별점을 유지하려면 <code dir="auto">DISPLAY: "stars"</code>로 설정하세요.</p></div></aside>
 <div class="sl-heading-wrapper level-h4"><h4 id="match"><code dir="auto">MATCH</code></h4><a class="sl-anchor-link" href="#match"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>섹션 제목: “MATCH”</span></a></div>

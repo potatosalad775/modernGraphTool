@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Hardware EQ | modernGraphTool Docs</title><link rel="canonical" href="https://potatosalad775.github.io/modernGraphTool/docs/features/device-peq/"/><link rel="alternate" hreflang="en" href="https://potatosalad775.github.io/modernGraphTool/docs/features/device-peq/"/><link rel="alternate" hreflang="ko" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/features/device-peq/"/><link rel="alternate" hreflang="x-default" href="https://potatosalad775.github.io/modernGraphTool/docs/features/device-peq/"/><link rel="sitemap" href="/modernGraphTool/docs/sitemap-index.xml"/><link rel="shortcut icon" href="/modernGraphTool/docs/img/favicon.ico" type="image/x-icon"/><meta name="generator" content="Astro v7.5.2"/><meta name="generator" content="Starlight v0.43.3"/><meta property="og:title" content="Hardware EQ"/><meta property="og:type" content="article"/><meta property="og:url" content="https://potatosalad775.github.io/modernGraphTool/docs/features/device-peq/"/><meta property="og:locale" content="en"/><meta property="og:site_name" content="modernGraphTool Docs"/><meta name="twitter:card" content="summary_large_image"/><meta property="og:image" content="https://potatosalad775.github.io/modernGraphTool/docs/img/mGT-social-card.png"/><script>
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Hardware EQ | modernGraphTool Docs</title><link rel="canonical" href="https://potatosalad775.github.io/modernGraphTool/docs/features/device-peq/"/><link rel="alternate" hreflang="en" href="https://potatosalad775.github.io/modernGraphTool/docs/features/device-peq/"/><link rel="alternate" hreflang="ko" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/features/device-peq/"/><link rel="alternate" hreflang="x-default" href="https://potatosalad775.github.io/modernGraphTool/docs/features/device-peq/"/><link rel="sitemap" href="/modernGraphTool/docs/sitemap-index.xml"/><link rel="shortcut icon" href="/modernGraphTool/docs/img/favicon.ico" type="image/x-icon"/><meta name="generator" content="Astro v7.5.3"/><meta name="generator" content="Starlight v0.43.4"/><meta property="og:title" content="Hardware EQ"/><meta property="og:type" content="article"/><meta property="og:url" content="https://potatosalad775.github.io/modernGraphTool/docs/features/device-peq/"/><meta property="og:locale" content="en"/><meta property="og:site_name" content="modernGraphTool Docs"/><meta name="twitter:card" content="summary_large_image"/><meta property="og:image" content="https://potatosalad775.github.io/modernGraphTool/docs/img/mGT-social-card.png"/><script>
 	(() => {
 		const storedTheme =
 			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
@@ -60,37 +60,37 @@
 <p>It sits on the Equalizer panel’s <strong>Device</strong> tab, together with <a href="/modernGraphTool/docs/features/unipeq-link/">Link with uniPEQ</a>, which reaches a device through the uniPEQ app instead. Hardware EQ holds one connection at a time: once you connect a device here or start a link, the other way in is hidden until you disconnect or unlink. For the workflow, see <a href="/modernGraphTool/docs/guide-for-users/equalizing/#device-peq">Equalizing audio</a>.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="connecting">Connecting</h2><a class="sl-anchor-link" href="#connecting"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Connecting”</span></a></div>
 <p><strong>Connect USB device</strong> is the way in for most dongles and DACs. The other connections sit right under it:</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Connection</th><th>Browser API</th><th>Examples</th></tr></thead><tbody><tr><td><strong>USB</strong></td><td>WebHID</td><td>FiiO, Moondrop, Walkplay and KT Micro dongles, DAC/amps</td></tr><tr><td><strong>USB serial</strong></td><td>Web Serial</td><td>JDS Labs, Nothing, FiiO, and Bluetooth serial ports</td></tr><tr><td><strong>Bluetooth</strong></td><td>Web Bluetooth</td><td>Select FiiO and Airoha-chipset devices</td></tr><tr><td><strong>Network</strong></td><td>—</td><td>IP-addressable devices such as WiiM streamers and Luxsin X9</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Connection</th>
+<th>Browser API</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>USB</strong></td>
+<td>WebHID</td>
+<td>FiiO, Moondrop, Walkplay and KT Micro dongles, DAC/amps</td>
+</tr>
+<tr>
+<td><strong>USB serial</strong></td>
+<td>Web Serial</td>
+<td>JDS Labs, Nothing, FiiO, and Bluetooth serial ports</td>
+</tr>
+<tr>
+<td><strong>Bluetooth</strong></td>
+<td>Web Bluetooth</td>
+<td>Select FiiO and Airoha-chipset devices</td>
+</tr>
+<tr>
+<td><strong>Network</strong></td>
+<td>—</td>
+<td>IP-addressable devices such as WiiM streamers and Luxsin X9</td>
+</tr>
+</tbody>
+</table>
 <p>The browser’s device picker only lists devices Hardware EQ knows how to drive. Once you pick one, it is looked up in <a href="https://github.com/potatosalad775/eqcaps">eqcaps</a>, an open database of what each EQ engine accepts — band count, filter types per band, frequency, Q and gain ranges with their step sizes, and the preamp — and how to talk to it.</p>
 <ul>
 <li><strong>Several devices fit.</strong> Some devices report the same identity (a Bluetooth serial port names no device at all). You’re asked which one it is. Where only the firmware tells them apart, the device is asked first, so you’re only asked if it doesn’t say.</li>

@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Working with curves | modernGraphTool Docs</title><link rel="canonical" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-users/working-with-curves/"/><link rel="alternate" hreflang="en" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-users/working-with-curves/"/><link rel="alternate" hreflang="ko" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-users/working-with-curves/"/><link rel="alternate" hreflang="x-default" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-users/working-with-curves/"/><link rel="sitemap" href="/modernGraphTool/docs/sitemap-index.xml"/><link rel="shortcut icon" href="/modernGraphTool/docs/img/favicon.ico" type="image/x-icon"/><meta name="generator" content="Astro v7.5.2"/><meta name="generator" content="Starlight v0.43.3"/><meta property="og:title" content="Working with curves"/><meta property="og:type" content="article"/><meta property="og:url" content="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-users/working-with-curves/"/><meta property="og:locale" content="en"/><meta property="og:description" content="Per-curve controls — baseline, visibility, Y-offset, channels, variations, sample selection, and color."/><meta property="og:site_name" content="modernGraphTool Docs"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Per-curve controls — baseline, visibility, Y-offset, channels, variations, sample selection, and color."/><meta property="og:image" content="https://potatosalad775.github.io/modernGraphTool/docs/img/mGT-social-card.png"/><script>
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Working with curves | modernGraphTool Docs</title><link rel="canonical" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-users/working-with-curves/"/><link rel="alternate" hreflang="en" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-users/working-with-curves/"/><link rel="alternate" hreflang="ko" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-users/working-with-curves/"/><link rel="alternate" hreflang="x-default" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-users/working-with-curves/"/><link rel="sitemap" href="/modernGraphTool/docs/sitemap-index.xml"/><link rel="shortcut icon" href="/modernGraphTool/docs/img/favicon.ico" type="image/x-icon"/><meta name="generator" content="Astro v7.5.3"/><meta name="generator" content="Starlight v0.43.4"/><meta property="og:title" content="Working with curves"/><meta property="og:type" content="article"/><meta property="og:url" content="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-users/working-with-curves/"/><meta property="og:locale" content="en"/><meta property="og:description" content="Per-curve controls — baseline, visibility, Y-offset, channels, variations, sample selection, and color."/><meta property="og:site_name" content="modernGraphTool Docs"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Per-curve controls — baseline, visibility, Y-offset, channels, variations, sample selection, and color."/><meta property="og:image" content="https://potatosalad775.github.io/modernGraphTool/docs/img/mGT-social-card.png"/><script>
 	(() => {
 		const storedTheme =
 			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
@@ -84,28 +84,28 @@
 <p>There are two flavors depending on what you baseline:</p>
 <p><strong>Baseline a headphone, or a target with no customization applied:</strong> the button is a simple on/off toggle. Click once to enable, click again to disable.</p>
 <p><strong>Baseline a target that you’ve customized</strong> (via the <a href="/modernGraphTool/docs/guide-for-users/targets-and-preferences/">Target Customizer</a>): the button cycles through three states, so you can see the effect of your customization independently from the device comparison itself.</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>State</th><th>What it means</th></tr></thead><tbody><tr><td><strong>Off</strong></td><td>Normal graph, no baseline.</td></tr><tr><td><strong>Without adjustment</strong></td><td>Baselined against the target <em>as originally shipped</em>, before your customizer tweaks.</td></tr><tr><td><strong>With adjustment</strong></td><td>Baselined against the target <em>including</em> your customizer tweaks.</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Off</strong></td>
+<td>Normal graph, no baseline.</td>
+</tr>
+<tr>
+<td><strong>Without adjustment</strong></td>
+<td>Baselined against the target <em>as originally shipped</em>, before your customizer tweaks.</td>
+</tr>
+<tr>
+<td><strong>With adjustment</strong></td>
+<td>Baselined against the target <em>including</em> your customizer tweaks.</td>
+</tr>
+</tbody>
+</table>
 <p>The tooltip on the button tells you which state you’re currently in. Click to advance to the next state.</p>
 <p>If you remove the curve you baselined, the graph goes back to the normal view; undo the removal and the baseline comes back in the state it was in. Any curve can be a baseline, including an <a href="/modernGraphTool/docs/features/average-curves/">averaged curve</a>.</p>
 <aside aria-label="Baseline is a visual aid, not a data transformation" class="starlight-aside starlight-aside--note"><p class="starlight-aside__title" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="starlight-aside__icon"><path d="M12 11a1 1 0 0 0-1 1v4a1 1 0 0 0 2 0v-4a1 1 0 0 0-1-1Zm.38-3.92a1 1 0 0 0-.76 0 1 1 0 0 0-.33.21 1.15 1.15 0 0 0-.21.33 1 1 0 0 0 .21 1.09c.097.088.209.16.33.21A1 1 0 0 0 13 8a1.05 1.05 0 0 0-.29-.71 1 1 0 0 0-.33-.21ZM12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16.001A8 8 0 0 1 12 20Z"></path></svg>Baseline is a visual aid, not a data transformation</p><div class="starlight-aside__content"><p>Turning baseline on doesn’t change the underlying measurement files or the EQ pipeline — it just shifts how the existing curves are drawn. Turn it off and the original view comes right back.</p></div></aside>

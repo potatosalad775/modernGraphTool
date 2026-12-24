@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>타겟과 선호도 | modernGraphTool 문서</title><link rel="canonical" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-users/targets-and-preferences/"/><link rel="alternate" hreflang="en" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-users/targets-and-preferences/"/><link rel="alternate" hreflang="ko" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-users/targets-and-preferences/"/><link rel="alternate" hreflang="x-default" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-users/targets-and-preferences/"/><link rel="sitemap" href="/modernGraphTool/docs/sitemap-index.xml"/><link rel="shortcut icon" href="/modernGraphTool/docs/img/favicon.ico" type="image/x-icon"/><meta name="generator" content="Astro v7.5.2"/><meta name="generator" content="Starlight v0.43.3"/><meta property="og:title" content="타겟과 선호도"/><meta property="og:type" content="article"/><meta property="og:url" content="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-users/targets-and-preferences/"/><meta property="og:locale" content="ko"/><meta property="og:description" content="타겟을 선택하고, 타겟 커스터마이저로 조정하며, 선호도 경계 오버레이를 읽는 방법을 설명합니다."/><meta property="og:site_name" content="modernGraphTool 문서"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="타겟을 선택하고, 타겟 커스터마이저로 조정하며, 선호도 경계 오버레이를 읽는 방법을 설명합니다."/><meta property="og:image" content="https://potatosalad775.github.io/modernGraphTool/docs/img/mGT-social-card.png"/><script>
+<!DOCTYPE html><html lang="ko" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>타겟과 선호도 | modernGraphTool 문서</title><link rel="canonical" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-users/targets-and-preferences/"/><link rel="alternate" hreflang="en" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-users/targets-and-preferences/"/><link rel="alternate" hreflang="ko" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-users/targets-and-preferences/"/><link rel="alternate" hreflang="x-default" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-users/targets-and-preferences/"/><link rel="sitemap" href="/modernGraphTool/docs/sitemap-index.xml"/><link rel="shortcut icon" href="/modernGraphTool/docs/img/favicon.ico" type="image/x-icon"/><meta name="generator" content="Astro v7.5.3"/><meta name="generator" content="Starlight v0.43.4"/><meta property="og:title" content="타겟과 선호도"/><meta property="og:type" content="article"/><meta property="og:url" content="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-users/targets-and-preferences/"/><meta property="og:locale" content="ko"/><meta property="og:description" content="타겟을 선택하고, 타겟 커스터마이저로 조정하며, 선호도 경계 오버레이를 읽는 방법을 설명합니다."/><meta property="og:site_name" content="modernGraphTool 문서"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="타겟을 선택하고, 타겟 커스터마이저로 조정하며, 선호도 경계 오버레이를 읽는 방법을 설명합니다."/><meta property="og:image" content="https://potatosalad775.github.io/modernGraphTool/docs/img/mGT-social-card.png"/><script>
 	(() => {
 		const storedTheme =
 			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
@@ -68,32 +68,32 @@
 <div class="sl-heading-wrapper level-h2"><h2 id="customizing-a-target">타겟 커스터마이징</h2><a class="sl-anchor-link" href="#customizing-a-target"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>섹션 제목: “타겟 커스터마이징”</span></a></div>
 <p>일부 사이트는 파일을 수정하지 않고도 타겟을 사용자의 취향에 맞게 약간 <em>조정</em>할 수 있도록 허용합니다. 이를 지원하는 타겟은 선택 목록의 해당 행에 작은 <strong>슬라이더 아이콘</strong>이 표시됩니다. 아이콘을 클릭하면 몇 가지 필터와 프리셋이 담긴 화면이 열립니다.</p>
 <p>정확한 필터는 사이트 설정에 따라 다르지만, 전형적인 구성은 다음과 같습니다:</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>필터</th><th>기능</th></tr></thead><tbody><tr><td><strong>기울기</strong></td><td>전체 스펙트럼에 걸친 따뜻한/밝은 기울기 조정</td></tr><tr><td><strong>저음</strong></td><td>초저음 및 저음 영역을 위한 로우 셀프 부스트 또는 감소</td></tr><tr><td><strong>고음</strong></td><td>고음 및 초고음을 위한 하이 셀프 부스트 또는 감소</td></tr><tr><td><strong>이어게인</strong></td><td>이도 공명 영역(약 2–3 kHz) 부근의 피킹 필터</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>필터</th>
+<th>기능</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>기울기</strong></td>
+<td>전체 스펙트럼에 걸친 따뜻한/밝은 기울기 조정</td>
+</tr>
+<tr>
+<td><strong>저음</strong></td>
+<td>초저음 및 저음 영역을 위한 로우 셀프 부스트 또는 감소</td>
+</tr>
+<tr>
+<td><strong>고음</strong></td>
+<td>고음 및 초고음을 위한 하이 셀프 부스트 또는 감소</td>
+</tr>
+<tr>
+<td><strong>이어게인</strong></td>
+<td>이도 공명 영역(약 2–3 kHz) 부근의 피킹 필터</td>
+</tr>
+</tbody>
+</table>
 <p>슬라이더를 드래그하면 타겟 곡선 형태가 즉시 바뀝니다. 변경 사항은 원본 타겟 <strong>위에</strong> 적용되며, 대체하지는 않습니다. 기준선 버튼으로, 적용한 조정 효과만 따로 확인합니다. (<a href="/modernGraphTool/docs/ko/guide-for-users/working-with-curves/">곡선 다루기</a> 참고)</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="프리셋">프리셋</h3><a class="sl-anchor-link" href="#프리셋"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>섹션 제목: “프리셋”</span></a></div>
 <p>대부분의 배포 환경은 슬라이더 조합을 한 번에 적용하는 <strong>원클릭 프리셋</strong>(일반적으로 하만 2013, 2015, 2018)을 제공하여, 시작점으로 쓰기 좋습니다.</p>

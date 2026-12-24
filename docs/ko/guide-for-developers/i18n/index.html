@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>국제화 | modernGraphTool 문서</title><link rel="canonical" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-developers/i18n/"/><link rel="alternate" hreflang="en" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-developers/i18n/"/><link rel="alternate" hreflang="ko" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-developers/i18n/"/><link rel="alternate" hreflang="x-default" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-developers/i18n/"/><link rel="sitemap" href="/modernGraphTool/docs/sitemap-index.xml"/><link rel="shortcut icon" href="/modernGraphTool/docs/img/favicon.ico" type="image/x-icon"/><meta name="generator" content="Astro v7.5.2"/><meta name="generator" content="Starlight v0.43.3"/><meta property="og:title" content="국제화"/><meta property="og:type" content="article"/><meta property="og:url" content="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-developers/i18n/"/><meta property="og:locale" content="ko"/><meta property="og:site_name" content="modernGraphTool 문서"/><meta name="twitter:card" content="summary_large_image"/><meta property="og:image" content="https://potatosalad775.github.io/modernGraphTool/docs/img/mGT-social-card.png"/><script>
+<!DOCTYPE html><html lang="ko" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>국제화 | modernGraphTool 문서</title><link rel="canonical" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-developers/i18n/"/><link rel="alternate" hreflang="en" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-developers/i18n/"/><link rel="alternate" hreflang="ko" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-developers/i18n/"/><link rel="alternate" hreflang="x-default" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-developers/i18n/"/><link rel="sitemap" href="/modernGraphTool/docs/sitemap-index.xml"/><link rel="shortcut icon" href="/modernGraphTool/docs/img/favicon.ico" type="image/x-icon"/><meta name="generator" content="Astro v7.5.3"/><meta name="generator" content="Starlight v0.43.4"/><meta property="og:title" content="국제화"/><meta property="og:type" content="article"/><meta property="og:url" content="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-developers/i18n/"/><meta property="og:locale" content="ko"/><meta property="og:site_name" content="modernGraphTool 문서"/><meta name="twitter:card" content="summary_large_image"/><meta property="og:image" content="https://potatosalad775.github.io/modernGraphTool/docs/img/mGT-social-card.png"/><script>
 	(() => {
 		const storedTheme =
 			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
@@ -162,37 +162,37 @@ PR이 새로 추가한 언어에 첫 스테이징 파일을 만들어 주는데,
 <p><strong>스테이징 파일(오프라인 대안).</strong> 텍스트 편집기로 작업하고 싶은 기여자를 위한 방법입니다.
 <code dir="auto">messages/&#x3C;locale>.json</code>은 그대로 두고, 아직 작업이 필요한 키만 담긴 생성된 스테이징 파일을
 수정합니다.</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>명령어</th><th>대상</th><th>설명</th></tr></thead><tbody><tr><td><code dir="auto">npm run i18n:check</code></td><td>누구나</td><td>로케일별로 누락되거나 오래된 키를 보고합니다. 아무것도 변경하지 않습니다.</td></tr><tr><td><code dir="auto">npm run i18n:missing</code></td><td>메인테이너</td><td><code dir="auto">messages/_missing_translations_&#x3C;locale>.json</code>을 생성합니다. 빠진 키를 <code dir="auto">en</code> 원문으로 채워 둡니다.</td></tr><tr><td><code dir="auto">npm run i18n:apply</code></td><td>메인테이너</td><td>스테이징 파일을 <code dir="auto">messages/&#x3C;locale>.json</code>에 병합하고(<code dir="auto">en</code> 키 순서로) 스테이징 파일을 삭제합니다.</td></tr><tr><td><code dir="auto">npm run i18n:tidy</code></td><td>메인테이너</td><td>중복 키를 합치고, 모든 파일을 <code dir="auto">en</code> 키 순서로 정렬하며, 이미 번역된 스테이징 항목을 지웁니다.</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>명령어</th>
+<th>대상</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">npm run i18n:check</code></td>
+<td>누구나</td>
+<td>로케일별로 누락되거나 오래된 키를 보고합니다. 아무것도 변경하지 않습니다.</td>
+</tr>
+<tr>
+<td><code dir="auto">npm run i18n:missing</code></td>
+<td>메인테이너</td>
+<td><code dir="auto">messages/_missing_translations_&#x3C;locale>.json</code>을 생성합니다. 빠진 키를 <code dir="auto">en</code> 원문으로 채워 둡니다.</td>
+</tr>
+<tr>
+<td><code dir="auto">npm run i18n:apply</code></td>
+<td>메인테이너</td>
+<td>스테이징 파일을 <code dir="auto">messages/&#x3C;locale>.json</code>에 병합하고(<code dir="auto">en</code> 키 순서로) 스테이징 파일을 삭제합니다.</td>
+</tr>
+<tr>
+<td><code dir="auto">npm run i18n:tidy</code></td>
+<td>메인테이너</td>
+<td>중복 키를 합치고, 모든 파일을 <code dir="auto">en</code> 키 순서로 정렬하며, 이미 번역된 스테이징 항목을 지웁니다.</td>
+</tr>
+</tbody>
+</table>
 <ol>
 <li><code dir="auto">messages/en.json</code>에 키가 추가되면 → <code dir="auto">npm run i18n:missing</code>으로 스테이징 파일을 다시 생성합니다.</li>
 <li>번역자가 <code dir="auto">messages/_missing_translations_ko.json</code>을 수정하고 PR을 엽니다. 확신이 서지 않는 키는

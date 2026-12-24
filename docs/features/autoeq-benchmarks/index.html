@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>AutoEQ Benchmarks | modernGraphTool Docs</title><link rel="canonical" href="https://potatosalad775.github.io/modernGraphTool/docs/features/autoeq-benchmarks/"/><link rel="alternate" hreflang="en" href="https://potatosalad775.github.io/modernGraphTool/docs/features/autoeq-benchmarks/"/><link rel="alternate" hreflang="ko" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/features/autoeq-benchmarks/"/><link rel="alternate" hreflang="x-default" href="https://potatosalad775.github.io/modernGraphTool/docs/features/autoeq-benchmarks/"/><link rel="sitemap" href="/modernGraphTool/docs/sitemap-index.xml"/><link rel="shortcut icon" href="/modernGraphTool/docs/img/favicon.ico" type="image/x-icon"/><meta name="generator" content="Astro v7.5.2"/><meta name="generator" content="Starlight v0.43.3"/><meta property="og:title" content="AutoEQ Benchmarks"/><meta property="og:type" content="article"/><meta property="og:url" content="https://potatosalad775.github.io/modernGraphTool/docs/features/autoeq-benchmarks/"/><meta property="og:locale" content="en"/><meta property="og:description" content="How turboEQ compares with the CrinGraph optimizer, the older TypeScript one and upstream AutoEq, under the same constraints and on real measurements."/><meta property="og:site_name" content="modernGraphTool Docs"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="How turboEQ compares with the CrinGraph optimizer, the older TypeScript one and upstream AutoEq, under the same constraints and on real measurements."/><meta property="og:image" content="https://potatosalad775.github.io/modernGraphTool/docs/img/mGT-social-card.png"/><script>
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>AutoEQ Benchmarks | modernGraphTool Docs</title><link rel="canonical" href="https://potatosalad775.github.io/modernGraphTool/docs/features/autoeq-benchmarks/"/><link rel="alternate" hreflang="en" href="https://potatosalad775.github.io/modernGraphTool/docs/features/autoeq-benchmarks/"/><link rel="alternate" hreflang="ko" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/features/autoeq-benchmarks/"/><link rel="alternate" hreflang="x-default" href="https://potatosalad775.github.io/modernGraphTool/docs/features/autoeq-benchmarks/"/><link rel="sitemap" href="/modernGraphTool/docs/sitemap-index.xml"/><link rel="shortcut icon" href="/modernGraphTool/docs/img/favicon.ico" type="image/x-icon"/><meta name="generator" content="Astro v7.5.3"/><meta name="generator" content="Starlight v0.43.4"/><meta property="og:title" content="AutoEQ Benchmarks"/><meta property="og:type" content="article"/><meta property="og:url" content="https://potatosalad775.github.io/modernGraphTool/docs/features/autoeq-benchmarks/"/><meta property="og:locale" content="en"/><meta property="og:description" content="How turboEQ compares with the CrinGraph optimizer, the older TypeScript one and upstream AutoEq, under the same constraints and on real measurements."/><meta property="og:site_name" content="modernGraphTool Docs"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="How turboEQ compares with the CrinGraph optimizer, the older TypeScript one and upstream AutoEq, under the same constraints and on real measurements."/><meta property="og:image" content="https://potatosalad775.github.io/modernGraphTool/docs/img/mGT-social-card.png"/><script>
 	(() => {
 		const storedTheme =
 			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
@@ -82,28 +82,28 @@ optimizer, it limits each band and not the whole EQ, so a curve far below the ta
 </ul>
 <div class="sl-heading-wrapper level-h2"><h2 id="the-constraints">The constraints</h2><a class="sl-anchor-link" href="#the-constraints"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “The constraints”</span></a></div>
 <p>Every engine got the same limits on each band:</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Limit</th><th>Value</th></tr></thead><tbody><tr><td>Q</td><td>0.1–10</td></tr><tr><td>Gain</td><td>−20 to +20 dB</td></tr><tr><td>Where a band may sit</td><td>20 Hz–20 kHz</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q</td>
+<td>0.1–10</td>
+</tr>
+<tr>
+<td>Gain</td>
+<td>−20 to +20 dB</td>
+</tr>
+<tr>
+<td>Where a band may sit</td>
+<td>20 Hz–20 kHz</td>
+</tr>
+</tbody>
+</table>
 <p>Some differences between the engines are part of the method and stay:</p>
 <ul>
 <li><strong>CrinGraph has no shelf filters</strong>, so all of its bands are peaking. The others use a low and a
@@ -118,54 +118,54 @@ panel runs treble-safe. The other engines limit each band on its own and nothing
 <code dir="auto">8_PEAKING_WITH_SHELVES</code> preset.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="speed">Speed</h2><a class="sl-anchor-link" href="#speed"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Speed”</span></a></div>
 <p>Median time for one fit, in milliseconds. The last column is the 90th percentile at ten bands.</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Engine</th><th align="right">5 bands</th><th align="right">8 bands</th><th align="right">10 bands</th><th align="right">10 bands, p90</th></tr></thead><tbody><tr><td>CrinGraph</td><td align="right">764</td><td align="right">1,300</td><td align="right">1,620</td><td align="right">1,830</td></tr><tr><td>mGT TypeScript</td><td align="right">916</td><td align="right">2,140</td><td align="right">2,980</td><td align="right">3,490</td></tr><tr><td>turboEQ · Exact match</td><td align="right">1.5</td><td align="right">4.6</td><td align="right">8.5</td><td align="right">16</td></tr><tr><td>turboEQ · Treble-safe</td><td align="right">2.5</td><td align="right">10</td><td align="right">22</td><td align="right">51</td></tr><tr><td>AutoEq (Python)</td><td align="right">46</td><td align="right">113</td><td align="right">181</td><td align="right">271</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Engine</th>
+<th align="right">5 bands</th>
+<th align="right">8 bands</th>
+<th align="right">10 bands</th>
+<th align="right">10 bands, p90</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CrinGraph</td>
+<td align="right">764</td>
+<td align="right">1,300</td>
+<td align="right">1,620</td>
+<td align="right">1,830</td>
+</tr>
+<tr>
+<td>mGT TypeScript</td>
+<td align="right">916</td>
+<td align="right">2,140</td>
+<td align="right">2,980</td>
+<td align="right">3,490</td>
+</tr>
+<tr>
+<td>turboEQ · Exact match</td>
+<td align="right">1.5</td>
+<td align="right">4.6</td>
+<td align="right">8.5</td>
+<td align="right">16</td>
+</tr>
+<tr>
+<td>turboEQ · Treble-safe</td>
+<td align="right">2.5</td>
+<td align="right">10</td>
+<td align="right">22</td>
+<td align="right">51</td>
+</tr>
+<tr>
+<td>AutoEq (Python)</td>
+<td align="right">46</td>
+<td align="right">113</td>
+<td align="right">181</td>
+<td align="right">271</td>
+</tr>
+</tbody>
+</table>
 <p>At eight bands, turboEQ is about 280× faster than CrinGraph and 470× faster than the old optimizer.
 On the same work as AutoEq itself, the curve processing plus the fit, treble-safe is about 11×
 faster than the Python original.</p>
@@ -176,122 +176,122 @@ modernGraphTool runs AutoEQ in a web worker, and the TypeScript fallback runs th
 level offset. Lower is better. Without any EQ, the median error is 3.04 dB across 20 Hz–20 kHz
 and 2.24 dB below 10 kHz.</p>
 <p><strong>Across 20 Hz–20 kHz</strong>, median with the 90th percentile in parentheses:</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Engine</th><th>5 bands</th><th>8 bands</th><th>10 bands</th></tr></thead><tbody><tr><td>CrinGraph</td><td>2.01 (3.04)</td><td>1.47 (2.84)</td><td>1.24 (2.60)</td></tr><tr><td>mGT TypeScript</td><td><strong>1.17</strong> (2.28)</td><td>0.87 (2.01)</td><td>0.76 (1.92)</td></tr><tr><td>turboEQ · Exact match</td><td>1.27 (2.32)</td><td><strong>0.76</strong> (1.47)</td><td><strong>0.49</strong> (1.14)</td></tr><tr><td>turboEQ · Treble-safe</td><td>1.74 (2.64)</td><td>1.65 (2.61)</td><td>1.65 (2.57)</td></tr><tr><td>AutoEq (Python)</td><td>1.78 (2.65)</td><td>1.71 (2.60)</td><td>1.72 (2.63)</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Engine</th>
+<th>5 bands</th>
+<th>8 bands</th>
+<th>10 bands</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CrinGraph</td>
+<td>2.01 (3.04)</td>
+<td>1.47 (2.84)</td>
+<td>1.24 (2.60)</td>
+</tr>
+<tr>
+<td>mGT TypeScript</td>
+<td><strong>1.17</strong> (2.28)</td>
+<td>0.87 (2.01)</td>
+<td>0.76 (1.92)</td>
+</tr>
+<tr>
+<td>turboEQ · Exact match</td>
+<td>1.27 (2.32)</td>
+<td><strong>0.76</strong> (1.47)</td>
+<td><strong>0.49</strong> (1.14)</td>
+</tr>
+<tr>
+<td>turboEQ · Treble-safe</td>
+<td>1.74 (2.64)</td>
+<td>1.65 (2.61)</td>
+<td>1.65 (2.57)</td>
+</tr>
+<tr>
+<td>AutoEq (Python)</td>
+<td>1.78 (2.65)</td>
+<td>1.71 (2.60)</td>
+<td>1.72 (2.63)</td>
+</tr>
+</tbody>
+</table>
 <p><strong>Below 10 kHz</strong>, median. This leaves out the region AutoEq deliberately does not shape:</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Engine</th><th align="right">5 bands</th><th align="right">8 bands</th><th align="right">10 bands</th></tr></thead><tbody><tr><td>CrinGraph</td><td align="right">0.82</td><td align="right"><strong>0.37</strong></td><td align="right">0.27</td></tr><tr><td>mGT TypeScript</td><td align="right"><strong>0.66</strong></td><td align="right">0.50</td><td align="right">0.45</td></tr><tr><td>turboEQ · Exact match</td><td align="right">0.83</td><td align="right">0.43</td><td align="right"><strong>0.24</strong></td></tr><tr><td>turboEQ · Treble-safe</td><td align="right">0.91</td><td align="right">0.81</td><td align="right">0.79</td></tr><tr><td>AutoEq (Python)</td><td align="right">0.93</td><td align="right">0.83</td><td align="right">0.82</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Engine</th>
+<th align="right">5 bands</th>
+<th align="right">8 bands</th>
+<th align="right">10 bands</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CrinGraph</td>
+<td align="right">0.82</td>
+<td align="right"><strong>0.37</strong></td>
+<td align="right">0.27</td>
+</tr>
+<tr>
+<td>mGT TypeScript</td>
+<td align="right"><strong>0.66</strong></td>
+<td align="right">0.50</td>
+<td align="right">0.45</td>
+</tr>
+<tr>
+<td>turboEQ · Exact match</td>
+<td align="right">0.83</td>
+<td align="right">0.43</td>
+<td align="right"><strong>0.24</strong></td>
+</tr>
+<tr>
+<td>turboEQ · Treble-safe</td>
+<td align="right">0.91</td>
+<td align="right">0.81</td>
+<td align="right">0.79</td>
+</tr>
+<tr>
+<td>AutoEq (Python)</td>
+<td align="right">0.93</td>
+<td align="right">0.83</td>
+<td align="right">0.82</td>
+</tr>
+</tbody>
+</table>
 <p><strong>How often the requested band count came back:</strong></p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Engine</th><th align="right">5 bands</th><th align="right">8 bands</th><th align="right">10 bands</th></tr></thead><tbody><tr><td>CrinGraph</td><td align="right">94%</td><td align="right">87%</td><td align="right">65%</td></tr><tr><td>mGT TypeScript</td><td align="right">58%</td><td align="right">22%</td><td align="right">5%</td></tr><tr><td>turboEQ (both modes) and AutoEq</td><td align="right">100%</td><td align="right">100%</td><td align="right">100%</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Engine</th>
+<th align="right">5 bands</th>
+<th align="right">8 bands</th>
+<th align="right">10 bands</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CrinGraph</td>
+<td align="right">94%</td>
+<td align="right">87%</td>
+<td align="right">65%</td>
+</tr>
+<tr>
+<td>mGT TypeScript</td>
+<td align="right">58%</td>
+<td align="right">22%</td>
+<td align="right">5%</td>
+</tr>
+<tr>
+<td>turboEQ (both modes) and AutoEq</td>
+<td align="right">100%</td>
+<td align="right">100%</td>
+<td align="right">100%</td>
+</tr>
+</tbody>
+</table>
 <p>CrinGraph’s search stops once it runs out of candidate peaks and dips. The TypeScript optimizer
 also drops bands it judges ineffective, so its numbers above often come from fewer bands than
 asked.</p>
@@ -305,48 +305,48 @@ seating, so a band aimed exactly at one may miss it on your head.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="boost">Boost</h2><a class="sl-anchor-link" href="#boost"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Boost”</span></a></div>
 <p>The largest boost each EQ applies, in dB, which is what the preamp gives back: an EQ that boosts
 6 dB somewhere plays 6 dB quieter. Median, with the 90th percentile in parentheses:</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Engine</th><th>5 bands</th><th>8 bands</th><th>10 bands</th></tr></thead><tbody><tr><td>CrinGraph</td><td>5.5 (9.5)</td><td>6.3 (10.4)</td><td>6.2 (11.0)</td></tr><tr><td>mGT TypeScript</td><td>5.7 (11.2)</td><td>6.0 (12.3)</td><td>6.2 (13.0)</td></tr><tr><td>turboEQ · Exact match</td><td>6.5 (12.3)</td><td>7.0 (14.8)</td><td>6.9 (15.6)</td></tr><tr><td>turboEQ · Treble-safe</td><td>4.6 (6.5)</td><td>5.0 (6.4)</td><td>5.1 (6.3)</td></tr><tr><td>AutoEq (Python)</td><td>4.6 (6.6)</td><td>4.9 (6.3)</td><td>4.9 (6.3)</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Engine</th>
+<th>5 bands</th>
+<th>8 bands</th>
+<th>10 bands</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CrinGraph</td>
+<td>5.5 (9.5)</td>
+<td>6.3 (10.4)</td>
+<td>6.2 (11.0)</td>
+</tr>
+<tr>
+<td>mGT TypeScript</td>
+<td>5.7 (11.2)</td>
+<td>6.0 (12.3)</td>
+<td>6.2 (13.0)</td>
+</tr>
+<tr>
+<td>turboEQ · Exact match</td>
+<td>6.5 (12.3)</td>
+<td>7.0 (14.8)</td>
+<td>6.9 (15.6)</td>
+</tr>
+<tr>
+<td>turboEQ · Treble-safe</td>
+<td>4.6 (6.5)</td>
+<td>5.0 (6.4)</td>
+<td>5.1 (6.3)</td>
+</tr>
+<tr>
+<td>AutoEq (Python)</td>
+<td>4.6 (6.6)</td>
+<td>4.9 (6.3)</td>
+<td>4.9 (6.3)</td>
+</tr>
+</tbody>
+</table>
 <p>Treble-safe and AutoEq cap the whole EQ at 6 dB. Their bands overshoot the cap a little, but rarely
 by much. The other three engines limit each band and nothing else, so where a measurement falls
 far below the target, usually an IEM whose treble rolls off, they stack bands, and their worst
@@ -368,42 +368,42 @@ answer better on 47 of the 178 curves at five bands, 10 at eight and none at ten
 <p>How different each engine’s EQ is from what upstream AutoEq by jaakkopasanen produces for the
 same measurement, under the same constraints: the RMS difference between the two EQ curves
 over 20 Hz–20 kHz, level offset removed. Median, with the 90th percentile in parentheses.</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Engine</th><th>8 bands</th><th>10 bands</th></tr></thead><tbody><tr><td>CrinGraph</td><td>1.32 (2.20)</td><td>1.33 (2.13)</td></tr><tr><td>mGT TypeScript</td><td>1.37 (2.03)</td><td>1.44 (2.05)</td></tr><tr><td>turboEQ · Exact match</td><td>1.43 (2.07)</td><td>1.59 (2.21)</td></tr><tr><td>turboEQ · Treble-safe</td><td><strong>0.18</strong> (0.53)</td><td><strong>0.19</strong> (0.59)</td></tr><tr><td>AutoEq, run to convergence</td><td>0.07 (0.20)</td><td>0.07 (0.16)</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Engine</th>
+<th>8 bands</th>
+<th>10 bands</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CrinGraph</td>
+<td>1.32 (2.20)</td>
+<td>1.33 (2.13)</td>
+</tr>
+<tr>
+<td>mGT TypeScript</td>
+<td>1.37 (2.03)</td>
+<td>1.44 (2.05)</td>
+</tr>
+<tr>
+<td>turboEQ · Exact match</td>
+<td>1.43 (2.07)</td>
+<td>1.59 (2.21)</td>
+</tr>
+<tr>
+<td>turboEQ · Treble-safe</td>
+<td><strong>0.18</strong> (0.53)</td>
+<td><strong>0.19</strong> (0.59)</td>
+</tr>
+<tr>
+<td>AutoEq, run to convergence</td>
+<td>0.07 (0.20)</td>
+<td>0.07 (0.16)</td>
+</tr>
+</tbody>
+</table>
 <p>The last row compares AutoEq with itself, with and without the preset’s early stopping (<code dir="auto">min_std</code>).
 turboEQ always runs to convergence. Measured against converged AutoEq instead, treble-safe is
 0.15 dB away at eight bands and 0.17 at ten. With the shelves pinned where AutoEq’s presets put
@@ -414,141 +414,141 @@ different target: the curve as the graph shows it.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="headphones">Headphones</h2><a class="sl-anchor-link" href="#headphones"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Headphones”</span></a></div>
 <p>The headphone set is small: 15 curves from seven headphones, six of them one headphone in
 different EQ modes. Treat it as a consistency check rather than a second result. At eight bands:</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Engine</th><th align="right">Median time</th><th align="right">Band count</th><th align="right">20 Hz–20 kHz</th><th align="right">Below 10 kHz</th></tr></thead><tbody><tr><td>CrinGraph</td><td align="right">1.50 s</td><td align="right">100%</td><td align="right">3.22</td><td align="right">0.87</td></tr><tr><td>mGT TypeScript</td><td align="right">1.97 s</td><td align="right">40%</td><td align="right">1.42</td><td align="right">1.05</td></tr><tr><td>turboEQ · Exact match</td><td align="right">3.5 ms</td><td align="right">100%</td><td align="right"><strong>1.32</strong></td><td align="right"><strong>0.80</strong></td></tr><tr><td>turboEQ · Treble-safe</td><td align="right">6.2 ms</td><td align="right">100%</td><td align="right">1.94</td><td align="right">0.99</td></tr><tr><td>AutoEq (Python)</td><td align="right">140 ms</td><td align="right">100%</td><td align="right">2.03</td><td align="right">1.03</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Engine</th>
+<th align="right">Median time</th>
+<th align="right">Band count</th>
+<th align="right">20 Hz–20 kHz</th>
+<th align="right">Below 10 kHz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CrinGraph</td>
+<td align="right">1.50 s</td>
+<td align="right">100%</td>
+<td align="right">3.22</td>
+<td align="right">0.87</td>
+</tr>
+<tr>
+<td>mGT TypeScript</td>
+<td align="right">1.97 s</td>
+<td align="right">40%</td>
+<td align="right">1.42</td>
+<td align="right">1.05</td>
+</tr>
+<tr>
+<td>turboEQ · Exact match</td>
+<td align="right">3.5 ms</td>
+<td align="right">100%</td>
+<td align="right"><strong>1.32</strong></td>
+<td align="right"><strong>0.80</strong></td>
+</tr>
+<tr>
+<td>turboEQ · Treble-safe</td>
+<td align="right">6.2 ms</td>
+<td align="right">100%</td>
+<td align="right">1.94</td>
+<td align="right">0.99</td>
+</tr>
+<tr>
+<td>AutoEq (Python)</td>
+<td align="right">140 ms</td>
+<td align="right">100%</td>
+<td align="right">2.03</td>
+<td align="right">1.03</td>
+</tr>
+</tbody>
+</table>
 <p>Exact match leads at five and ten bands too, across the full band (1.64 against 1.80, and 1.15
 against 1.27). It can follow the narrow peaks and notches of a headphone’s treble, because the
 penalty on steep bands and the extra smoothing AutoEq applies to its target are off in exact mode.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="feature-comparison">Feature comparison</h2><a class="sl-anchor-link" href="#feature-comparison"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Feature comparison”</span></a></div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th></th><th>CrinGraph</th><th>mGT TypeScript (fallback)</th><th>turboEQ in modernGraphTool</th><th>AutoEq (Python)</th></tr></thead><tbody><tr><td>Optimizer</td><td>Greedy candidate search, then grid refinement</td><td>CrinGraph lineage, plus shelves and pruning</td><td>All parameters at once, with analytic gradients</td><td>All parameters at once, SciPy SLSQP</td></tr><tr><td>Filter types</td><td>Peaking</td><td>Peaking, low and high shelf</td><td>Peaking, low and high shelf placed by the fit</td><td>Peaking, shelves (its presets pin them)</td></tr><tr><td>Returns the band count</td><td>Often fewer</td><td>Often fewer</td><td>Always</td><td>Always</td></tr><tr><td>Ranges</td><td>Clamped after the fit</td><td>Limit the search</td><td>Bounds inside the optimizer</td><td>Bounds inside the optimizer</td></tr><tr><td>Sharp filters</td><td>Allowed</td><td>Allowed</td><td>Exact match: allowed. Treble-safe: penalized</td><td>Penalized above ~18 dB/octave</td></tr><tr><td>Level alignment</td><td>Whatever the graph’s normalization gives</td><td>Pinned at 1 kHz</td><td>Minimum mean error, 100 Hz–10 kHz</td><td>Minimum mean error, 100 Hz–10 kHz</td></tr><tr><td>Treble</td><td>First pass skips above 7 kHz</td><td>Fitted like everything else</td><td>Exact match: full shape. Treble-safe: AutoEq’s handling</td><td>Smoothed, level only above 10 kHz</td></tr><tr><td>Boost limit</td><td>Per band</td><td>Per band</td><td>Exact match: per band. Treble-safe: whole EQ, 6 dB</td><td>Whole EQ, 6 dB by default</td></tr><tr><td>Graphic EQ presets</td><td>No</td><td>No</td><td>Yes, gain only on the preset’s bands</td><td>Yes, fixed-band EQ</td></tr><tr><td>Runs</td><td>Page’s main thread</td><td>Web worker</td><td>Web worker, WebAssembly (about 37 KB gzipped)</td><td>Python</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>CrinGraph</th>
+<th>mGT TypeScript (fallback)</th>
+<th>turboEQ in modernGraphTool</th>
+<th>AutoEq (Python)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Optimizer</td>
+<td>Greedy candidate search, then grid refinement</td>
+<td>CrinGraph lineage, plus shelves and pruning</td>
+<td>All parameters at once, with analytic gradients</td>
+<td>All parameters at once, SciPy SLSQP</td>
+</tr>
+<tr>
+<td>Filter types</td>
+<td>Peaking</td>
+<td>Peaking, low and high shelf</td>
+<td>Peaking, low and high shelf placed by the fit</td>
+<td>Peaking, shelves (its presets pin them)</td>
+</tr>
+<tr>
+<td>Returns the band count</td>
+<td>Often fewer</td>
+<td>Often fewer</td>
+<td>Always</td>
+<td>Always</td>
+</tr>
+<tr>
+<td>Ranges</td>
+<td>Clamped after the fit</td>
+<td>Limit the search</td>
+<td>Bounds inside the optimizer</td>
+<td>Bounds inside the optimizer</td>
+</tr>
+<tr>
+<td>Sharp filters</td>
+<td>Allowed</td>
+<td>Allowed</td>
+<td>Exact match: allowed. Treble-safe: penalized</td>
+<td>Penalized above ~18 dB/octave</td>
+</tr>
+<tr>
+<td>Level alignment</td>
+<td>Whatever the graph’s normalization gives</td>
+<td>Pinned at 1 kHz</td>
+<td>Minimum mean error, 100 Hz–10 kHz</td>
+<td>Minimum mean error, 100 Hz–10 kHz</td>
+</tr>
+<tr>
+<td>Treble</td>
+<td>First pass skips above 7 kHz</td>
+<td>Fitted like everything else</td>
+<td>Exact match: full shape. Treble-safe: AutoEq’s handling</td>
+<td>Smoothed, level only above 10 kHz</td>
+</tr>
+<tr>
+<td>Boost limit</td>
+<td>Per band</td>
+<td>Per band</td>
+<td>Exact match: per band. Treble-safe: whole EQ, 6 dB</td>
+<td>Whole EQ, 6 dB by default</td>
+</tr>
+<tr>
+<td>Graphic EQ presets</td>
+<td>No</td>
+<td>No</td>
+<td>Yes, gain only on the preset’s bands</td>
+<td>Yes, fixed-band EQ</td>
+</tr>
+<tr>
+<td>Runs</td>
+<td>Page’s main thread</td>
+<td>Web worker</td>
+<td>Web worker, WebAssembly (about 37 KB gzipped)</td>
+<td>Python</td>
+</tr>
+</tbody>
+</table>
 <div class="sl-heading-wrapper level-h2"><h2 id="how-this-was-measured">How this was measured</h2><a class="sl-anchor-link" href="#how-this-was-measured"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “How this was measured”</span></a></div>
 <ul>
 <li><strong>Data.</strong> The measurements of <a href="https://silicagel.squig.link">silicagel.squig.link</a> database.

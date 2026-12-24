@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>CDN 배포 | modernGraphTool 문서</title><link rel="canonical" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-admins/deployment/cdn/"/><link rel="alternate" hreflang="en" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/deployment/cdn/"/><link rel="alternate" hreflang="ko" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-admins/deployment/cdn/"/><link rel="alternate" hreflang="x-default" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/deployment/cdn/"/><link rel="sitemap" href="/modernGraphTool/docs/sitemap-index.xml"/><link rel="shortcut icon" href="/modernGraphTool/docs/img/favicon.ico" type="image/x-icon"/><meta name="generator" content="Astro v7.5.2"/><meta name="generator" content="Starlight v0.43.3"/><meta property="og:title" content="CDN 배포"/><meta property="og:type" content="article"/><meta property="og:url" content="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-admins/deployment/cdn/"/><meta property="og:locale" content="ko"/><meta property="og:site_name" content="modernGraphTool 문서"/><meta name="twitter:card" content="summary_large_image"/><meta property="og:image" content="https://potatosalad775.github.io/modernGraphTool/docs/img/mGT-social-card.png"/><script>
+<!DOCTYPE html><html lang="ko" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>CDN 배포 | modernGraphTool 문서</title><link rel="canonical" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-admins/deployment/cdn/"/><link rel="alternate" hreflang="en" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/deployment/cdn/"/><link rel="alternate" hreflang="ko" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-admins/deployment/cdn/"/><link rel="alternate" hreflang="x-default" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/deployment/cdn/"/><link rel="sitemap" href="/modernGraphTool/docs/sitemap-index.xml"/><link rel="shortcut icon" href="/modernGraphTool/docs/img/favicon.ico" type="image/x-icon"/><meta name="generator" content="Astro v7.5.3"/><meta name="generator" content="Starlight v0.43.4"/><meta property="og:title" content="CDN 배포"/><meta property="og:type" content="article"/><meta property="og:url" content="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-admins/deployment/cdn/"/><meta property="og:locale" content="ko"/><meta property="og:site_name" content="modernGraphTool 문서"/><meta name="twitter:card" content="summary_large_image"/><meta property="og:image" content="https://potatosalad775.github.io/modernGraphTool/docs/img/mGT-social-card.png"/><script>
 	(() => {
 		const storedTheme =
 			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
@@ -175,42 +175,42 @@
 <p>로더는 URL에서 배포 경로를 자동으로 감지하려고 시도하지만, 자동 감지는 도메인 루트 배포에만 잘 들어맞습니다. 이유를 살펴보겠습니다.</p>
 <p>방문자가 <code dir="auto">https://example.com/headphones/</code>를 열면 브라우저의 <code dir="auto">window.location.pathname</code>은 <code dir="auto">/headphones/</code>입니다. <code dir="auto">/headphones/index.html</code>이 <strong>아닙니다</strong>. 서버가 기본으로 <code dir="auto">index.html</code>을 제공하더라도 URL 바에는 디렉터리가 표시되죠. 로더는 pathname이 <code dir="auto">.html</code>로 끝나는지 확인하고, 그렇지 않으면 앱이 도메인 루트에 호스팅된다고 가정해 빈 base path를 씁니다. 이 전제는 <code dir="auto">example.com/</code>에는 맞지만 <code dir="auto">example.com/headphones/</code>에는 어긋나고, <code dir="auto">example.com/headphones/share/abc</code> 같은 모든 공유 링크 딥 라우트에서도 어긋납니다.</p>
 <p>실제 결과는 다음과 같습니다.</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>배포</th><th>자동 감지된 base</th><th>정확한가?</th><th>조치</th></tr></thead><tbody><tr><td><code dir="auto">example.com/</code></td><td><code dir="auto">""</code></td><td>맞음</td><td><code dir="auto">BASE_PATH</code>를 비워 둠</td></tr><tr><td><code dir="auto">example.com/headphones/</code></td><td><code dir="auto">""</code></td><td><strong>아님 — <code dir="auto">/headphones</code>여야 함</strong></td><td><code dir="auto">BASE_PATH: "/headphones"</code> 설정</td></tr><tr><td><code dir="auto">example.com/headphones/share/abc</code></td><td><code dir="auto">""</code></td><td><strong>아님 — <code dir="auto">/headphones</code>여야 함</strong></td><td><code dir="auto">BASE_PATH: "/headphones"</code> 설정</td></tr><tr><td><code dir="auto">example.com/headphones/cdn-index.html</code></td><td><code dir="auto">/headphones</code></td><td>맞음</td><td>(다만 아무도 이 URL로 직접 들어오지는 않습니다. 설치 가이드는 파일 이름을 바꾸도록 안내하니까요.)</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>배포</th>
+<th>자동 감지된 base</th>
+<th>정확한가?</th>
+<th>조치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">example.com/</code></td>
+<td><code dir="auto">""</code></td>
+<td>맞음</td>
+<td><code dir="auto">BASE_PATH</code>를 비워 둠</td>
+</tr>
+<tr>
+<td><code dir="auto">example.com/headphones/</code></td>
+<td><code dir="auto">""</code></td>
+<td><strong>아님 — <code dir="auto">/headphones</code>여야 함</strong></td>
+<td><code dir="auto">BASE_PATH: "/headphones"</code> 설정</td>
+</tr>
+<tr>
+<td><code dir="auto">example.com/headphones/share/abc</code></td>
+<td><code dir="auto">""</code></td>
+<td><strong>아님 — <code dir="auto">/headphones</code>여야 함</strong></td>
+<td><code dir="auto">BASE_PATH: "/headphones"</code> 설정</td>
+</tr>
+<tr>
+<td><code dir="auto">example.com/headphones/cdn-index.html</code></td>
+<td><code dir="auto">/headphones</code></td>
+<td>맞음</td>
+<td>(다만 아무도 이 URL로 직접 들어오지는 않습니다. 설치 가이드는 파일 이름을 바꾸도록 안내하니까요.)</td>
+</tr>
+</tbody>
+</table>
 <p>요약하면 <strong>사이트가 도메인 루트에 있지 않다면 <code dir="auto">BASE_PATH</code>를 설정하세요.</strong> 이를 빠뜨렸을 때 흔히 나타나는 증상은, 홈 URL을 방문하면 페이지는 정상 로드되지만 공유 링크는 모조리 404가 되는 것입니다. 정확한 감지 규칙이 궁금하다면 로더 로직이 <a href="https://github.com/potatosalad775/modernGraphTool/blob/main/cdn/loader.js">cdn/loader.js</a>에 들어 있습니다.</p>
 <aside aria-label="squig.link 운영자라면" class="starlight-aside starlight-aside--tip"><p class="starlight-aside__title" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="starlight-aside__icon"><path fill-rule="evenodd" d="M1.44 8.855v-.001l3.527-3.516c.34-.344.802-.541 1.285-.548h6.649l.947-.947c3.07-3.07 6.207-3.072 7.62-2.868a1.821 1.821 0 0 1 1.557 1.557c.204 1.413.203 4.55-2.868 7.62l-.946.946v6.649a1.845 1.845 0 0 1-.549 1.286l-3.516 3.528a1.844 1.844 0 0 1-3.11-.944l-.858-4.275-4.52-4.52-2.31-.463-1.964-.394A1.847 1.847 0 0 1 .98 10.693a1.843 1.843 0 0 1 .46-1.838Zm5.379 2.017-3.873-.776L6.32 6.733h4.638l-4.14 4.14Zm8.403-5.655c2.459-2.46 4.856-2.463 5.89-2.33.134 1.035.13 3.432-2.329 5.891l-6.71 6.71-3.561-3.56 6.71-6.711Zm-1.318 15.837-.776-3.873 4.14-4.14v4.639l-3.364 3.374Z" clip-rule="evenodd"></path><path d="M9.318 18.345a.972.972 0 0 0-1.86-.561c-.482 1.435-1.687 2.204-2.934 2.619a8.22 8.22 0 0 1-1.23.302c.062-.365.157-.79.303-1.229.415-1.247 1.184-2.452 2.62-2.935a.971.971 0 1 0-.62-1.842c-.12.04-.236.084-.35.13-2.02.828-3.012 2.588-3.493 4.033a10.383 10.383 0 0 0-.51 2.845l-.001.016v.063c0 .536.434.972.97.972H2.24a7.21 7.21 0 0 0 .878-.065c.527-.063 1.248-.19 2.02-.447 1.445-.48 3.205-1.472 4.033-3.494a5.828 5.828 0 0 0 .147-.407Z"></path></svg>squig.link 운영자라면</p><div class="starlight-aside__content"><p>squig.link 사용자에게는 각자 <code dir="auto">&#x3C;username>.squig.link</code> 서브도메인이 주어지며, 루트와 그 아래 만든 모든 하위 디렉터리에 자유롭게 접근할 수 있습니다. 흔한 패턴은 같은 서브도메인 위에 modernGraphTool 인스턴스 <strong>두 개</strong>를 운영하는 것입니다.</p><ul>
 <li><code dir="auto">&#x3C;username>.squig.link/</code> — 보통 이어폰 데이터베이스. 서브도메인 루트에 있으니 이 인스턴스는 <strong><code dir="auto">BASE_PATH</code>를 설정하지 않습니다</strong>.</li>

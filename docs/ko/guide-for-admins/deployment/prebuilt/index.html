@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>사전 빌드 릴리스 | modernGraphTool 문서</title><link rel="canonical" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-admins/deployment/prebuilt/"/><link rel="alternate" hreflang="en" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/deployment/prebuilt/"/><link rel="alternate" hreflang="ko" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-admins/deployment/prebuilt/"/><link rel="alternate" hreflang="x-default" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/deployment/prebuilt/"/><link rel="sitemap" href="/modernGraphTool/docs/sitemap-index.xml"/><link rel="shortcut icon" href="/modernGraphTool/docs/img/favicon.ico" type="image/x-icon"/><meta name="generator" content="Astro v7.5.2"/><meta name="generator" content="Starlight v0.43.3"/><meta property="og:title" content="사전 빌드 릴리스"/><meta property="og:type" content="article"/><meta property="og:url" content="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-admins/deployment/prebuilt/"/><meta property="og:locale" content="ko"/><meta property="og:site_name" content="modernGraphTool 문서"/><meta name="twitter:card" content="summary_large_image"/><meta property="og:image" content="https://potatosalad775.github.io/modernGraphTool/docs/img/mGT-social-card.png"/><script>
+<!DOCTYPE html><html lang="ko" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>사전 빌드 릴리스 | modernGraphTool 문서</title><link rel="canonical" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-admins/deployment/prebuilt/"/><link rel="alternate" hreflang="en" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/deployment/prebuilt/"/><link rel="alternate" hreflang="ko" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-admins/deployment/prebuilt/"/><link rel="alternate" hreflang="x-default" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/deployment/prebuilt/"/><link rel="sitemap" href="/modernGraphTool/docs/sitemap-index.xml"/><link rel="shortcut icon" href="/modernGraphTool/docs/img/favicon.ico" type="image/x-icon"/><meta name="generator" content="Astro v7.5.3"/><meta name="generator" content="Starlight v0.43.4"/><meta property="og:title" content="사전 빌드 릴리스"/><meta property="og:type" content="article"/><meta property="og:url" content="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-admins/deployment/prebuilt/"/><meta property="og:locale" content="ko"/><meta property="og:site_name" content="modernGraphTool 문서"/><meta name="twitter:card" content="summary_large_image"/><meta property="og:image" content="https://potatosalad775.github.io/modernGraphTool/docs/img/mGT-social-card.png"/><script>
 	(() => {
 		const storedTheme =
 			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
@@ -94,24 +94,24 @@
 <li><strong>텍스트 형식</strong>(HTML, CSS, JavaScript, JSON, SVG, WebAssembly)은 <code dir="auto">mod_brotli</code> / <code dir="auto">mod_deflate</code>가 있으면 Brotli와 gzip으로 압축됩니다.</li>
 </ul>
 <p>다른 서버에서도 같은 세 가지가 필요합니다. 경로는 배포하는 폴더 기준입니다.</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>경로</th><th><code dir="auto">Cache-Control</code></th></tr></thead><tbody><tr><td><code dir="auto">_app/immutable/*</code></td><td><code dir="auto">public, max-age=31536000, immutable</code></td></tr><tr><td><code dir="auto">index.html</code>, <code dir="auto">config.js</code>, <code dir="auto">theme.css</code>, <code dir="auto">_app/version.json</code>, <code dir="auto">data/*</code></td><td><code dir="auto">no-cache</code></td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>경로</th>
+<th><code dir="auto">Cache-Control</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">_app/immutable/*</code></td>
+<td><code dir="auto">public, max-age=31536000, immutable</code></td>
+</tr>
+<tr>
+<td><code dir="auto">index.html</code>, <code dir="auto">config.js</code>, <code dir="auto">theme.css</code>, <code dir="auto">_app/version.json</code>, <code dir="auto">data/*</code></td>
+<td><code dir="auto">no-cache</code></td>
+</tr>
+</tbody>
+</table>
 <p>nginx에서는 <code dir="auto">root</code>로 사이트를 서빙하는 <code dir="auto">server</code> 블록 안에 다음을 넣습니다.</p>
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="nginx"><code><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">gzip </span><span style="--0:#82AAFF;--1:#3B61B0">on</span><span style="--0:#D6DEEB;--1:#403F53">;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">gzip_types </span><span style="--0:#D6DEEB;--1:#403F53">text/css text/plain application/javascript application/json image/svg+xml application/wasm;</span></div></div><div class="ec-line"><div class="code">
 </div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">location</span><span style="--0:#D6DEEB;--1:#403F53"> /_app/immutable/ {</span></div></div><div class="ec-line"><div class="code"><span class="indent"> <span style="--0:#C792EA;--1:#8844AE"> </span></span><span style="--0:#C792EA;--1:#8844AE">add_header </span><span style="--0:#D6DEEB;--1:#403F53">Cache-Control </span><span style="--0:#ECC48D;--1:#984E4D">"public, max-age=31536000, immutable"</span><span style="--0:#D6DEEB;--1:#403F53">;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">location</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#7FDBCA;--1:#096E72">~</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#5CA7E4;--1:#3A688F">^/(index\.html|config\.js|theme\.css|_app/version\.json)$ </span><span style="--0:#D6DEEB;--1:#403F53">{</span></div></div><div class="ec-line"><div class="code"><span class="indent"> <span style="--0:#C792EA;--1:#8844AE"> </span></span><span style="--0:#C792EA;--1:#8844AE">add_header </span><span style="--0:#D6DEEB;--1:#403F53">Cache-Control </span><span style="--0:#ECC48D;--1:#984E4D">"no-cache"</span><span style="--0:#D6DEEB;--1:#403F53">;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">location</span><span style="--0:#D6DEEB;--1:#403F53"> /data/ {</span></div></div><div class="ec-line"><div class="code"><span class="indent"> <span style="--0:#C792EA;--1:#8844AE"> </span></span><span style="--0:#C792EA;--1:#8844AE">add_header </span><span style="--0:#D6DEEB;--1:#403F53">Cache-Control </span><span style="--0:#ECC48D;--1:#984E4D">"no-cache"</span><span style="--0:#D6DEEB;--1:#403F53">;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">location</span><span style="--0:#D6DEEB;--1:#403F53"> / {</span></div></div><div class="ec-line"><div class="code"><span class="indent"> <span style="--0:#C792EA;--1:#8844AE"> </span></span><span style="--0:#C792EA;--1:#8844AE">try_files </span><span style="--0:#D6DEEB;--1:#403F53">$</span><span style="--0:#C5E478;--1:#3B61B0">uri</span><span style="--0:#D6DEEB;--1:#403F53"> $</span><span style="--0:#C5E478;--1:#3B61B0">uri</span><span style="--0:#D6DEEB;--1:#403F53">/ /index.html;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="클립보드로 복사" data-copied="복사 완료!" data-code="gzip on;gzip_types text/css text/plain application/javascript application/json image/svg+xml application/wasm;location /_app/immutable/ {  add_header Cache-Control &#x22;public, max-age=31536000, immutable&#x22;;}location ~ ^/(index\.html|config\.js|theme\.css|_app/version\.json)$ {  add_header Cache-Control &#x22;no-cache&#x22;;}location /data/ {  add_header Cache-Control &#x22;no-cache&#x22;;}location / {  try_files $uri $uri/ /index.html;}"><div></div></button></div></figure></div>

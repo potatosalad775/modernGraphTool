@@ -1,1 +1,0 @@
-import{a as e,l as t}from"./atA8xN7g.js";var n=class{metadata;tokenizer;options;constructor(t,n,r){e(r),this.metadata=t,this.tokenizer=n,this.options=r}readToken(e,n){return t(this.tokenizer,e,this.options,n)}};export{n as t};

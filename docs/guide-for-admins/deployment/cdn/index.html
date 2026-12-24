@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>CDN Deployment | modernGraphTool Docs</title><link rel="canonical" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/deployment/cdn/"/><link rel="alternate" hreflang="en" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/deployment/cdn/"/><link rel="alternate" hreflang="ko" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-admins/deployment/cdn/"/><link rel="alternate" hreflang="x-default" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/deployment/cdn/"/><link rel="sitemap" href="/modernGraphTool/docs/sitemap-index.xml"/><link rel="shortcut icon" href="/modernGraphTool/docs/img/favicon.ico" type="image/x-icon"/><meta name="generator" content="Astro v7.5.2"/><meta name="generator" content="Starlight v0.43.3"/><meta property="og:title" content="CDN Deployment"/><meta property="og:type" content="article"/><meta property="og:url" content="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/deployment/cdn/"/><meta property="og:locale" content="en"/><meta property="og:site_name" content="modernGraphTool Docs"/><meta name="twitter:card" content="summary_large_image"/><meta property="og:image" content="https://potatosalad775.github.io/modernGraphTool/docs/img/mGT-social-card.png"/><script>
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>CDN Deployment | modernGraphTool Docs</title><link rel="canonical" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/deployment/cdn/"/><link rel="alternate" hreflang="en" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/deployment/cdn/"/><link rel="alternate" hreflang="ko" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-admins/deployment/cdn/"/><link rel="alternate" hreflang="x-default" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/deployment/cdn/"/><link rel="sitemap" href="/modernGraphTool/docs/sitemap-index.xml"/><link rel="shortcut icon" href="/modernGraphTool/docs/img/favicon.ico" type="image/x-icon"/><meta name="generator" content="Astro v7.5.3"/><meta name="generator" content="Starlight v0.43.4"/><meta property="og:title" content="CDN Deployment"/><meta property="og:type" content="article"/><meta property="og:url" content="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/deployment/cdn/"/><meta property="og:locale" content="en"/><meta property="og:site_name" content="modernGraphTool Docs"/><meta name="twitter:card" content="summary_large_image"/><meta property="og:image" content="https://potatosalad775.github.io/modernGraphTool/docs/img/mGT-social-card.png"/><script>
 	(() => {
 		const storedTheme =
 			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
@@ -175,42 +175,42 @@ No trailing slash. If your site is served at the root of its (sub)domain — e.g
 <p>The loader tries to auto-detect the deployment path from the URL, but the auto-detection only works for root-of-domain deployments. Here’s why.</p>
 <p>When a visitor opens <code dir="auto">https://example.com/headphones/</code>, the browser’s <code dir="auto">window.location.pathname</code> is <code dir="auto">/headphones/</code> — <strong>not</strong> <code dir="auto">/headphones/index.html</code>. Even though the server serves <code dir="auto">index.html</code> by default, the URL bar shows the directory. The loader checks whether the pathname ends in <code dir="auto">.html</code>; if it doesn’t, the loader assumes the app is hosted at the domain root and uses an empty base path. That’s fine for <code dir="auto">example.com/</code> but wrong for <code dir="auto">example.com/headphones/</code>, and it’s wrong for every share-link deep route like <code dir="auto">example.com/headphones/share/abc</code>.</p>
 <p>The practical result:</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Deployment</th><th>Auto-detected base</th><th>Correct?</th><th>Action</th></tr></thead><tbody><tr><td><code dir="auto">example.com/</code></td><td><code dir="auto">""</code></td><td>Yes</td><td>Leave <code dir="auto">BASE_PATH</code> unset</td></tr><tr><td><code dir="auto">example.com/headphones/</code></td><td><code dir="auto">""</code></td><td><strong>No — should be <code dir="auto">/headphones</code></strong></td><td>Set <code dir="auto">BASE_PATH: "/headphones"</code></td></tr><tr><td><code dir="auto">example.com/headphones/share/abc</code></td><td><code dir="auto">""</code></td><td><strong>No — should be <code dir="auto">/headphones</code></strong></td><td>Set <code dir="auto">BASE_PATH: "/headphones"</code></td></tr><tr><td><code dir="auto">example.com/headphones/cdn-index.html</code></td><td><code dir="auto">/headphones</code></td><td>Yes</td><td>(But nobody visits this URL — the install instructions tell you to rename the file.)</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Deployment</th>
+<th>Auto-detected base</th>
+<th>Correct?</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">example.com/</code></td>
+<td><code dir="auto">""</code></td>
+<td>Yes</td>
+<td>Leave <code dir="auto">BASE_PATH</code> unset</td>
+</tr>
+<tr>
+<td><code dir="auto">example.com/headphones/</code></td>
+<td><code dir="auto">""</code></td>
+<td><strong>No — should be <code dir="auto">/headphones</code></strong></td>
+<td>Set <code dir="auto">BASE_PATH: "/headphones"</code></td>
+</tr>
+<tr>
+<td><code dir="auto">example.com/headphones/share/abc</code></td>
+<td><code dir="auto">""</code></td>
+<td><strong>No — should be <code dir="auto">/headphones</code></strong></td>
+<td>Set <code dir="auto">BASE_PATH: "/headphones"</code></td>
+</tr>
+<tr>
+<td><code dir="auto">example.com/headphones/cdn-index.html</code></td>
+<td><code dir="auto">/headphones</code></td>
+<td>Yes</td>
+<td>(But nobody visits this URL — the install instructions tell you to rename the file.)</td>
+</tr>
+</tbody>
+</table>
 <p>So: <strong>if your site is not at the domain root, set <code dir="auto">BASE_PATH</code>.</strong> The typical symptom of forgetting is that the page loads fine when users visit the home URL, but any share link 404s. The relevant loader logic lives in <a href="https://github.com/potatosalad775/modernGraphTool/blob/main/cdn/loader.js">cdn/loader.js</a> if you want to read the exact detection rules.</p>
 <aside aria-label="squig.link operators" class="starlight-aside starlight-aside--tip"><p class="starlight-aside__title" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="starlight-aside__icon"><path fill-rule="evenodd" d="M1.44 8.855v-.001l3.527-3.516c.34-.344.802-.541 1.285-.548h6.649l.947-.947c3.07-3.07 6.207-3.072 7.62-2.868a1.821 1.821 0 0 1 1.557 1.557c.204 1.413.203 4.55-2.868 7.62l-.946.946v6.649a1.845 1.845 0 0 1-.549 1.286l-3.516 3.528a1.844 1.844 0 0 1-3.11-.944l-.858-4.275-4.52-4.52-2.31-.463-1.964-.394A1.847 1.847 0 0 1 .98 10.693a1.843 1.843 0 0 1 .46-1.838Zm5.379 2.017-3.873-.776L6.32 6.733h4.638l-4.14 4.14Zm8.403-5.655c2.459-2.46 4.856-2.463 5.89-2.33.134 1.035.13 3.432-2.329 5.891l-6.71 6.71-3.561-3.56 6.71-6.711Zm-1.318 15.837-.776-3.873 4.14-4.14v4.639l-3.364 3.374Z" clip-rule="evenodd"></path><path d="M9.318 18.345a.972.972 0 0 0-1.86-.561c-.482 1.435-1.687 2.204-2.934 2.619a8.22 8.22 0 0 1-1.23.302c.062-.365.157-.79.303-1.229.415-1.247 1.184-2.452 2.62-2.935a.971.971 0 1 0-.62-1.842c-.12.04-.236.084-.35.13-2.02.828-3.012 2.588-3.493 4.033a10.383 10.383 0 0 0-.51 2.845l-.001.016v.063c0 .536.434.972.97.972H2.24a7.21 7.21 0 0 0 .878-.065c.527-.063 1.248-.19 2.02-.447 1.445-.48 3.205-1.472 4.033-3.494a5.828 5.828 0 0 0 .147-.407Z"></path></svg>squig.link operators</p><div class="starlight-aside__content"><p>Each squig.link user gets their own subdomain — <code dir="auto">&#x3C;username>.squig.link</code> — and has full access to the root plus any subdirectories they create. The common pattern is to run <strong>two</strong> modernGraphTool instances on the same subdomain:</p><ul>
 <li><code dir="auto">&#x3C;username>.squig.link/</code> — usually the earphones database. This is at the subdomain root, so <strong>leave <code dir="auto">BASE_PATH</code> unset</strong> for this instance.</li>

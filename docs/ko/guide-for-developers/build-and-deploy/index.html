@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>빌드 및 배포 내부 구조 | modernGraphTool 문서</title><link rel="canonical" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-developers/build-and-deploy/"/><link rel="alternate" hreflang="en" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-developers/build-and-deploy/"/><link rel="alternate" hreflang="ko" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-developers/build-and-deploy/"/><link rel="alternate" hreflang="x-default" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-developers/build-and-deploy/"/><link rel="sitemap" href="/modernGraphTool/docs/sitemap-index.xml"/><link rel="shortcut icon" href="/modernGraphTool/docs/img/favicon.ico" type="image/x-icon"/><meta name="generator" content="Astro v7.5.2"/><meta name="generator" content="Starlight v0.43.3"/><meta property="og:title" content="빌드 및 배포 내부 구조"/><meta property="og:type" content="article"/><meta property="og:url" content="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-developers/build-and-deploy/"/><meta property="og:locale" content="ko"/><meta property="og:site_name" content="modernGraphTool 문서"/><meta name="twitter:card" content="summary_large_image"/><meta property="og:image" content="https://potatosalad775.github.io/modernGraphTool/docs/img/mGT-social-card.png"/><script>
+<!DOCTYPE html><html lang="ko" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>빌드 및 배포 내부 구조 | modernGraphTool 문서</title><link rel="canonical" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-developers/build-and-deploy/"/><link rel="alternate" hreflang="en" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-developers/build-and-deploy/"/><link rel="alternate" hreflang="ko" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-developers/build-and-deploy/"/><link rel="alternate" hreflang="x-default" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-developers/build-and-deploy/"/><link rel="sitemap" href="/modernGraphTool/docs/sitemap-index.xml"/><link rel="shortcut icon" href="/modernGraphTool/docs/img/favicon.ico" type="image/x-icon"/><meta name="generator" content="Astro v7.5.3"/><meta name="generator" content="Starlight v0.43.4"/><meta property="og:title" content="빌드 및 배포 내부 구조"/><meta property="og:type" content="article"/><meta property="og:url" content="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-developers/build-and-deploy/"/><meta property="og:locale" content="ko"/><meta property="og:site_name" content="modernGraphTool 문서"/><meta name="twitter:card" content="summary_large_image"/><meta property="og:image" content="https://potatosalad775.github.io/modernGraphTool/docs/img/mGT-social-card.png"/><script>
 	(() => {
 		const storedTheme =
 			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
@@ -60,32 +60,32 @@
 싶다면 <a href="/modernGraphTool/docs/ko/guide-for-admins/setup-env/">운영자 가이드 → 배포 방식 고르기</a>를 보세요. 이 문서는 빌드
 자체가 어떻게 동작하는지를 다룹니다.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="outputs">산출물</h2><a class="sl-anchor-link" href="#outputs"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>섹션 제목: “산출물”</span></a></div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>명령어</th><th>산출물</th><th>내용</th></tr></thead><tbody><tr><td><code dir="auto">npm run build</code></td><td><code dir="auto">dist/</code></td><td>정적 SPA. 사전 렌더링되며 <code dir="auto">.htaccess</code>로 SPA 폴백 제공</td></tr><tr><td><code dir="auto">npm run build:cdn</code></td><td><code dir="auto">dist-cdn/</code></td><td>jsDelivr에 올린 애셋을 불러오는 얇은 로더</td></tr><tr><td><code dir="auto">npm run build:site-template</code></td><td><code dir="auto">dist-site-template/</code></td><td>GitHub Pages 템플릿 저장소</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>명령어</th>
+<th>산출물</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">npm run build</code></td>
+<td><code dir="auto">dist/</code></td>
+<td>정적 SPA. 사전 렌더링되며 <code dir="auto">.htaccess</code>로 SPA 폴백 제공</td>
+</tr>
+<tr>
+<td><code dir="auto">npm run build:cdn</code></td>
+<td><code dir="auto">dist-cdn/</code></td>
+<td>jsDelivr에 올린 애셋을 불러오는 얇은 로더</td>
+</tr>
+<tr>
+<td><code dir="auto">npm run build:site-template</code></td>
+<td><code dir="auto">dist-site-template/</code></td>
+<td>GitHub Pages 템플릿 저장소</td>
+</tr>
+</tbody>
+</table>
 <p>CDN 빌드는 얇은 <code dir="auto">cdn-index.html</code> 로더와 <code dir="auto">cdn/loader.js</code>를 생성합니다. <code dir="auto">_app/</code> URL을 바꾸려면
 <code dir="auto">MGT_CDN_BASE</code>를 설정하세요.</p>
 <p><code dir="auto">scripts/generate-boot-manifest.js</code>는 <code dir="auto">boot.json</code>을 만듭니다. 진입 URL과 함께, <code dir="auto">_app/</code> 아래 모든
@@ -123,32 +123,32 @@ SvelteKit 3부터는 앱 청크를 불러와 실행한 뒤에야 라우터가 �
 <div class="sl-heading-wrapper level-h2"><h2 id="the-recommended-security-headers">권장 보안 헤더</h2><a class="sl-anchor-link" href="#the-recommended-security-headers"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>섹션 제목: “권장 보안 헤더”</span></a></div>
 <p><code dir="auto">scripts/csp.js</code>는 릴리스에 꺼진 상태로 들어가는 Content-Security-Policy를 만듭니다. 운영자가 실제로
 서비스할 페이지의 인라인 스크립트를 해시해서 <code dir="auto">__CSP__</code> 토큰을 채웁니다.</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>빌드</th><th>해시하는 페이지</th><th>기록되는 곳</th></tr></thead><tbody><tr><td><code dir="auto">npm run build</code></td><td><code dir="auto">dist/index.html</code></td><td><code dir="auto">dist/.htaccess</code></td></tr><tr><td><code dir="auto">npm run build:cdn</code></td><td><code dir="auto">cdn-index.html</code></td><td><code dir="auto">dist-cdn/.htaccess</code>, <code dir="auto">cdn-index.html</code>의 meta</td></tr><tr><td><code dir="auto">npm run build:site-template</code></td><td><code dir="auto">site-template/index.html</code></td><td>해당 페이지의 meta</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>빌드</th>
+<th>해시하는 페이지</th>
+<th>기록되는 곳</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">npm run build</code></td>
+<td><code dir="auto">dist/index.html</code></td>
+<td><code dir="auto">dist/.htaccess</code></td>
+</tr>
+<tr>
+<td><code dir="auto">npm run build:cdn</code></td>
+<td><code dir="auto">cdn-index.html</code></td>
+<td><code dir="auto">dist-cdn/.htaccess</code>, <code dir="auto">cdn-index.html</code>의 meta</td>
+</tr>
+<tr>
+<td><code dir="auto">npm run build:site-template</code></td>
+<td><code dir="auto">site-template/index.html</code></td>
+<td>해당 페이지의 meta</td>
+</tr>
+</tbody>
+</table>
 <p><code dir="auto">npm run test:smoke</code>는 <code dir="auto">dist/.htaccess</code>에서 주석 처리된 <code dir="auto">Header set</code> 줄을 읽어 실제 헤더로 보내므로,
 전체 빌드의 정책은 CI가 돌 때마다 검증됩니다. CDN 셸의 정책은 그렇지 않습니다. jsDelivr에 게시된 앱이
 있어야 확인할 수 있기 때문입니다. 운영자가 직접 추가한 것에 맞춰 무엇을 더해야 하는지는

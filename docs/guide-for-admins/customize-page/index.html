@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Customizing the Page | modernGraphTool Docs</title><link rel="canonical" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/customize-page/"/><link rel="alternate" hreflang="en" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/customize-page/"/><link rel="alternate" hreflang="ko" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-admins/customize-page/"/><link rel="alternate" hreflang="x-default" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/customize-page/"/><link rel="sitemap" href="/modernGraphTool/docs/sitemap-index.xml"/><link rel="shortcut icon" href="/modernGraphTool/docs/img/favicon.ico" type="image/x-icon"/><meta name="generator" content="Astro v7.5.2"/><meta name="generator" content="Starlight v0.43.3"/><meta property="og:title" content="Customizing the Page"/><meta property="og:type" content="article"/><meta property="og:url" content="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/customize-page/"/><meta property="og:locale" content="en"/><meta property="og:site_name" content="modernGraphTool Docs"/><meta name="twitter:card" content="summary_large_image"/><meta property="og:image" content="https://potatosalad775.github.io/modernGraphTool/docs/img/mGT-social-card.png"/><script>
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Customizing the Page | modernGraphTool Docs</title><link rel="canonical" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/customize-page/"/><link rel="alternate" hreflang="en" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/customize-page/"/><link rel="alternate" hreflang="ko" href="https://potatosalad775.github.io/modernGraphTool/docs/ko/guide-for-admins/customize-page/"/><link rel="alternate" hreflang="x-default" href="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/customize-page/"/><link rel="sitemap" href="/modernGraphTool/docs/sitemap-index.xml"/><link rel="shortcut icon" href="/modernGraphTool/docs/img/favicon.ico" type="image/x-icon"/><meta name="generator" content="Astro v7.5.3"/><meta name="generator" content="Starlight v0.43.4"/><meta property="og:title" content="Customizing the Page"/><meta property="og:type" content="article"/><meta property="og:url" content="https://potatosalad775.github.io/modernGraphTool/docs/guide-for-admins/customize-page/"/><meta property="og:locale" content="en"/><meta property="og:site_name" content="modernGraphTool Docs"/><meta name="twitter:card" content="summary_large_image"/><meta property="og:image" content="https://potatosalad775.github.io/modernGraphTool/docs/img/mGT-social-card.png"/><script>
 	(() => {
 		const storedTheme =
 			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
@@ -273,76 +273,76 @@
 </div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5D6376">// 1. Link only. Works with any ranking page, spreadsheet or blog:</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">RANKING: {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">  </span></span><span style="--0:#D6DEEB;--1:#403F53">URL: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">https://docs.google.com/spreadsheets/.../pubhtml</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,  </span><span style="--0:#919F9F;--1:#5D6376">// no placeholders → used verbatim</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">},</span></div></div><div class="ec-line"><div class="code">
 </div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5D6376">// 2. A squigRanking page on the same deploy, with ranks read from its sheet:</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">RANKING: {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">  </span></span><span style="--0:#D6DEEB;--1:#403F53">URL: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">/ranking/?type={type}#{slug}</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">  </span></span><span style="--0:#D6DEEB;--1:#403F53">TYPE: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">earphone</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">  </span></span><span style="--0:#D6DEEB;--1:#403F53">CONFIG_URL: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">/ranking/ranking-config.js</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">},</span></div></div><div class="ec-line"><div class="code">
 </div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5D6376">// 3. A plain published CSV, with no squigRanking page involved:</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">RANKING: {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">  </span></span><span style="--0:#D6DEEB;--1:#403F53">URL: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">https://reviews.example.com/#{slug}</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">  </span></span><span style="--0:#D6DEEB;--1:#403F53">SOURCE: {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">    </span></span><span style="--0:#D6DEEB;--1:#403F53">CSV_URL: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">https://docs.google.com/spreadsheets/d/e/.../pub?output=csv</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">    </span></span><span style="--0:#D6DEEB;--1:#403F53">RANK_COLUMN: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Rank</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">    </span></span><span style="--0:#D6DEEB;--1:#403F53">SCALE: [</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">      </span></span><span style="--0:#D6DEEB;--1:#403F53">{ value: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">S</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, color: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">#6c63ff</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> },</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">      </span></span><span style="--0:#D6DEEB;--1:#403F53">{ value: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">A</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, color: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">#00bfff</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> },</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">      </span></span><span style="--0:#D6DEEB;--1:#403F53">{ value: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">B</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, color: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">#8bc34a</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> },</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">    </span></span><span style="--0:#D6DEEB;--1:#403F53">],</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">  </span></span><span style="--0:#D6DEEB;--1:#403F53">},</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">},</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="// The whole feature is optional — omitting RANKING keeps today&#x27;s behavior:// the phone_book.json score renders as plain text with no link.// 1. Link only. Works with any ranking page, spreadsheet or blog:RANKING: {  URL: &#x22;https://docs.google.com/spreadsheets/.../pubhtml&#x22;,  // no placeholders → used verbatim},// 2. A squigRanking page on the same deploy, with ranks read from its sheet:RANKING: {  URL: &#x22;/ranking/?type={type}#{slug}&#x22;,  TYPE: &#x22;earphone&#x22;,  CONFIG_URL: &#x22;/ranking/ranking-config.js&#x22;,},// 3. A plain published CSV, with no squigRanking page involved:RANKING: {  URL: &#x22;https://reviews.example.com/#{slug}&#x22;,  SOURCE: {    CSV_URL: &#x22;https://docs.google.com/spreadsheets/d/e/.../pub?output=csv&#x22;,    RANK_COLUMN: &#x22;Rank&#x22;,    SCALE: [      { value: &#x22;S&#x22;, color: &#x22;#6c63ff&#x22; },      { value: &#x22;A&#x22;, color: &#x22;#00bfff&#x22; },      { value: &#x22;B&#x22;, color: &#x22;#8bc34a&#x22; },    ],  },},"><div></div></button></div></figure></div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Option</th><th>What it does</th></tr></thead><tbody><tr><td><code dir="auto">URL</code></td><td>Link template for the rank indicator. Empty or unset leaves the rank display-only.</td></tr><tr><td><code dir="auto">TYPE</code></td><td>Which squigRanking <code dir="auto">types</code> key this deploy measures (<code dir="auto">earphone</code>, <code dir="auto">headphone</code>, …). Picks the sheet, and fills <code dir="auto">{type}</code>. Default <code dir="auto">earphone</code>.</td></tr><tr><td><code dir="auto">CONFIG_URL</code></td><td>A squigRanking <code dir="auto">ranking-config.js</code>. Read for the sheet URL, the rank column and its grade scale.</td></tr><tr><td><code dir="auto">SOURCE</code></td><td>A published CSV declared inline instead. Ignored when <code dir="auto">CONFIG_URL</code> resolves.</td></tr><tr><td><code dir="auto">DISPLAY</code></td><td><code dir="auto">auto</code> (default), <code dir="auto">badge</code>, <code dir="auto">stars</code> or <code dir="auto">text</code>. See below.</td></tr><tr><td><code dir="auto">MATCH</code></td><td><code dir="auto">strict</code> (default) or <code dir="auto">loose</code>. See below.</td></tr><tr><td><code dir="auto">CACHE_TTL</code></td><td>Seconds a fetched sheet is reused before it is read again. Default <code dir="auto">900</code> (15 minutes).</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">URL</code></td>
+<td>Link template for the rank indicator. Empty or unset leaves the rank display-only.</td>
+</tr>
+<tr>
+<td><code dir="auto">TYPE</code></td>
+<td>Which squigRanking <code dir="auto">types</code> key this deploy measures (<code dir="auto">earphone</code>, <code dir="auto">headphone</code>, …). Picks the sheet, and fills <code dir="auto">{type}</code>. Default <code dir="auto">earphone</code>.</td>
+</tr>
+<tr>
+<td><code dir="auto">CONFIG_URL</code></td>
+<td>A squigRanking <code dir="auto">ranking-config.js</code>. Read for the sheet URL, the rank column and its grade scale.</td>
+</tr>
+<tr>
+<td><code dir="auto">SOURCE</code></td>
+<td>A published CSV declared inline instead. Ignored when <code dir="auto">CONFIG_URL</code> resolves.</td>
+</tr>
+<tr>
+<td><code dir="auto">DISPLAY</code></td>
+<td><code dir="auto">auto</code> (default), <code dir="auto">badge</code>, <code dir="auto">stars</code> or <code dir="auto">text</code>. See below.</td>
+</tr>
+<tr>
+<td><code dir="auto">MATCH</code></td>
+<td><code dir="auto">strict</code> (default) or <code dir="auto">loose</code>. See below.</td>
+</tr>
+<tr>
+<td><code dir="auto">CACHE_TTL</code></td>
+<td>Seconds a fetched sheet is reused before it is read again. Default <code dir="auto">900</code> (15 minutes).</td>
+</tr>
+</tbody>
+</table>
 <div class="sl-heading-wrapper level-h4"><h4 id="linking">Linking</h4><a class="sl-anchor-link" href="#linking"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Linking”</span></a></div>
 <p><code dir="auto">URL</code> is a template. The following placeholders are substituted per row and URL-encoded (except <code dir="auto">{slug}</code>, which keeps <code dir="auto">-</code> readable):</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Placeholder</th><th>Expands to</th></tr></thead><tbody><tr><td><code dir="auto">{brand}</code></td><td>The device’s brand</td></tr><tr><td><code dir="auto">{model}</code></td><td>The device’s model</td></tr><tr><td><code dir="auto">{slug}</code></td><td><code dir="auto">{brand}-{model}</code> lowercased, whitespace → <code dir="auto">-</code> (matches squigRanking’s <code dir="auto">deepLink</code> slug format)</td></tr><tr><td><code dir="auto">{fullName}</code></td><td><code dir="auto">{brand} {model}</code> joined</td></tr><tr><td><code dir="auto">{type}</code></td><td>The <code dir="auto">TYPE</code> value</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Placeholder</th>
+<th>Expands to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">{brand}</code></td>
+<td>The device’s brand</td>
+</tr>
+<tr>
+<td><code dir="auto">{model}</code></td>
+<td>The device’s model</td>
+</tr>
+<tr>
+<td><code dir="auto">{slug}</code></td>
+<td><code dir="auto">{brand}-{model}</code> lowercased, whitespace → <code dir="auto">-</code> (matches squigRanking’s <code dir="auto">deepLink</code> slug format)</td>
+</tr>
+<tr>
+<td><code dir="auto">{fullName}</code></td>
+<td><code dir="auto">{brand} {model}</code> joined</td>
+</tr>
+<tr>
+<td><code dir="auto">{type}</code></td>
+<td>The <code dir="auto">TYPE</code> value</td>
+</tr>
+</tbody>
+</table>
 <p>If the template contains <strong>no</strong> placeholders (e.g. a Google Sheet URL), it is used verbatim — no slug or query string is appended.</p>
 <aside aria-label="{type} is a setting, not a detection" class="starlight-aside starlight-aside--note"><p class="starlight-aside__title" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="starlight-aside__icon"><path d="M12 11a1 1 0 0 0-1 1v4a1 1 0 0 0 2 0v-4a1 1 0 0 0-1-1Zm.38-3.92a1 1 0 0 0-.76 0 1 1 0 0 0-.33.21 1.15 1.15 0 0 0-.21.33 1 1 0 0 0 .21 1.09c.097.088.209.16.33.21A1 1 0 0 0 13 8a1.05 1.05 0 0 0-.29-.71 1 1 0 0 0-.33-.21ZM12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16.001A8 8 0 0 1 12 20Z"></path></svg><code dir="auto">{type}</code> is a setting, not a detection</p><div class="starlight-aside__content"><p><code dir="auto">phone_book.json</code> records no device type, so <code dir="auto">{type}</code> is simply whatever you put in <code dir="auto">TYPE</code>. A headphone deploy needs <code dir="auto">TYPE: "headphone"</code> — without it, <code dir="auto">{type}</code> resolves to <code dir="auto">earphone</code> and, if you also set <code dir="auto">CONFIG_URL</code>, a multi-type ranking config will refuse to pick a sheet at all rather than show the wrong one.</p></div></aside>
 <div class="sl-heading-wrapper level-h4"><h4 id="reading-ranks-from-a-sheet">Reading ranks from a sheet</h4><a class="sl-anchor-link" href="#reading-ranks-from-a-sheet"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Reading ranks from a sheet”</span></a></div>
@@ -359,32 +359,32 @@
 <li><strong>The link points at the row’s own card.</strong> When a row matched, <code dir="auto">{slug}</code> is built from the sheet’s spelling of the device rather than the phone book’s, so the deep link lands on the right card even where the two files spell a device differently.</li>
 </ul>
 <div class="sl-heading-wrapper level-h4"><h4 id="display"><code dir="auto">DISPLAY</code></h4><a class="sl-anchor-link" href="#display"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “DISPLAY”</span></a></div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Value</th><th>Renders</th></tr></thead><tbody><tr><td><code dir="auto">auto</code></td><td>A colored badge when the scale describes the value, the 0–5 star row for a bare number, plain text otherwise. <strong>Default.</strong></td></tr><tr><td><code dir="auto">badge</code></td><td>Always a badge. Values outside the scale get the neutral theme colors.</td></tr><tr><td><code dir="auto">stars</code></td><td>Always the star row, using the scale’s <code dir="auto">score</code> for the step. Falls back to text for values with no number behind them.</td></tr><tr><td><code dir="auto">text</code></td><td>Always plain text.</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Renders</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">auto</code></td>
+<td>A colored badge when the scale describes the value, the 0–5 star row for a bare number, plain text otherwise. <strong>Default.</strong></td>
+</tr>
+<tr>
+<td><code dir="auto">badge</code></td>
+<td>Always a badge. Values outside the scale get the neutral theme colors.</td>
+</tr>
+<tr>
+<td><code dir="auto">stars</code></td>
+<td>Always the star row, using the scale’s <code dir="auto">score</code> for the step. Falls back to text for values with no number behind them.</td>
+</tr>
+<tr>
+<td><code dir="auto">text</code></td>
+<td>Always plain text.</td>
+</tr>
+</tbody>
+</table>
 <p>Badge text color is picked automatically for contrast against the scale’s <code dir="auto">color</code> unless the scale sets <code dir="auto">textColor</code> explicitly.</p>
 <aside aria-label="A numeric scale changes the look" class="starlight-aside starlight-aside--caution"><p class="starlight-aside__title" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="starlight-aside__icon"><path d="M12 16a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm10.67 1.47-8.05-14a3 3 0 0 0-5.24 0l-8 14A3 3 0 0 0 3.94 22h16.12a3 3 0 0 0 2.61-4.53Zm-1.73 2a1 1 0 0 1-.88.51H3.94a1 1 0 0 1-.88-.51 1 1 0 0 1 0-1l8-14a1 1 0 0 1 1.78 0l8.05 14a1 1 0 0 1 .05 1.02v-.02ZM12 8a1 1 0 0 0-1 1v4a1 1 0 0 0 2 0V9a1 1 0 0 0-1-1Z"></path></svg>A numeric scale changes the look</p><div class="starlight-aside__content"><p>With <code dir="auto">auto</code>, a deploy that previously showed <code dir="auto">reviewScore: 4</code> as ★★★★☆ will show a <strong>badge</strong> once a scale defines <code dir="auto">4</code> as a step, because the scale is a more specific statement about the value than “it is a number”. Set <code dir="auto">DISPLAY: "stars"</code> to keep the stars.</p></div></aside>
 <div class="sl-heading-wrapper level-h4"><h4 id="match"><code dir="auto">MATCH</code></h4><a class="sl-anchor-link" href="#match"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “MATCH”</span></a></div>

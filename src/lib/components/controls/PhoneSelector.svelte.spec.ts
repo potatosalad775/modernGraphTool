@@ -216,7 +216,7 @@ describe('PhoneSelector', () => {
 			const hit = { site: 'Alice', brand: '64 Audio', name: 'U12t', url: 'https://a.example/' };
 			vi.spyOn(aggregateIndexService, 'search').mockImplementation(() =>
 				aggregateIndexService.status === 'ready'
-					? ({ results: [hit], total: 1 } as unknown as CrossSiteSearchHits)
+					? ({ results: [hit], total: 340 } as unknown as CrossSiteSearchHits)
 					: { results: [], total: 0 }
 			);
 			aggregateIndexService.status = 'loading';
@@ -227,7 +227,7 @@ describe('PhoneSelector', () => {
 			expect(status()).toBe('');
 
 			aggregateIndexService.status = 'ready';
-			await vi.waitFor(() => expect(status()).toBe('1 device found'), { timeout: 3000 });
+			await vi.waitFor(() => expect(status()).toBe('340 devices found'), { timeout: 3000 });
 			aggregateIndexService.status = 'idle';
 		});
 	});

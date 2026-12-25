@@ -300,7 +300,7 @@
 	$effect(() => {
 		const filtering = listQuery.trim() !== '' || selectedBrands.size > 0;
 		// With no device of this site, the pane lists the cross-site results.
-		const count = displayPhones.length || crossSiteHits.results.length;
+		const count = displayPhones.length || crossSiteHits.total;
 		const isPending = count === 0 && crossSiteIsLoading;
 		const hasQuery = listQuery.trim() !== '';
 		if (!filtering || isPending) {

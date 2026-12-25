@@ -48,10 +48,19 @@ class EqBookmarkStore {
 		return this.items.length >= BOOKMARK_CAP;
 	}
 
-	/** Read the saved bookmarks. Called once from `AppShell.onMount`. */
+	/**
+	 * Read the saved bookmarks, now and whenever another tab changes them: each save writes the
+	 * whole list, so a stale one would erase the other tab's. Called from `AppShell.onMount`.
+	 */
 	hydrate(): void {
 		this.items = readStorage();
+		window.addEventListener('storage', this.#onStorage);
 	}
+
+	readonly #onStorage = (e: StorageEvent): void => {
+		// A null key is `localStorage.clear()`.
+		if (e.key === BOOKMARK_LS_KEY || e.key === null) this.items = readStorage();
+	};
 
 	get(id: string): EqBookmark | null {
 		return this.items.find((b) => b.id === id) ?? null;

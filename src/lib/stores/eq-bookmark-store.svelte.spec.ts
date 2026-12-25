@@ -138,6 +138,39 @@ describe('eqBookmarkStore', () => {
 		});
 	});
 
+	describe('another tab', () => {
+		/** What this tab sees when another one writes the key. */
+		function writeElsewhere(items: EqBookmark[]) {
+			localStorage.setItem(BOOKMARK_LS_KEY, JSON.stringify({ v: 1, items }));
+			window.dispatchEvent(new StorageEvent('storage', { key: BOOKMARK_LS_KEY }));
+		}
+
+		it('keeps what it saved when this one saves next', () => {
+			eqBookmarkStore.hydrate();
+			const other: EqBookmark = {
+				id: 'bm-other',
+				name: 'from the other tab',
+				createdAt: 1,
+				filters: [pk()],
+				preamp: 0,
+				device: null
+			};
+			writeElsewhere([other]);
+			add('from this tab');
+
+			expect(stored().items.map((b) => b.name)).toEqual(['from the other tab', 'from this tab']);
+		});
+
+		it('does not bring back what it removed', () => {
+			eqBookmarkStore.hydrate();
+			add('gone');
+			writeElsewhere([]);
+			add('kept');
+
+			expect(stored().items.map((b) => b.name)).toEqual(['kept']);
+		});
+	});
+
 	describe('cap', () => {
 		it(`refuses an add past ${BOOKMARK_CAP} instead of evicting`, () => {
 			for (let i = 0; i < BOOKMARK_CAP; i++) expect(add(`b${i}`)).not.toBeNull();

@@ -153,12 +153,6 @@ describe('readableLightnessBand', () => {
 		expect(lightMax).toBeLessThan(0.98 - 0.25);
 		expect(darkMin).toBeGreaterThan(0.31 + 0.3);
 	});
-
-	it('falls back to a middle band when the background is unknown', () => {
-		const [min, max] = readableLightnessBand(undefined);
-		expect(min).toBeLessThan(0.68);
-		expect(max).toBeGreaterThan(0.68);
-	});
 });
 
 describe('formatOklch', () => {

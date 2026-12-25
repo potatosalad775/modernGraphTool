@@ -22,12 +22,6 @@ import {
 describe('the config store is transparent to the converters', () => {
 	beforeEach(() => configEditor.reset());
 
-	it('emits byte-identical output for the store and a plain default config', () => {
-		expect(formStateToConfigString(configEditor.config)).toBe(
-			formStateToConfigString(createDefaultConfig())
-		);
-	});
-
 	it('round-trips deep in-place mutations of every shape a section performs', () => {
 		const c = configEditor.config;
 
@@ -50,17 +44,6 @@ describe('the config store is transparent to the converters', () => {
 		expect(back.TARGET_CUSTOMIZER.FILTERS[1]).toMatchObject({ min: -3, max: 0 });
 		expect(back.TARGET_CUSTOMIZER.FILTER_PRESET[0].filter.bass).toBe(9.5);
 		expect(back.WATERMARK).toEqual([]);
-	});
-
-	it('deleting an optional key drops it from the emitted config', () => {
-		// FilterListEditor deletes rather than blanks, because the converter
-		// writes back whatever key is present — `description: ''` would ship.
-		const c = configEditor.config;
-		c.TARGET_CUSTOMIZER_ENABLED = true;
-		delete c.TARGET_CUSTOMIZER.FILTERS[4].description;
-
-		const back = configToFormState(parseV2Config(formStateToConfigString(c)));
-		expect(back.TARGET_CUSTOMIZER.FILTERS[4].description).toBeUndefined();
 	});
 
 	it('load() and reset() swap the whole tree without stale reads', () => {

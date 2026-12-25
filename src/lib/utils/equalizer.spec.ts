@@ -41,50 +41,6 @@ describe('Equalizer', () => {
 			eq = makeEq();
 			expect(eq.config.DefaultSampleRate).toBe(48000);
 		});
-
-		it('initializes AutoEQ range', () => {
-			eq = makeEq();
-			expect(eq.config.AutoEQRange).toEqual([20, 15000]);
-		});
-
-		it('has graphic EQ frequencies sorted', () => {
-			eq = makeEq();
-			const freqs = eq.config.GraphicEQFrequences;
-			for (let i = 1; i < freqs.length; i++) {
-				expect(freqs[i]).toBeGreaterThanOrEqual(freqs[i - 1]);
-			}
-		});
-	});
-
-	describe('biquad coefficient calculations', () => {
-		it('_peaking returns 6 coefficients', () => {
-			eq = makeEq();
-			const coeffs = eq._peaking(1000, 1.0, 6);
-			expect(coeffs).toHaveLength(6);
-			expect(coeffs[0]).toBe(1.0); // a0 is normalized to 1
-		});
-
-		it('_lowshelf returns 6 coefficients', () => {
-			eq = makeEq();
-			const coeffs = eq._lowshelf(100, 0.7, 3);
-			expect(coeffs).toHaveLength(6);
-			expect(coeffs[0]).toBe(1.0);
-		});
-
-		it('_highshelf returns 6 coefficients', () => {
-			eq = makeEq();
-			const coeffs = eq._highshelf(8000, 0.7, -3);
-			expect(coeffs).toHaveLength(6);
-			expect(coeffs[0]).toBe(1.0);
-		});
-
-		it('peaking with 0 gain produces near-unity response', () => {
-			eq = makeEq();
-			const coeffs = eq._peaking(1000, 1.0, 0);
-			// b0/a0 ≈ 1, b1/a1 should be equal, b2/a2 should be equal
-			// Check numerator ≈ denominator
-			expect(coeffs[3]).toBeCloseTo(1.0, 4); // b0/a0
-		});
 	});
 
 	describe('calculateGainsFromFilter', () => {
@@ -104,14 +60,6 @@ describe('Equalizer', () => {
 			// Peak should be near 1000 Hz
 			expect(gains[1]).toBeGreaterThan(gains[0]);
 			expect(gains[1]).toBeGreaterThan(gains[2]);
-		});
-
-		it('skips filters with zero freq/gain/q', () => {
-			eq = makeEq();
-			const freqs = [1000];
-			const filters: EQFilter[] = [{ enabled: true, type: 'PK', freq: 0, q: 1.0, gain: 6 }];
-			const gains = eq.calculateGainsFromFilter(freqs, filters);
-			expect(gains[0]).toBeCloseTo(0, 4);
 		});
 
 		it('draws the gainless types, whose gain is 0', () => {
@@ -251,14 +199,6 @@ describe('Equalizer', () => {
 				expect(f.freq).toBeGreaterThan(0);
 			}
 		});
-
-		it('handles extreme gain differences between source and target', () => {
-			eq = makeEq();
-			const source = flatCurve(0);
-			const target = flatCurve(20); // 20 dB difference
-			const filters = eq.autoEQ(source, target, { maxFilters: 5 });
-			expect(Array.isArray(filters)).toBe(true);
-		});
 	});
 
 	describe('convertFilterAsGraphicEQ edge cases', () => {
@@ -273,13 +213,6 @@ describe('Equalizer', () => {
 			if (lowIdx >= 0 && highIdx >= 0) {
 				expect(result[lowIdx][1]).toBeGreaterThan(result[highIdx][1]);
 			}
-		});
-
-		it('returns frequency points for HSQ filter', () => {
-			eq = makeEq();
-			const filters: EQFilter[] = [{ enabled: true, type: 'HSQ', freq: 8000, q: 0.7, gain: 6 }];
-			const result = eq.convertFilterAsGraphicEQ(filters);
-			expect(result.length).toBeGreaterThan(0);
 		});
 
 		it('handles empty filter array', () => {

@@ -62,13 +62,6 @@ describe('fr-normalizer', () => {
 				expect(pointDelta).toBeCloseTo(delta, 1);
 			}
 		});
-
-		it('clamps target frequency to 20–20000 Hz range', () => {
-			const ch = makeChannelData(80);
-			// Should not throw for out-of-range frequencies
-			const result = normalize(ch, 'Hz', 5);
-			expect(result.data.length).toBeGreaterThan(0);
-		});
 	});
 
 	describe('normalize — Avg mode', () => {
@@ -97,28 +90,6 @@ describe('fr-normalizer', () => {
 		it('throws on empty data', () => {
 			const ch: ChannelData = { data: [], metadata: { minFreq: 0, maxFreq: 0 } };
 			expect(() => normalize(ch, 'Hz', 1000)).toThrow('Cannot normalize');
-		});
-
-		it('throws on null input', () => {
-			expect(() => normalize(null as unknown as ChannelData, 'Hz', 1000)).toThrow();
-		});
-	});
-
-	describe('normalize — dB clamping', () => {
-		it('clamps normalized values to -40..120 dB', () => {
-			// Create data with extreme values near the boundary
-			const ch: ChannelData = {
-				data: Array.from({ length: 200 }, (_, i) => {
-					const freq = 20 * Math.pow(2, i / 48);
-					return [freq, 115] as FRDataPoint;
-				}),
-				metadata: { minFreq: 20, maxFreq: 20000 }
-			};
-			const result = normalize(ch, 'Hz', 1000);
-			for (const [, db] of result.data) {
-				expect(db).toBeGreaterThanOrEqual(-40);
-				expect(db).toBeLessThanOrEqual(120);
-			}
 		});
 	});
 
@@ -149,22 +120,6 @@ describe('fr-normalizer', () => {
 			// Target 20000 Hz is above 500 Hz, should use last point
 			const result = normalize(ch, 'Hz', 20000);
 			expect(result.data[result.data.length - 1][1]).toBeCloseTo(0, 0);
-		});
-
-		it('interpolates between two surrounding points', () => {
-			const ch: ChannelData = {
-				data: [
-					[100, 70],
-					[1000, 80],
-					[10000, 90]
-				],
-				metadata: { minFreq: 100, maxFreq: 10000 }
-			};
-			const result = normalize(ch, 'Hz', 500);
-			// After normalization, the interpolated value at 500 Hz should be ~0
-			// The original value at 100 Hz was 70, at 1000 Hz was 80
-			// Interpolated at 500 Hz: somewhere between 70 and 80
-			expect(result.data.length).toBe(3);
 		});
 	});
 

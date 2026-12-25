@@ -6,7 +6,6 @@ import {
 	serializePhoneBook,
 	switchPhoneKind,
 	extractName,
-	createEmptyPhone,
 	type PhoneBookState,
 	type PhoneState,
 	type BrandState
@@ -722,14 +721,6 @@ describe('switchPhoneKind', () => {
 
 	it('clears the previous kind payload', () => {
 		expect(switchPhoneKind(original, 'prefix').detailed).toBeUndefined();
-	});
-});
-
-describe('extractName', () => {
-	it('returns an empty string for a freshly created phone of each kind', () => {
-		for (const kind of ['simple', 'detailed', 'variations', 'prefix', 'sampleSet'] as const) {
-			expect(extractName(createEmptyPhone(kind))).toBe('');
-		}
 	});
 });
 

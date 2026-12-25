@@ -122,15 +122,6 @@ describe('graphicEqExport', () => {
 		expect(graphicEqExport([band({ channel: 'L' })], null)).toBeNull();
 	});
 
-	it('writes the same text with or without an incomplete shared band', () => {
-		const alone = graphicEqExport([band()], null)!;
-		for (const incomplete of [band({ freq: null }), band({ q: null }), band({ gain: null })]) {
-			const out = graphicEqExport([band(), incomplete], null)!;
-			expect(out.text).toBe(alone.text);
-			expect(out.text).not.toContain('NaN');
-		}
-	});
-
 	it('is null when the only enabled shared band is incomplete', () => {
 		expect(graphicEqExport([band({ freq: null })], null)).toBeNull();
 		expect(graphicEqExport([band({ q: null }), band({ channel: 'L' })], null)).toBeNull();

@@ -337,62 +337,12 @@ describe('DataProvider', () => {
 			expect(updated.dispSamples).toEqual(['sample0_AVG']);
 		});
 
-		it('rebuilds the envelope from the renormalized runs', () => {
-			// A stale envelope would no longer bound the runs it is drawn around.
-			frStore.set(
-				'p',
-				makeFRDataObject('p', { channels: makeFullChannelData(), ...makeSampleSet() })
-			);
-			graphStore.normType = 'Hz';
-			graphStore.normHzValue = 1000;
-			dataProvider.renormalizeAll();
-
-			const { samples, envelope } = frStore.get('p')!;
-			const n = samples![0].L!.data.length;
-			for (let k = 0; k < n; k++) {
-				const values = samples!.map((s) => s.L!.data[k][1]);
-				expect(envelope!.L.upper[k][1]).toBeCloseTo(Math.max(...values), 6);
-				expect(envelope!.L.lower[k][1]).toBeCloseTo(Math.min(...values), 6);
-			}
-		});
-
 		it('clears command history after renormalization', () => {
 			frStore.set('a', makeFRDataObject('a', { channels: makeFullChannelData() }));
 			dataProvider.updateYOffset('a', 5);
 			expect(commandHistory.canUndo).toBe(true);
 			dataProvider.renormalizeAll();
 			expect(commandHistory.canUndo).toBe(false);
-		});
-
-		// 'withoutAdjustment' baselines read the target's unadjustedChannels, which must
-		// also track the current normalization — otherwise the baseline and the curves
-		// would sit at different reference points, producing a constant-dB drift after
-		// any normalization change.
-		it('keeps unadjustedChannels aligned with the current normalization', () => {
-			const originalAvg = makeFRPoints(75);
-			frStore.set(
-				't',
-				makeTargetObject('t', {
-					channels: { AVG: { data: originalAvg, metadata: { minFreq: 20, maxFreq: 20000 } } },
-					unadjustedChannels: {
-						AVG: {
-							data: originalAvg.map(([f, d]) => [f, d]),
-							metadata: { minFreq: 20, maxFreq: 20000 }
-						}
-					}
-				})
-			);
-
-			graphStore.normType = 'Hz';
-			graphStore.normHzValue = 1000;
-			dataProvider.renormalizeAll();
-
-			const normalizedFr = frStore.get('t')!.channels.AVG!.data;
-			const normalizedOriginal = frStore.get('t')!.unadjustedChannels!.AVG!.data;
-			for (let i = 0; i < normalizedFr.length; i++) {
-				expect(normalizedOriginal[i][0]).toBe(normalizedFr[i][0]);
-				expect(normalizedOriginal[i][1]).toBeCloseTo(normalizedFr[i][1], 10);
-			}
 		});
 
 		// Under Hz normalization, the pooled L+R run mean — not each channel

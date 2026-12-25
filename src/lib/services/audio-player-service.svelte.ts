@@ -621,11 +621,9 @@ class AudioPlayerService {
 		if (!ctx || !osc || !fade) return;
 
 		const now = ctx.currentTime;
-		// exponentialRampToValueAtTime requires positive non-zero endpoints
-		const from = Math.max(1, Math.min(20000, this.#sweepFromHz));
-		const to = Math.max(1, Math.min(20000, this.#sweepToHz));
-		// Floor at 0.5 s so the ramp is meaningful; cap at 60 s.
-		const dur = Math.max(0.5, Math.min(60, this.#sweepDurationSec));
+		const from = this.#sweepFromHz;
+		const to = this.#sweepToHz;
+		const dur = this.#sweepDurationSec;
 		const fadeMs = 0.005;
 
 		const f = osc.frequency;
@@ -637,19 +635,16 @@ class AudioPlayerService {
 		g.cancelScheduledValues(now);
 		g.setValueAtTime(0, now);
 		g.linearRampToValueAtTime(1, now + fadeMs);
-		g.setValueAtTime(1, now + Math.max(fadeMs, dur - fadeMs));
+		g.setValueAtTime(1, now + dur - fadeMs);
 		g.linearRampToValueAtTime(0, now + dur);
 
 		if (this.#sweepTimer) clearTimeout(this.#sweepTimer);
-		this.#sweepTimer = setTimeout(
-			() => {
-				this.#sweepTimer = null;
-				if (!this.isPlaying) return;
-				if (this.#sweepLoop) this.#scheduleSweepCycle();
-				else this.stop();
-			},
-			Math.max(50, dur * 1000)
-		);
+		this.#sweepTimer = setTimeout(() => {
+			this.#sweepTimer = null;
+			if (!this.isPlaying) return;
+			if (this.#sweepLoop) this.#scheduleSweepCycle();
+			else this.stop();
+		}, dur * 1000);
 	}
 
 	#tickSweepDisplay = (): void => {
@@ -843,7 +838,7 @@ class AudioPlayerService {
 		} else if (this.#audioSource === 'sweep') {
 			this.#oscillatorNode = ctx.createOscillator();
 			this.#oscillatorNode.type = 'sine';
-			this.#oscillatorNode.frequency.value = Math.max(1, this.#sweepFromHz);
+			this.#oscillatorNode.frequency.value = this.#sweepFromHz;
 			// Insert a fade gain stage between oscillator and the rest of the
 			// chain so the sweep can fade in/out at cycle boundaries.
 			this.#sweepFadeNode = ctx.createGain();

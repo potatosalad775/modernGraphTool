@@ -7,7 +7,6 @@ import type {
 	SiteIndex,
 	SiteIndexEntry,
 	SiteIndexGroup,
-	SiteIndexSite,
 	SiteSelectorConfig
 } from '#lib/types/site-index-types.js';
 
@@ -55,9 +54,8 @@ function splitUrl(url: string): { host: string; path: string } | null {
 	} catch {
 		return null;
 	}
-	const port = parsed.port ? ':' + parsed.port : '';
 	return {
-		host: parsed.hostname.toLowerCase() + port,
+		host: parsed.host,
 		path: parsed.pathname.replace(/\/+$/, '') + '/'
 	};
 }
@@ -87,7 +85,7 @@ export function findCurrentDbId(index: SiteIndex, href?: string): string | null 
 		if (!isRecord(db) || typeof db.id !== 'string' || typeof db.url !== 'string') continue;
 		const target = splitUrl(db.url);
 		if (target?.host !== here.host) continue;
-		if (here.path !== target.path && !here.path.startsWith(target.path)) continue;
+		if (!here.path.startsWith(target.path)) continue;
 
 		if (target.path.length > matchedLength) {
 			matchedLength = target.path.length;
@@ -119,10 +117,9 @@ export function buildSiteEntries(index: SiteIndex, currentDbId: string | null): 
 	// outside this function — nothing to make reactive.
 	// The document is someone else's, so each row's fields are type-checked and a
 	// bad row is skipped rather than allowed to throw.
-	const sitesById = new Map<string, SiteIndexSite>();
+	const sitesById = new Map<string, { id: string; name: string }>();
 	for (const site of index.sites as unknown[]) {
-		if (!isSiteRow(site)) continue;
-		sitesById.set(site.id, site as unknown as SiteIndexSite);
+		if (isSiteRow(site)) sitesById.set(site.id, site);
 	}
 	const entries: SiteIndexEntry[] = [];
 

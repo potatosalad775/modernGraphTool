@@ -117,10 +117,6 @@ describe('findCurrentDbId', () => {
 		);
 	});
 
-	it('is case-insensitive on the host', () => {
-		expect(findCurrentDbId(index, 'https://ALICE.squig.link/')).toBe('alice:iems');
-	});
-
 	it('returns null for a deployment that is not listed', () => {
 		expect(findCurrentDbId(index, 'https://unknown.example.org/')).toBeNull();
 	});

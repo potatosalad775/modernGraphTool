@@ -31,7 +31,7 @@ import type { RankScaleEntry } from '#lib/types/data-types.js';
  * without the feature, plus one console warning for the operator.
  */
 export class RankingService {
-	status = $state<'idle' | 'disabled' | 'loading' | 'ready' | 'failed'>('idle');
+	status: 'idle' | 'ready' | 'failed' = 'idle';
 
 	/**
 	 * Rank steps from the resolved source.
@@ -66,10 +66,7 @@ export class RankingService {
 		if (!browser) return Promise.resolve(false);
 
 		const settings = getRankingSettings();
-		if (!settings.configUrl && !settings.source) {
-			this.status = 'disabled';
-			return Promise.resolve(false);
-		}
+		if (!settings.configUrl && !settings.source) return Promise.resolve(false);
 
 		// A failure counts as fresh too, so flipping between panels doesn't retry
 		// an unreachable sheet on every switch.
@@ -84,7 +81,6 @@ export class RankingService {
 	}
 
 	async #load(settings: RankingSettings): Promise<boolean> {
-		this.status = 'loading';
 		try {
 			const source = settings.configUrl
 				? adaptSquigRankingConfig(await loadRankingConfig(settings.configUrl), settings.type)

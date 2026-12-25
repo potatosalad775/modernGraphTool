@@ -247,7 +247,7 @@ describe('resolveRankDisplay', () => {
 	const scale = adaptSquigRankingConfig(squigConfig, 'earphone')!.scale;
 
 	it('fills the star row by the exact fraction, not the nearest half', () => {
-		expect(resolveRankDisplay(4.5, [])).toMatchObject({ kind: 'stars', fill: 0.9, title: '4.5' });
+		expect(resolveRankDisplay(4.5, [])).toMatchObject({ kind: 'stars', fill: 0.9, text: '4.5' });
 		expect(resolveRankDisplay('4.7', [])?.fill).toBeCloseTo(0.94);
 	});
 

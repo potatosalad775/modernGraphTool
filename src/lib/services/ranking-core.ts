@@ -86,8 +86,6 @@ export interface RankDisplay {
 	text: string;
 	/** `stars` only: the filled share of the five-star row, 0-1. */
 	fill?: number;
-	/** The rank as written, for the tooltip. */
-	title: string;
 	color?: string;
 	textColor?: string;
 }
@@ -478,13 +476,12 @@ export function resolveRankDisplay(
 	const label = (entry && resolveRankingI18n(entry.label, lang)) || raw;
 	const numeric = entry?.score ?? asNumber(raw);
 
-	const asText = (): RankDisplay => ({ kind: 'text', text: label, title: label });
+	const asText = (): RankDisplay => ({ kind: 'text', text: label });
 	const asStars = (): RankDisplay | null =>
-		numeric === null ? null : { kind: 'stars', text: label, title: label, fill: starFill(numeric) };
+		numeric === null ? null : { kind: 'stars', text: label, fill: starFill(numeric) };
 	const asBadge = (): RankDisplay => ({
 		kind: 'badge',
 		text: label,
-		title: label,
 		color: entry?.color,
 		textColor: entry?.textColor ?? readableTextColor(entry?.color)
 	});

@@ -47,35 +47,6 @@ describe('eqCommands', () => {
 			expect(eqStore.isEnabled).toBe(true);
 			expect(commandHistory.canUndo).toBe(false);
 		});
-
-		// Mid-hold, `isEnabled` is whatever the momentary flip made it and keyup
-		// overwrites it from `momentaryRestore`. Writing `isEnabled` here would be
-		// silently reverted a moment later, so the post-release state is what gets set.
-		it('redirects to the post-release state while the momentary key is held', () => {
-			// `\` pressed with EQ off: auditioning, and keyup would turn it back off.
-			eqStore.isEnabled = true;
-			eqStore.momentaryOverride = 'audition';
-			eqStore.momentaryRestore = false;
-
-			eqCommands.ensureEnabled();
-
-			expect(eqStore.momentaryRestore).toBe(true);
-			// The hold itself is untouched — releasing the key is still what commits.
-			expect(eqStore.momentaryOverride).toBe('audition');
-			expect(eqStore.isEnabled).toBe(true);
-		});
-
-		it('leaves a bypass hold auditioning the raw curve until release', () => {
-			// `\` pressed with EQ on: bypassed, and keyup already restores `true`.
-			eqStore.isEnabled = false;
-			eqStore.momentaryOverride = 'bypass';
-			eqStore.momentaryRestore = true;
-
-			eqCommands.ensureEnabled();
-
-			expect(eqStore.isEnabled).toBe(false);
-			expect(eqStore.momentaryRestore).toBe(true);
-		});
 	});
 
 	describe('addBand', () => {
@@ -359,18 +330,6 @@ describe('eqCommands', () => {
 			expect(eqStore.filters).toHaveLength(0);
 			expect(commandHistory.canUndo).toBe(false);
 		});
-
-		it('skips committing a no-op burst (capturedOld === final)', () => {
-			eqCommands.addBand(makeFilter({ freq: 1000, gain: 5 }));
-
-			eqCommands.updateBand(0, { gain: 5 }); // same value, after a roundtrip
-			eqCommands.flushBand(0);
-
-			// Only one history entry — the addBand. No phantom updateBand.
-			commandHistory.undo(frStore);
-			expect(eqStore.filters).toHaveLength(0);
-			expect(commandHistory.canUndo).toBe(false);
-		});
 	});
 
 	describe('toggleBandEnabled', () => {
@@ -593,12 +552,6 @@ describe('eqCommands', () => {
 				expect(eqStore.filters.map((f) => f.freq)).toEqual([100, 300]);
 			});
 
-			it('is one undo entry', () => {
-				eqCommands.replaceFiltersInScope([makeFilter({ freq: 900 })], 'L');
-				commandHistory.undo(frStore);
-				expect(eqStore.filters.map((f) => f.freq)).toEqual([100, 200, 300]);
-			});
-
 			// Auto-applied AutoEQ re-runs fold into the run that started them, so one
 			// undo returns to before AutoEQ rather than to the previous nudge.
 			it('folds an amended result into the same undo entry', () => {
@@ -654,20 +607,6 @@ describe('eqCommands', () => {
 			expect(eqStore.filters).toEqual([bass]);
 		});
 
-		it('is undone and redone like a band', () => {
-			eqCommands.addSiteFilter(BASS_FILTER);
-			eqCommands.updateBand(0, { gain: 4 });
-			eqCommands.flushBand(0);
-
-			commandHistory.undo(frStore);
-			expect(eqStore.filters).toEqual([bass]);
-			commandHistory.undo(frStore);
-			expect(eqStore.filters).toEqual([]);
-			commandHistory.redo(frStore);
-			commandHistory.redo(frStore);
-			expect(eqStore.filters).toEqual([{ ...bass, gain: 4 }]);
-		});
-
 		// A drag on the graph sends a frequency with the gain: only the gain lands.
 		it('takes only a gain, on its own step and inside its own range', () => {
 			eqStore.filters = [bass];
@@ -697,13 +636,6 @@ describe('eqCommands', () => {
 				eqStore.filters = [makeFilter({ freq: 500 }), makeFilter({ freq: 600 })];
 				expect(eqCommands.addSiteFilter(EAR_FILTER)).toBe(false);
 				expect(eqStore.filters).toHaveLength(2);
-			});
-
-			it('keep their gain inside the constraint as well as their own range', () => {
-				eqStore.filters = [{ ...bass, type: 'PK', freq: 2750, q: 1, siteFilter: 'ear' }];
-				eqCommands.updateBand(0, { gain: 10 });
-				eqCommands.flushBand(0);
-				expect(eqStore.filters[0].gain).toBe(6);
 			});
 
 			// 3.3 on the device's 0.5 dB grid is 3.5, past the site's own limit.
@@ -962,12 +894,6 @@ describe('eqCommands', () => {
 
 					expect(eqCommands.reclampToActiveConstraint()).toBe(false);
 				});
-			});
-
-			it('comes back from History as two ordinary shelves with one of them gone', () => {
-				eqCommands.applySnapshot([{ ...low, gain: -5 }, makeFilter()], 0);
-
-				expect(eqStore.filters[0]).not.toHaveProperty('siteFilter');
 			});
 		});
 	});

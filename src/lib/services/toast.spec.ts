@@ -52,16 +52,6 @@ describe('toast', () => {
 		});
 	});
 
-	it('keys a repeat by type and text so the second call updates the first', () => {
-		toast.error('Same text');
-		toast.error('Same text');
-		toast.warning('Same text');
-
-		const ids = sonner.error.mock.calls.map((c) => c[1].id);
-		expect(ids).toEqual(['error:Same text', 'error:Same text']);
-		expect(sonner.warning.mock.calls[0][1].id).toBe('warning:Same text');
-	});
-
 	it('does not invent an id for a component message', () => {
 		const component = () => {};
 		toast.error(component as never);

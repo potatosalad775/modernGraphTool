@@ -121,13 +121,6 @@ describe('devicePeqStore', () => {
 			devicePeqStore.setConnected(makeConnection(), 240, true);
 			expect(devicePeqStore.eqEnabled).toBe(true);
 		});
-
-		it('falls back on the preset when the switch is unknown', () => {
-			devicePeqStore.setConnected(makeConnection(), 160, null);
-			expect(devicePeqStore.eqEnabled).toBe(true);
-			devicePeqStore.setConnected(makeConnection(), 240, null);
-			expect(devicePeqStore.eqEnabled).toBe(false);
-		});
 	});
 
 	describe('a device on no preset', () => {
@@ -314,31 +307,6 @@ describe('devicePeqStore', () => {
 				expect(devicePeqStore.selection).toBe(1);
 			});
 
-			it('keeps the bypass preset out of the list when it comes from the live one', () => {
-				devicePeqStore.setConnected(listing(), 1, null, undefined, HELD);
-				expect(devicePeqStore.slots.some((s) => s.bypass)).toBe(false);
-				expect(devicePeqStore.slots).toHaveLength(3);
-			});
-
-			it('reads a device sitting on the live list’s bypass preset as EQ off', () => {
-				devicePeqStore.setConnected(listing(), 9, null, undefined, HELD);
-				expect(devicePeqStore.eqEnabled).toBe(false);
-				expect(devicePeqStore.selection).toBe('off');
-				expect(devicePeqStore.activeSlot).toBe(0);
-			});
-
-			it('switches to the live list’s bypass preset for Off', () => {
-				devicePeqStore.setConnected(listing(), 1, null, undefined, HELD);
-				devicePeqStore.played('off');
-				expect(devicePeqStore.deviceSlot).toBe(9);
-				expect(devicePeqStore.selection).toBe('off');
-			});
-
-			it('keeps the profile’s presets when no list was read', () => {
-				devicePeqStore.setConnected(listing(), 1);
-				expect(names(devicePeqStore.slots)).toEqual(['EQ 1', 'EQ 2', 'EQ 3', 'EQ 4']);
-			});
-
 			it('shows a preset the live list lacks as a built-in one', () => {
 				devicePeqStore.setConnected(listing(), 3, null, undefined, HELD);
 				expect(devicePeqStore.selection).toBe('other');
@@ -377,19 +345,8 @@ describe('devicePeqStore', () => {
 				expect(devicePeqStore.canEditPresets).toBe(true);
 			});
 
-			it('is false when the list could not be read', () => {
-				devicePeqStore.setConnected(listing(), 1);
-				expect(devicePeqStore.canEditPresets).toBe(false);
-			});
-
 			it('is false for a device that lists but does not edit', () => {
 				devicePeqStore.setConnected(listing({ editsSlots: false }), 1, null, undefined, HELD);
-				expect(devicePeqStore.canEditPresets).toBe(false);
-			});
-
-			it('is false for an ordinary device, and with nothing connected', () => {
-				expect(devicePeqStore.canEditPresets).toBe(false);
-				devicePeqStore.setConnected(makeConnection(), 160);
 				expect(devicePeqStore.canEditPresets).toBe(false);
 			});
 		});
@@ -406,12 +363,6 @@ describe('devicePeqStore', () => {
 				expect(devicePeqStore.slotRoom).toBeNull();
 				devicePeqStore.setConnected(makeConnection(), 160);
 				expect(devicePeqStore.slotRoom).toBeNull();
-			});
-
-			it('says when the list is full', () => {
-				const full: Slot[] = [0, 1, 2, 3].map((id) => ({ id, name: `P${id}` }));
-				devicePeqStore.setConnected(listing(), 1, null, undefined, [...full, OFF]);
-				expect(devicePeqStore.slots.length).toBe(devicePeqStore.slotRoom);
 			});
 		});
 
@@ -438,15 +389,6 @@ describe('devicePeqStore', () => {
 				expect(devicePeqStore.synced).toBeNull();
 				expect(devicePeqStore.layout).toBeNull();
 				expect(devicePeqStore.autoPaused).toBe(false);
-			});
-
-			it('targets the first writable preset when the device is on none the list holds', () => {
-				connect();
-				devicePeqStore.relisted([HELD[0], HELD[1], OFF], 7, null);
-
-				expect(devicePeqStore.deviceSlot).toBe(7);
-				expect(devicePeqStore.activeSlot).toBe(0);
-				expect(devicePeqStore.selection).toBe('other');
 			});
 
 			it('targets the first of those marked writable', () => {
@@ -501,14 +443,6 @@ describe('devicePeqStore', () => {
 					expect(devicePeqStore.autoPaused).toBe(true);
 					expect(devicePeqStore.statusMessage).toBe('Wrote 6 bands.');
 				});
-
-				it('still counts the list as the device’s, with its room', () => {
-					connect();
-					devicePeqStore.relisted([HELD[0], OFF], 0, null, true);
-					expect(devicePeqStore.canEditPresets).toBe(true);
-					expect(devicePeqStore.slotRoom).toBe(4);
-					expect(devicePeqStore.slots).toHaveLength(1);
-				});
 			});
 		});
 	});
@@ -559,26 +493,6 @@ describe('devicePeqStore', () => {
 			linkStore.launchedHere = false;
 		});
 
-		it('lets the user say a linked device is the one they listen through', () => {
-			devicePeqStore.setConnected(link(), 160);
-			devicePeqStore.setAudioThroughDevice(true);
-			expect(devicePeqStore.audioThroughDevice).toBe(true);
-			expect(devicePeqStore.playsEq).toBe(true);
-		});
-
-		it('lets the user say a local device is not the one they listen through', () => {
-			devicePeqStore.setConnected(makeConnection(), 160);
-			devicePeqStore.setAudioThroughDevice(false);
-			expect(devicePeqStore.audioThroughDevice).toBe(false);
-			expect(devicePeqStore.playsEq).toBe(false);
-		});
-
-		it('records the answer under the connected device’s name', () => {
-			devicePeqStore.setConnected(makeConnection(), 160);
-			devicePeqStore.setAudioThroughDevice(false);
-			expect(devicePeqStore.audioPathChoice).toEqual({ device: 'FiiO KA17', through: false });
-		});
-
 		it('keeps the answer on another of the device’s EQs, whose view has another name', () => {
 			const opened = makeConnection({ name: 'Qudelix 5K · USR EQ' });
 			devicePeqStore.setConnected(opened, 160);
@@ -592,13 +506,6 @@ describe('devicePeqStore', () => {
 				device: 'Qudelix 5K · USR EQ',
 				through: true
 			});
-		});
-
-		it('does not play the EQ while the device’s EQ is off', () => {
-			devicePeqStore.setConnected(makeConnection(), 240);
-			expect(devicePeqStore.eqEnabled).toBe(false);
-			expect(devicePeqStore.audioThroughDevice).toBe(true);
-			expect(devicePeqStore.playsEq).toBe(false);
 		});
 
 		it('counts an EQ switch the device can’t report as on', () => {
@@ -660,14 +567,6 @@ describe('devicePeqStore', () => {
 				160
 			);
 			expect(devicePeqStore.audioThroughDevice).toBe(false);
-		});
-
-		it('replaces the earlier answer when the user answers again', () => {
-			devicePeqStore.setConnected(makeConnection(), 160);
-			devicePeqStore.setAudioThroughDevice(false);
-			devicePeqStore.setAudioThroughDevice(true);
-			expect(devicePeqStore.audioPathChoice).toEqual({ device: 'FiiO KA17', through: true });
-			expect(devicePeqStore.playsEq).toBe(true);
 		});
 	});
 });

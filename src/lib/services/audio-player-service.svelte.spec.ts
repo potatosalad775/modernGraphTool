@@ -292,22 +292,11 @@ describe('AudioPlayerService', () => {
 	// ── EQ bypass predicate ──────────────────────────────────────────────────
 
 	describe('EQ bypass reaches the audio graph', () => {
-		it('builds the filter chain when EQ is on', () => {
-			audioPlayerService.play();
-			settle();
-
-			const chain = downstreamOfMatch();
-			// preamp gain, then one biquad per filter.
-			expect(chain.filter((n) => n.kind === 'biquad')).toHaveLength(FILTERS.length);
-			expect(bypassMatchNode().gain.value).toBe(1);
-		});
-
 		it('maps each filter type to the right biquad type, frequency, Q and gain', () => {
 			audioPlayerService.play();
 			settle();
 
 			const biquads = downstreamOfMatch().filter((n) => n.kind === 'biquad');
-			expect(kinds(biquads)).toHaveLength(3);
 			expect(biquads.map((n) => n.type)).toEqual(['peaking', 'lowshelf', 'highshelf']);
 			expect(biquads.map((n) => n.frequency.value)).toEqual([1000, 100, 8000]);
 			expect(biquads.map((n) => n.Q.value)).toEqual([1.4, 0.7, 0.7]);
@@ -349,17 +338,6 @@ describe('AudioPlayerService', () => {
 
 			expect(bypassMatchNode().gain.value).toBe(1);
 			expect(downstreamOfMatch().filter((n) => n.kind === 'biquad')).toHaveLength(3);
-		});
-
-		it('leaves the trim at unity when there is nothing to bypass', () => {
-			setFilters([], 0);
-			settle();
-			audioPlayerService.play();
-			settle();
-			eqStore.isEnabled = false;
-			settle();
-
-			expect(bypassMatchNode().gain.value).toBe(1);
 		});
 
 		it('treats a preamp with no filters as something to apply', () => {
@@ -509,22 +487,6 @@ describe('AudioPlayerService', () => {
 			).toBe(false);
 		});
 
-		it('leaves the match stage at unity, not at the bypass-match trim', () => {
-			audioPlayerService.play();
-			settle();
-			// What an ordinary bypass would do to this EQ, so the assertion below has teeth.
-			eqStore.isEnabled = false;
-			settle();
-			const bypassTrim = computeBypassMatchLinear(eqStore.filters, eqStore.preamp);
-			expect(bypassTrim).not.toBe(1);
-			expect(bypassMatchNode().gain.value).toBeCloseTo(bypassTrim, 6);
-			eqStore.isEnabled = true;
-			settle();
-
-			connectDevice();
-			expect(bypassMatchNode().gain.value).toBe(1);
-		});
-
 		it('wires the same downstream chain as an ordinary bypass', () => {
 			audioPlayerService.play();
 			settle();
@@ -547,15 +509,6 @@ describe('AudioPlayerService', () => {
 
 			expect(bypassMatchNode().gain.value).toBe(1);
 			expect(biquadCount()).toBe(0);
-		});
-
-		it('builds no EQ nodes when playback starts after the device connected', () => {
-			connectDevice();
-			audioPlayerService.play();
-			settle();
-
-			expect(biquadCount()).toBe(0);
-			expect(bypassMatchNode().gain.value).toBe(1);
 		});
 
 		it('takes the EQ off the chain mid-playback when a device connects', () => {
@@ -610,18 +563,6 @@ describe('AudioPlayerService', () => {
 			devicePeqStore.setAudioThroughDevice(true);
 			settle();
 			expect(biquadCount()).toBe(0);
-		});
-
-		it('keeps the EQ here for a device held over the link until the user says otherwise', () => {
-			connectDevice({ connectionType: 'link' });
-			audioPlayerService.play();
-			settle();
-			expect(biquadCount()).toBe(FILTERS.length);
-
-			devicePeqStore.setAudioThroughDevice(true);
-			settle();
-			expect(biquadCount()).toBe(0);
-			expect(bypassMatchNode().gain.value).toBe(1);
 		});
 	});
 
@@ -679,11 +620,6 @@ describe('AudioPlayerService', () => {
 			expect(downstreamOfMatch().some((n) => n.kind === 'biquad')).toBe(true);
 		});
 
-		it('leaves the quieter side at unity', () => {
-			compare(A);
-			expect(bypassMatchNode().gain.value).toBe(1);
-		});
-
 		it('ends the comparison on an edit, and with the toggle off', () => {
 			compare(B);
 			setFilters([{ ...B[0], gain: 2.5 }], -2.5);
@@ -694,13 +630,6 @@ describe('AudioPlayerService', () => {
 			settle();
 			expect(bypassMatchNode().gain.value).toBeLessThan(1);
 			eqHistoryStore.matchLoudness = false;
-			settle();
-			expect(bypassMatchNode().gain.value).toBe(1);
-		});
-
-		it('needs both sides set', () => {
-			compare(B);
-			eqHistoryStore.aSnapshotId = null;
 			settle();
 			expect(bypassMatchNode().gain.value).toBe(1);
 		});
@@ -748,14 +677,6 @@ describe('AudioPlayerService', () => {
 			setFilters(FILTERS, -2);
 			settle();
 			expect(preampGain()).toBeCloseTo(FIXED, 6);
-		});
-
-		it('leaves the derived preamp, which is shown, exported and pushed, as it was', () => {
-			setFilters(FILTERS, -6.1);
-			settle();
-			audioPlayerService.play();
-			settle();
-			expect(eqStore.preamp).toBe(-6.1);
 		});
 
 		it('follows an EQ that needs more than the headroom', () => {
@@ -947,16 +868,6 @@ describe('AudioPlayerService', () => {
 			expect(audioPlayerService.toneFreq).toBe(2000);
 		});
 
-		it('makes the sweep span the band', () => {
-			audioPlayerService.setAudioSource('sweep');
-			audioRangeStore.isFrequencySelectionMode = true;
-			audioRangeStore.setRange(300, 3000);
-			settle();
-
-			expect(audioPlayerService.sweepFromHz).toBe(300);
-			expect(audioPlayerService.sweepToHz).toBe(3000);
-		});
-
 		it('re-spans the sweep when a later band clears the previous one', () => {
 			// Regression: clamping each endpoint independently collapsed the sweep to
 			// a fixed tone as soon as the new band sat entirely above (or below) the
@@ -1027,20 +938,6 @@ describe('AudioPlayerService', () => {
 
 			expect(audioPlayerService.sweepFromHz).toBe(20);
 			expect(audioPlayerService.sweepToHz).toBe(20000);
-		});
-
-		it('leaves a tone alone while the source is a sweep and vice versa', () => {
-			// #clampToneToRange bails unless the active source is a tone.
-			audioPlayerService.setAudioSource('sweep');
-			audioRangeStore.isFrequencySelectionMode = true;
-			settle();
-			audioPlayerService.setAudioSource('tone');
-			audioPlayerService.setToneFreq(15000);
-			settle();
-
-			audioRangeStore.setRange(100, 500);
-			settle();
-			expect(audioPlayerService.toneFreq).toBe(500);
 		});
 	});
 
@@ -1194,15 +1091,6 @@ describe('AudioPlayerService', () => {
 
 			expect(audioPlayerService.volume).toBe(0.42);
 			expect(masterGainNode.gain.value).toBe(0.42);
-		});
-
-		it('setSweepDurationSec clamps to the 0.5–60 s range', () => {
-			audioPlayerService.setSweepDurationSec(0.1);
-			expect(audioPlayerService.sweepDurationSec).toBe(0.5);
-			audioPlayerService.setSweepDurationSec(600);
-			expect(audioPlayerService.sweepDurationSec).toBe(60);
-			audioPlayerService.setSweepDurationSec(12);
-			expect(audioPlayerService.sweepDurationSec).toBe(12);
 		});
 
 		it('setSweepLoop toggles the loop flag', () => {

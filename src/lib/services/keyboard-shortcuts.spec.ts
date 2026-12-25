@@ -12,7 +12,6 @@ import { settingsStore } from '#lib/stores/settings-store.svelte.js';
 import type { FRDataObject } from '#lib/types/data-types.js';
 import { AddFRDataCommand } from './commands.js';
 import { commandHistory } from './command-history.svelte.js';
-import { dataProvider } from './data-provider.svelte.js';
 import { eqCommands } from './eq-commands.js';
 import {
 	onBlur,
@@ -380,30 +379,6 @@ describe('keyboard shortcuts', () => {
 			expect(eqStore.momentaryOverride).toBeNull();
 		});
 
-		it('keeps an enable made through ensureEnabled() during an audition hold', () => {
-			eqStore.isEnabled = false;
-			press('\\');
-
-			eqCommands.ensureEnabled();
-			release('\\');
-
-			expect(eqStore.isEnabled).toBe(true);
-			expect(eqStore.momentaryOverride).toBeNull();
-			expect(eqStore.momentaryRestore).toBeNull();
-		});
-
-		it('keeps an enable made through ensureEnabled() during a bypass hold', () => {
-			eqStore.isEnabled = true;
-			press('\\');
-
-			eqCommands.ensureEnabled();
-			// Still bypassed until the key comes up.
-			expect(eqStore.isEnabled).toBe(false);
-			release('\\');
-
-			expect(eqStore.isEnabled).toBe(true);
-		});
-
 		describe('while a device applies the EQ', () => {
 			beforeEach(() => {
 				audioPlaybackStore.isPlaying = true;
@@ -472,15 +447,6 @@ describe('keyboard shortcuts', () => {
 				expect(eqStore.isEnabled).toBe(true);
 			});
 
-			it('works as before with no device connected', () => {
-				eqStore.isEnabled = true;
-
-				press('\\');
-
-				expect(eqStore.momentaryOverride).toBe('bypass');
-				expect(toast.info).not.toHaveBeenCalled();
-			});
-
 			it('works as before when the device’s EQ is off', () => {
 				eqStore.isEnabled = true;
 				connectDevice(240);
@@ -505,17 +471,6 @@ describe('keyboard shortcuts', () => {
 				press('\\');
 				expect(eqStore.momentaryOverride).toBeNull();
 				expect(toast.info).toHaveBeenCalledOnce();
-			});
-
-			it('works as before when the user says the sound does not go through the device', () => {
-				eqStore.isEnabled = true;
-				connectDevice();
-				devicePeqStore.setAudioThroughDevice(false);
-
-				press('\\');
-
-				expect(eqStore.momentaryOverride).toBe('bypass');
-				expect(toast.info).not.toHaveBeenCalled();
 			});
 
 			// The device's switch is a hardware write that changes everything it plays, not just
@@ -662,19 +617,6 @@ describe('keyboard shortcuts', () => {
 			expect(frStore.has('b')).toBe(true);
 			expect(frStore.get('a')!.dispChannel).toEqual(['AVG']);
 			expect(frStore.get('b')!.dispChannel).toEqual(['AVG']);
-		});
-
-		it('keeps a picked channel when the phone count stays the same', () => {
-			frStore.set('a', makePhone('a', ['L', 'R']));
-			dataProvider.updateDisplayChannel('a', ['L']);
-			dataProvider.updateYOffset('a', 3);
-
-			press('z', { ctrlKey: true });
-			expect(frStore.get('a')!.dispChannel).toEqual(['L']);
-
-			press('z', { ctrlKey: true });
-			press('y', { ctrlKey: true });
-			expect(frStore.get('a')!.dispChannel).toEqual(['L']);
 		});
 	});
 

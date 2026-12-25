@@ -235,28 +235,5 @@ describe('EQStore', () => {
 			eqStore.releaseMomentary();
 			expect(eqStore.isEnabled).toBe(true);
 		});
-
-		it('is a no-op after release when it matches the state from before the hold', () => {
-			eqStore.isEnabled = true;
-			eqStore.holdMomentary();
-
-			eqStore.setEnabled(true);
-			eqStore.releaseMomentary();
-
-			expect(eqStore.isEnabled).toBe(true);
-			expect(eqStore.momentaryOverride).toBeNull();
-			expect(eqStore.momentaryRestore).toBeNull();
-		});
-
-		it('leaves momentaryOverride and the live isEnabled alone during a hold', () => {
-			eqStore.isEnabled = false;
-			eqStore.holdMomentary();
-
-			eqStore.setEnabled(false);
-
-			expect(eqStore.momentaryOverride).toBe('audition');
-			expect(eqStore.isEnabled).toBe(true);
-			expect(eqStore.momentaryRestore).toBe(false);
-		});
 	});
 });

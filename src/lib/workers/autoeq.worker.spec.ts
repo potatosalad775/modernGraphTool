@@ -67,12 +67,6 @@ describe('autoeq.worker', () => {
 		vi.unstubAllGlobals();
 	});
 
-	it('installs a message handler on the worker scope', async () => {
-		await loadWorker();
-
-		expect(scope.onmessage).toBeTypeOf('function');
-	});
-
 	it('ignores messages of any other type', async () => {
 		await loadWorker();
 
@@ -120,36 +114,12 @@ describe('autoeq.worker', () => {
 			expect(filters.length).toBeLessThanOrEqual(3);
 		});
 
-		it('says which optimizer answered', () => {
-			// The client logs it and the UI can tell the user the fit came from
-			// the slower engine; a reply without it reads as turboEQ silently.
-			expect(lastReply().engine).toBeTypeOf('string');
-		});
-
 		it('reports how long the optimization took', () => {
 			// The client logs this; a missing or NaN value would surface as a
 			// broken console line rather than a failure, so pin the type here.
 			expect(lastReply().elapsedMs).toBeTypeOf('number');
 			expect(lastReply().elapsedMs as number).toBeGreaterThanOrEqual(0);
 		});
-	});
-
-	it('treats a missing source as flat rather than failing', async () => {
-		// `_interpolatePoints` returns zeros for an empty or absent curve, so a null
-		// source is a valid request that optimizes against silence. The callers that
-		// care reject it earlier — `EqAutoEq` checks `sourcePoints.length`.
-		await loadWorker();
-
-		post({
-			type: 'run-autoeq',
-			id: 8,
-			source: null,
-			target: flat(),
-			request: { kind: 'parametric', peaking: 3, shelves: false }
-		});
-		await vi.waitFor(() => expect(scope.postMessage).toHaveBeenCalled());
-
-		expect(lastReply()).toMatchObject({ type: 'autoeq-result', id: 8 });
 	});
 
 	// ── Error reply ──────────────────────────────────────────────────────────

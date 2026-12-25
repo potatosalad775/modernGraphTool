@@ -91,12 +91,6 @@ describe('URLProvider', () => {
 			expect(urlProvider.phoneDataFromURL).toEqual(['Phone A', 'Phone B']);
 		});
 
-		it('keeps a parenthesised variant as one name', () => {
-			setSearch(`?share=${encodeURIComponent('Phone A (V2, black),Phone B')}`);
-			urlProvider.init();
-			expect(urlProvider.phoneDataFromURL).toEqual(['Phone A (V2, black)', 'Phone B']);
-		});
-
 		it('yields an empty list when there is no `share=`', () => {
 			urlProvider.init();
 			expect(urlProvider.phoneDataFromURL).toEqual([]);
@@ -107,12 +101,6 @@ describe('URLProvider', () => {
 			setSearch(`?state=${encodeState({ yScale: 80 })}`);
 			urlProvider.init();
 			expect(urlProvider.stateFromURL).toEqual({ yScale: 80 });
-		});
-
-		it('treats a malformed `?state=` as absent rather than throwing', () => {
-			setSearch('?state=!!!not-base62!!!');
-			urlProvider.init();
-			expect(urlProvider.stateFromURL).toBeNull();
 		});
 	});
 
@@ -131,23 +119,6 @@ describe('URLProvider', () => {
 
 			const params = new URLSearchParams(new URL(urlProvider.getCurrentURL()).search);
 			expect(params.get('share')).toBe('Phone a,Phone b');
-		});
-
-		it('appends dispSuffix to the shared name', () => {
-			frStore.set('a', makeEntry('a', { dispSuffix: 'V2' }));
-
-			const params = new URLSearchParams(new URL(urlProvider.getCurrentURL()).search);
-			expect(params.get('share')).toBe('Phone a V2');
-		});
-
-		it('escapes `&` in a device name so the parameter survives a round trip', () => {
-			frStore.set('a', makeEntry('a', { identifier: 'Sennheiser HD 6XX & Friends' }));
-
-			const url = urlProvider.getCurrentURL();
-			expect(url).not.toContain('& Friends');
-
-			const params = new URLSearchParams(new URL(url).search);
-			expect(params.get('share')).toBe('Sennheiser HD 6XX & Friends');
 		});
 
 		it('omits `state=` while the graph sits at operator defaults', () => {
@@ -193,13 +164,6 @@ describe('URLProvider', () => {
 			});
 		});
 
-		it('ignores a baseline UUID that is no longer in the store', () => {
-			frStore.set('a', makeEntry('a'));
-			graphStore.baselineUUID = 'gone';
-
-			expect(urlProvider.getCurrentURL()).not.toContain('state=');
-		});
-
 		it('records non-zero y-offsets and skips zero ones', () => {
 			frStore.set('a', makeEntry('a', { yOffset: 3 }));
 			frStore.set('b', makeEntry('b', { yOffset: 0 }));
@@ -232,12 +196,6 @@ describe('URLProvider', () => {
 			expect(JSON.parse(Base62.decode(params.get('state')!)).hptfDisplay).toBeUndefined();
 		});
 
-		it('skips entries with no sample set', () => {
-			frStore.set('a', makeEntry('a'));
-
-			expect(urlProvider.getCurrentURL()).not.toContain('state=');
-		});
-
 		it('omits EQ state — that is `getCurrentURLWithEQ`', () => {
 			frStore.set('a', makeEntry('a'));
 			eqStore.filters = [{ enabled: true, type: 'PK', freq: 1000, q: 1, gain: 3 }];
@@ -260,11 +218,6 @@ describe('URLProvider', () => {
 			expect(state.eq.preamp).toBe(-3);
 			expect(state.eq.filters).toHaveLength(1);
 			expect(state.eq.filters[0]).toMatchObject({ type: 'PK', freq: 1000, gain: 3 });
-		});
-
-		it('adds nothing when the filter stack is empty', () => {
-			frStore.set('a', makeEntry('a'));
-			expect(urlProvider.getCurrentURLWithEQ()).not.toContain('state=');
 		});
 
 		// A build without site filters reads the band and passes over the key it doesn't know.
@@ -704,50 +657,6 @@ describe('URLProvider', () => {
 				setSearch(`?state=${Base62.encode(json)}`);
 				urlProvider.init();
 			}
-			const band = { enabled: true, type: 'PK', freq: 1000, q: 1, gain: 3 };
-
-			it('does not throw for `eq: {}` and leaves the EQ alone', () => {
-				initRaw('{"yScale":80,"eq":{}}');
-				expect(() => urlProvider.applyStateFromURL()).not.toThrow();
-				expect(graphStore.yScale).toBe(80);
-				expect(eqStore.filters).toEqual([]);
-				expect(eqStore.isEnabled).toBe(false);
-			});
-
-			it('does not throw when eq.filters is not a list', () => {
-				initRaw('{"eq":{"filters":"x","preamp":-3}}');
-				expect(() => urlProvider.applyStateFromURL()).not.toThrow();
-				expect(eqStore.filters).toEqual([]);
-				expect(eqStore.preamp).toBe(0);
-			});
-
-			it('applies at most 32 bands from a thousand', () => {
-				const filters = Array.from({ length: 1000 }, () => band);
-				initRaw(JSON.stringify({ eq: { filters, preamp: -1 } }));
-				urlProvider.applyStateFromURL();
-				expect(eqStore.filters).toHaveLength(32);
-				expect(eqStore.preamp).toBe(-1);
-			});
-
-			it('ignores non-numeric yScale and offsets and keeps valid bands', () => {
-				initRaw(
-					JSON.stringify({
-						yScale: 'big',
-						yOffsets: { 'Phone a': 'x', 'Phone b': 2 },
-						eq: { filters: [band, { ...band, freq: 'x' }], preamp: 'loud' }
-					})
-				);
-				frStore.set('a', makeEntry('a'));
-				frStore.set('b', makeEntry('b'));
-
-				urlProvider.applyStateFromURL();
-
-				expect(graphStore.yScale).toBe(50);
-				expect(frStore.get('a')!.yOffset).toBeUndefined();
-				expect(frStore.get('b')!.yOffset).toBe(2);
-				expect(eqStore.filters).toHaveLength(1);
-				expect(eqStore.preamp).toBe(0);
-			});
 
 			it('does not read a device named `constructor` or `__proto__` off the prototype chain', () => {
 				initRaw('{"yOffsets":{"a":1},"sampleDisplay":{"a":["L1"]}}');

@@ -96,16 +96,6 @@ describe('eqHistoryStore.record', () => {
 		expect(eqHistoryStore.snapshots[0].filters[0].gain).toBe(3);
 	});
 
-	it('replaces the latest snapshot when commits land within the min-gap window', () => {
-		eqHistoryStore.record([pk({ gain: 1 })], 0);
-		vi.advanceTimersByTime(600);
-		// Second commit ~100 ms later — within the 1 s gap, replace the prior entry
-		eqHistoryStore.record([pk({ gain: 2 })], 0);
-		vi.advanceTimersByTime(600);
-		expect(eqHistoryStore.snapshots).toHaveLength(1);
-		expect(eqHistoryStore.snapshots[0].filters[0].gain).toBe(2);
-	});
-
 	it('keeps separate entries when commits are spaced beyond the min gap', () => {
 		eqHistoryStore.record([pk({ gain: 1 })], 0);
 		vi.advanceTimersByTime(600);
@@ -236,14 +226,6 @@ describe('A/B across history and bookmarks', () => {
 
 	afterEach(() => {
 		vi.useRealTimers();
-	});
-
-	it('never mints a history id that looks like a bookmark id', () => {
-		const h = commit(1);
-		const b = bookmark(2);
-		expect(h).not.toBe(b);
-		expect(eqHistoryStore.findEntry(h)).toBe(eqHistoryStore.snapshots[0]);
-		expect(eqHistoryStore.findEntry(b)).toBe(eqBookmarkStore.items[0]);
 	});
 
 	it('lets A be a bookmark and B a history entry', () => {

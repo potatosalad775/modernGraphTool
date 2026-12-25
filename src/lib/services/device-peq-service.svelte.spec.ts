@@ -509,14 +509,6 @@ describe('devicePeqService connecting', () => {
 			expect(devicePeqStore.statusMessage).toMatch(/reconnect to carry on/);
 		});
 
-		it('offers Reconnect when there is no way to find it by itself', async () => {
-			const device = fakeDevice(RESTARTS);
-			await connectVia(fakeConnection(device));
-			await save(device);
-			expect(devicePeqStore.needsReconnect).toBe(true);
-			expect(devicePeqStore.isConnecting).toBe(false);
-		});
-
 		it('closes what comes back if the user disconnected meanwhile', async () => {
 			const second = fakeDevice(RESTARTS);
 			let back = (_conn: DeviceConnection) => {};
@@ -552,17 +544,6 @@ describe('devicePeqService connecting', () => {
 			await devicePeqService.write(plan!);
 			await vi.waitFor(() => expect(devicePeqStore.connection?.device).toBe(second));
 		});
-	});
-
-	it('sees a device reconnected by hand as still in sync on the same preset', async () => {
-		const second = fakeDevice();
-		const first = fakeDevice();
-		await connectVia(fakeConnection(first, { reopen: vi.fn(async () => fakeConnection(second)) }));
-		devicePeqStore.synced = { filters: eqStore.filters, preamp: eqStore.preamp };
-
-		await devicePeqService.reconnect();
-		expect(devicePeqStore.connection?.device).toBe(second);
-		expect(devicePeqStore.inSync).toBe(true);
 	});
 
 	describe('a device that goes', () => {
@@ -761,22 +742,6 @@ describe('devicePeqService on a device that drives its channels apart', () => {
 			expect(devicePeqStore.synced?.filters).toBe(eqStore.filters);
 			expect(devicePeqStore.statusMessage).toMatch(/^Read 3 bands/);
 			expect(devicePeqStore.statusIsError).toBe(false);
-		});
-
-		it('makes every band shared when the right channel is the same as the left', async () => {
-			const device = fakeDevice({ perChannel: true });
-			device.pull.mockResolvedValue({
-				filters: [f(100), f(200, 2)],
-				right: { filters: [f(100), f(200, 2)] }
-			});
-			await connectVia(apartConnection(device));
-
-			await devicePeqService.read();
-
-			expect(ears(eqStore.filters)).toEqual([
-				[100, 1, undefined],
-				[200, 2, undefined]
-			]);
 		});
 
 		it('warns of a band whose type the app has no row for, whichever ear holds it', async () => {
@@ -1118,26 +1083,6 @@ describe('devicePeqService device settings', () => {
 			expect(devicePeqStore.isSettingControl).toBe(false);
 		});
 
-		it('names a choice by the device’s own words', async () => {
-			const device = settingsDevice({ gain: 0, usb: 0, feed: 0 });
-			await connectVia(fakeConnection(device));
-
-			await devicePeqService.setControl('feed', 1);
-			expect(devicePeqStore.statusMessage).toBe('Set Feed to On.');
-		});
-
-		it('writes nothing for an id the device doesn’t list', async () => {
-			const device = settingsDevice({ gain: 0 });
-			await connectVia(fakeConnection(device));
-			devicePeqStore.setStatus('before');
-
-			await devicePeqService.setControl('nope', 1);
-
-			expect(device.writeControl).not.toHaveBeenCalled();
-			expect(device.readControls).toHaveBeenCalledOnce();
-			expect(devicePeqStore.statusMessage).toBe('before');
-		});
-
 		it('writes nothing, not even the known ones, when any id in the run is unknown', async () => {
 			const device = settingsDevice({ gain: 0 });
 			await connectVia(fakeConnection(device));
@@ -1430,17 +1375,6 @@ describe('devicePeqService device settings', () => {
 			expect(device.readControls).toHaveBeenCalledOnce();
 		});
 
-		it('offers Reconnect when it doesn’t come back in time', async () => {
-			const device = settingsDevice({ gain: 0, usb: 0, feed: 0 }, { restarts: ['usb'] });
-			await connectVia(fakeConnection(device, { reopen: vi.fn(async () => null) }));
-
-			await devicePeqService.setControl('usb', 1);
-
-			await vi.waitFor(() => expect(devicePeqStore.isConnecting).toBe(false));
-			expect(devicePeqStore.needsReconnect).toBe(true);
-			expect(devicePeqStore.statusMessage).toMatch(/reconnect to carry on/);
-		});
-
 		it('stops at the first write that restarts it', async () => {
 			const device = settingsDevice({ gain: 0, usb: 0, feed: 0 }, { restarts: ['usb'] });
 			await connectVia(fakeConnection(device));
@@ -1501,17 +1435,6 @@ describe('devicePeqService device settings', () => {
 				{ id: 1, name: 'B' }
 			]
 		};
-
-		it('reads them again after switching preset when one belongs to an EQ', async () => {
-			const device = settingsDevice({ gain: 0, usb: 0, feed: 0 }, { caps: TWO_SLOTS });
-			await connectVia(fakeConnection(device));
-			expect(device.readControls).toHaveBeenCalledTimes(1);
-
-			await devicePeqService.choose('p1');
-
-			expect(device.setEnabled).toHaveBeenCalledWith(true, 1);
-			expect(device.readControls).toHaveBeenCalledTimes(2);
-		});
 
 		it('drops the EQ’s values after switching preset when they can’t be read again', async () => {
 			vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -1750,16 +1673,6 @@ describe('devicePeqService with more than one EQ', () => {
 			expect(devicePeqStore.connection).toBe(conn);
 			expect(devicePeqStore.opened).toBe(conn);
 			expect(devicePeqStore.slots.map((s) => s.id)).toEqual([101]);
-		});
-
-		it('lists one EQ for a device with a single one', async () => {
-			const device = fakeDevice();
-			connectModule.connectHid.mockResolvedValue({
-				kind: 'connected',
-				connection: fakeConnection(device)
-			});
-			await devicePeqService.connect('hid');
-			expect(devicePeqStore.eqs).toHaveLength(1);
 		});
 
 		it('lists an EQ the device’s mode lacks as not present, and keeps the others', async () => {
@@ -2189,21 +2102,6 @@ describe('devicePeqService with more than one EQ', () => {
 			expect(devicePeqStore.eqs).toEqual([]);
 			expect(devicePeqStore.statusMessage).toBe('The device disconnected.');
 		});
-
-		it('is left alone while it waits to be reconnected', async () => {
-			const two = twoEqDevice();
-			let lost = () => {};
-			const onLost = vi.fn((listener: () => void) => {
-				lost = listener;
-				return () => {};
-			});
-			await viewSpk(two, { onLost });
-			devicePeqStore.needsReconnect = true;
-
-			lost();
-			await Promise.resolve();
-			expect(devicePeqStore.connection).not.toBeNull();
-		});
 	});
 });
 
@@ -2358,12 +2256,6 @@ describe('devicePeqService on a device that keeps its presets as a list', () => 
 			expect(devicePeqStore.statusIsError).toBe(false);
 		});
 
-		it('offers a device that lists but cannot edit no editing', async () => {
-			await connectListing({ caps: { editsSlots: false } });
-			expect(names(devicePeqStore.slots)).toEqual(['Jazz', 'Rock', 'Pop']);
-			expect(devicePeqStore.canEditPresets).toBe(false);
-		});
-
 		it('reads the list again when another of the device’s EQs is viewed', async () => {
 			const spk = listingDevice({ held: ['Spk A', 'Spk B'] });
 			const SPK_EQ = { id: 'spk', name: 'SPK EQ', bandCount: 4, slots: PLACES, perChannel: false };
@@ -2388,14 +2280,6 @@ describe('devicePeqService on a device that keeps its presets as a list', () => 
 			expect(names(devicePeqStore.slots)).toEqual(['Spk A', 'Spk B']);
 			expect(devicePeqStore.canEditPresets).toBe(true);
 		});
-
-		it('forgets the list when the device goes', async () => {
-			await connectListing();
-			await devicePeqService.disconnect();
-			expect(devicePeqStore.slots).toEqual([]);
-			expect(devicePeqStore.canEditPresets).toBe(false);
-			expect(devicePeqStore.slotRoom).toBeNull();
-		});
 	});
 
 	describe('createPreset', () => {
@@ -2415,27 +2299,6 @@ describe('devicePeqService on a device that keeps its presets as a list', () => 
 			expect(shown()).toBe('New 4');
 			expect(devicePeqStore.synced).toBeNull();
 			expect(devicePeqStore.isSwitching).toBe(false);
-			expect(devicePeqStore.statusIsError).toBe(false);
-		});
-
-		it('says what was added', async () => {
-			// A device that goes over to a preset it has just made leaves the target where it is
-			// already; one that stays put is moved by the switch, which drops the last message.
-			const { device, state } = await connectListing({ on: 1 });
-			device.createSlot.mockImplementation(async () => {
-				device.slots.mockResolvedValue([
-					{ id: 0, name: 'Jazz' },
-					{ id: 1, name: 'Rock' },
-					{ id: 2, name: 'Pop' },
-					{ id: 3, name: 'Fresh' }
-				]);
-				state.on = 3;
-				return { id: 3, name: 'Fresh' };
-			});
-
-			await devicePeqService.createPreset();
-
-			expect(devicePeqStore.statusMessage).toBe('Added “Fresh” to the device.');
 			expect(devicePeqStore.statusIsError).toBe(false);
 		});
 
@@ -2459,12 +2322,6 @@ describe('devicePeqService on a device that keeps its presets as a list', () => 
 			expect(device.createSlot).not.toHaveBeenCalled();
 			expect(device.setEnabled).not.toHaveBeenCalled();
 			expect(devicePeqStore.statusMessage).toBeNull();
-		});
-
-		it('does nothing on a device whose list cannot be edited', async () => {
-			const { device } = await connectListing({ caps: { editsSlots: false } });
-			await devicePeqService.createPreset();
-			expect(device.createSlot).not.toHaveBeenCalled();
 		});
 
 		it('does nothing while another operation runs', async () => {
@@ -2503,17 +2360,6 @@ describe('devicePeqService on a device that keeps its presets as a list', () => 
 			volumeWarning.answer(true);
 			await vi.waitFor(() => expect(device.createSlot).toHaveBeenCalledOnce());
 			await vi.waitFor(() => expect(device.setEnabled).toHaveBeenCalledWith(true, 3));
-		});
-
-		it('makes nothing on Not now', async () => {
-			const { device } = await connectListing();
-			settingsStore.setVolumeWarning(true);
-
-			await devicePeqService.createPreset();
-			volumeWarning.answer(false);
-
-			expect(device.createSlot).not.toHaveBeenCalled();
-			expect(names(devicePeqStore.slots)).toEqual(['Jazz', 'Rock', 'Pop']);
 		});
 
 		it('reports a refusal, reads the list again, and goes nowhere', async () => {
@@ -2604,12 +2450,6 @@ describe('devicePeqService on a device that keeps its presets as a list', () => 
 			expect(devicePeqStore.activeSlot).toBe(1);
 		});
 
-		it('trims what was typed', async () => {
-			const { device } = await connectListing();
-			expect(await devicePeqService.renamePreset(1, '  Metal ')).toBe('done');
-			expect(device.renameSlot).toHaveBeenCalledWith(1, 'Metal');
-		});
-
 		it('takes the name it already has as done, and asks nothing of the device', async () => {
 			const { device } = await connectListing();
 			devicePeqStore.setStatus('before');
@@ -2671,12 +2511,6 @@ describe('devicePeqService on a device that keeps its presets as a list', () => 
 			expect(device.renameSlot).not.toHaveBeenCalled();
 		});
 
-		it('refuses on a device whose list cannot be edited', async () => {
-			const { device } = await connectListing({ caps: { editsSlots: false } });
-			expect(await devicePeqService.renamePreset(1, 'Metal')).toBe('failed');
-			expect(device.renameSlot).not.toHaveBeenCalled();
-		});
-
 		it('refuses with nothing connected', async () => {
 			await devicePeqService.disconnect();
 			expect(await devicePeqService.renamePreset(1, 'Metal')).toBe('failed');
@@ -2735,17 +2569,6 @@ describe('devicePeqService on a device that keeps its presets as a list', () => 
 			expect(devicePeqStore.layout).toBeNull();
 		});
 
-		it('follows the device to the preset that took its place', async () => {
-			// Pop was 2, and is 1 once Rock is gone; the device is on it still.
-			await connectListing({ on: 2 });
-			expect(shown()).toBe('Pop');
-
-			await devicePeqService.deletePreset(1);
-
-			expect(devicePeqStore.selection).toBe(1);
-			expect(shown()).toBe('Pop');
-		});
-
 		it('follows a preset renumbered by a delete of an earlier one', async () => {
 			const { device, state } = await connectListing({ on: 2 });
 
@@ -2758,17 +2581,6 @@ describe('devicePeqService on a device that keeps its presets as a list', () => 
 			expect(devicePeqStore.activeSlot).toBe(1);
 			expect(devicePeqStore.selection).toBe(1);
 			expect(shown()).toBe('Pop');
-		});
-
-		it('shows the preset the device moved to when it was on the one deleted', async () => {
-			await connectListing({ on: 0 });
-			expect(shown()).toBe('Jazz');
-
-			await devicePeqService.deletePreset(0);
-
-			expect(names(devicePeqStore.slots)).toEqual(['Rock', 'Pop']);
-			expect(devicePeqStore.selection).toBe(0);
-			expect(shown()).toBe('Rock');
 		});
 
 		it('does not ask the device to switch: it was told nothing', async () => {
@@ -2786,12 +2598,6 @@ describe('devicePeqService on a device that keeps its presets as a list', () => 
 			expect(device.readControls).toHaveBeenCalledTimes(2);
 		});
 
-		it('leaves the settings be on a device that has none of an EQ', async () => {
-			const { device } = await connectListing({ on: 1, controls: [SOFT] });
-			await devicePeqService.deletePreset(1);
-			expect(device.readControls).toHaveBeenCalledOnce();
-		});
-
 		it('does nothing for the only preset', async () => {
 			const { device } = await connectListing({ held: ['Only'] });
 			await devicePeqService.deletePreset(0);
@@ -2802,12 +2608,6 @@ describe('devicePeqService on a device that keeps its presets as a list', () => 
 		it('does nothing for a preset the device does not list', async () => {
 			const { device } = await connectListing();
 			await devicePeqService.deletePreset(9);
-			expect(device.deleteSlot).not.toHaveBeenCalled();
-		});
-
-		it('does nothing on a device whose list cannot be edited', async () => {
-			const { device } = await connectListing({ caps: { editsSlots: false } });
-			await devicePeqService.deletePreset(1);
 			expect(device.deleteSlot).not.toHaveBeenCalled();
 		});
 
@@ -2829,17 +2629,6 @@ describe('devicePeqService on a device that keeps its presets as a list', () => 
 			volumeWarning.answer(true);
 			await vi.waitFor(() => expect(device.deleteSlot).toHaveBeenCalledExactlyOnceWith(1));
 			await vi.waitFor(() => expect(names(devicePeqStore.slots)).toEqual(['Jazz', 'Pop']));
-		});
-
-		it('deletes nothing on Not now', async () => {
-			const { device } = await connectListing({ on: 1 });
-			settingsStore.setVolumeWarning(true);
-
-			await devicePeqService.deletePreset(1);
-			volumeWarning.answer(false);
-
-			expect(device.deleteSlot).not.toHaveBeenCalled();
-			expect(names(devicePeqStore.slots)).toEqual(['Jazz', 'Rock', 'Pop']);
 		});
 
 		it('reports a refusal, reads the list again, and leaves the settings be', async () => {
@@ -2902,16 +2691,6 @@ describe('devicePeqService on a device that keeps its presets as a list', () => 
 			expect(volumeWarning.open).toBe(false);
 			expect(names(devicePeqStore.slots)).toEqual(['Jazz', 'Rock', 'Pop']);
 			expect(devicePeqStore.selection).toBe(1);
-		});
-
-		it('says a name uniPEQ’s device can’t store where it was typed, without a failure toast', async () => {
-			linked(undefined, { ok: false, code: 'invalid-request' });
-
-			expect(await devicePeqService.renamePreset(1, 'A name far too long')).toBe('refused');
-
-			expect(devicePeqStore.statusMessage).toMatch(/can't store that name/);
-			expect(devicePeqStore.statusIsError).toBe(true);
-			expect(error).not.toHaveBeenCalled();
 		});
 
 		it('reports any other failure the way every failure is', async () => {

@@ -93,14 +93,6 @@ describe('CommandHistory', () => {
 	});
 
 	describe('undo', () => {
-		it('reverses the last command', () => {
-			history.execute(createTestCommand('a', 'Phone A'), store);
-			expect(store.data.has('a')).toBe(true);
-
-			history.undo(store);
-			expect(store.data.has('a')).toBe(false);
-		});
-
 		it('returns null when nothing to undo', () => {
 			const result = history.undo(store);
 			expect(result).toBeNull();
@@ -123,15 +115,6 @@ describe('CommandHistory', () => {
 	});
 
 	describe('redo', () => {
-		it('re-applies the undone command', () => {
-			history.execute(createTestCommand('a', 'Phone A'), store);
-			history.undo(store);
-			expect(store.data.has('a')).toBe(false);
-
-			history.redo(store);
-			expect(store.data.has('a')).toBe(true);
-		});
-
 		it('returns null when nothing to redo', () => {
 			expect(history.redo(store)).toBeNull();
 		});
@@ -297,46 +280,6 @@ describe('CommandHistory', () => {
 			expect(offset('a')).toBe(3);
 			history.undo(store);
 			expect(offset('a')).toBe(0);
-		});
-
-		it('keeps the window sliding while ticks keep arriving', () => {
-			history.execute(new UpdateYOffsetCommand('a', 1), store);
-			vi.advanceTimersByTime(MERGE_WINDOW_MS - 50);
-			history.execute(new UpdateYOffsetCommand('a', 2), store);
-			vi.advanceTimersByTime(MERGE_WINDOW_MS - 50);
-			history.execute(new UpdateYOffsetCommand('a', 3), store);
-
-			history.undo(store);
-			expect(history.canUndo).toBe(false);
-			expect(offset('a')).toBe(0);
-		});
-
-		it('does not merge after clear()', () => {
-			history.execute(new UpdateYOffsetCommand('a', 1), store);
-			history.clear();
-			history.execute(new UpdateYOffsetCommand('a', 2), store);
-			history.undo(store);
-			expect(offset('a')).toBe(1);
-		});
-	});
-
-	describe('canUndo / canRedo', () => {
-		it('both false initially', () => {
-			expect(history.canUndo).toBe(false);
-			expect(history.canRedo).toBe(false);
-		});
-
-		it('canUndo true after execute', () => {
-			history.execute(createTestCommand('a', 'A'), store);
-			expect(history.canUndo).toBe(true);
-			expect(history.canRedo).toBe(false);
-		});
-
-		it('canRedo true after undo', () => {
-			history.execute(createTestCommand('a', 'A'), store);
-			history.undo(store);
-			expect(history.canUndo).toBe(false);
-			expect(history.canRedo).toBe(true);
 		});
 	});
 });

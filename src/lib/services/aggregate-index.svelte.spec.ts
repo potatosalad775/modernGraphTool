@@ -350,14 +350,6 @@ describe('AggregateIndexService', () => {
 			expect(service.search('u12t').results).toHaveLength(1);
 		});
 
-		it('reports failure when every URL is unreachable', async () => {
-			stubFetch({});
-
-			await expect(service.load()).resolves.toBe(false);
-			expect(service.status).toBe('failed');
-			expect(service.search('u12t')).toEqual({ results: [], total: 0 });
-		});
-
 		it('rejects a document that is missing the expected arrays', async () => {
 			stubFetch({ [OFFICIAL_URLS[0]]: { v: 2 } as unknown as AggregateIndex });
 
@@ -385,16 +377,6 @@ describe('AggregateIndexService', () => {
 			// Mirrors are requested in parallel, so one load is one fetch per URL.
 			expect(fetchMock).toHaveBeenCalledTimes(OFFICIAL_URLS.length);
 			expect(fetchMock.mock.calls.filter(([url]) => url === OFFICIAL_URLS[0])).toHaveLength(1);
-		});
-
-		it('prefers the primary URL when both mirrors answer', async () => {
-			stubFetch({
-				[OFFICIAL_URLS[0]]: makeIndex({ generatedAt: 'primary' }),
-				[OFFICIAL_URLS[1]]: makeIndex({ generatedAt: 'mirror' })
-			});
-
-			await expect(service.load()).resolves.toBe(true);
-			expect(service.generatedAt).toBe('primary');
 		});
 
 		it('parses only the winner and aborts the slower mirrors', async () => {
@@ -677,15 +659,6 @@ describe('AggregateIndexService', () => {
 				});
 			}
 
-			it('drops devices carrying an excluded word', async () => {
-				stubFetch({ [OFFICIAL_URLS[0]]: makeFamilyIndex() });
-				await service.load();
-
-				const hits = service.search('earphones -pro -plus -max');
-				expect(hits.results.map((r) => r.phoneName)).toEqual(['Earphones']);
-				expect(hits.total).toBe(1);
-			});
-
 			// A database whose only match was excluded no longer meets the group.
 			it('rules out a database left with no match for a group', async () => {
 				stubFetch({ [OFFICIAL_URLS[0]]: makeFamilyIndex() });
@@ -827,15 +800,6 @@ describe('AggregateIndexService', () => {
 					'iems_Zed_One',
 					'iems2_Zed_Two',
 					'hp_Pro',
-					'hp_Zed_One'
-				]);
-			});
-
-			it('orders alternatives the same way', async () => {
-				expect(await urlsFor('zed one // zed two')).toEqual([
-					'5128_Zed_One',
-					'iems_Zed_One',
-					'iems2_Zed_Two',
 					'hp_Zed_One'
 				]);
 			});

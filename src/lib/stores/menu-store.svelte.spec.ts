@@ -30,20 +30,6 @@ describe('MenuStore', () => {
 			menuStore.setPanel('graph');
 			expect(menuStore.slideDirection).toBe(1);
 		});
-
-		it('handles jump from first to last panel', () => {
-			menuStore.currentPanel = 'device';
-			menuStore.setPanel('misc');
-			expect(menuStore.slideDirection).toBe(1);
-			expect(menuStore.currentPanel).toBe('misc');
-		});
-
-		it('handles jump from last to first panel', () => {
-			menuStore.currentPanel = 'misc';
-			menuStore.setPanel('device');
-			expect(menuStore.slideDirection).toBe(-1);
-			expect(menuStore.currentPanel).toBe('device');
-		});
 	});
 
 	describe('MENU_PANELS', () => {

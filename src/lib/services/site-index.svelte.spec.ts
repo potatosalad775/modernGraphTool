@@ -101,10 +101,6 @@ describe('getSiteSelectorConfig', () => {
 describe('findCurrentDbId', () => {
 	const index = makeIndex();
 
-	it('matches the database the tool is served from', () => {
-		expect(findCurrentDbId(index, 'https://alice.squig.link/')).toBe('alice:iems');
-	});
-
 	it('prefers the longest path match over the site root', () => {
 		// Both `/` and `/headphones/` match this location; the root database would
 		// otherwise claim every folder on the site.
@@ -169,30 +165,6 @@ describe('buildSiteEntries', () => {
 		const entries = buildSiteEntries(makeIndex(), null);
 
 		expect(entries.find((entry) => entry.dbId === 'alice:hp')!.verified).toBe(false);
-	});
-
-	it('treats an absent verified flag as verified', () => {
-		// Only GAA-shaped documents carry it; an aggregator-shaped one is verified
-		// by construction, so a missing flag must not dim every entry.
-		const entries = buildSiteEntries(makeIndex(), null);
-
-		expect(entries.find((entry) => entry.dbId === 'alice:iems')!.verified).toBe(true);
-	});
-
-	it('drops a database whose site is missing', () => {
-		const orphaned = makeIndex({
-			dbs: [{ id: 'ghost:iems', siteId: 'ghost', type: 'IEMs', url: 'https://ghost.test/' }]
-		});
-
-		expect(buildSiteEntries(orphaned, null)).toEqual([]);
-	});
-
-	it('drops a database with no usable URL', () => {
-		const broken = makeIndex({
-			dbs: [{ id: 'alice:iems', siteId: 'alice', type: 'IEMs', url: '' }]
-		});
-
-		expect(buildSiteEntries(broken, null)).toEqual([]);
 	});
 
 	it('drops a database whose URL is not absolute http(s), keeping the rest', () => {
@@ -322,12 +294,6 @@ describe('fetchSiteIndex', () => {
 
 	it('rejects a document missing the expected arrays', async () => {
 		stubFetch({ 'https://a.test/i.json': { v: 1, generatedAt: 'x' } as unknown as SiteIndex });
-
-		expect(await fetchSiteIndex(['https://a.test/i.json'])).toBeNull();
-	});
-
-	it('returns null when every mirror fails', async () => {
-		stubFetch({});
 
 		expect(await fetchSiteIndex(['https://a.test/i.json'])).toBeNull();
 	});

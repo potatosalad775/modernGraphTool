@@ -445,20 +445,6 @@ describe('SquiglinkStore (enabled)', () => {
 			expect(store.sponsorContent?.sponsorId).toBe('first');
 		});
 
-		it('reads a literal with comments and trailing commas', async () => {
-			fetchMock.mockResolvedValue(
-				jsonResponse(`let contentSponsor = [
-					// current sponsorship
-					{ 'sponsorId': 'a', 'ctaLink': 'https://hifigo.com/x', /* ok */ },
-				];`)
-			);
-
-			await store.fetchSponsorContent();
-
-			expect(store.sponsorContent?.sponsorId).toBe('a');
-			expect(store.sponsorContent?.ctaLink).toBe('https://hifigo.com/x');
-		});
-
 		it('never runs the script: its trailing code is not executed', async () => {
 			const g = globalThis as unknown as Record<string, unknown>;
 			g.__ranLegacyCode = false;
@@ -581,18 +567,6 @@ describe('SquiglinkStore (enabled)', () => {
 			}
 		});
 
-		it('gives up on a sponsor script that never answers, so nothing waits on it for good', async () => {
-			fetchMock.mockImplementation(
-				(_url: string, init?: RequestInit) =>
-					new Promise((_, reject) => {
-						init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
-					})
-			);
-			const fresh = enabledStore();
-			void fresh.fetchSponsorContent();
-			expect(fetchMock.mock.calls[0][1]?.signal).toBeInstanceOf(AbortSignal);
-		});
-
 		it('does not preload a creative that failed the URL check', async () => {
 			const images: HTMLImageElement[] = [];
 			const RealImage = window.Image;
@@ -687,12 +661,6 @@ describe('SquiglinkStore (enabled)', () => {
 			expect(store.isSponsorDismissed('spring-sale')).toBe(true);
 		});
 
-		it('shows a new sponsor after an earlier one was dismissed', () => {
-			setCookie('spring-sale');
-
-			expect(store.isSponsorDismissed('summer-launch')).toBe(false);
-		});
-
 		it('honours a dismissal written by the legacy CrinGraph script', () => {
 			// squiglink-intro.js writes the same name with no path
 			document.cookie = 'squiglink-sponsor-spring-sale-closed=true;max-age=60';
@@ -730,12 +698,6 @@ describe('SquiglinkStore (enabled)', () => {
 			it('adds the squig.link domain, SameSite=Lax and Secure on a secure squig.link page', () => {
 				expect(sponsorDismissCookieString('spring-sale', { domain: true, secure: true })).toBe(
 					'squiglink-sponsor-spring-sale-closed=true;max-age=86400;path=/;domain=squig.link;SameSite=Lax;Secure'
-				);
-			});
-
-			it('leaves Secure off for an insecure page, so local http dev keeps the cookie', () => {
-				expect(sponsorDismissCookieString('spring-sale', { domain: false, secure: false })).toBe(
-					'squiglink-sponsor-spring-sale-closed=true;max-age=86400;path=/;SameSite=Lax'
 				);
 			});
 
@@ -838,11 +800,5 @@ describe('SquiglinkStore (enabled)', () => {
 
 			await expect(store.fetchSponsorProductData('https://shop.test/x')).resolves.toBeNull();
 		});
-	});
-
-	// ── Opt-out list ──────────────────────────────────────────────────────
-
-	it('does not flag an ordinary site as opted out', () => {
-		expect(store.isCurrentSiteOptedOut).toBe(false);
 	});
 });

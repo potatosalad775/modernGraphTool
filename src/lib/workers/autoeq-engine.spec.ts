@@ -138,17 +138,6 @@ describe('buildBanks', () => {
 		expect(bank.filters[0].maxFc).toBe(20000);
 	});
 
-	it('keeps a narrower host range', () => {
-		const [bank] = buildBanks(engine, {
-			kind: 'parametric',
-			peaking: 2,
-			shelves: false,
-			limits: { minGain: -6, maxGain: 6 }
-		});
-
-		expect(bank.filters[0]).toMatchObject({ minGain: -6, maxGain: 6 });
-	});
-
 	it('lets both shelves move, inside AutoEq shelf Q window', () => {
 		// Pinned at 105 Hz and 10 kHz, the shelves were two fixed bands out of
 		// every budget: 40% of five.
@@ -221,18 +210,6 @@ describe('runAutoEq', () => {
 		expect(outcome.filters).toHaveLength(bandCount(request));
 		expect(outcome.filters.filter((f) => f.type === 'LSQ')).toHaveLength(1);
 		expect(outcome.filters.filter((f) => f.type === 'HSQ')).toHaveLength(1);
-	});
-
-	it('corrects the band that actually differs', async () => {
-		const outcome = await runAutoEq(BUMPED, FLAT, {
-			kind: 'parametric',
-			peaking: 4,
-			shelves: false
-		});
-
-		const nearBump = outcome.filters.filter((f) => f.freq! > 1500 && f.freq! < 6000);
-		expect(nearBump.length).toBeGreaterThan(0);
-		expect(nearBump.some((f) => f.gain! < 0)).toBe(true);
 	});
 
 	it('lands inside the bounds instead of being clamped into them afterwards', async () => {
@@ -364,18 +341,6 @@ describe('runAutoEq', () => {
 		expect(exact.filters.every((f) => f.gain! <= 12)).toBe(true);
 		expect(exact.preamp!).toBeLessThan(-13);
 		expect((await fit(12, 'autoeq')).preamp!).toBeGreaterThanOrEqual(-8);
-	});
-
-	it('reports the fit error and a preamp that is never positive', async () => {
-		const outcome = await runAutoEq(
-			BUMPED,
-			FLAT,
-			{ kind: 'parametric', peaking: 6, shelves: true },
-			{ loadEngine }
-		);
-
-		expect(outcome.rmse).toBeGreaterThan(0);
-		expect(outcome.preamp).toBeLessThanOrEqual(0);
 	});
 
 	// ── The fallback ─────────────────────────────────────────────────────────

@@ -370,9 +370,10 @@ describe('URLProvider', () => {
 
 			try {
 				frStore.set('a', makeEntry('a'));
-				urlProvider.updateURL(false);
+				urlProvider.updateURL();
 
-				expect(canonical.getAttribute('href')).toBe(window.location.href);
+				// `goto` changes the address later, so the link must not be read off the location.
+				expect(canonical.getAttribute('href')).toBe(urlProvider.getCurrentURL());
 				expect(description.getAttribute('content')).toContain('Phone a');
 
 				frStore.clear();

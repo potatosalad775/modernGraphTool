@@ -34,6 +34,16 @@ describe('SmoothingButton', () => {
 		expect(reSmooth).toHaveBeenCalledTimes(7);
 	});
 
+	it('goes on from the smoothing in effect when it is mounted again', async () => {
+		vi.spyOn(dataProvider, 'reSmoothAll').mockResolvedValue(undefined);
+		graphStore.smoothValue = '1/3';
+		await render(SmoothingButton);
+
+		await expect.poll(label).toMatch(/1\/3oct/);
+		await button().click();
+		expect(graphStore.smoothValue).toBe('Var');
+	});
+
 	it('shows REW labels without "oct" and names them in the description', async () => {
 		vi.spyOn(dataProvider, 'reSmoothAll').mockResolvedValue(undefined);
 		await render(SmoothingButton);

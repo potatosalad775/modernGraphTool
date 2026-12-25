@@ -146,14 +146,15 @@ export function sanitizeUrl(
 	{ entities = true }: { entities?: boolean } = {}
 ): string | null {
 	if (!raw) return null;
-	// Control characters and whitespace are ignored by URL parsers, so they have
-	// to go before the scheme is read — `java\nscript:` is a working URL.
+	// Control characters are ignored by URL parsers, so they have to go before the
+	// scheme is read — `java\nscript:` is a working URL.
 	const cleaned = (entities ? decodeEntities(raw) : raw)
 		// eslint-disable-next-line no-control-regex
-		.replace(/[\u0000-\u0020\u007f]/g, '')
+		.replace(/[\u0000-\u001f\u007f]/g, '')
 		.trim();
 	if (!cleaned) return null;
-	const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(cleaned);
+	// A space inside belongs to the URL (`HD 600 review.pdf`), so only this check ignores it.
+	const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(cleaned.replaceAll(' ', ''));
 	if (!scheme) return cleaned;
 	return SAFE_SCHEMES.has(scheme[1].toLowerCase()) ? cleaned : null;
 }

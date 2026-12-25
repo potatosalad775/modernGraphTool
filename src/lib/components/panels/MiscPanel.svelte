@@ -6,6 +6,7 @@
 <script lang="ts">
 	import NativeSelect from '#lib/components/atoms/NativeSelect.svelte';
 	import { getConfigValue } from '#lib/utils/config.js';
+	import { siteLanguages } from '#lib/utils/site-locale.js';
 	import { trustedHtml } from '#lib/utils/trusted-types.js';
 	import { urlProvider } from '#lib/services/url-provider.js';
 	import { crossFade } from '#lib/utils/motion.svelte.js';
@@ -14,7 +15,7 @@
 	import { tutorialStore } from '#lib/stores/tutorial-store.svelte.js';
 	import { analyticsService } from '#lib/services/analytics-service.svelte.js';
 	import * as m from '#lib/paraglide/messages.js';
-	import { getLocale, locales, setLocale, type Locale } from '#lib/paraglide/runtime.js';
+	import { getLocale, setLocale, type Locale } from '#lib/paraglide/runtime.js';
 	import Button from '../atoms/Button.svelte';
 	import Switch from '../atoms/Switch.svelte';
 	import Accordion from '../atoms/Accordion.svelte';
@@ -29,17 +30,7 @@
 		CONTENT: string;
 	}
 
-	// Languages are derived from the locales registered in project.inlang/settings.json.
-	// Labels are each language's own endonym (e.g. ko → 한국어), resolved automatically.
-	function localeLabel(locale: string): string {
-		try {
-			return new Intl.DisplayNames([locale], { type: 'language' }).of(locale) ?? locale;
-		} catch {
-			return locale;
-		}
-	}
-
-	const languages = locales.map((value) => ({ value, label: localeLabel(value) }));
+	const languages = siteLanguages();
 
 	const enableI18n = $derived(!!getConfigValue('LANGUAGE.ENABLE_I18N'));
 	const description = $derived(getConfigValue('DESCRIPTION') as DescriptionItem[] | undefined);

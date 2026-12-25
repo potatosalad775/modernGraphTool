@@ -51,7 +51,7 @@ import { sampleRunLabel } from '#lib/utils/eq-source.js';
 import { sampleKey } from '#lib/utils/sample-key.js';
 import type { FRParseResult } from '#lib/utils/fr-parser.js';
 import { normalizeChannels } from '#lib/utils/fr-normalizer.js';
-import { averageChannels, isAveragable } from '#lib/utils/fr-average.js';
+import { averageChannels, averageContributors } from '#lib/utils/fr-average.js';
 import { defaultSampleDisplay } from '#lib/utils/sample-config.js';
 import {
 	downloadBaseName,
@@ -80,7 +80,7 @@ class DataProvider {
 		identifier: string,
 		inputMetadata: FRInputMetadata = {}
 	): Promise<void> {
-		if (this.isFRDataLoaded(identifier, inputMetadata.dispSuffix)) return;
+		if (this.isFRDataLoaded(sourceType, identifier, inputMetadata.dispSuffix)) return;
 
 		try {
 			await this.#loadFR(sourceType, identifier, inputMetadata);
@@ -106,7 +106,7 @@ class DataProvider {
 		const rawData = await FRParser.getFRDataFromMetadata(
 			sourceType,
 			metaData,
-			inputMetadata.dispSuffix ?? ''
+			inputMetadata.dispSuffix
 		);
 		const rawCache = this.#buildRawCache(rawData);
 		const curve = curveDataFromRaw(rawCache, sourceType);
@@ -135,9 +135,9 @@ class DataProvider {
 		Object.assign(frObject, this.#buildSampleFields(rawData, curve));
 
 		commandHistory.execute(new AddFRDataCommand(frObject), frStore);
-		this.syncPhoneChannels();
 
 		if (sourceType === 'phone') {
+			this.syncPhoneChannels();
 			const phoneMeta = metaData as PhoneMetadata;
 			analyticsService.trackPhoneEvent('phone_added', {
 				brand: phoneMeta.brand,
@@ -152,6 +152,7 @@ class DataProvider {
 	removeFRData(sourceType: FRDataType, identifier: string, dispSuffix?: string): void {
 		for (const [uuid, data] of frStore.entries) {
 			if (
+				data.type === sourceType &&
 				data.identifier === identifier &&
 				(dispSuffix === undefined || (data.dispSuffix ?? '') === dispSuffix)
 			) {
@@ -243,8 +244,7 @@ class DataProvider {
 	 * to do — the caller owns the messaging.
 	 */
 	averageVisiblePhones(labels: { identifier: string; dispSuffix: string }): number {
-		const sources = [...frStore.entries.values()].filter(isAveragable);
-		if (sources.length < 2) return 0;
+		const sources = averageContributors([...frStore.entries.values()]);
 
 		const averaged = averageChannels(
 			sources.map((item) => ({
@@ -534,23 +534,27 @@ class DataProvider {
 
 	// ─── Reads ────────────────────────────────────────────────────────────────
 
-	isFRDataLoaded(identifier: string, suffix?: string): boolean {
-		for (const data of frStore.entries.values()) {
-			if (data.identifier === identifier) {
-				if (!suffix || data.dispSuffix === suffix) return true;
-			}
-		}
-		return false;
+	/** Whether the item is loaded: with `suffix` that variant, `''` included, else any. */
+	isFRDataLoaded(sourceType: FRDataType, identifier: string, suffix?: string): boolean {
+		return [...frStore.entries.values()].some(
+			(data) =>
+				data.type === sourceType &&
+				data.identifier === identifier &&
+				(suffix === undefined || (data.dispSuffix ?? '') === suffix)
+		);
+	}
+
+	/** The loaded phones, uploads and frozen curves not counted. */
+	get phoneCount(): number {
+		return [...frStore.entries.values()].filter((e) => e.type === 'phone').length;
 	}
 
 	/**
 	 * Sync channel display across all loaded phones so it matches the current phone
 	 * count (single phone shows L+R when available; multiple phones collapse to AVG).
-	 * Called after adding a phone, and after undo/redo (from `undo()` / `redo()` in
-	 * `keyboard-shortcuts.ts`) since undoing/redoing an Add or Remove changes the phone count these
-	 * writes depend on but isn't itself tracked through command history — the writes
-	 * here are a derived display convention, not user-editable state, so they're
-	 * idempotently re-applied rather than snapshotted/undone.
+	 * Called after adding a phone, and after an undo/redo that changed the phone count
+	 * (`stepHistory` in `keyboard-shortcuts.ts`). Only then: it overwrites the channels
+	 * the user picked, and isn't itself tracked through command history.
 	 */
 	syncPhoneChannels(): void {
 		const phones = [...frStore.entries.values()].filter((e) => e.type === 'phone');

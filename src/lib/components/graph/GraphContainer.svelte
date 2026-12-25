@@ -400,11 +400,13 @@
 	});
 
 	$effect(() => {
-		const _yScale = graphStore.yScale;
-		if (graphEngine.isInitialized) {
-			graphEngine.updateYScale(String(graphStore.yScale));
+		const yScale = graphStore.yScale;
+		// Untracked: the redraw reads the curves and the EQ, and running again resets a panned graph.
+		untrack(() => {
+			if (!graphEngine.isInitialized) return;
+			graphEngine.updateYScale(String(yScale));
 			spectrumOverlay?.updateScales();
-		}
+		});
 	});
 
 	$effect(() => {

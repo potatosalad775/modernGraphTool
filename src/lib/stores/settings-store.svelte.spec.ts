@@ -280,6 +280,26 @@ describe('SettingsStore', () => {
 			expect(sessionStorage.getItem(KEY_AUTOEQ)).not.toBeNull();
 			expect(localStorage.getItem(KEY_PERSIST_MODE)).toBe('session');
 		});
+
+		it('keeps the saved options where they are when the new storage is full', () => {
+			settingsStore.autoEqOptions = { ...DEFAULT_AUTOEQ, qMax: 4 };
+			settingsStore.persistAutoEqOptions();
+			const setItem = Storage.prototype.setItem;
+			const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+				this: Storage,
+				key,
+				value
+			) {
+				if (this === localStorage) throw new DOMException('full', 'QuotaExceededError');
+				setItem.call(this, key, value);
+			});
+			settingsStore.setAutoEqPersistMode('local');
+			full.mockRestore();
+
+			expect(settingsStore.autoEqPersistMode).toBe('local');
+			expect(JSON.parse(sessionStorage.getItem(KEY_AUTOEQ)!).qMax).toBe(4);
+			expect(localStorage.getItem(KEY_PERSIST_MODE)).toBeNull();
+		});
 	});
 
 	describe('persistAutoEqOptions', () => {
@@ -517,6 +537,49 @@ describe('SettingsStore', () => {
 				settingsStore.hydrate();
 				expect(settingsStore.singleKeyShortcuts).toBe(true);
 			}
+		});
+	});
+
+	it('keeps the legacy theme key when the new one cannot be written', () => {
+		localStorage.setItem(KEY_LEGACY_THEME, 'dark');
+		const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+			throw new DOMException('full', 'QuotaExceededError');
+		});
+		settingsStore.hydrate();
+		full.mockRestore();
+
+		expect(settingsStore.theme).toBe('dark');
+		expect(localStorage.getItem(KEY_LEGACY_THEME)).toBe('dark');
+	});
+
+	describe('with site storage blocked', () => {
+		beforeEach(() => {
+			for (const name of ['localStorage', 'sessionStorage'] as const) {
+				vi.spyOn(window, name, 'get').mockImplementation(() => {
+					throw new DOMException('Access is denied', 'SecurityError');
+				});
+			}
+		});
+
+		afterEach(() => {
+			vi.restoreAllMocks();
+		});
+
+		it('hydrates to the defaults', () => {
+			expect(() => settingsStore.hydrate()).not.toThrow();
+			expect(settingsStore.autoEqOptions).toEqual(DEFAULT_AUTOEQ);
+			expect(settingsStore.singleKeyShortcuts).toBe(true);
+		});
+
+		it('keeps a changed setting for the page', () => {
+			settingsStore.setTheme('dark');
+			settingsStore.setAutoEqPersistMode('local');
+			settingsStore.setListeningHeadroom(true);
+			settingsStore.persistAutoEqOptions();
+
+			expect(settingsStore.theme).toBe('dark');
+			expect(settingsStore.autoEqPersistMode).toBe('local');
+			expect(settingsStore.listeningHeadroom).toBe(true);
 		});
 	});
 

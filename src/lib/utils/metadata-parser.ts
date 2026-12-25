@@ -22,7 +22,6 @@ import {
 	defaultSampleCount,
 	defaultSampleDisplay,
 	legacyHptfDisplay,
-	legacyMultiSampleDisplay,
 	normalizeDisplayModes
 } from './sample-config.js';
 
@@ -156,7 +155,7 @@ const MetadataParser = {
 		for (const obj of this.targetMetadata) {
 			for (const file of obj.files) {
 				const normalizedFile = file.includes(' Target') ? file : `${file} Target`;
-				if (normalizedInput.includes(normalizedFile)) {
+				if (normalizedInput === normalizedFile) {
 					return {
 						identifier: normalizedFile,
 						files: [{ files: `${normalizedFile}.txt` }]
@@ -275,7 +274,13 @@ const MetadataParser = {
 		const explicit = Array.isArray(phone.variants) ? phone.variants : null;
 		this._warnMissingFile(brandName, baseName, phone);
 		this._warnInvalidPrefix(brandName, baseName, phone);
-		const legacy = this._parseLegacyVariants(brandName, baseName, phone, explicit === null);
+		const legacy = this._parseLegacyVariants(
+			brandName,
+			baseName,
+			phone,
+			brandDefaults,
+			explicit === null
+		);
 		let merged = legacy;
 		if (explicit) {
 			const parsed = this._parseVariants(brandName, baseName, explicit, brandDefaults);
@@ -483,13 +488,18 @@ const MetadataParser = {
 			.map((entry) => this._parseVariant(brandName, baseName, entry, brandDefaults));
 	},
 
+	/** A hand-authored `suffix`, which may be any JSON value: `2` reads as "2", an object as none. */
+	_suffixText(suffix: unknown): string {
+		return typeof suffix === 'string' || typeof suffix === 'number' ? String(suffix).trim() : '';
+	},
+
 	_parseVariant(
 		brandName: string,
 		baseName: string,
 		entry: RawVariant,
 		brandDefaults: RawSampleSet | null
 	): PhoneFileVariant {
-		const suffix = (entry.suffix ?? '').trim();
+		const suffix = this._suffixText(entry.suffix);
 		const raw = this._normalizeSampleSet(entry.samples);
 		const explicitFiles = Array.isArray(raw?.files) ? raw.files : null;
 		const fileName = entry.file ?? explicitFiles?.[0] ?? baseName;
@@ -667,10 +677,11 @@ const MetadataParser = {
 		brandName: string,
 		baseName: string,
 		phone: RawPhoneData,
-		allowNameFallback = true
+		brandDefaults: RawSampleSet | null,
+		allowNameFallback: boolean
 	): PhoneFileVariant[] {
 		const sampleCount = phone.samples;
-		const multiSampleDisplay = legacyMultiSampleDisplay();
+		const { display } = this._resolveSampleDefaults(null, brandDefaults);
 
 		const buildFileVariant = (file: string, index: number): PhoneFileVariant => {
 			const suffix = this._getSuffix(phone, index);
@@ -682,7 +693,7 @@ const MetadataParser = {
 			};
 			if (sampleCount && sampleCount > 0) {
 				variant.sampleFiles = this._generateSampleFiles(file, sampleCount);
-				variant.sampleDisplay = multiSampleDisplay;
+				variant.sampleDisplay = display;
 			}
 			return variant;
 		};
@@ -713,7 +724,7 @@ const MetadataParser = {
 					typeof entry === 'object' && entry !== null && !Array.isArray(entry)
 			)
 			.map((entry) => {
-				const suffix = entry.suffix ?? '';
+				const suffix = this._suffixText(entry.suffix);
 				const files = Array.isArray(entry.files) ? entry.files : [];
 				return {
 					suffix,

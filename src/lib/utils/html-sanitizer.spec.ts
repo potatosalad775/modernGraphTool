@@ -65,6 +65,15 @@ describe('sanitizeUrl', () => {
 		expect(sanitizeUrl('path/to:thing')).toBe('path/to:thing');
 	});
 
+	it('keeps the spaces inside a URL', () => {
+		expect(sanitizeUrl(' https://x.test/search?q=HD 600 ')).toBe('https://x.test/search?q=HD 600');
+		expect(sanitizeUrl('data/HD 600 review.pdf')).toBe('data/HD 600 review.pdf');
+	});
+
+	it('rejects an unsafe scheme behind a space the trim removes', () => {
+		expect(sanitizeUrl('\u00a0javascript:alert(1)')).toBeNull();
+	});
+
 	it('rejects script-bearing schemes', () => {
 		expect(sanitizeUrl('javascript:alert(1)')).toBeNull();
 		expect(sanitizeUrl('JaVaScRiPt:alert(1)')).toBeNull();

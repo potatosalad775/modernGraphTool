@@ -65,6 +65,13 @@ describe('eqConstraintsStore device preset', () => {
 		expect(eqConstraintsStore.presets.find((p) => p.id === DEVICE_CONSTRAINT_ID)).toBeUndefined();
 	});
 
+	it('keeps a restriction picked while the device was connected', () => {
+		eqConstraintsStore.setDeviceConstraint(deviceProfile());
+		eqConstraintsStore.setActive('default');
+		eqConstraintsStore.clearDeviceConstraint();
+		expect(eqConstraintsStore.activeId).toBe('default');
+	});
+
 	it('falls back to first preset if the prior id is gone', () => {
 		eqConstraintsStore.setDeviceConstraint(deviceProfile());
 		// Simulate the prior preset disappearing while the device was connected

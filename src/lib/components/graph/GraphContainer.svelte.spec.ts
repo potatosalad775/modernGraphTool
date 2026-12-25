@@ -127,6 +127,34 @@ async function settle() {
 	await nextFrame();
 }
 
+describe('GraphContainer Y scale', () => {
+	afterEach(() => {
+		eqStore.isEnabled = false;
+		graphStore.yScale = 50;
+	});
+
+	it('keeps a panned graph when the EQ is switched on', async () => {
+		await render(GraphContainer);
+		await settle();
+		const reset = vi.spyOn(graphEngine.graphHandle, 'resetHandle');
+
+		eqStore.isEnabled = true;
+		await settle();
+
+		expect(reset).not.toHaveBeenCalled();
+		reset.mockRestore();
+	});
+
+	it('keeps the scale the user picked when it is mounted again', async () => {
+		graphStore.yScale = 40;
+		await render(GraphContainer);
+		await settle();
+
+		expect(graphStore.yScale).toBe(40);
+		expect(graphEngine.yScaleValue).toBe(40);
+	});
+});
+
 describe('GraphContainer legend', () => {
 	beforeEach(async () => {
 		frStore.clear();

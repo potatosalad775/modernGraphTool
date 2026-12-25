@@ -119,6 +119,14 @@ describe('MiscPanel', () => {
 			expect((select.element() as HTMLSelectElement).options).toHaveLength(locales.length);
 		});
 
+		it('lists only the languages of LANGUAGE_LIST', async () => {
+			setConfig({ LANGUAGE: { ENABLE_I18N: true, LANGUAGE_LIST: [['en', 'English']] } });
+			await render(MiscPanel);
+
+			const options = [...(page.getByRole('combobox').element() as HTMLSelectElement).options];
+			expect(options.map((option) => option.text)).toEqual(['English']);
+		});
+
 		it('labels each locale with its own endonym', async () => {
 			setConfig({ LANGUAGE: { ENABLE_I18N: true } });
 			await render(MiscPanel);

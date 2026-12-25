@@ -6,6 +6,7 @@ import type {
 	ChannelData,
 	ParsedFRData,
 	PhoneFileReference,
+	PhoneFileVariant,
 	PhoneMetadata,
 	TargetMetadata,
 	SampleData,
@@ -60,10 +61,8 @@ const FRParser = {
 				}
 
 				try {
-					const rawData = await this._fetchFRTextData(isPhoneData ? 'phone' : 'target', filename);
-					if (rawData) {
-						parsedChannels[channel] = await this.parseFRData(rawData);
-					}
+					const data = await this._fetchChannel(isPhoneData ? 'phone' : 'target', filename);
+					if (data) parsedChannels[channel] = data;
 				} catch (error) {
 					console.error(`Failed to process ${filename} ${channel} channel:`, error);
 				}
@@ -80,23 +79,24 @@ const FRParser = {
 	},
 
 	/**
-	 * Get frequency response data from metadata
+	 * The variant with `suffix`, or the first one when none is asked for. `''` falls back to the
+	 * first one too: it is also what an item without a suffix, such as a target, carries.
 	 */
+	_findVariant(files: PhoneFileVariant[], suffix: string | undefined): PhoneFileVariant {
+		const variant =
+			files.find((file) => file.suffix === suffix) ?? (suffix ? undefined : files.at(0));
+		if (!variant) throw new Error(`No file found with suffix: ${suffix}`);
+		return variant;
+	},
+
+	/** Get the data of the variant `_findVariant` picks. */
 	async getFRDataFromMetadata(
 		sourceType: FRDataType,
 		metaData: PhoneMetadata | TargetMetadata | undefined,
-		suffix = ''
+		suffix?: string
 	): Promise<FRParseResult> {
 		try {
-			const phoneMetaData = metaData as PhoneMetadata;
-			const variant =
-				suffix === ''
-					? phoneMetaData.files[0]
-					: phoneMetaData.files.find((file) => file.suffix === suffix);
-
-			if (!variant) {
-				throw new Error(`No file found with suffix: ${suffix}`);
-			}
+			const variant = this._findVariant((metaData as PhoneMetadata).files, suffix);
 
 			// Sample-set path: fetch every run, and use their mean as the main channels
 			if (variant.sampleFiles?.length) {
@@ -105,9 +105,8 @@ const FRParser = {
 					variant.sampleLabels
 				);
 				// A run that 404s is tolerated — the average is taken over whatever
-				// loaded. Every run failing is not: the standard path throws in that
-				// case, and `addFRData` relies on the throw to avoid inserting an item
-				// with no curve at all.
+				// loaded. Every run failing is not: `addFRData` relies on the throw to
+				// avoid inserting an item with no curve at all.
 				if (!averaged.L && !averaged.R && !averaged.AVG) {
 					throw new Error(`No sample data could be loaded for: ${variant.fullName}`);
 				}
@@ -124,7 +123,11 @@ const FRParser = {
 			if (!variant.files) {
 				throw new Error(`Variant has neither sample files nor an L/R pair: ${variant.fullName}`);
 			}
-			return await FRParser.getFRDataFromFile(sourceType, variant.files);
+			const channels = await FRParser.getFRDataFromFile(sourceType, variant.files);
+			if (Object.keys(channels).length === 0) {
+				throw new Error(`No data could be loaded from ${JSON.stringify(variant.files)}`);
+			}
+			return channels;
 		} catch (e) {
 			throw new Error(`Invalid FR file type: ${e instanceof Error ? e.message : String(e)}`, {
 				cause: e
@@ -150,20 +153,20 @@ const FRParser = {
 			sampleFiles.map(async (fileRef, index) => {
 				const sample: SampleData = {};
 				if (labels?.[index]) sample.label = labels[index];
-				let [lRaw, rRaw] = await Promise.all([
-					this._fetchFRTextData('phone', fileRef.L),
-					this._fetchFRTextData('phone', fileRef.R)
+				let [left, right] = await Promise.all([
+					this._fetchChannel('phone', fileRef.L),
+					this._fetchChannel('phone', fileRef.R)
 				]);
-				// If the primary pair 404s, try the unnumbered fallback (e.g. "Foo L.txt"
+				// If the primary pair is missing, try the unnumbered fallback (e.g. "Foo L.txt"
 				// when "Foo L1.txt" doesn't exist). Only sample index 0 carries a fallback.
-				if (!lRaw && !rRaw && fileRef.fallback) {
-					[lRaw, rRaw] = await Promise.all([
-						this._fetchFRTextData('phone', fileRef.fallback.L),
-						this._fetchFRTextData('phone', fileRef.fallback.R)
+				if (!left && !right && fileRef.fallback) {
+					[left, right] = await Promise.all([
+						this._fetchChannel('phone', fileRef.fallback.L),
+						this._fetchChannel('phone', fileRef.fallback.R)
 					]);
 				}
-				if (lRaw) sample.L = await this.parseFRData(lRaw);
-				if (rRaw) sample.R = await this.parseFRData(rRaw);
+				if (left) sample.L = left;
+				if (right) sample.R = right;
 				return sample;
 			})
 		);
@@ -267,6 +270,17 @@ const FRParser = {
 		}
 
 		return parsed;
+	},
+
+	/**
+	 * One measurement file, parsed, or null when it is missing. A server may answer a missing file
+	 * with a page and a 200, as the bundled .htaccess does, so text without a data point is missing.
+	 */
+	async _fetchChannel(sourceType: string, fileName: string): Promise<ChannelData | null> {
+		const raw = await this._fetchFRTextData(sourceType, fileName);
+		if (!raw) return null;
+		const channel = await this.parseFRData(raw);
+		return channel.data.length > 0 ? channel : null;
 	},
 
 	/**

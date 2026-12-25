@@ -107,7 +107,7 @@ class URLProvider {
 			}
 		}
 		document.title = title;
-		this.#updateMetaTags(namesCombined);
+		this.#updateMetaTags(namesCombined, url);
 	}
 
 	/** Auto-update URL if configured. Called from $effect. */
@@ -296,10 +296,10 @@ class URLProvider {
 		return sampleDisplay;
 	}
 
-	#updateMetaTags(namesCombined: string): void {
+	#updateMetaTags(namesCombined: string, url: string): void {
 		const canonicalLink = document.querySelector("link[rel='canonical']");
 		if (canonicalLink) {
-			canonicalLink.setAttribute('href', namesCombined ? window.location.href : this.#baseURL);
+			canonicalLink.setAttribute('href', namesCombined ? url : this.#baseURL);
 		}
 
 		const metaDescription = document.querySelector("meta[name='description']");

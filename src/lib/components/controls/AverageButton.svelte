@@ -4,13 +4,13 @@
 	import { Sigma } from '@lucide/svelte';
 	import { dataProvider } from '#lib/services/data-provider.svelte.js';
 	import { frStore } from '#lib/stores/fr-store.svelte.js';
-	import { isAveragable } from '#lib/utils/fr-average.js';
+	import { averageContributors } from '#lib/utils/fr-average.js';
 	import Button from '../atoms/Button.svelte';
 
 	// Recomputed from the store rather than mirrored into local state — the button
 	// has to re-enable itself when a curve is hidden, removed or channel-switched
 	// from anywhere, including undo/redo.
-	let count = $derived([...frStore.entries.values()].filter(isAveragable).length);
+	let count = $derived(averageContributors([...frStore.entries.values()]).length);
 	let enabled = $derived(count >= 2);
 
 	function handleClick() {

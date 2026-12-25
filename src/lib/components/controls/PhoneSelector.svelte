@@ -2,8 +2,10 @@
 	import * as m from '#lib/paraglide/messages.js';
 	import { onMount, tick } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
+	import { appStore } from '#lib/stores/app-store.svelte.js';
 	import { frStore } from '#lib/stores/fr-store.svelte.js';
 	import { dataProvider } from '#lib/services/data-provider.svelte.js';
+	import { track } from '#lib/utils/track.js';
 	import MetadataParser from '#lib/utils/metadata-parser.js';
 	import { trustedHtml } from '#lib/utils/trusted-types.js';
 	import { getConfigValue } from '#lib/utils/config.js';
@@ -67,7 +69,9 @@
 	function isCut(el: Element): boolean {
 		// Three lines overflow downward.
 		if (!el.classList.contains('truncate')) return el.scrollHeight > el.clientHeight + 1;
-		// One line overflows sideways (`truncate`). A More button beside it has narrowed the
+		// One line overflows sideways (`truncate`), or downward when the text has a line break.
+		if (el.scrollHeight > el.clientHeight + 1) return true;
+		// A More button beside it has narrowed the
 		// box, so the text is held against the whole line: the button goes when the text fits
 		// without it.
 		let room = el.clientWidth;
@@ -187,6 +191,8 @@
 	};
 
 	const phoneIndex = $derived.by((): { brand: string; rows: PhoneRow[] }[] => {
+		// The book is not reactive, and the panel can be mounted before it arrives.
+		track(appStore.phoneBookLoaded);
 		if (!MetadataParser.phoneMetadata) return [];
 		return MetadataParser.phoneMetadata.map((b) => ({
 			brand: b.brand,
@@ -238,7 +244,11 @@
 			.map((b) => b.brand);
 	});
 
-	const loadedIds = $derived(new Set([...frStore.entries.values()].map((e) => e.identifier)));
+	const loadedIds = $derived(
+		new Set(
+			[...frStore.entries.values()].filter((e) => e.type === 'phone').map((e) => e.identifier)
+		)
+	);
 
 	// ── Pinned devices ──────────────────────────────────────────────────────────
 	// The panel unmounts on every panel switch, so the list is rebuilt scrolled to
@@ -289,9 +299,11 @@
 
 	$effect(() => {
 		const filtering = listQuery.trim() !== '' || selectedBrands.size > 0;
-		const count = displayPhones.length;
+		// With no device of this site, the pane lists the cross-site results.
+		const count = displayPhones.length || crossSiteHits.total;
+		const isPending = count === 0 && crossSiteIsLoading;
 		const hasQuery = listQuery.trim() !== '';
-		if (!filtering) {
+		if (!filtering || isPending) {
 			resultAnnouncement = '';
 			return;
 		}

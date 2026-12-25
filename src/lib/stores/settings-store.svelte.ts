@@ -79,6 +79,35 @@ function sanitizeAutoEqOptions(stored: unknown): AutoEqOptions {
 	return out;
 }
 
+function storageFor(mode: AutoEqPersistMode): Storage {
+	return mode === 'local' ? localStorage : sessionStorage;
+}
+
+/** The stored value, or `null` when there is none or the browser blocks site storage. */
+function readStored(key: string, mode: AutoEqPersistMode = 'local'): string | null {
+	try {
+		return storageFor(mode).getItem(key);
+	} catch {
+		return null;
+	}
+}
+
+/** Store `value`, or drop the key for `null`. False with storage blocked or full. */
+function writeStored(
+	key: string,
+	value: string | null,
+	mode: AutoEqPersistMode = 'local'
+): boolean {
+	try {
+		if (value === null) storageFor(mode).removeItem(key);
+		else storageFor(mode).setItem(key, value);
+		return true;
+	} catch {
+		// The store already holds the value, so the setting lasts the page.
+		return false;
+	}
+}
+
 type Theme = 'light' | 'dark';
 
 const DARK_QUERY = '(prefers-color-scheme: dark)';
@@ -152,28 +181,27 @@ class SettingsStore {
 		this.#resolveTheme();
 		this.#watchTheme();
 
-		const mode = localStorage.getItem(LS_KEYS.persistMode);
+		const mode = readStored(LS_KEYS.persistMode);
 		if (mode === 'session' || mode === 'local') this.autoEqPersistMode = mode;
 
-		const link = localStorage.getItem(LS_KEYS.linkNorm);
+		const link = readStored(LS_KEYS.linkNorm);
 		if (link === 'true') this.linkEqNormalization = true;
 
-		if (localStorage.getItem(LS_KEYS.devicePeqAutoWrite) === 'true') this.devicePeqAutoWrite = true;
-		if (localStorage.getItem(LS_KEYS.volumeWarning) === 'false') this.volumeWarning = false;
+		if (readStored(LS_KEYS.devicePeqAutoWrite) === 'true') this.devicePeqAutoWrite = true;
+		if (readStored(LS_KEYS.volumeWarning) === 'false') this.volumeWarning = false;
 		// Only an explicit 'false' turns it off; anything else stored keeps the default.
-		if (localStorage.getItem(LS_KEYS.singleKeyShortcuts) === 'false')
-			this.singleKeyShortcuts = false;
+		if (readStored(LS_KEYS.singleKeyShortcuts) === 'false') this.singleKeyShortcuts = false;
 
-		if (localStorage.getItem(LS_KEYS.listeningHeadroom) === 'true') this.listeningHeadroom = true;
+		if (readStored(LS_KEYS.listeningHeadroom) === 'true') this.listeningHeadroom = true;
 
 		// The user's own choice wins; the operator's config only sets the first-visit default.
-		const tutorial = localStorage.getItem(LS_KEYS.frequencyTutorial);
+		const tutorial = readStored(LS_KEYS.frequencyTutorial);
 		this.frequencyTutorialVisible =
 			tutorial === 'true' ||
 			(tutorial !== 'false' &&
 				getConfigValue('INTERFACE.SHOW_FREQUENCY_TUTORIAL_ON_INITIAL_LOAD') === true);
 
-		const raw = this.#activeStorage().getItem(LS_KEYS.autoEqOpts);
+		const raw = readStored(LS_KEYS.autoEqOpts, this.autoEqPersistMode);
 		if (raw) {
 			try {
 				this.autoEqOptions = sanitizeAutoEqOptions(JSON.parse(raw));
@@ -188,10 +216,10 @@ class SettingsStore {
 		this.osTheme = systemTheme();
 		if (configuredTheme() === 'system' && theme === this.osTheme) {
 			// The OS already asks for this: store nothing and follow it from here on.
-			localStorage.removeItem(LS_KEYS.theme);
+			writeStored(LS_KEYS.theme, null);
 			this.followsSystem = true;
 		} else {
-			localStorage.setItem(LS_KEYS.theme, theme);
+			writeStored(LS_KEYS.theme, theme);
 			this.followsSystem = false;
 		}
 	}
@@ -202,47 +230,52 @@ class SettingsStore {
 
 	setAutoEqPersistMode(mode: AutoEqPersistMode): void {
 		if (this.autoEqPersistMode === mode) return;
-		const oldStorage = this.#activeStorage();
+		const previous = this.autoEqPersistMode;
 		this.autoEqPersistMode = mode;
-		const newStorage = this.#activeStorage();
-		oldStorage.removeItem(LS_KEYS.autoEqOpts);
-		newStorage.setItem(LS_KEYS.autoEqOpts, JSON.stringify(this.autoEqOptions));
-		localStorage.setItem(LS_KEYS.persistMode, mode);
+		// With either write refused, a reload still finds the old copy under the old mode.
+		if (this.persistAutoEqOptions() && writeStored(LS_KEYS.persistMode, mode)) {
+			writeStored(LS_KEYS.autoEqOpts, null, previous);
+		}
 	}
 
 	setLinkEqNormalization(v: boolean): void {
 		this.linkEqNormalization = v;
-		localStorage.setItem(LS_KEYS.linkNorm, String(v));
+		writeStored(LS_KEYS.linkNorm, String(v));
 	}
 
 	setDevicePeqAutoWrite(v: boolean): void {
 		this.devicePeqAutoWrite = v;
-		localStorage.setItem(LS_KEYS.devicePeqAutoWrite, String(v));
+		writeStored(LS_KEYS.devicePeqAutoWrite, String(v));
 	}
 
 	setVolumeWarning(v: boolean): void {
 		this.volumeWarning = v;
-		localStorage.setItem(LS_KEYS.volumeWarning, String(v));
+		writeStored(LS_KEYS.volumeWarning, String(v));
 	}
 
 	setSingleKeyShortcuts(v: boolean): void {
 		this.singleKeyShortcuts = v;
-		localStorage.setItem(LS_KEYS.singleKeyShortcuts, String(v));
+		writeStored(LS_KEYS.singleKeyShortcuts, String(v));
 	}
 
 	setListeningHeadroom(v: boolean): void {
 		this.listeningHeadroom = v;
-		localStorage.setItem(LS_KEYS.listeningHeadroom, String(v));
+		writeStored(LS_KEYS.listeningHeadroom, String(v));
 	}
 
 	setFrequencyTutorialVisible(v: boolean): void {
 		this.frequencyTutorialVisible = v;
-		localStorage.setItem(LS_KEYS.frequencyTutorial, String(v));
+		writeStored(LS_KEYS.frequencyTutorial, String(v));
 	}
 
-	persistAutoEqOptions(): void {
-		if (typeof window === 'undefined') return;
-		this.#activeStorage().setItem(LS_KEYS.autoEqOpts, JSON.stringify(this.autoEqOptions));
+	/** False when the browser refused the write. */
+	persistAutoEqOptions(): boolean {
+		if (typeof window === 'undefined') return false;
+		return writeStored(
+			LS_KEYS.autoEqOpts,
+			JSON.stringify(this.autoEqOptions),
+			this.autoEqPersistMode
+		);
 	}
 
 	#applyTheme(theme: Theme): void {
@@ -252,12 +285,11 @@ class SettingsStore {
 
 	/** The stored choice, migrating the pre-`gt-settings-*` key the first time it is seen. */
 	#storedTheme(): Theme | null {
-		const saved = localStorage.getItem(LS_KEYS.theme);
+		const saved = readStored(LS_KEYS.theme);
 		if (saved === 'light' || saved === 'dark') return saved;
-		const legacy = localStorage.getItem(LEGACY_THEME_KEY);
+		const legacy = readStored(LEGACY_THEME_KEY);
 		if (legacy === 'light' || legacy === 'dark') {
-			localStorage.setItem(LS_KEYS.theme, legacy);
-			localStorage.removeItem(LEGACY_THEME_KEY);
+			if (writeStored(LS_KEYS.theme, legacy)) writeStored(LEGACY_THEME_KEY, null);
 			return legacy;
 		}
 		return null;
@@ -297,10 +329,6 @@ class SettingsStore {
 			mq.removeEventListener('change', onScheme);
 			window.removeEventListener('storage', onStorage);
 		};
-	}
-
-	#activeStorage(): Storage {
-		return this.autoEqPersistMode === 'local' ? localStorage : sessionStorage;
 	}
 }
 

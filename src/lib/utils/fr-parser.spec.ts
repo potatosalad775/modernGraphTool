@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import FRParser from './fr-parser.js';
 import type { ChannelData, FRDataPoint } from '#lib/types/data-types.js';
 
@@ -469,6 +469,21 @@ describe('FRParser', () => {
 			expect(result.samples[1].L).toBeUndefined();
 		});
 
+		it('counts a page served in place of a missing file as missing', async () => {
+			// The bundled .htaccess answers a missing file with index.html and a 200.
+			globalThis.fetch = vi.fn(async (url: string | URL | Request) => {
+				const name = String(url);
+				const isData = ['Foo L.txt', 'Foo R.txt', 'Foo L2.txt'].some((f) => name.endsWith(f));
+				return new Response(isData ? '20\t80\n20000\t80\n' : '<!doctype html>\n<p>App</p>');
+			}) as unknown as typeof fetch;
+			const { samples, averaged } = await FRParser.getFRSampleData([
+				{ L: 'Foo L1.txt', R: 'Foo R1.txt', fallback: { L: 'Foo L.txt', R: 'Foo R.txt' } },
+				{ L: 'Foo L2.txt', R: 'Foo R2.txt' }
+			]);
+			expect(samples.map((s) => Object.keys(s))).toEqual([['L', 'R'], ['L']]);
+			expect(averaged.AVG!.data[0][1]).toBeCloseTo(80, 5);
+		});
+
 		it('does not use the fallback when the numbered pair resolves', async () => {
 			serve({ 'Foo L1.txt': 70, 'Foo R1.txt': 70, 'Foo L.txt': 99, 'Foo R.txt': 99 });
 			const result = await FRParser.getFRSampleData([
@@ -488,6 +503,52 @@ describe('FRParser', () => {
 					files: [{ suffix: '', fullName: 'B N', fileName: 'N' }]
 				})
 			).rejects.toThrow(/neither sample files nor an L\/R pair/);
+		});
+
+		describe('with files on the server', () => {
+			const realFetch = globalThis.fetch;
+			let served: string[];
+
+			beforeEach(() => {
+				served = [];
+				globalThis.fetch = vi.fn(async (url: string | URL | Request) => {
+					const name = String(url);
+					return served.some((f) => name.endsWith(f))
+						? new Response(`20\t${name.includes('Foam') ? 70 : 80}\n`)
+						: new Response('', { status: 404 });
+				}) as unknown as typeof fetch;
+			});
+
+			afterEach(() => {
+				globalThis.fetch = realFetch;
+			});
+
+			const pair = (name: string, suffix: string) => ({
+				suffix,
+				fullName: `B ${name}`,
+				fileName: name,
+				files: { L: `${name} L.txt`, R: `${name} R.txt` }
+			});
+			const phone = {
+				brand: 'B',
+				name: 'X',
+				identifier: 'B X',
+				files: [pair('X Foam', 'Foam'), pair('X Stock', '')]
+			};
+
+			it('throws when no file of the variant loads', async () => {
+				await expect(FRParser.getFRDataFromMetadata('phone', phone)).rejects.toThrow(
+					'X Foam L.txt'
+				);
+			});
+
+			it('loads the unsuffixed variant for an empty suffix, wherever it is listed', async () => {
+				served = ['X Foam L.txt', 'X Stock L.txt'];
+				const stock = await FRParser.getFRDataFromMetadata('phone', phone, '');
+				expect(stock.L!.data[0][1]).toBeCloseTo(80, 5);
+				const first = await FRParser.getFRDataFromMetadata('phone', phone);
+				expect(first.L!.data[0][1]).toBeCloseTo(70, 5);
+			});
 		});
 	});
 });

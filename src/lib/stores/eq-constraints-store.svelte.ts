@@ -258,7 +258,10 @@ class EqConstraintsStore {
 		this.activeId = DEVICE_CONSTRAINT_ID;
 	}
 
-	/** Remove the connected-device preset and restore the user's prior pick. */
+	/**
+	 * Remove the connected-device preset. If it is still the active one, restore the pick from
+	 * before it; one made while connected stays.
+	 */
 	clearDeviceConstraint(): void {
 		const had = this.presets.some((p) => p.id === DEVICE_CONSTRAINT_ID);
 		this.#devicePerChannel = false;
@@ -266,6 +269,7 @@ class EqConstraintsStore {
 		this.presets = this.presets.filter((p) => p.id !== DEVICE_CONSTRAINT_ID);
 		const restore = this.#preDeviceActiveId;
 		this.#preDeviceActiveId = null;
+		if (this.presets.some((p) => p.id === this.activeId)) return;
 		if (restore && this.presets.some((p) => p.id === restore)) {
 			this.activeId = restore;
 		} else {

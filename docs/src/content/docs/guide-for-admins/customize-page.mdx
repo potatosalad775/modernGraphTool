@@ -602,12 +602,13 @@ LANGUAGE: {
 },
 ```
 
-- `LANGUAGE_LIST`: Sets the list of available languages.
+- `LANGUAGE_LIST`: Sets the list of available languages. Leave it out to offer every language modernGraphTool has.
   - Add each language in the format `["language_code", "language_name"]`.
 - `ENABLE_I18N`: Sets whether to enable multilingual support.
   - If disabled, the language selection UI is removed, and only English is displayed.
   - Choose `true` or `false`.
 - `ENABLE_SYSTEM_LANG_DETECTION`: Sets whether to detect the user's system language automatically.
+  - If disabled, a first visit starts in English, or in the first listed language if English is not listed.
   - Choose `true` or `false`.
 
 ### `PATH`

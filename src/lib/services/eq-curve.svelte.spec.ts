@@ -105,6 +105,18 @@ describe('eqCurve', () => {
 			eqStore.eqModifiedData.clear();
 		});
 
+		it('takes the name of a newly picked source', () => {
+			seedEqSource();
+			frStore.set('other', { ...frStore.get('src')!, uuid: 'other', identifier: 'Other Phone' });
+			eqStore.filters = [band(6)];
+			eqCurve.rebuild();
+
+			eqStore.sourcePhoneUUID = 'other';
+			eqCurve.rebuild();
+
+			expect(frStore.get(eqStore.eqCurveUUID!)!.identifier).toBe('Other Phone');
+		});
+
 		it('applies a shared band to both channels equally', () => {
 			seedEqSource();
 			eqStore.filters = [band(6)];

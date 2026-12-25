@@ -12,9 +12,12 @@ import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import PhoneSelector from './PhoneSelector.svelte';
 import MetadataParser from '#lib/utils/metadata-parser.js';
+import { appStore } from '#lib/stores/app-store.svelte.js';
 import { frStore } from '#lib/stores/fr-store.svelte.js';
+import { aggregateIndexService } from '#lib/services/aggregate-index.svelte.js';
 import { dataProvider } from '#lib/services/data-provider.svelte.js';
 import { rankingService } from '#lib/services/ranking-service.svelte.js';
+import type { CrossSiteSearchHits } from '#lib/services/aggregate-index-core.js';
 import type { BrandMetadata, FRDataObject, PhoneMetadata } from '#lib/types/data-types.js';
 
 type ConfigWindow = Window & { GRAPHTOOL_CONFIG?: Record<string, unknown> };
@@ -150,6 +153,28 @@ describe('PhoneSelector', () => {
 		});
 	});
 
+	it('fills the list when the phone book arrives after it is mounted', async () => {
+		MetadataParser.phoneMetadata = null;
+		appStore.phoneBookLoaded = false;
+		await render(PhoneSelector);
+		const row = page.getByRole('button', { name: /HD 600/ });
+		await expect.element(row).not.toBeInTheDocument();
+
+		stubBook(makePhone());
+		appStore.phoneBookLoaded = true;
+		await expect.element(row).toBeInTheDocument();
+	});
+
+	it('shows a device as not loaded while only an inserted curve has its name', async () => {
+		const phone = makePhone();
+		stubBook(phone);
+		markLoaded(phone);
+		frStore.set('uuid-1', { ...frStore.get('uuid-1')!, type: 'inserted-phone' });
+		await render(PhoneSelector);
+		const row = page.getByRole('button', { name: /HD 600/ });
+		await expect.element(row).toHaveAttribute('aria-pressed', 'false');
+	});
+
 	describe('result count announcement', () => {
 		function status(): string {
 			return document.querySelector('[role="status"]')?.textContent.trim() ?? '';
@@ -183,6 +208,27 @@ describe('PhoneSelector', () => {
 
 			await box.fill('');
 			await vi.waitFor(() => expect(status()).toBe(''), { timeout: 3000 });
+		});
+
+		it('counts the cross-site results when no device here matches', async () => {
+			stubBook(makePhone());
+			vi.spyOn(aggregateIndexService, 'load').mockResolvedValue(true);
+			const hit = { site: 'Alice', brand: '64 Audio', name: 'U12t', url: 'https://a.example/' };
+			vi.spyOn(aggregateIndexService, 'search').mockImplementation(() =>
+				aggregateIndexService.status === 'ready'
+					? ({ results: [hit], total: 340 } as unknown as CrossSiteSearchHits)
+					: { results: [], total: 0 }
+			);
+			aggregateIndexService.status = 'loading';
+			await render(PhoneSelector);
+
+			await page.getByRole('searchbox').fill('u12t');
+			await new Promise((done) => setTimeout(done, 900));
+			expect(status()).toBe('');
+
+			aggregateIndexService.status = 'ready';
+			await vi.waitFor(() => expect(status()).toBe('340 devices found'), { timeout: 3000 });
+			aggregateIndexService.status = 'idle';
 		});
 	});
 

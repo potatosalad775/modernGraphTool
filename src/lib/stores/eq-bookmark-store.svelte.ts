@@ -48,10 +48,27 @@ class EqBookmarkStore {
 		return this.items.length >= BOOKMARK_CAP;
 	}
 
-	/** Read the saved bookmarks. Called once from `AppShell.onMount`. */
+	/**
+	 * Read the saved bookmarks, now and whenever another tab changes them: each save writes the
+	 * whole list, so a stale one would erase the other tab's. Called from `AppShell.onMount`.
+	 */
 	hydrate(): void {
 		this.items = readStorage();
+		window.addEventListener('storage', this.#onStorage);
 	}
+
+	readonly #onStorage = (e: StorageEvent): void => {
+		// A null key is `localStorage.clear()`.
+		if (e.key !== BOOKMARK_LS_KEY && e.key !== null) return;
+		const stored = readStorage();
+		const own = this.items.filter((b) => this.#unsaved.has(b.id));
+		this.items = [
+			...stored.flatMap((b) => (this.#unsaved.has(b.id) ? (this.get(b.id) ?? []) : b)),
+			...own.filter((b) => !stored.some((s) => s.id === b.id))
+		];
+	};
+	/** Ids added, renamed or removed here since the last save that worked: the stored list lacks those. */
+	readonly #unsaved = new Set<string>();
 
 	get(id: string): EqBookmark | null {
 		return this.items.find((b) => b.id === id) ?? null;
@@ -84,7 +101,7 @@ class EqBookmarkStore {
 			device: input.device ? { ...input.device } : null
 		};
 		this.items = [...this.items, bookmark];
-		this.#persist();
+		this.#persist(bookmark.id);
 		return bookmark;
 	}
 
@@ -97,22 +114,24 @@ class EqBookmarkStore {
 			if (b.id !== id || b.name === trimmed) return b;
 			return { ...b, name: trimmed };
 		});
-		if (changed) this.#persist();
+		if (changed) this.#persist(id);
 	}
 
 	remove(id: string): void {
 		const next = this.items.filter((b) => b.id !== id);
 		if (next.length === this.items.length) return;
 		this.items = next;
-		this.#persist();
+		this.#persist(id);
 	}
 
-	#persist(): void {
+	#persist(changedId: string): void {
+		this.#unsaved.add(changedId);
 		try {
 			localStorage.setItem(
 				BOOKMARK_LS_KEY,
 				JSON.stringify({ v: STORAGE_VERSION, items: this.items })
 			);
+			this.#unsaved.clear();
 		} catch {
 			/* Private mode or quota — the bookmarks last the session. */
 		}

@@ -96,6 +96,7 @@ describe('GraphEngine', () => {
 		frStore.clear();
 		// Drawing binds stored channels as-is; this only resets what a test changed.
 		graphStore.smoothValue = 'none';
+		graphStore.yScale = 50;
 		graphStore.baselineMode = 'off';
 		graphStore.baselineUUID = null;
 		eqStore.isEnabled = false;

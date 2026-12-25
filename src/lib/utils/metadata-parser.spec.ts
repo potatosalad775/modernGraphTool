@@ -1,11 +1,17 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import MetadataParser from './metadata-parser.js';
+import { getConfigValue } from './config.js';
 import type {
 	BrandMetadata,
 	TargetManifestEntry,
 	RawPhoneData,
 	FRDataType
 } from '#lib/types/data-types.js';
+
+vi.mock(import('./config.js'), async (importOriginal) => ({
+	...(await importOriginal()),
+	getConfigValue: vi.fn()
+}));
 
 // ── Mock data factories ──────────────────────────────────────────────────────
 
@@ -406,6 +412,14 @@ describe('MetadataParser', () => {
 		it('auto-appends " Target" when missing', () => {
 			const result = MetadataParser.searchTargetInfoWithFullName('IEM Neutral');
 			expect(result.identifier).toBe('IEM Neutral Target');
+		});
+
+		it('does not stop at a target whose name ends the one asked for', () => {
+			MetadataParser.targetMetadata = [{ type: 'Neutral', files: ['DF', 'ISO 11904-2 DF'] }];
+			expect(MetadataParser.searchTargetInfoWithFullName('ISO 11904-2 DF').identifier).toBe(
+				'ISO 11904-2 DF Target'
+			);
+			expect(() => MetadataParser.searchTargetInfoWithFullName('Brand Phone DF')).toThrow();
 		});
 
 		it('throws when target not found', () => {
@@ -947,6 +961,39 @@ describe('MetadataParser', () => {
 				}
 			]);
 			expect(legacy[0].phones[0].files).toEqual(modern[0].phones[0].files);
+		});
+
+		it('draws legacy phone-level samples as the site and the brand ask', async () => {
+			vi.mocked(getConfigValue).mockImplementation((path) =>
+				path === 'SAMPLES.DEFAULT_DISPLAY' ? ['avg', 'curves'] : undefined
+			);
+			const phones = [{ name: ['X'], file: ['X A'], suffix: ['A'], samples: 3 }];
+			const result = await parse([
+				{ name: 'Site default', phones },
+				{ name: 'Brand default', phones, defaultSamples: { display: ['fill'] } }
+			]);
+			vi.mocked(getConfigValue).mockReset();
+
+			expect(result.map((brand) => brand.phones[0].files[0].sampleDisplay)).toEqual([
+				['avg', 'curves'],
+				['fill']
+			]);
+		});
+
+		it('reads a variant suffix that is not a string', async () => {
+			const result = await parse([
+				{
+					name: 'Demo',
+					phones: [
+						{ name: 'X', file: 'X', variants: [{ suffix: 2, file: 'X 2' }] },
+						{ name: 'Y', file: 'Y', variants: [{ suffix: {}, file: 'Y' }] }
+					]
+				}
+			]);
+			expect(result[0].phones.map((phone) => phone.files.map((f) => f.suffix))).toEqual([
+				['', '2'],
+				['']
+			]);
 		});
 
 		it('normalizes each legacy hptfs entry into its own variant', async () => {

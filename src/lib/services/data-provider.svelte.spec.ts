@@ -120,26 +120,26 @@ describe('DataProvider', () => {
 	describe('isFRDataLoaded', () => {
 		it('returns true when identifier matches', () => {
 			frStore.set('a', makeFRDataObject('a'));
-			expect(dataProvider.isFRDataLoaded('Brand Phone-a')).toBe(true);
+			expect(dataProvider.isFRDataLoaded('phone', 'Brand Phone-a')).toBe(true);
 		});
 
 		it('returns false when identifier not found', () => {
-			expect(dataProvider.isFRDataLoaded('Unknown Phone')).toBe(false);
+			expect(dataProvider.isFRDataLoaded('phone', 'Unknown Phone')).toBe(false);
 		});
 
 		it('returns true when identifier and suffix both match', () => {
 			frStore.set('a', makeFRDataObject('a', { dispSuffix: 'v2' }));
-			expect(dataProvider.isFRDataLoaded('Brand Phone-a', 'v2')).toBe(true);
+			expect(dataProvider.isFRDataLoaded('phone', 'Brand Phone-a', 'v2')).toBe(true);
 		});
 
 		it('returns false when identifier matches but suffix does not', () => {
 			frStore.set('a', makeFRDataObject('a', { dispSuffix: 'v2' }));
-			expect(dataProvider.isFRDataLoaded('Brand Phone-a', 'v3')).toBe(false);
+			expect(dataProvider.isFRDataLoaded('phone', 'Brand Phone-a', 'v3')).toBe(false);
 		});
 
 		it('returns true when suffix is not specified (any suffix matches)', () => {
 			frStore.set('a', makeFRDataObject('a', { dispSuffix: 'v2' }));
-			expect(dataProvider.isFRDataLoaded('Brand Phone-a')).toBe(true);
+			expect(dataProvider.isFRDataLoaded('phone', 'Brand Phone-a')).toBe(true);
 		});
 	});
 
@@ -1439,6 +1439,32 @@ describe('DataProvider', () => {
 
 		afterEach(() => {
 			vi.restoreAllMocks();
+		});
+
+		it('loads the unsuffixed variant beside another one', async () => {
+			frStore.set('v2', makeFRDataObject('v2', { identifier: 'Brand Phone', dispSuffix: 'v2' }));
+			expect(dataProvider.isFRDataLoaded('phone', 'Brand Phone', '')).toBe(false);
+			await dataProvider.addFRData('phone', 'Brand Phone', { dispSuffix: '' });
+			expect(frStore.size).toBe(2);
+		});
+
+		it('leaves an inserted curve of the same name alone', async () => {
+			dataProvider.insertRawFRData('phone', 'Brand Phone', makeFullChannelData());
+			await dataProvider.toggleFRData('phone', 'Brand Phone', true);
+			expect(frStore.size).toBe(2);
+
+			await dataProvider.toggleFRData('phone', 'Brand Phone', false);
+			expect([...frStore.entries.values()].map((item) => item.type)).toEqual(['inserted-phone']);
+		});
+
+		it('keeps the channel picked for a phone when a target is added', async () => {
+			frStore.set(
+				'a',
+				makeFRDataObject('a', { channels: makeFullChannelData(), dispChannel: ['L'] })
+			);
+			await dataProvider.addFRData('target', 'Test Target');
+			expect(frStore.size).toBe(2);
+			expect(frStore.get('a')!.dispChannel).toEqual(['L']);
 		});
 
 		it('adds the device when toggled on', async () => {

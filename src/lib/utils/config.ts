@@ -1,5 +1,7 @@
 import { browser } from '$app/env';
 import { getLocale } from '#lib/paraglide/runtime.js';
+// Decides the locale, so it has to run before the first config value is read.
+import './site-locale.js';
 
 type I18nValue<T> = T | { default: T; i18n: Record<string, T> };
 

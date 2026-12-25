@@ -175,6 +175,11 @@ export const toVariant = (raw, locale) => {
 			errors.push(`"${PLURAL_INPUT_KEY}" must name an input such as "count"`);
 			return { value: undefined, errors, warnings };
 		}
+		// A form is already one side of a plural, so a fragment inside it is a nested one.
+		if (Object.values(raw).some((v) => NESTED_FRAGMENT.test(v))) {
+			errors.push(`plural fragments can't be nested`);
+			return { value: undefined, errors, warnings };
+		}
 		const options = Object.fromEntries(
 			Object.entries(raw)
 				.filter(([k]) => k !== PLURAL_INPUT_KEY)

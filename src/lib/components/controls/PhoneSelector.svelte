@@ -329,8 +329,6 @@
 		// Whatever the list looks like now is what the user is aiming at — hold it.
 		pinsFrozen = true;
 		const checked = !isLoaded;
-		if (!checked && !allowRemovingPhone) return;
-		if (loadingIds.has(identifier)) return;
 		loadingIds.add(identifier);
 		try {
 			await dataProvider.toggleFRData('phone', identifier, checked);

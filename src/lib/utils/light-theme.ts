@@ -109,9 +109,7 @@ function substitute(
 
 /** The `--color-*` declarations of the `:root` rules in `sheets`, with `var()` resolved. */
 export function readLightThemeVars(
-	sheets: ArrayLike<SheetLike> = typeof document === 'undefined'
-		? []
-		: (document.styleSheets as unknown as ArrayLike<SheetLike>)
+	sheets: ArrayLike<SheetLike> = document.styleSheets as unknown as ArrayLike<SheetLike>
 ): Record<string, string> {
 	const found: Declarations = { layered: new Map(), unlayered: new Map() };
 	for (const sheet of Array.from(sheets)) collect(sheet, found, false, 0);

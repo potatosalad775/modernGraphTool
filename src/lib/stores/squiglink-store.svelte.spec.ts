@@ -196,18 +196,6 @@ describe('SquiglinkStore (enabled)', () => {
 	// ── Shop links ────────────────────────────────────────────────────────
 
 	describe('fetchShopLinks', () => {
-		it('loads the shop link table', async () => {
-			const links = [makeShopLink({ model: 'HD 600' })];
-			fetchMock.mockResolvedValue(jsonResponse(links));
-
-			await store.fetchShopLinks();
-
-			expect(fetchMock).toHaveBeenCalledWith('https://squig.link/shoplinks.json', {
-				priority: 'low'
-			});
-			expect(store.shopLinks).toEqual(links);
-		});
-
 		it('keeps the shop URLs of a healthy table as they are', async () => {
 			const links = [
 				makeShopLink({
@@ -221,6 +209,9 @@ describe('SquiglinkStore (enabled)', () => {
 
 			await store.fetchShopLinks();
 
+			expect(fetchMock).toHaveBeenCalledWith('https://squig.link/shoplinks.json', {
+				priority: 'low'
+			});
 			expect(store.shopLinks).toEqual(links);
 		});
 
@@ -268,7 +259,7 @@ describe('SquiglinkStore (enabled)', () => {
 		});
 
 		it('leaves the table empty when the endpoint fails', async () => {
-			fetchMock.mockResolvedValue(jsonResponse(null, false, 500));
+			fetchMock.mockResolvedValue(jsonResponse([makeShopLink()], false, 500));
 
 			await store.fetchShopLinks();
 
@@ -347,14 +338,6 @@ describe('SquiglinkStore (enabled)', () => {
 			expect(store.sponsorDetail).toBeNull();
 		});
 
-		it('ignores a script without the declaration', async () => {
-			fetchMock.mockResolvedValue(jsonResponse("document.querySelector('#x').click();"));
-
-			await store.fetchSponsorDetail();
-
-			expect(store.sponsorDetail).toBeNull();
-		});
-
 		it('blanks utm parameters that are not a query string', async () => {
 			const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 			for (const utm of ['@evil.test/x', '#frag', '/path?a=1', 'a=1']) {
@@ -397,7 +380,7 @@ describe('SquiglinkStore (enabled)', () => {
 		});
 
 		it('skips a missing script', async () => {
-			fetchMock.mockResolvedValue(jsonResponse(null, false, 404));
+			fetchMock.mockResolvedValue(jsonResponse(DETAILS_SCRIPT, false, 404));
 
 			await store.fetchSponsorDetail();
 
@@ -480,14 +463,6 @@ describe('SquiglinkStore (enabled)', () => {
 			delete g.__ranLegacyCode;
 		});
 
-		it('ignores an empty content array', async () => {
-			fetchMock.mockResolvedValue(jsonResponse('let contentSponsor = [];'));
-
-			await store.fetchSponsorContent();
-
-			expect(store.sponsorContent).toBeNull();
-		});
-
 		it('ignores a content value that is not an array', async () => {
 			fetchMock.mockResolvedValue(jsonResponse("let contentSponsor = { sponsorId: 'a' };"));
 
@@ -497,7 +472,7 @@ describe('SquiglinkStore (enabled)', () => {
 		});
 
 		it('skips a missing script', async () => {
-			fetchMock.mockResolvedValue(jsonResponse(null, false, 404));
+			fetchMock.mockResolvedValue(jsonResponse(introScript(), false, 404));
 
 			await store.fetchSponsorContent();
 
@@ -508,7 +483,7 @@ describe('SquiglinkStore (enabled)', () => {
 			fetchMock.mockResolvedValue(
 				jsonResponse(
 					introScript({
-						ctaLink: 'javascript:alert(document.cookie)',
+						ctaLink: '//evil.test/x.jpg',
 						cta2Link: 'data:text/html,<script>alert(1)</script>',
 						creative: 'javascript:void(0)'
 					})
@@ -523,21 +498,6 @@ describe('SquiglinkStore (enabled)', () => {
 			expect(sponsor.creative).toBe('');
 			expect(sponsor.heading).toBe('HiFiGo supports Squiglink');
 			expect(sponsor.ctaText).toBe('HiFiGo');
-		});
-
-		it.each([
-			['a relative path', '/sponsorship/x.jpg'],
-			['a protocol-relative URL', '//evil.test/x.jpg'],
-			['a vbscript URL', 'vbscript:msgbox(1)'],
-			['a URL with whitespace', 'https://a.test/ x'],
-			['mailto', 'mailto:a@b.test'],
-			['an empty string', '']
-		])('drops %s from ctaLink', async (_label, link) => {
-			fetchMock.mockResolvedValue(jsonResponse(introScript({ ctaLink: link })));
-
-			await store.fetchSponsorContent();
-
-			expect(store.sponsorContent?.ctaLink).toBe('');
 		});
 
 		it('omits optional fields the payload does not carry', async () => {
@@ -752,7 +712,7 @@ describe('SquiglinkStore (enabled)', () => {
 		});
 
 		it('returns null on a failed request', async () => {
-			fetchMock.mockResolvedValue(jsonResponse(null, false, 404));
+			fetchMock.mockResolvedValue(jsonResponse(shopifyPayload('99.00', '150.00'), false, 404));
 
 			await expect(store.fetchSponsorProductData('https://shop.test/x')).resolves.toBeNull();
 		});

@@ -99,11 +99,11 @@ function stepHistory(step: () => void): void {
 	if (dataProvider.phoneCount !== before) dataProvider.syncPhoneChannels();
 }
 
-export function undo(): void {
+function undo(): void {
 	stepHistory(() => commandHistory.undo(frStore));
 }
 
-export function redo(): void {
+function redo(): void {
 	stepHistory(() => commandHistory.redo(frStore));
 }
 

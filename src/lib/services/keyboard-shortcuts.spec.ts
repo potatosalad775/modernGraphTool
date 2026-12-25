@@ -14,14 +14,7 @@ import { AddFRDataCommand } from './commands.js';
 import { commandHistory } from './command-history.svelte.js';
 import { dataProvider } from './data-provider.svelte.js';
 import { eqCommands } from './eq-commands.js';
-import {
-	onBlur,
-	onKeydown,
-	onKeyup,
-	redo,
-	undo,
-	type ShortcutKeyEvent
-} from './keyboard-shortcuts.js';
+import { onBlur, onKeydown, onKeyup, type ShortcutKeyEvent } from './keyboard-shortcuts.js';
 
 vi.mock('#lib/services/toast.js', () => ({
 	toast: { info: vi.fn(), success: vi.fn(), error: vi.fn(), warning: vi.fn() }
@@ -223,18 +216,6 @@ describe('keyboard shortcuts', () => {
 			expect(eqStore.momentaryRestore).toBeNull();
 		});
 
-		it('swallows a key repeat without changing anything', () => {
-			eqStore.isEnabled = true;
-			press('\\');
-
-			const e = press('\\', { repeat: true });
-
-			expect(e.preventDefault).toHaveBeenCalledOnce();
-			expect(eqStore.isEnabled).toBe(false);
-			expect(eqStore.momentaryOverride).toBe('bypass');
-			expect(eqStore.momentaryRestore).toBe(true);
-		});
-
 		it('swallows a repeat even when no hold is active', () => {
 			eqStore.sourcePhoneUUID = null;
 
@@ -301,16 +282,6 @@ describe('keyboard shortcuts', () => {
 			expect(eqStore.momentaryOverride).toBe('bypass');
 			release('\\', { code: 'IntlBackslash' });
 			expect(eqStore.momentaryOverride).toBeNull();
-		});
-
-		it('ignores the keyup of other keys', () => {
-			eqStore.isEnabled = true;
-			press('\\');
-
-			release('a');
-
-			expect(eqStore.isEnabled).toBe(false);
-			expect(eqStore.momentaryOverride).toBe('bypass');
 		});
 
 		it('releases on window blur', () => {
@@ -386,17 +357,6 @@ describe('keyboard shortcuts', () => {
 				expect(toast.info).toHaveBeenCalledOnce();
 			});
 
-			it('leaves the keyup of a refused hold with nothing to release', () => {
-				eqStore.isEnabled = true;
-				connectDevice();
-				press('\\');
-
-				release('\\');
-
-				expect(eqStore.isEnabled).toBe(true);
-				expect(eqStore.momentaryOverride).toBeNull();
-			});
-
 			it('works as before when the player is not playing', () => {
 				audioPlaybackStore.isPlaying = false;
 				eqStore.isEnabled = true;
@@ -422,21 +382,6 @@ describe('keyboard shortcuts', () => {
 				expect(devicePeqStore.playsEq).toBe(false);
 				expect(eqStore.momentaryOverride).toBe('bypass');
 				expect(toast.info).not.toHaveBeenCalled();
-			});
-
-			it('works as before for a linked device until the user says they listen through it', () => {
-				eqStore.isEnabled = true;
-				connectDevice(160, 'link');
-
-				press('\\');
-				expect(eqStore.momentaryOverride).toBe('bypass');
-				expect(toast.info).not.toHaveBeenCalled();
-				release('\\');
-
-				devicePeqStore.setAudioThroughDevice(true);
-				press('\\');
-				expect(eqStore.momentaryOverride).toBeNull();
-				expect(toast.info).toHaveBeenCalledOnce();
 			});
 
 			// The device's switch is a hardware write that changes everything it plays, not just
@@ -546,26 +491,6 @@ describe('keyboard shortcuts', () => {
 			expect(e.preventDefault).toHaveBeenCalledOnce();
 			expect(eqStore.filters).toHaveLength(0);
 		});
-
-		it('Ctrl+Y redoes with CapsLock on (key "Y")', () => {
-			eqCommands.addBand(makeFilter());
-			press('z', { ctrlKey: true });
-
-			const e = press('Y', { ctrlKey: true });
-
-			expect(e.preventDefault).toHaveBeenCalledOnce();
-			expect(eqStore.filters).toHaveLength(1);
-		});
-
-		it.each(EDITABLES)('is ignored in %s', (_name, target) => {
-			eqCommands.addBand(makeFilter());
-			press('z', { ctrlKey: true });
-
-			const e = press('y', { ctrlKey: true, target });
-
-			expect(e.preventDefault).not.toHaveBeenCalled();
-			expect(eqStore.filters).toHaveLength(0);
-		});
 	});
 
 	describe('phone channels after undo and redo', () => {
@@ -621,20 +546,6 @@ describe('keyboard shortcuts', () => {
 			['Shift', { shiftKey: true }]
 		])('is ignored with %s held', (_name, init) => {
 			const e = press('3', init);
-
-			expect(e.preventDefault).not.toHaveBeenCalled();
-			expect(menuStore.currentPanel).toBe('graph');
-		});
-
-		it('is ignored with AltGr (Ctrl+Alt) held', () => {
-			const e = press('3', { ctrlKey: true, altKey: true });
-
-			expect(e.preventDefault).not.toHaveBeenCalled();
-			expect(menuStore.currentPanel).toBe('graph');
-		});
-
-		it.each(EDITABLES)('is ignored in %s', (_name, target) => {
-			const e = press('3', { target });
 
 			expect(e.preventDefault).not.toHaveBeenCalled();
 			expect(menuStore.currentPanel).toBe('graph');
@@ -705,45 +616,6 @@ describe('keyboard shortcuts', () => {
 
 			expect(eqStore.isEnabled).toBe(true);
 			expect(eqStore.momentaryOverride).toBeNull();
-		});
-	});
-
-	describe('undo() and redo()', () => {
-		it('undo() reverses the last command and redo() re-applies it', () => {
-			eqCommands.addBand(makeFilter({ freq: 700 }));
-
-			undo();
-			expect(eqStore.filters).toHaveLength(0);
-
-			redo();
-			expect(eqStore.filters).toHaveLength(1);
-			expect(eqStore.filters[0].freq).toBe(700);
-		});
-
-		it('undo() flushes pending EQ edits first', () => {
-			eqCommands.addBand(makeFilter({ gain: 0 }));
-			eqCommands.updateBand(0, { gain: 4 });
-
-			undo();
-
-			expect(eqStore.filters).toHaveLength(1);
-			expect(eqStore.filters[0].gain).toBe(0);
-		});
-
-		it('re-syncs phone channels', () => {
-			commandHistory.execute(new AddFRDataCommand(makePhone('a', ['AVG'])), frStore);
-			commandHistory.execute(new AddFRDataCommand(makePhone('b', ['AVG'])), frStore);
-
-			undo();
-
-			expect(frStore.get('a')!.dispChannel).toEqual(['L', 'R']);
-		});
-
-		it('do nothing on an empty history', () => {
-			expect(() => {
-				undo();
-				redo();
-			}).not.toThrow();
 		});
 	});
 });

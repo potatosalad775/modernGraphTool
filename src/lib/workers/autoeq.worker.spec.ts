@@ -71,9 +71,17 @@ describe('autoeq.worker', () => {
 		await loadWorker();
 
 		post({ type: 'something-else', id: 1 });
-		await Promise.resolve();
+		post({
+			type: 'run-autoeq',
+			id: 2,
+			source: sloped(),
+			target: flat(),
+			request: { kind: 'parametric', peaking: 3, shelves: false }
+		});
+		await vi.waitFor(() => expect(scope.postMessage).toHaveBeenCalled());
 
-		expect(scope.postMessage).not.toHaveBeenCalled();
+		expect(scope.postMessage).toHaveBeenCalledOnce();
+		expect(lastReply()).toMatchObject({ id: 2 });
 	});
 
 	it('loads turboEQ on prewarm without replying', async () => {
@@ -86,6 +94,18 @@ describe('autoeq.worker', () => {
 		await vi.waitFor(() => expect(load).toHaveBeenCalledOnce());
 
 		expect(scope.postMessage).not.toHaveBeenCalled();
+	});
+
+	it('does not cache a failed load', async () => {
+		// A transient fetch error would otherwise pin the rest of the session to the fallback.
+		await loadWorker();
+
+		post({ type: 'prewarm' });
+		await vi.waitFor(() => expect(load).toHaveBeenCalledOnce());
+		await new Promise((resolve) => setTimeout(resolve));
+		post({ type: 'prewarm' });
+
+		await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(2));
 	});
 
 	// ── Success reply ────────────────────────────────────────────────────────

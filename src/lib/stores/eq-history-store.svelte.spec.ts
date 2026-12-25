@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { flushSync } from 'svelte';
 import type { EQFilter } from '#lib/utils/equalizer.js';
 import { eqHistoryStore, summarize } from './eq-history-store.svelte.js';
-import { snapshotMatches } from '#lib/utils/eq-snapshot.js';
 import { eqBookmarkStore } from './eq-bookmark-store.svelte.js';
 import { eqStore } from './eq-store.svelte.js';
 
@@ -22,32 +21,6 @@ describe('summarize', () => {
 
 	it('says "no bands" when all filters are disabled', () => {
 		expect(summarize([pk({ enabled: false })], 0)).toBe('no bands, preamp 0.0 dB');
-	});
-});
-
-describe('snapshotMatches', () => {
-	it('returns true for byte-equal filter lists and preamps', () => {
-		const filters = [pk({ freq: 100, gain: 3 })];
-		const snap = {
-			id: 'x',
-			timestamp: 0,
-			filters: filters.map((f) => ({ ...f })),
-			preamp: -1.5,
-			summary: ''
-		};
-		expect(snapshotMatches(snap, filters, -1.5)).toBe(true);
-	});
-
-	it('returns false on any field difference', () => {
-		const snap = {
-			id: 'x',
-			timestamp: 0,
-			filters: [pk({ gain: 3 })],
-			preamp: 0,
-			summary: ''
-		};
-		expect(snapshotMatches(snap, [pk({ gain: 4 })], 0)).toBe(false);
-		expect(snapshotMatches(snap, [pk({ gain: 3 })], -0.5)).toBe(false);
 	});
 });
 

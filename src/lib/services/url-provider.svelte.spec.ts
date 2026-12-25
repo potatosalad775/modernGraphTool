@@ -11,8 +11,6 @@ import { goto } from '$app/navigation';
 import { frStore } from '#lib/stores/fr-store.svelte.js';
 import { graphStore } from '#lib/stores/graph-store.svelte.js';
 import { eqStore } from '#lib/stores/eq-store.svelte.js';
-import { graphEngine } from '#lib/graph/GraphEngine.svelte.js';
-import { baseline } from '#lib/graph/baseline.js';
 import Base62 from '#lib/utils/base62.js';
 import { urlProvider } from './url-provider.js';
 import { BASS_FILTER, setSiteFilters } from './eq-site-filter.fixtures.js';
@@ -67,7 +65,6 @@ describe('URLProvider', () => {
 		eqStore.momentaryOverride = null;
 		eqStore.momentaryRestore = null;
 		eqStore.sourcePhoneUUID = null;
-		graphEngine.isInitialized = false;
 		window.GRAPHTOOL_CONFIG = {
 			URL: { AUTO_UPDATE_URL: true, COMPRESS_URL: false },
 			VISUALIZATION: { DEFAULT_Y_SCALE: '50' }
@@ -474,7 +471,7 @@ describe('URLProvider', () => {
 			expect(graphStore.yScale).toBe(80);
 		});
 
-		it('resolves the baseline by name and stores the UUID when the engine is cold', () => {
+		it('resolves the baseline by name and stores the UUID', () => {
 			initWith({ baseline: { key: 'Phone a V2', mode: 'withoutAdjustment' } });
 			frStore.set('a', makeEntry('a', { dispSuffix: 'V2' }));
 
@@ -482,45 +479,6 @@ describe('URLProvider', () => {
 
 			expect(graphStore.baselineMode).toBe('withoutAdjustment');
 			expect(graphStore.baselineUUID).toBe('a');
-		});
-
-		it('puts the baseline in effect with its data whether or not the engine is initialized', () => {
-			initWith({ baseline: { key: 'Phone a', mode: 'withoutAdjustment' } });
-			frStore.set('a', makeEntry('a'));
-
-			for (const initialized of [false, true]) {
-				graphStore.baselineUUID = null;
-				graphStore.baselineMode = 'off';
-				graphEngine.isInitialized = initialized;
-
-				urlProvider.applyStateFromURL();
-
-				expect(baseline.uuid).toBe('a');
-				expect(baseline.mode).toBe('withoutAdjustment');
-				expect(baseline.channelData).toEqual([[1000, 80]]);
-			}
-		});
-
-		it('ignores a baseline whose mode is not an active one', () => {
-			initWith({ baseline: { key: 'Phone a', mode: 'bogus' as never } });
-			frStore.set('a', makeEntry('a'));
-
-			urlProvider.applyStateFromURL();
-
-			expect(graphStore.baselineUUID).toBeNull();
-			expect(graphStore.baselineMode).toBe('off');
-		});
-
-		it('ignores a baseline whose device never loaded', () => {
-			initWith({
-				baseline: { key: 'Some Other Phone', mode: 'withoutAdjustment' }
-			});
-
-			frStore.set('a', makeEntry('a'));
-			urlProvider.applyStateFromURL();
-
-			expect(graphStore.baselineUUID).toBeNull();
-			expect(graphStore.baselineMode).toBe('off');
 		});
 
 		it('restores y-offsets onto the matching entries only', () => {

@@ -10,7 +10,7 @@
  * What is asserted is what a wrong mapping would break *silently*: a fit still
  * comes back, it is just fitted to something other than what was asked for.
  */
-import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import { MAX_FILTERS, TurboEQ } from '@potatosalad775/turboeq';
 import { buildBanks, runAutoEq } from './autoeq-engine.js';
 import { bandCount, keepInPlace, keptBands, planBands, MAX_BANDS } from './autoeq-request.js';
@@ -439,30 +439,5 @@ describe('runAutoEq', () => {
 
 	it('caps an unlimited preset at a number the solver can answer', () => {
 		expect(MAX_BANDS).toBe(MAX_FILTERS);
-	});
-
-	it('does not cache a failed instantiation', async () => {
-		// A transient fetch error would otherwise pin the rest of the session to
-		// the fallback.
-		const failing = vi
-			.fn<() => Promise<TurboEQ>>()
-			.mockRejectedValueOnce(new Error('offline'))
-			.mockResolvedValue(engine);
-
-		const first = await runAutoEq(
-			BUMPED,
-			FLAT,
-			{ kind: 'parametric', peaking: 2, shelves: false },
-			{ loadEngine: failing }
-		);
-		const second = await runAutoEq(
-			BUMPED,
-			FLAT,
-			{ kind: 'parametric', peaking: 2, shelves: false },
-			{ loadEngine: failing }
-		);
-
-		expect(first.engine).toBe('typescript');
-		expect(second.engine).toBe('turboeq');
 	});
 });

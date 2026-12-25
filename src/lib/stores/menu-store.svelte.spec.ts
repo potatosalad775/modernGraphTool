@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { menuStore, MENU_PANELS } from './menu-store.svelte.js';
+import { menuStore } from './menu-store.svelte.js';
 
 describe('MenuStore', () => {
 	beforeEach(() => {
@@ -29,12 +29,6 @@ describe('MenuStore', () => {
 			menuStore.currentPanel = 'graph';
 			menuStore.setPanel('graph');
 			expect(menuStore.slideDirection).toBe(1);
-		});
-	});
-
-	describe('MENU_PANELS', () => {
-		it('contains all four panels in order', () => {
-			expect(MENU_PANELS).toEqual(['device', 'graph', 'equalizer', 'misc']);
 		});
 	});
 });

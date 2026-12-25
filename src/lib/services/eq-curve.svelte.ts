@@ -151,6 +151,7 @@ class EqCurve {
 		if (existing && existingUUID) {
 			frStore.set(existingUUID, {
 				...existing,
+				identifier: sourceData.identifier,
 				channels: pickChannels(processed),
 				dispSuffix,
 				dispChannel: this.#dispChannel(sourceUUID, sourceData, existing, processed),

@@ -395,8 +395,7 @@ class AutoEqService {
 			return;
 		}
 		// A newer run, a new session or a stop all supersede this answer.
-		if (token !== this.#token || this.#session !== session) return;
-		if (auto && !this.autoApply) return;
+		if (token !== this.#token) return;
 
 		this.fallback = outcome.engine === 'turboeq' ? null : (outcome.fallback ?? 'rejected');
 		this.unfitted = outcome.engine === 'none';
@@ -441,7 +440,6 @@ class AutoEqService {
 		if (this.#timer) clearTimeout(this.#timer);
 		this.#timer = setTimeout(() => {
 			this.#timer = null;
-			if (!this.autoApply || this.#session !== session) return;
 			const inputs = collectInputs(session);
 			if (inputs) void this.#execute(inputs, session, true);
 		}, AUTO_APPLY_DEBOUNCE_MS);

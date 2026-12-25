@@ -12,6 +12,7 @@ import { DataProcessor } from '#lib/utils/data-processor.js';
 import type {
 	FRDataObject,
 	FRDataPoint,
+	ParsedFRData,
 	PhoneMetadata,
 	PhoneFileVariant,
 	SampleData
@@ -166,12 +167,11 @@ describe('DataProvider', () => {
 		});
 	});
 
-
-		it('does nothing when UUID not found', () => {
-			frStore.set('a', makeFRDataObject('a'));
-			dataProvider.removeFRDataWithUUID('phone', 'nonexistent');
-			expect(frStore.has('a')).toBe(true);
-		});
+	it('does nothing when UUID not found', () => {
+		frStore.set('a', makeFRDataObject('a'));
+		dataProvider.removeFRDataWithUUID('phone', 'nonexistent');
+		expect(frStore.has('a')).toBe(true);
+	});
 	// ── Field updates ────────────────────────────────────────────────────────
 
 	describe('updateDisplayChannel', () => {

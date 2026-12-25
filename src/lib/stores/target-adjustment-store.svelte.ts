@@ -231,6 +231,7 @@ class TargetAdjustmentStore {
 
 	// ── Derived output ────────────────────────────────────────────────────────
 
+	/**
 	 * Apply the target's tilt + shelf/peak stack to a set of pre-adjustment channels.
 	 * Returns a copy of `original` when nothing is active, so callers can use the
 	 * result unconditionally.

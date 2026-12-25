@@ -12,6 +12,7 @@ import { settingsStore } from '#lib/stores/settings-store.svelte.js';
 import type { FRDataObject } from '#lib/types/data-types.js';
 import { AddFRDataCommand } from './commands.js';
 import { commandHistory } from './command-history.svelte.js';
+import { dataProvider } from './data-provider.svelte.js';
 import { eqCommands } from './eq-commands.js';
 import {
 	onBlur,
@@ -617,6 +618,19 @@ describe('keyboard shortcuts', () => {
 			expect(frStore.has('b')).toBe(true);
 			expect(frStore.get('a')!.dispChannel).toEqual(['AVG']);
 			expect(frStore.get('b')!.dispChannel).toEqual(['AVG']);
+		});
+
+		it('keeps a picked channel when the phone count stays the same', () => {
+			frStore.set('a', makePhone('a', ['L', 'R']));
+			dataProvider.updateDisplayChannel('a', ['L']);
+			dataProvider.updateYOffset('a', 3);
+
+			press('z', { ctrlKey: true });
+			expect(frStore.get('a')!.dispChannel).toEqual(['L']);
+
+			press('z', { ctrlKey: true });
+			press('y', { ctrlKey: true });
+			expect(frStore.get('a')!.dispChannel).toEqual(['L']);
 		});
 	});
 

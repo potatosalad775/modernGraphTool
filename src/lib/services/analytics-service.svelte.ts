@@ -102,7 +102,7 @@ class AnalyticsService {
 	consent = $state<Consent>('granted');
 
 	init(): void {
-		if (!browser || this.#initialized || !squiglinkStore.isEnabled) return;
+		if (this.#initialized || !squiglinkStore.isEnabled) return;
 
 		const enableAnalytics = getConfigValue('SQUIGLINK.ENABLE_ANALYTICS') as boolean | undefined;
 		if (enableAnalytics === false) return;

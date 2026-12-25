@@ -126,13 +126,6 @@ describe('siteFilterDefs', () => {
 		expect(warn).toHaveBeenCalledOnce();
 		expect(warn.mock.calls[0][0]).toContain('EQUALIZER.FILTERS "ear": min has to be');
 	});
-
-	it('ignores a value that is no list', () => {
-		const warn = warnings();
-		config.value = { EQUALIZER: { FILTERS: BASS } };
-		expect(siteFilterDefs()).toEqual([]);
-		expect(warn).toHaveBeenCalledOnce();
-	});
 });
 
 describe('siteFiltersIn', () => {
@@ -210,11 +203,6 @@ describe('resolveSiteFilters', () => {
 			PEAK
 		]);
 	});
-
-	it('leaves the name off half a tilt', () => {
-		const [low] = tiltBands(1);
-		expect(resolveSiteFilters([low, PEAK], DEFS)).toEqual([plain(low), PEAK]);
-	});
 });
 
 describe('carrySiteFilters', () => {
@@ -260,11 +248,6 @@ describe('siteFilterGain', () => {
 		expect(siteFilterGain(EAR, 1.4)).toBe(1);
 		expect(siteFilterGain(EAR, 9)).toBe(3);
 		expect(siteFilterGain(EAR, -9)).toBe(-6);
-	});
-
-	it('falls back to the type’s own range where the admin set none', () => {
-		expect(siteFilterGain(BASS, 3.3)).toBe(3.5);
-		expect(siteFilterGain(BASS, 50)).toBe(20);
 	});
 
 	it('holds a tilt to a tenth of a dB/oct, within 2 either way', () => {

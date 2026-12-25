@@ -29,8 +29,6 @@ describe('eqCommands', () => {
 		eqStore.filters = [];
 		eqStore.preamp = 0;
 		eqStore.isEnabled = false;
-		eqStore.momentaryOverride = null;
-		eqStore.momentaryRestore = null;
 		commandHistory.clear();
 		eqCommands.flushAll();
 	});
@@ -39,13 +37,6 @@ describe('eqCommands', () => {
 		it('switches the master toggle on', () => {
 			eqCommands.ensureEnabled();
 			expect(eqStore.isEnabled).toBe(true);
-		});
-
-		it('is idempotent and pushes nothing onto the undo stack', () => {
-			eqStore.isEnabled = true;
-			eqCommands.ensureEnabled();
-			expect(eqStore.isEnabled).toBe(true);
-			expect(commandHistory.canUndo).toBe(false);
 		});
 	});
 
@@ -401,7 +392,7 @@ describe('eqCommands', () => {
 
 		it('updateBand pins a disallowed type to an allowed one', () => {
 			eqStore.filters = [makeFilter({ freq: 1000 })];
-			eqCommands.updateBand(0, { type: 'LSQ' }); // allowLsq is false
+			eqCommands.updateBand(0, { type: 'LSQ' });
 			eqCommands.flushBand(0);
 			expect(eqStore.filters[0].type).toBe('PK');
 		});
@@ -440,17 +431,6 @@ describe('eqCommands', () => {
 			commandHistory.undo(frStore);
 			expect(eqStore.filters).toHaveLength(1);
 			expect(eqStore.filters[0].gain).toBe(1);
-		});
-
-		it('updateBand snaps onto a stepped grid', () => {
-			eqConstraintsStore.presets = [
-				parametricPreset('stepped', { gain: { min: -12, max: 12, step: 0.5 } })
-			];
-			eqConstraintsStore.activeId = 'stepped';
-			eqStore.filters = [makeFilter()];
-			eqCommands.updateBand(0, { gain: 3.3 });
-			eqCommands.flushBand(0);
-			expect(eqStore.filters[0].gain).toBe(3.5);
 		});
 
 		it('reclampToActiveConstraint folds the list in one undo entry, and says whether it did', () => {

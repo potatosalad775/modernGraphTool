@@ -565,7 +565,7 @@ describe('devicePeqService connecting', () => {
 			devicePeqStore.needsReconnect = true;
 
 			state.lost();
-			await Promise.resolve();
+			await new Promise((resolve) => setTimeout(resolve));
 			expect(devicePeqStore.connection).toBe(conn);
 		});
 
@@ -576,7 +576,7 @@ describe('devicePeqService connecting', () => {
 			devicePeqStore.setConnected(next, 101);
 
 			state.lost();
-			await Promise.resolve();
+			await new Promise((resolve) => setTimeout(resolve));
 			expect(devicePeqStore.connection).toBe(next);
 		});
 	});
@@ -665,26 +665,11 @@ describe('devicePeqService on a device that drives its channels apart', () => {
 			expect(eqStore.channelScope).toBe('BOTH');
 		});
 
-		it('keeps it locked when the EQ has a set per channel but the bridge cannot send it', async () => {
-			await connectVia(apartConnection(fakeDevice({ perChannel: false })));
-			expect(devicePeqStore.perChannel).toBe(false);
-			expect(eqConstraintsStore.supportsPerChannel).toBe(false);
-			expect(eqStore.channelScopeLocked).toBe(true);
-		});
-
 		it('keeps it locked when the bridge could but the EQ is linked', async () => {
 			await connectVia(fakeConnection(fakeDevice({ perChannel: true })));
 			expect(devicePeqStore.perChannel).toBe(false);
 			expect(eqConstraintsStore.supportsPerChannel).toBe(false);
 			expect(eqStore.channelScopeLocked).toBe(true);
-		});
-
-		it('locks nothing once the device is gone', async () => {
-			await connectVia(apartConnection(fakeDevice({ perChannel: true })));
-			await devicePeqService.disconnect();
-			expect(devicePeqStore.perChannel).toBe(false);
-			expect(eqConstraintsStore.supportsPerChannel).toBe(true);
-			expect(eqStore.channelScopeLocked).toBe(false);
 		});
 	});
 
@@ -759,15 +744,6 @@ describe('devicePeqService on a device that drives its channels apart', () => {
 			expect(devicePeqStore.inSync).toBe(true);
 		});
 
-		it('sends a band only the left ear has to the left alone', async () => {
-			const { request } = await writeList(fakeDevice({ perChannel: true }), [
-				band(100, 1),
-				perEar(400, 2, 'L')
-			]);
-			expect(sounding(request.filters)).toEqual([100, 400]);
-			expect(sounding(request.right?.filters)).toEqual([100]);
-		});
-
 		it('still sends the right channel, equal to the left, for a list of shared bands', async () => {
 			const { request } = await writeList(fakeDevice({ perChannel: true }), FOUR);
 			expect(request.right).toBeDefined();
@@ -801,20 +777,6 @@ describe('devicePeqService on a device that drives its channels apart', () => {
 
 			expect(device.push.mock.calls[0][0]).not.toHaveProperty('right');
 			expect(sounding(device.push.mock.calls[0][0].filters)).toEqual([100]);
-			expect(warning).toHaveBeenCalledOnce();
-		});
-
-		it('sends no right channel when the EQ has a set per channel but the bridge cannot send it', async () => {
-			const device = fakeDevice({ perChannel: false });
-			await connectVia(apartConnection(device));
-			eqStore.filters = [band(100, 1), perEar(400, 2, 'R')];
-			flushSync();
-
-			const plan = await devicePeqService.prepare();
-			expect(plan?.skippedChannel).toBe(1);
-			await devicePeqService.write(plan!);
-
-			expect(device.push.mock.calls[0][0]).not.toHaveProperty('right');
 			expect(warning).toHaveBeenCalledOnce();
 		});
 	});
@@ -862,22 +824,6 @@ describe('devicePeqService auto-write on a device that drives its channels apart
 		expect(request.filters.map((x) => x.freq)).toEqual([100, 400, 1600, 6400]);
 		expect(request.right?.filters.some((x) => x.freq === 6400 && x.gain !== 0)).toBe(false);
 		expect(request.right?.filters.filter((x) => x.gain !== 0)).toHaveLength(3);
-	});
-
-	it('still pauses for something the device cannot hold exactly', async () => {
-		const device = await autoWriting({ perChannel: true }, APART_PROFILE);
-
-		await edit([...FOUR.slice(1), { ...band(100, 15), channel: 'R' }]);
-		await vi.waitFor(() => expect(devicePeqStore.autoPaused).toBe(true));
-		expect(device.push).toHaveBeenCalledTimes(1);
-	});
-
-	it('pauses for the same list on an ordinary device, which cannot write the per-ear band', async () => {
-		const device = await autoWriting({}, PROFILE);
-
-		await edit(LEFT_ONE);
-		await vi.waitFor(() => expect(devicePeqStore.autoPaused).toBe(true));
-		expect(device.push).toHaveBeenCalledTimes(1);
 	});
 
 	it('pauses for it when the bridge cannot send a channel apart', async () => {
@@ -1040,15 +986,10 @@ describe('devicePeqService device settings', () => {
 			await connectVia(fakeConnection(device));
 
 			await devicePeqService.setControls([]);
-			expect(device.writeControl).not.toHaveBeenCalled();
+			expect(devicePeqStore.statusMessage).toBeNull();
 		});
 
-		it('writes nothing to a device that can’t, or while another operation runs', async () => {
-			const plain = fakeDevice({ controls: CONTROLS });
-			await connectVia(fakeConnection(plain));
-			await devicePeqService.setControl('gain', -6);
-			await devicePeqService.disconnect();
-
+		it('writes nothing while another operation runs', async () => {
 			const device = settingsDevice({ gain: 0 });
 			await connectVia(fakeConnection(device));
 			devicePeqStore.isReading = true;

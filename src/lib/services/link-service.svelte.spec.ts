@@ -1133,7 +1133,7 @@ describe('linkService', () => {
 			expect(devicePeqStore.statusMessage).toBe(message);
 
 			// Idle again, uniPEQ's own work retires it.
-			uniPEQWrites({ ...IDLE, controls: { feed: 1 } });
+			host.emit('status', { ...IDLE, busy: 'control', controls: { feed: 1 } });
 			expect(devicePeqStore.statusMessage).toBeNull();
 		});
 	});

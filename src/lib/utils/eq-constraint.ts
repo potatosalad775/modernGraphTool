@@ -3,7 +3,6 @@ import {
 	domainBounds,
 	isKnownType,
 	isGraphic,
-	isLockedDomain,
 	project,
 	resolveSlot,
 	validateList,
@@ -161,18 +160,13 @@ function clampSlot(profile: Profile, slot: number): number {
 	return Math.min(Math.max(0, slot), Math.max(0, n - 1));
 }
 
-/** Locked value of a domain, or its value nearest `fallback`. */
-function pinned(d: Domain, field: 'freq' | 'q' | 'gain', fallback: number): number {
-	return isLockedDomain(d) ? domainBounds(d).min : project(fallback, d, field);
-}
-
 /** The bands of a graphic profile, in slot order. Empty for anything else. */
 export function graphicBandsOf(profile: Profile): { freq: number; q: number }[] {
 	if (!isGraphicProfile(profile)) return [];
 	const out: { freq: number; q: number }[] = [];
 	for (let i = 0; i < (profile.bandCount ?? 0); i++) {
 		const s = resolveSlot(profile, i);
-		out.push({ freq: pinned(s.freq, 'freq', 1000), q: pinned(s.q, 'q', 1.41) });
+		out.push({ freq: project(1000, s.freq, 'freq'), q: project(1.41, s.q, 'q') });
 	}
 	return out;
 }

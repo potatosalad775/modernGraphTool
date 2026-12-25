@@ -170,14 +170,6 @@ function oklabDistance(a: [number, number, number], b: [number, number, number])
 	return Math.hypot(L1 - L2, a1 - a2, b1 - b2);
 }
 
-// ── Default palette (lazy-converted) ───────────────────────────────────────
-
-let _okabeItoOklch: [number, number, number][] | null = null;
-function okabeItoOklch(): [number, number, number][] {
-	_okabeItoOklch ??= OKABE_ITO_HEX.map(hexToOklch);
-	return _okabeItoOklch;
-}
-
 // ── Palette resolution (with optional once-per-session shuffle) ─────────────
 
 let _shuffledPalette: { sourceKey: string; shuffled: string[] } | null = null;
@@ -206,7 +198,7 @@ export function resolveCurvePalette(
 /**
  * Curve lightness that stays legible against the graph background: mid-dark
  * on a light background, mid-light on a dark one. Without a known background
- * (no DOM) the band stays around the default generation lightness.
+ * the band stays around the default generation lightness.
  */
 export function readableLightnessBand(backgroundL?: number): [number, number] {
 	if (backgroundL === undefined || !Number.isFinite(backgroundL)) return [0.6, 0.75];
@@ -219,7 +211,6 @@ export function readableLightnessBand(backgroundL?: number): [number, number] {
  * shipped default). Read live, so it follows the theme toggle and operator themes.
  */
 export function graphBackgroundLightness(): number | undefined {
-	if (typeof document === 'undefined') return undefined;
 	const style = getComputedStyle(document.documentElement);
 	let bg = style.getPropertyValue('--color-graph-bg').trim();
 	if (!bg || bg === 'transparent') bg = style.getPropertyValue('--color-base-100').trim();
@@ -406,9 +397,7 @@ export function nextCurveColor(
 
 	const source = opts.isTarget
 		? TARGET_SHADES
-		: palette && palette.length > 0
-			? palette.map(parseOklch)
-			: okabeItoOklch();
+		: (palette?.length ? palette : OKABE_ITO_HEX).map(parseOklch);
 	const threshold = opts.isTarget ? TARGET_DEDUP_THRESHOLD : PALETTE_DEDUP_THRESHOLD;
 
 	// Tier 1: the list — first entry far enough from every used color.

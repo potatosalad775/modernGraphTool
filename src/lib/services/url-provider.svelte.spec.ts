@@ -240,25 +240,17 @@ describe('URLProvider', () => {
 		});
 	});
 
-	describe('toggleBase62', () => {
-		beforeEach(() => urlProvider.init());
-
-		afterEach(() => urlProvider.toggleBase62(false));
-
-		it('switches `share=` to the compressed form and back', () => {
+	describe('URL.COMPRESS_URL', () => {
+		it('writes `share=` in the compressed form', () => {
+			window.GRAPHTOOL_CONFIG = { URL: { COMPRESS_URL: true } } as never;
+			urlProvider.init();
 			frStore.set('a', makeEntry('a'));
 
-			urlProvider.toggleBase62(true);
 			const compressed = new URLSearchParams(new URL(urlProvider.getCurrentURL()).search).get(
 				'share'
 			)!;
 			expect(compressed.startsWith('b62_')).toBe(true);
 			expect(Base62.decode(compressed.slice(4))).toBe('Phone a');
-
-			urlProvider.toggleBase62(false);
-			expect(new URLSearchParams(new URL(urlProvider.getCurrentURL()).search).get('share')).toBe(
-				'Phone a'
-			);
 		});
 	});
 
@@ -269,7 +261,7 @@ describe('URLProvider', () => {
 
 		it('pushes the new query through a shallow goto', () => {
 			frStore.set('a', makeEntry('a'));
-			urlProvider.updateURL(true);
+			urlProvider.updateURL();
 
 			expect(goto).toHaveBeenCalledTimes(1);
 			expect(vi.mocked(goto).mock.calls[0][0]).toContain('share=Phone%20a');
@@ -277,14 +269,14 @@ describe('URLProvider', () => {
 		});
 
 		it('does not navigate when the URL already matches', () => {
-			urlProvider.updateURL(true); // nothing loaded → path is already current
+			urlProvider.updateURL(); // nothing loaded → path is already current
 			expect(goto).not.toHaveBeenCalled();
 		});
 
 		it('updates the document title with the loaded devices', () => {
 			frStore.set('a', makeEntry('a'));
 			frStore.set('b', makeEntry('b'));
-			urlProvider.updateURL(false);
+			urlProvider.updateURL();
 
 			expect(document.title).toContain('Phone a, Phone b');
 		});
@@ -296,7 +288,7 @@ describe('URLProvider', () => {
 			];
 			const meta = { brand: 'B', name: 'a', identifier: 'Phone a', files };
 			frStore.set('a', makeEntry('a', { dispSuffix: 'Foam 2', meta }));
-			urlProvider.updateURL(false);
+			urlProvider.updateURL();
 
 			const params = new URLSearchParams(new URL(urlProvider.getCurrentURL()).search);
 			expect(params.get('share')).toBe('Phone a Foam 2');
@@ -304,14 +296,8 @@ describe('URLProvider', () => {
 		});
 
 		it('leaves the title bare when nothing is loaded', () => {
-			urlProvider.updateURL(false);
+			urlProvider.updateURL();
 			expect(document.title).not.toContain(' - ');
-		});
-
-		it('skips navigation entirely when called with changeURL=false', () => {
-			frStore.set('a', makeEntry('a'));
-			urlProvider.updateURL(false);
-			expect(goto).not.toHaveBeenCalled();
 		});
 
 		it('rewrites the canonical link and meta description when present', () => {
@@ -330,7 +316,7 @@ describe('URLProvider', () => {
 				expect(description.getAttribute('content')).toContain('Phone a');
 
 				frStore.clear();
-				urlProvider.updateURL(false);
+				urlProvider.updateURL();
 
 				expect(description.getAttribute('content')).not.toContain('Phone a');
 			} finally {

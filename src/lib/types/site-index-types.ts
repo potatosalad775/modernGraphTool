@@ -56,8 +56,6 @@ export interface SiteIndexEntry {
 	type: string;
 	url: string;
 	verified: boolean;
-	/** True when this database is the one the tool is currently served from. */
-	isCurrent: boolean;
 }
 
 /** Databases of one rig class, for a grouped dropdown. */

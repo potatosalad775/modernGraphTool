@@ -103,7 +103,7 @@ export async function fetchSiteIndex(urls: string[]): Promise<SiteIndex | null> 
 }
 
 /** Flattens the index into one entry per database, joined to its owning site. */
-export function buildSiteEntries(index: SiteIndex, currentDbId: string | null): SiteIndexEntry[] {
+export function buildSiteEntries(index: SiteIndex): SiteIndexEntry[] {
 	// The document is someone else's, so each row's fields are type-checked and a
 	// bad row is skipped rather than allowed to throw.
 	const sitesById = new Map<string, { id: string; name: string }>();
@@ -127,8 +127,7 @@ export function buildSiteEntries(index: SiteIndex, currentDbId: string | null): 
 			url,
 			// Absent means verified — only GAA-style documents carry the flag, and a
 			// plain aggregator-shaped one has already been verified by definition.
-			verified: db.verified !== false,
-			isCurrent: currentDbId !== null && db.id === currentDbId
+			verified: db.verified !== false
 		});
 	}
 

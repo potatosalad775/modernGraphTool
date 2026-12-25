@@ -23,7 +23,7 @@ export class SiteIndexService {
 	groups: SiteIndexGroup[] = $derived(groupSiteEntries(this.entries));
 
 	get currentEntry(): SiteIndexEntry | null {
-		return this.entries.find((entry) => entry.isCurrent) ?? null;
+		return this.entries.find((entry) => entry.dbId === this.currentDbId) ?? null;
 	}
 
 	/** Fetches and flattens the index. Resolves `true` once usable. */
@@ -40,7 +40,7 @@ export class SiteIndexService {
 		}
 
 		this.currentDbId = findCurrentDbId(index);
-		this.entries = buildSiteEntries(index, this.currentDbId);
+		this.entries = buildSiteEntries(index);
 		return true;
 	}
 }

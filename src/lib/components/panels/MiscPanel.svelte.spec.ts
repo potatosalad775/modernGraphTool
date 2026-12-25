@@ -42,7 +42,7 @@ describe('MiscPanel', () => {
 
 	afterEach(() => {
 		vi.restoreAllMocks();
-		delete (window as { GRAPHTOOL_CONFIG?: unknown }).GRAPHTOOL_CONFIG;
+		delete window.GRAPHTOOL_CONFIG;
 		document.documentElement.classList.remove('dark');
 		// A locale switch leaves the session for the reload that never comes here.
 		sessionStorage.clear();

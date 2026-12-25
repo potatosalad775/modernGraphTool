@@ -168,7 +168,7 @@ describe('SquiglinkStore (enabled)', () => {
 
 	afterEach(() => {
 		vi.unstubAllGlobals();
-		delete (window as { GRAPHTOOL_CONFIG?: unknown }).GRAPHTOOL_CONFIG;
+		delete window.GRAPHTOOL_CONFIG;
 		delete (window as unknown as Record<string, unknown>).sponsorDetails;
 		delete (window as unknown as Record<string, unknown>).contentSponsor;
 	});

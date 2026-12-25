@@ -13,8 +13,6 @@ import type { SiteIndex } from '#lib/types/site-index-types.js';
  * Separate file because `siteIndexService` loads once per page and the sibling
  * spec needs an index that does *not* claim this host.
  */
-type ConfigWindow = Window & { GRAPHTOOL_CONFIG?: Record<string, unknown> };
-
 const HERE = window.location.origin + '/';
 
 const INDEX: SiteIndex = {
@@ -36,11 +34,11 @@ vi.stubGlobal(
 );
 
 afterEach(() => {
-	delete (window as ConfigWindow).GRAPHTOOL_CONFIG;
+	delete window.GRAPHTOOL_CONFIG;
 });
 
 async function mount() {
-	(window as ConfigWindow).GRAPHTOOL_CONFIG = {
+	window.GRAPHTOOL_CONFIG = {
 		SITE_SELECTOR: { ENABLED: 'auto', INDEX_URLS: ['https://index.test/i.json'] }
 	};
 

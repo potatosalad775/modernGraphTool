@@ -57,7 +57,7 @@ describe('GraphColorPicker', () => {
 		// test's spy and reports a colour that test never picked.
 		await new Promise((resolve) => setTimeout(resolve, 80));
 		vi.restoreAllMocks();
-		delete (window as { GRAPHTOOL_CONFIG?: unknown }).GRAPHTOOL_CONFIG;
+		delete window.GRAPHTOOL_CONFIG;
 	});
 
 	// ── Trigger ──────────────────────────────────────────────────────────────

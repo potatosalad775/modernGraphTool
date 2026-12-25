@@ -15,8 +15,6 @@ import type { SiteIndex } from '#lib/types/site-index-types.js';
  * The listed-deployment half lives in `SiteSelector.current.svelte.spec.ts` —
  * it needs a different index, and the singleton only loads once.
  */
-type ConfigWindow = Window & { GRAPHTOOL_CONFIG?: Record<string, unknown> };
-
 // Ten entries in two groups, so the list is long enough to earn the filter field (the
 // threshold is more than eight). The small-index half lives in the sibling spec.
 const FILLER = ['Delta Labs', 'Echo Ears', 'Foxtrot FR', 'Golf Graphs', 'Hotel Hz', 'Ivory IEMs'];
@@ -50,7 +48,7 @@ const INDEX: SiteIndex = {
 };
 
 function setConfig(siteSelector: Record<string, unknown>) {
-	(window as ConfigWindow).GRAPHTOOL_CONFIG = {
+	window.GRAPHTOOL_CONFIG = {
 		SITE_SELECTOR: { INDEX_URLS: ['https://index.test/i.json'], ...siteSelector }
 	};
 }
@@ -61,7 +59,7 @@ vi.stubGlobal(
 );
 
 afterEach(() => {
-	delete (window as ConfigWindow).GRAPHTOOL_CONFIG;
+	delete window.GRAPHTOOL_CONFIG;
 });
 
 /** The trigger's accessible name starts with the generic label; a current site is appended. */

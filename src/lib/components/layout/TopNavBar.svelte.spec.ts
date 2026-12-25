@@ -4,19 +4,17 @@ import { page, userEvent } from 'vitest/browser';
 import TopNavBar from './TopNavBar.svelte';
 import { appStore } from '#lib/stores/app-store.svelte.js';
 
-type ConfigWindow = Window & { GRAPHTOOL_CONFIG?: Record<string, unknown> };
-
 const LINKS = [
 	{ TITLE: 'Github', URL: 'https://example.test/github' },
 	{ TITLE: 'Docs', URL: 'https://example.test/docs' }
 ];
 
 function setConfig(title: Record<string, unknown> = { TYPE: 'TEXT', CONTENT: 'Test Graphs' }) {
-	(window as ConfigWindow).GRAPHTOOL_CONFIG = { TOPBAR: { TITLE: title, LINK_LIST: LINKS } };
+	window.GRAPHTOOL_CONFIG = { TOPBAR: { TITLE: title, LINK_LIST: LINKS } };
 }
 
 afterEach(() => {
-	delete (window as ConfigWindow).GRAPHTOOL_CONFIG;
+	delete window.GRAPHTOOL_CONFIG;
 	appStore.isMobile = false;
 });
 

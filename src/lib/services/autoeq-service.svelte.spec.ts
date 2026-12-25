@@ -78,7 +78,7 @@ describe('autoEqService', () => {
 		eqStore.filters = [];
 		eqStore.isEnabled = false;
 		settingsStore.autoEqOptions = { ...DEFAULT_OPTS };
-		delete (window as { GRAPHTOOL_CONFIG?: unknown }).GRAPHTOOL_CONFIG;
+		delete window.GRAPHTOOL_CONFIG;
 	});
 
 	// ── Guards ───────────────────────────────────────────────────────────────

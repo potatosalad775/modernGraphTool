@@ -20,8 +20,6 @@ import { rankingService } from '#lib/services/ranking-service.svelte.js';
 import type { CrossSiteSearchHits } from '#lib/services/aggregate-index-core.js';
 import type { BrandMetadata, FRDataObject, PhoneMetadata } from '#lib/types/data-types.js';
 
-type ConfigWindow = Window & { GRAPHTOOL_CONFIG?: Record<string, unknown> };
-
 function makePhone(overrides: Partial<PhoneMetadata> = {}): PhoneMetadata {
 	return {
 		brand: 'Sennheiser',
@@ -69,7 +67,7 @@ describe('PhoneSelector', () => {
 	afterEach(() => {
 		MetadataParser.phoneMetadata = realBook;
 		frStore.clear();
-		delete (window as ConfigWindow).GRAPHTOOL_CONFIG;
+		delete window.GRAPHTOOL_CONFIG;
 		rankingService.scale = [];
 		vi.restoreAllMocks();
 	});
@@ -124,7 +122,7 @@ describe('PhoneSelector', () => {
 
 	describe('pressed state', () => {
 		it('exposes a loaded device and a selected brand through aria-pressed', async () => {
-			(window as ConfigWindow).GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
+			window.GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
 			const phone = makePhone();
 			stubBook(phone);
 			await render(PhoneSelector);
@@ -170,7 +168,7 @@ describe('PhoneSelector', () => {
 		}
 
 		it('says nothing until a filter is active, then speaks the count once typing settles', async () => {
-			(window as ConfigWindow).GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
+			window.GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
 			MetadataParser.phoneMetadata = [
 				{
 					brand: 'Acme',
@@ -242,7 +240,7 @@ describe('PhoneSelector', () => {
 		}
 
 		it('lists only brands with a device matching the search', async () => {
-			(window as ConfigWindow).GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
+			window.GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
 			stubTwoBrands();
 			await render(PhoneSelector);
 
@@ -255,7 +253,7 @@ describe('PhoneSelector', () => {
 
 		// Hiding a selected brand would leave its filter applied with no way to see it.
 		it('keeps a selected brand listed when none of its devices match', async () => {
-			(window as ConfigWindow).GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
+			window.GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
 			stubTwoBrands();
 			await render(PhoneSelector);
 
@@ -282,7 +280,7 @@ describe('PhoneSelector', () => {
 		);
 
 		function stubFixture(): void {
-			(window as ConfigWindow).GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
+			window.GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
 			MetadataParser.phoneMetadata = Object.entries(BOOK).map(([brand, names]) => ({
 				brand,
 				phones: names.map((name) => makePhone({ brand, name, identifier: `${brand} ${name}` }))
@@ -478,7 +476,7 @@ describe('PhoneSelector', () => {
 
 		// Links nested in a button are invalid and drop out of the accessibility tree.
 		it('keeps the links beside the row button, not inside it', async () => {
-			(window as ConfigWindow).GRAPHTOOL_CONFIG = { RANKING: { URL: '/ranking/#{slug}' } };
+			window.GRAPHTOOL_CONFIG = { RANKING: { URL: '/ranking/#{slug}' } };
 			const phone = makePhone({
 				reviewLink: 'https://review.example/hd600',
 				shopLink: 'https://shop.example/hd600',
@@ -550,7 +548,7 @@ describe('PhoneSelector', () => {
 		// Commas and `//` both union locally: one device can't be two of them.
 		it('lists devices matching any comma group or `//` alternative', async () => {
 			// Typing would otherwise lazy-load the real aggregate index.
-			(window as ConfigWindow).GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
+			window.GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
 			stubBigBook();
 			await render(PhoneSelector);
 
@@ -565,7 +563,7 @@ describe('PhoneSelector', () => {
 
 		// An exclusion belongs to its comma group, so it can't hide another group's match.
 		it("applies a group's `-word` exclusions to that group only", async () => {
-			(window as ConfigWindow).GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
+			window.GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
 			stubBigBook();
 			await render(PhoneSelector);
 
@@ -628,7 +626,7 @@ describe('PhoneSelector', () => {
 		});
 
 		it('links the rank when RANKING.URL is configured', async () => {
-			(window as ConfigWindow).GRAPHTOOL_CONFIG = {
+			window.GRAPHTOOL_CONFIG = {
 				RANKING: { URL: '/ranking/?type={type}#{slug}', TYPE: 'headphone' }
 			};
 			const phone = makePhone({ reviewScore: 4 });
@@ -644,7 +642,7 @@ describe('PhoneSelector', () => {
 		});
 
 		it('still honors the deprecated flat RANKING_URL', async () => {
-			(window as ConfigWindow).GRAPHTOOL_CONFIG = { RANKING_URL: '/ranking/#{slug}' };
+			window.GRAPHTOOL_CONFIG = { RANKING_URL: '/ranking/#{slug}' };
 			const phone = makePhone({ reviewScore: 4 });
 			stubBook(phone);
 			markLoaded(phone);
@@ -656,7 +654,7 @@ describe('PhoneSelector', () => {
 		});
 
 		it('prefers the sheet row over the phone book score, as a scale badge', async () => {
-			(window as ConfigWindow).GRAPHTOOL_CONFIG = { RANKING: { URL: '/ranking/#{slug}' } };
+			window.GRAPHTOOL_CONFIG = { RANKING: { URL: '/ranking/#{slug}' } };
 			vi.spyOn(rankingService, 'lookup').mockReturnValue({
 				value: 'S',
 				brand: 'Sennheiser',

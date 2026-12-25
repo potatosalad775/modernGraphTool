@@ -53,15 +53,10 @@ export interface EditableTarget {
 const PANELS = ['device', 'graph', 'equalizer', 'misc'] as const;
 
 /**
- * The physical key (`code`) that started the running `\` hold, or null. Handler bookkeeping,
+ * The physical key (`code`) that started the last `\` hold, or null. Handler bookkeeping,
  * not state anything reads: it lets the keyup release a hold when Shift changed what the key reads.
  */
 let holdCode: string | null = null;
-
-function releaseHold(): void {
-	holdCode = null;
-	eqStore.releaseMomentary();
-}
 
 function isEditable(target: ShortcutKeyEvent['target']): boolean {
 	const el = target as EditableTarget | null;
@@ -167,11 +162,11 @@ export function onKeyup(e: ShortcutKeyEvent): void {
 	// Restore EQ regardless of focus target — the keyup may land in an input
 	// if the user tabbed during the hold.
 	// The physical key also counts: with Shift down before the release it reads `|`, not `\`.
-	if (e.key === '\\' || (holdCode !== null && e.code === holdCode)) releaseHold();
+	if (e.key === '\\' || e.code === holdCode) eqStore.releaseMomentary();
 }
 
 // Losing window focus mid-hold (alt-tab, devtools) swallows the keyup, which
 // would otherwise leave EQ bypassed indefinitely — restore on blur too.
 export function onBlur(): void {
-	releaseHold();
+	eqStore.releaseMomentary();
 }

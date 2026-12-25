@@ -85,7 +85,6 @@ function fakeConnection(
 		profile: PROFILE,
 		profileSource: 'device',
 		profileId: 'dongle',
-		identity: {},
 		...extra
 	};
 }

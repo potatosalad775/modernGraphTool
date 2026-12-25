@@ -47,8 +47,7 @@ const connection = (): DeviceConnection => ({
 	name: 'Topping DX5 II',
 	profile: hardwareProfile('topping-dx5-ii', { bandCount: 10 }),
 	profileSource: 'device',
-	profileId: 'topping-dx5-ii',
-	identity: {}
+	profileId: 'topping-dx5-ii'
 });
 
 interface Mount {

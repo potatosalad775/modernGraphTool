@@ -56,8 +56,7 @@ function connectWith(controls: Control[], values: Record<string, number | null>)
 		name: 'Dongle',
 		profile: PROFILE,
 		profileSource: 'device',
-		profileId: 'dongle',
-		identity: {}
+		profileId: 'dongle'
 	};
 	devicePeqStore.setConnected(connection, 101);
 	devicePeqStore.controlValues = values;

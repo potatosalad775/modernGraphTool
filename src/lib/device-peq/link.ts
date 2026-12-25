@@ -532,7 +532,6 @@ export function linkConnection(
 		name: device.name,
 		profile,
 		profileSource: device.profileSource,
-		profileId: device.profileId,
-		identity: isRecord(device.identity) ? device.identity : {}
+		profileId: device.profileId
 	};
 }

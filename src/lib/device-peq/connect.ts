@@ -185,7 +185,6 @@ function connection(
 		profile: r.profile,
 		profileSource: r.profileSource,
 		profileId: r.profileId,
-		identity: device.identity,
 		...(reopen ? { reopen } : {}),
 		...(transport.onDisconnect ? { onLost: transport.onDisconnect.bind(transport) } : {})
 	};

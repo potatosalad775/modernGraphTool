@@ -72,8 +72,7 @@ function connectionOf(
 		name,
 		profile,
 		profileSource: 'device',
-		profileId: profile.id,
-		identity: {}
+		profileId: profile.id
 	};
 }
 

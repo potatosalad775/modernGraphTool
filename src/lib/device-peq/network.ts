@@ -351,8 +351,7 @@ export function connectNetworkDevice(ip: string, type: NetworkDeviceType): Devic
 			name: 'WiiM',
 			profile: networkProfile('moderngraphtool-wiim', 'WiiM', 'Streamer', { mode: 'none' }),
 			profileSource: 'builtin',
-			profileId: null,
-			identity: {}
+			profileId: null
 		};
 	}
 	return {
@@ -361,7 +360,6 @@ export function connectNetworkDevice(ip: string, type: NetworkDeviceType): Devic
 		name: 'Luxsin X9',
 		profile: networkProfile('moderngraphtool-luxsin-x9', 'Luxsin', 'X9', { mode: 'unknown' }),
 		profileSource: 'builtin',
-		profileId: null,
-		identity: {}
+		profileId: null
 	};
 }

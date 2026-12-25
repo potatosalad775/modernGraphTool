@@ -95,7 +95,6 @@ function makeConnection(
 		profile: PROFILE,
 		profileSource: 'device',
 		profileId: 'moondrop-dawn-pro',
-		identity: {},
 		...overrides
 	};
 	return { connection, device };

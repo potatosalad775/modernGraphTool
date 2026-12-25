@@ -39,7 +39,6 @@ export function hardwareConnection(overrides: Partial<DeviceConnection> = {}): D
 		profile: hardwareProfile('fiio-ka17', { bandCount: 10 }),
 		profileSource: 'device',
 		profileId: 'fiio-ka17',
-		identity: {},
 		...overrides
 	};
 }

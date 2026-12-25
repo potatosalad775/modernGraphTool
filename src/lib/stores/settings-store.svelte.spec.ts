@@ -520,6 +520,18 @@ describe('SettingsStore', () => {
 		});
 	});
 
+	it('keeps the legacy theme key when the new one cannot be written', () => {
+		localStorage.setItem(KEY_LEGACY_THEME, 'dark');
+		const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+			throw new DOMException('full', 'QuotaExceededError');
+		});
+		settingsStore.hydrate();
+		full.mockRestore();
+
+		expect(settingsStore.theme).toBe('dark');
+		expect(localStorage.getItem(KEY_LEGACY_THEME)).toBe('dark');
+	});
+
 	describe('with site storage blocked', () => {
 		beforeEach(() => {
 			for (const name of ['localStorage', 'sessionStorage'] as const) {

@@ -92,13 +92,19 @@ function readStored(key: string, mode: AutoEqPersistMode = 'local'): string | nu
 	}
 }
 
-/** Store `value`, or drop the key for `null`. With storage blocked or full, it lasts the page. */
-function writeStored(key: string, value: string | null, mode: AutoEqPersistMode = 'local'): void {
+/** Store `value`, or drop the key for `null`. False with storage blocked or full. */
+function writeStored(
+	key: string,
+	value: string | null,
+	mode: AutoEqPersistMode = 'local'
+): boolean {
 	try {
 		if (value === null) storageFor(mode).removeItem(key);
 		else storageFor(mode).setItem(key, value);
+		return true;
 	} catch {
-		// Nothing to do: the store already holds the value.
+		// The store already holds the value, so the setting lasts the page.
+		return false;
 	}
 }
 
@@ -276,8 +282,7 @@ class SettingsStore {
 		if (saved === 'light' || saved === 'dark') return saved;
 		const legacy = readStored(LEGACY_THEME_KEY);
 		if (legacy === 'light' || legacy === 'dark') {
-			writeStored(LS_KEYS.theme, legacy);
-			writeStored(LEGACY_THEME_KEY, null);
+			if (writeStored(LS_KEYS.theme, legacy)) writeStored(LEGACY_THEME_KEY, null);
 			return legacy;
 		}
 		return null;

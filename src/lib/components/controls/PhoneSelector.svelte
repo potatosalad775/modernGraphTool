@@ -2,8 +2,10 @@
 	import * as m from '#lib/paraglide/messages.js';
 	import { onMount, tick } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
+	import { appStore } from '#lib/stores/app-store.svelte.js';
 	import { frStore } from '#lib/stores/fr-store.svelte.js';
 	import { dataProvider } from '#lib/services/data-provider.svelte.js';
+	import { track } from '#lib/utils/track.js';
 	import MetadataParser from '#lib/utils/metadata-parser.js';
 	import { trustedHtml } from '#lib/utils/trusted-types.js';
 	import { getConfigValue } from '#lib/utils/config.js';
@@ -189,6 +191,8 @@
 	};
 
 	const phoneIndex = $derived.by((): { brand: string; rows: PhoneRow[] }[] => {
+		// The book is not reactive, and the panel can be mounted before it arrives.
+		track(appStore.phoneBookLoaded);
 		if (!MetadataParser.phoneMetadata) return [];
 		return MetadataParser.phoneMetadata.map((b) => ({
 			brand: b.brand,

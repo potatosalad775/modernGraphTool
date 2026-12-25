@@ -1,3 +1,4 @@
+import { appStore } from '#lib/stores/app-store.svelte.js';
 import { graphStore } from '#lib/stores/graph-store.svelte.js';
 import { menuStore, MENU_PANELS, type MenuPanel } from '#lib/stores/menu-store.svelte.js';
 import { preloadEqualizerPanel } from '#lib/components/panels/lazy-panels.js';
@@ -45,6 +46,7 @@ async function run(): Promise<void> {
 	applyConfigDefaults();
 
 	await MetadataParser.init();
+	appStore.phoneBookLoaded = true;
 	await loadInitialData();
 }
 

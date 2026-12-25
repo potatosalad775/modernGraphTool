@@ -5,15 +5,7 @@ import {
 	type TargetAdjustment
 } from '#lib/stores/target-adjustment-store.svelte.js';
 
-/**
- * Command base interface:
- *   execute(store: FRStoreWriteAPI) → void
- *   undo(store: FRStoreWriteAPI)    → void
- *
- * All commands capture enough state to fully reverse their effect.
- * Commands operate only on the store — reactive effects are triggered
- * automatically by SvelteMap writes; no manual event dispatches needed.
- */
+/** One undoable step. It captures enough state to fully reverse its effect. */
 export interface Command {
 	execute(store: FRStoreWriteAPI): void;
 	undo(store: FRStoreWriteAPI): void;
@@ -57,7 +49,7 @@ export class RemoveFRDataCommand implements Command {
 	}
 
 	execute(store: FRStoreWriteAPI): void {
-		this.#snapshot = store.get(this.#uuid) ?? null; // clone saved before delete
+		this.#snapshot = store.get(this.#uuid);
 		store.delete(this.#uuid);
 	}
 

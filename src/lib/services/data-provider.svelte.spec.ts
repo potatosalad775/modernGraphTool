@@ -517,12 +517,8 @@ describe('DataProvider', () => {
 	});
 
 	// ── reSmoothAll re-applies target adjustments ────────────────────────────
-	// reSmoothAll rebuilds every curve from its cached raw source, which is
-	// pre-adjustment data. It used to signal mounted TargetCustomizer instances and let
-	// them re-apply — so changing smoothing while the Graph tab was closed silently
-	// discarded the user's target adjustments, including
-	// the operator's INITIAL_TARGET_FILTERS defaults. DataProvider now re-applies them
-	// itself; these tests run with no component mounted at all.
+	// reSmoothAll rebuilds from pre-adjustment data and re-applies the adjustments. That belongs to
+	// DataProvider because a closed Graph tab has no mounted customizer; none is mounted here.
 
 	describe('target adjustments (applyTargetAdjustment + reSmoothAll)', () => {
 		const ADJUSTED = 'adjusted-target';

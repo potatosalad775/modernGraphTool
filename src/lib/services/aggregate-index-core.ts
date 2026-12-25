@@ -15,9 +15,7 @@ import type {
 /**
  * Pure half of cross-site search: config resolution, index fetching, row
  * building, matching and sorting. No reactive state — that lives in
- * `aggregate-index.svelte.ts`. The squig.link phone-book fallback in
- * `squiglink-store` reuses the link and sort helpers so both data sources emit
- * an identical `CrossSiteSearchResult`.
+ * `aggregate-index.svelte.ts`.
  */
 
 /**

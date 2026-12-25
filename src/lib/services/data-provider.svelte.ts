@@ -85,8 +85,7 @@ class DataProvider {
 		try {
 			await this.#loadFR(sourceType, identifier, inputMetadata);
 		} catch (err) {
-			// Logged as well: the startup load catches whatever this throws, so a failure
-			// past the fetch used to leave an empty graph and nothing to go on.
+			// The toast only names the curve; the log keeps the error.
 			console.error(`Failed to load ${identifier}`, err);
 			const label = identifier.replace(/ Target$/, '');
 			toast.error(
@@ -220,10 +219,8 @@ class DataProvider {
 	 * first-class citizen for free: hideable, recolorable, removable, selectable
 	 * as an EQ source or a baseline, downloadable, and undoable in one step.
 	 *
-	 * Averages the **raw** cached channels rather than the drawn ones so the
-	 * result carries a real `_rawData` and re-smooths with everything else. The
-	 * curves agree either way — see `averageChannels` on why the two orders are
-	 * equivalent.
+	 * Averages the **raw** cached channels, not the drawn ones, so the result re-smooths with
+	 * everything else (see `averageChannels`).
 	 *
 	 * It is a **snapshot**, not a live view: adding or removing a device
 	 * afterwards leaves it untouched. A live average would have to decide what to
@@ -239,9 +236,7 @@ class DataProvider {
 
 		const averaged = averageChannels(
 			sources.map((item) => ({
-				// Raw when it's cached (always, for anything loaded through the normal
-				// paths) and the drawn channels only as a fallback, so a curve that
-				// somehow lost its cache still contributes rather than vanishing.
+				// Raw when cached, which every loaded or inserted phone is.
 				channels: item._rawData?.channels ?? item.channels,
 				dispChannel: item.dispChannel
 			}))
@@ -267,18 +262,13 @@ class DataProvider {
 	 * Rebuild a target's curve from its unadjusted channels plus the current slider stack
 	 * in `targetAdjustmentStore`.
 	 *
-	 * Callable without a mounted `TargetCustomizer` — that component only drives the
-	 * UI now. `reSmoothAll()` in particular rebuilds targets from raw source data, and
-	 * used to rely on a mounted customizer noticing and re-applying; with the Graph tab
-	 * closed the adjustment was dropped for good.
+	 * Callable without a mounted `TargetCustomizer`: `reSmoothAll()` rebuilds targets from raw and
+	 * puts their adjustments back through here.
 	 *
-	 * Normalizes but does NOT re-smooth. `unadjustedChannels` are channels that
-	 * already went through smooth → normalize, and the tilt/shelf stack on top is a
-	 * smooth analytic curve with nothing to filter out. Running the result through
-	 * `DataProcessor.processChannels` would smooth it a second time and blur the target — the
-	 * channels carry their smoothing marker, so `FRSmoother` passes them through rather
-	 * than doing that. Normalization is kept so a shelf adjustment can't drag the target
-	 * off the anchor point.
+	 * Normalizes but does not smooth: `unadjustedChannels` are already smoothed, and the slider
+	 * stack is an analytic curve with nothing to filter, so `DataProcessor.processChannels` would
+	 * blur the target. Normalizing keeps a shelf adjustment from dragging the target off the anchor
+	 * point.
 	 *
 	 * `undoable: false` writes without an undo entry, for the customizer's first mount.
 	 */
@@ -435,9 +425,7 @@ class DataProvider {
 		// constant offset, so normalize(original + adjustment) lands on the same curve
 		// whether the original was normalized before the adjustment or after it.
 
-		// Rebuild the EQ curve after the source phone has been renormalized.
-		// Reacts to the current `linkEqNormalization` setting: linked → smooth-only,
-		// unlinked → smooth + independent normalization.
+		// Rebuild the EQ curve after its source was renormalized.
 		eqCurve.rebuild();
 
 		// Invalidate history since snapshots are now stale
@@ -481,13 +469,11 @@ class DataProvider {
 				}
 			}
 		}
-		// Targets were rebuilt from raw (pre-adjustment) source data above, so their
-		// customizer stacks have to go back on top — this no longer depends on a
-		// mounted TargetCustomizer to happen.
+		// Targets were rebuilt from raw (pre-adjustment) data above, so their customizer stacks go
+		// back on top.
 		this.#reapplyTargetAdjustments();
 
-		// Rebuild the EQ curve from the newly re-smoothed source phone, same as
-		// renormalizeAll — respects the current linkEqNormalization setting.
+		// Rebuild the EQ curve from the re-smoothed source.
 		eqCurve.rebuild();
 
 		commandHistory.clear();
@@ -585,11 +571,8 @@ class DataProvider {
 	/**
 	 * Every sample-set field an FRDataObject carries, derived in one place.
 	 *
-	 * Both `addFRData` and `updateVariant` used to keep their own near-identical
-	 * copies of this — one for multi-sample, one for HpTF, four blocks in total.
-	 * Fields are always returned, `undefined` when the item has no set, so
-	 * `UpdateVariantCommand` clears them rather than leaving the previous
-	 * variant's set attached.
+	 * Fields are always returned, `undefined` when the item has no set, so `UpdateVariantCommand`
+	 * clears them rather than leaving the previous variant's set attached.
 	 *
 	 * Display decisions only: `curve` is the already-processed runs and envelope
 	 * (`curveDataFromRaw`), so this never processes anything itself.
@@ -620,9 +603,6 @@ class DataProvider {
 
 		return {
 			samples,
-			// Computed whether or not `fill` is on: the user can turn the fill on at any
-			// time, and recomputing on toggle would mean threading the processing
-			// params through the UI.
 			envelope,
 			showAvg: display.includes('avg'),
 			showFill: display.includes('fill'),

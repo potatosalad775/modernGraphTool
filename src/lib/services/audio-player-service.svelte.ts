@@ -110,9 +110,7 @@ class AudioPlayerService {
 	#audioContext: AudioContext | null = null;
 	#gainNode: GainNode | null = null;
 	#analyserNode: AnalyserNode | null = null;
-	// Static gain stage between source and filter chain. Carries the
-	// K-weighted bypass-match trim when EQ is toggled off so the bypass path
-	// matches the EQ-on path's perceived loudness. Stays at unity when EQ is on.
+	// The gain stage between source and filter chain that carries the two loudness trims below.
 	#bypassMatchNode: GainNode | null = null;
 	/**
 	 * The match stage's gain is `#pathTrimLinear × #abTrimLinear`: the bypass
@@ -127,9 +125,7 @@ class AudioPlayerService {
 	#sourceNode: AudioBufferSourceNode | null = null;
 	#oscillatorNode: OscillatorNode | null = null;
 	#filterNodes: AudioNode[] = [];
-	// Listening-range bandpass pair plus its makeup-gain stage, kept addressable so
-	// a range drag retunes them in place instead of rebuilding the whole chain per
-	// pointer event.
+	// Range bandpass pair and makeup gain, kept so a range drag can retune them in place.
 	#rangeHighpass: BiquadFilterNode | null = null;
 	#rangeLowpass: BiquadFilterNode | null = null;
 	#rangeMakeup: GainNode | null = null;
@@ -343,15 +339,8 @@ class AudioPlayerService {
 	}
 
 	/**
-	 * Effective EQ state for the audio chain.
-	 *
-	 * The UI exposes three ways to bypass EQ and they must all reach the audio,
-	 * not just the on-screen curve: the "EQ Effect" switch in this player
-	 * (`#filtersEnabled`), the master "Equalizer" toggle, and the `\`
-	 * momentary-bypass key — the latter two both write `eqStore.isEnabled`.
-	 * Routing them through one predicate means every bypass affordance also
-	 * gets the K-weighted bypass-match trim, so A/B stays level-matched
-	 * whichever control the user reaches for.
+	 * Both ways to bypass the EQ are this player's "EQ Effect" switch and `eqStore.isEnabled`, which
+	 * the master toggle and the `\` key write. One predicate, so each gets the bypass-match trim.
 	 */
 	get #eqActive(): boolean {
 		return eqStore.isEnabled && this.#filtersEnabled;
@@ -443,9 +432,6 @@ class AudioPlayerService {
 		// device applies the bands and its own preamp.
 		const onDevice = devicePeqStore.playsEq;
 		if (onDevice || !this.#eqActive || !hasEqToApply) {
-			// Bypass path. When EQ is toggled off but there is something to bypass,
-			// apply the K-weighted bypass-match trim so listening A/B doesn't
-			// change level.
 			this.#pathTrimLinear =
 				hasEqToApply && !onDevice ? computeBypassMatchLinear(eqStore.filters, preampDb) : 1;
 			this.#rampGain(match.gain, this.#pathTrimLinear * this.#abTrimLinear);
@@ -454,8 +440,6 @@ class AudioPlayerService {
 			return;
 		}
 
-		// EQ path — the EQ chain produces the eq-on level; the match stage is unity
-		// unless a loudness-matched A/B comparison is running.
 		this.#pathTrimLinear = 1;
 		this.#rampGain(match.gain, this.#abTrimLinear);
 
@@ -562,12 +546,8 @@ class AudioPlayerService {
 	/**
 	 * Whether the listening-range bandpass is meaningful for the current source.
 	 *
-	 * Only for broadband material. A tone has energy at exactly one frequency and a
-	 * sweep at one frequency per instant, so a bandpass can never *isolate* anything
-	 * in them — it can only attenuate, which reads as "selecting a range turned the
-	 * volume down". Both are constrained by clamping instead: the tone's frequency
-	 * and the sweep's two endpoints are pulled into the band, so "the band is the
-	 * region you're auditioning" holds for every source.
+	 * Only for broadband material. A tone or sweep is moved into the band instead, since a bandpass
+	 * could only attenuate it (see `clampToBand`).
 	 */
 	get #rangeGatingApplies(): boolean {
 		return this.#audioSource !== 'tone' && this.#audioSource !== 'sweep';
@@ -607,15 +587,8 @@ class AudioPlayerService {
 	/**
 	 * Make the sweep span the listening range after the range itself moved.
 	 *
-	 * The endpoints are taken from the band wholesale rather than clamped into it
-	 * one at a time. Clamping independently collapses the sweep as soon as the new
-	 * band sits entirely to one side of the old one — both endpoints land on the
-	 * same edge, and a sweep with `from === to` is a fixed tone. Taking the span
-	 * also matches what the band means for the other single-frequency source: the
-	 * tone slider maps across the whole band, so the sweep traverses the whole band.
-	 *
-	 * A running sweep picks the new bounds up on its next cycle rather than jumping
-	 * mid-glide — {@link #scheduleSweepCycle} reads these fields each time round.
+	 * The sweep takes the whole band, because clamping each endpoint would collapse it to a fixed
+	 * tone (see `clampToBand`). A running sweep picks the new bounds up on its next cycle.
 	 */
 	#syncSweepToRange(): void {
 		if (!audioRangeStore.isFrequencySelectionMode || this.#audioSource !== 'sweep') return;
@@ -791,8 +764,6 @@ class AudioPlayerService {
 					eqStore.filters,
 					eqStore.preamp,
 					settingsStore.listeningHeadroom,
-					// Both bypass sources — the local switch and the master toggle /
-					// `\` key — must retrigger the chain rebuild.
 					eqStore.isEnabled,
 					this.#filtersEnabled,
 					// A device taking over the EQ, or handing it back, rewires the chain too.
@@ -815,9 +786,6 @@ class AudioPlayerService {
 					this.#canGoNext
 				);
 			});
-			// Range bounds change continuously while the user drags the graph
-			// overlay — retune the existing biquads rather than re-entering
-			// #updateFilters() and rebuilding every node in the chain.
 			$effect(() => {
 				this.#retuneRangeFilters(audioRangeStore.fromHz, audioRangeStore.toHz);
 			});

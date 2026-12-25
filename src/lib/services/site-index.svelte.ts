@@ -13,8 +13,6 @@ import type { SiteIndexEntry, SiteIndexGroup } from '#lib/types/site-index-types
  * logic lives in `site-index-core.ts`.
  */
 export class SiteIndexService {
-	status = $state<'idle' | 'loading' | 'ready' | 'failed'>('idle');
-
 	entries = $state<SiteIndexEntry[]>([]);
 	/** Database the tool is served from, or `null` when the deployment isn't listed. */
 	currentDbId = $state<string | null>(null);
@@ -30,17 +28,12 @@ export class SiteIndexService {
 
 	/** Fetches and flattens the index. Resolves `true` once usable. */
 	load(): Promise<boolean> {
-		if (this.status === 'ready') return Promise.resolve(true);
-		this.#loading ??= this.#load();
-		return this.#loading;
+		return (this.#loading ??= this.#load());
 	}
 
 	async #load(): Promise<boolean> {
-		this.status = 'loading';
-
 		const index = await fetchSiteIndex(getSiteSelectorConfig().INDEX_URLS);
 		if (!index) {
-			this.status = 'failed';
 			// Page-lifetime singleton — drop the cached promise so a later call retries.
 			this.#loading = null;
 			return false;
@@ -48,7 +41,6 @@ export class SiteIndexService {
 
 		this.currentDbId = findCurrentDbId(index);
 		this.entries = buildSiteEntries(index, this.currentDbId);
-		this.status = 'ready';
 		return true;
 	}
 }

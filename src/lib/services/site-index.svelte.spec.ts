@@ -297,7 +297,6 @@ describe('SiteIndexService', () => {
 		const service = new SiteIndexService();
 
 		expect(await service.load()).toBe(true);
-		expect(service.status).toBe('ready');
 		expect(service.entries).toHaveLength(4);
 		expect(service.groups.map((group) => group.type)).toEqual(['5128', 'IEMs', 'Headphones']);
 	});
@@ -319,7 +318,6 @@ describe('SiteIndexService', () => {
 		const service = new SiteIndexService();
 
 		expect(await service.load()).toBe(false);
-		expect(service.status).toBe('failed');
 		expect(service.entries).toEqual([]);
 
 		// Page-lifetime singleton: a later interaction must be able to try again.

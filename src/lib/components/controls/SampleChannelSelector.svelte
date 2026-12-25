@@ -74,9 +74,6 @@
 			.filter((row) => row.boxes.length > 0);
 	});
 
-	let showAvg = $derived(item.showAvg ?? true);
-	let showFill = $derived(item.showFill ?? false);
-
 	let selectedRunCount = $derived(
 		sampleRows.reduce((total, row) => total + row.boxes.filter((box) => box.checked).length, 0)
 	);
@@ -118,26 +115,12 @@
 		dataProvider.updateSampleDisplay(uuid, current);
 	}
 
-	function keysFor(channels: readonly Channel[]): SampleDisplayKey[] {
-		const keys: SampleDisplayKey[] = [];
-		runsOf().forEach((run, i) => {
-			for (const ch of channels) {
-				if (run[ch]) keys.push(sampleKey(i, ch));
-			}
-		});
-		return keys;
-	}
-
-	function handlePreset(preset: 'allL' | 'allR' | 'all' | 'none'): void {
-		const next: SampleDisplayKey[] =
-			preset === 'allL'
-				? keysFor(['L'])
-				: preset === 'allR'
-					? keysFor(['R'])
-					: preset === 'all'
-						? keysFor(CHANNELS)
-						: [];
-		dataProvider.updateSampleDisplay(uuid, next);
+	/** Draw exactly these channels of every run that loaded them. */
+	function showChannels(channels: readonly Channel[]): void {
+		const keys = runsOf().flatMap((run, i) =>
+			channels.filter((ch) => run[ch]).map((ch) => sampleKey(i, ch))
+		);
+		dataProvider.updateSampleDisplay(uuid, keys);
 	}
 
 	function handleFillToggle(): void {
@@ -216,7 +199,7 @@
 				<label
 					class="flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs hover:bg-base-300 pointer-coarse:min-h-10 pointer-coarse:gap-2"
 				>
-					<Checkbox checked={showAvg} onchange={handleAvgToggle} class={boxClass} />
+					<Checkbox checked={showAvgOf()} onchange={handleAvgToggle} class={boxClass} />
 					{m.selection_list_samples_avg_toggle()}
 				</label>
 
@@ -225,7 +208,7 @@
 					<label
 						class="flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs hover:bg-base-300 pointer-coarse:min-h-10 pointer-coarse:gap-2"
 					>
-						<Checkbox checked={showFill} onchange={handleFillToggle} class={boxClass} />
+						<Checkbox checked={showFillOf()} onchange={handleFillToggle} class={boxClass} />
 						{m.selection_list_samples_fill_toggle()}
 					</label>
 				{/if}
@@ -294,14 +277,14 @@
 						<div class="mt-1.5 flex gap-1 px-1">
 							<Button
 								label={m.selection_list_samples_all_l()}
-								onclick={() => handlePreset('allL')}
+								onclick={() => showChannels(['L'])}
 								variant="muted"
 								size="sm"
 								class="flex-1"
 							/>
 							<Button
 								label={m.selection_list_samples_all_r()}
-								onclick={() => handlePreset('allR')}
+								onclick={() => showChannels(['R'])}
 								variant="muted"
 								size="sm"
 								class="flex-1"
@@ -310,14 +293,14 @@
 						<div class="mt-1.5 flex gap-1 px-1">
 							<Button
 								label={m.selection_list_samples_all()}
-								onclick={() => handlePreset('all')}
+								onclick={() => showChannels(CHANNELS)}
 								variant="muted"
 								size="sm"
 								class="flex-1"
 							/>
 							<Button
 								label={m.selection_list_samples_none()}
-								onclick={() => handlePreset('none')}
+								onclick={() => showChannels([])}
 								variant="muted"
 								size="sm"
 								class="flex-1"

@@ -39,14 +39,18 @@ afterEach(() => {
 	delete (window as ConfigWindow).GRAPHTOOL_CONFIG;
 });
 
+async function mount() {
+	(window as ConfigWindow).GRAPHTOOL_CONFIG = {
+		SITE_SELECTOR: { ENABLED: 'auto', INDEX_URLS: ['https://index.test/i.json'] }
+	};
+
+	await render(SiteSelector);
+	await siteIndexService.load();
+}
+
 describe('SiteSelector on a listed deployment', () => {
 	it('appears on auto and names the current site', async () => {
-		(window as ConfigWindow).GRAPHTOOL_CONFIG = {
-			SITE_SELECTOR: { ENABLED: 'auto', INDEX_URLS: ['https://index.test/i.json'] }
-		};
-
-		await render(SiteSelector);
-		await siteIndexService.load();
+		await mount();
 
 		expect(siteIndexService.currentDbId).toBe('home:iems');
 
@@ -55,12 +59,7 @@ describe('SiteSelector on a listed deployment', () => {
 	});
 
 	it('lists the sites as real links and marks the current one', async () => {
-		(window as ConfigWindow).GRAPHTOOL_CONFIG = {
-			SITE_SELECTOR: { ENABLED: 'auto', INDEX_URLS: ['https://index.test/i.json'] }
-		};
-
-		await render(SiteSelector);
-		await siteIndexService.load();
+		await mount();
 
 		await page.getByRole('button', { name: 'Select a site' }).click();
 
@@ -77,12 +76,7 @@ describe('SiteSelector on a listed deployment', () => {
 	});
 
 	it('skips the filter for a short list, but the arrow keys still rove the links', async () => {
-		(window as ConfigWindow).GRAPHTOOL_CONFIG = {
-			SITE_SELECTOR: { ENABLED: 'auto', INDEX_URLS: ['https://index.test/i.json'] }
-		};
-
-		await render(SiteSelector);
-		await siteIndexService.load();
+		await mount();
 		await page.getByRole('button', { name: 'Select a site' }).click();
 
 		// Two entries: a filter field would be clutter.

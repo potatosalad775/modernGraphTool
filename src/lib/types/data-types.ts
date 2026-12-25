@@ -352,5 +352,11 @@ export interface RankingSourceConfig {
 	ROW_FILTER?: { FIELD: string; VALUES: string[] };
 }
 
+/** Description configuration item */
+export interface DescriptionConfig {
+	TYPE: 'TEXT' | 'HTML' | 'IMAGE';
+	CONTENT: string;
+}
+
 /** How the baseline curve is subtracted from the others. */
 export type BaselineMode = 'off' | 'withoutAdjustment' | 'withAdjustment';

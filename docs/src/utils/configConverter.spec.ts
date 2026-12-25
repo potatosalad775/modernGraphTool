@@ -609,3 +609,16 @@ describe('the default TARGET_MANIFEST', () => {
 		expect(missing).toEqual([]);
 	});
 });
+
+/** The config an operator gets back from importing `raw` and exporting it untouched. */
+function reexport(raw: Record<string, unknown>) {
+	return parseV2Config(formStateToConfigString(configToFormState(raw)));
+}
+
+describe('INTERFACE.PANEL_POSITION', () => {
+	it('survives import and export', () => {
+		expect(reexport({ INTERFACE: { PANEL_POSITION: 'right' } }).INTERFACE.PANEL_POSITION).toBe(
+			'right'
+		);
+	});
+});

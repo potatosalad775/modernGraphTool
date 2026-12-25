@@ -26,6 +26,18 @@
 		</select>
 	</div>
 
+	<div class="ceFieldGroup">
+		<label class="ceLabel" for="{id}-panel-position">Panel Position (desktop)</label>
+		<select
+			id="{id}-panel-position"
+			class="ceSelect ceInputSmall"
+			bind:value={config.INTERFACE.PANEL_POSITION}
+		>
+			<option value="left">Left</option>
+			<option value="right">Right</option>
+		</select>
+	</div>
+
 	<Checkbox
 		bind:checked={config.INTERFACE.ALLOW_REMOVING_PHONE_FROM_SELECTOR}
 		label="Allow removing phone from selector"

@@ -20,6 +20,7 @@ export interface ConfigFormState {
 	};
 	INTERFACE: {
 		PREFERRED_DARK_MODE_THEME: string;
+		PANEL_POSITION: string;
 		ALLOW_REMOVING_PHONE_FROM_SELECTOR: boolean;
 		SWITCH_PHONE_PANEL_ON_BRAND_CLICK: boolean;
 		SHOW_FREQUENCY_TUTORIAL_ON_INITIAL_LOAD: boolean;
@@ -268,6 +269,7 @@ export function createDefaultConfig(): ConfigFormState {
 		},
 		INTERFACE: {
 			PREFERRED_DARK_MODE_THEME: 'light',
+			PANEL_POSITION: 'left',
 			ALLOW_REMOVING_PHONE_FROM_SELECTOR: true,
 			SWITCH_PHONE_PANEL_ON_BRAND_CLICK: true,
 			SHOW_FREQUENCY_TUTORIAL_ON_INITIAL_LOAD: false,

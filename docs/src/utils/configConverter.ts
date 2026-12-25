@@ -506,8 +506,6 @@ export function prettyPrint(value: any, indent: number): string {
 		// JSON.stringify covers quotes, backslashes and control characters — hand-rolled
 		// escaping of just \ and " let a newline or tab through verbatim, which closed
 		// the string literal early and made the emitted config.js a syntax error.
-		// U+2028/U+2029 are legal in JSON but were illegal in JS string literals before
-		// ES2019, and config.js is loaded as a plain <script>.
 		return JSON.stringify(value).replace(
 			LINE_SEPARATORS,
 			(c) => '\\u' + c.charCodeAt(0).toString(16)

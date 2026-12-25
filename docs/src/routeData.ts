@@ -1,6 +1,5 @@
 import { defineRouteMiddleware } from '@astrojs/starlight/route-data';
-// @ts-expect-error - plain .mjs plugin, no type declarations
-import { resolveUrl } from './plugins/remark-docs-links.mjs';
+import { resolveUrl } from './plugins/resolve-docs-url.mjs';
 
 const CONTENT_ROOT = 'src/content/docs/';
 

@@ -66,5 +66,3 @@ export default function remarkDocsLinks({ base = '' } = {}) {
 		});
 	};
 }
-
-export { resolveUrl };

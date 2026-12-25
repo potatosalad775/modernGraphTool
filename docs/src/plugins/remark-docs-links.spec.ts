@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
-// @ts-expect-error - plain .mjs plugin, no type declarations
-import { resolveUrl } from './remark-docs-links.mjs';
+import { resolveUrl } from './resolve-docs-url.mjs';
 
 /**
  * `resolveUrl` is what keeps every authored link base-correct. It is worth

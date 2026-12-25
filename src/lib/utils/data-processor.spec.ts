@@ -124,9 +124,7 @@ describe('anchorAndNormalizeSamples', () => {
 		expect(anchorAndNormalizeSamples([], 'Avg', 500)).toEqual([]);
 	});
 
-	it('falls back to per-curve normalization when fewer than two curves pool', () => {
-		// A single run with a single channel cannot be anchored against a pooled
-		// mean, so it takes the `pooled.length < 2` branch and normalizes directly.
+	it('puts a lone curve at 0 dB on its own midrange mean', () => {
 		const single: SampleData[] = [{ label: 'only', L: channel((hz) => 80 + wobble(hz, 0)) }];
 		const out = anchorAndNormalizeSamples(single, 'Avg', 500);
 

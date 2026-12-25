@@ -90,8 +90,6 @@ export function anchorAndNormalizeSamples(
 	normType: string,
 	normHz: number
 ): SampleData[] {
-	if (samples.length === 0) return [];
-
 	const result: SampleData[] = samples.map((s) => (s.label ? { label: s.label } : {}));
 
 	const pooled: ChannelData[] = [];
@@ -100,11 +98,8 @@ export function anchorAndNormalizeSamples(
 		if (s.R) pooled.push(s.R);
 	}
 
-	// With nothing to pool against, fall back to per-curve normalization.
-	const place =
-		pooled.length < 2
-			? (src: ChannelData) => normalize(src, normType, normHz)
-			: placeOnPooledMean(pooled, normType, normHz);
+	if (pooled.length === 0) return result;
+	const place = placeOnPooledMean(pooled, normType, normHz);
 	for (let i = 0; i < samples.length; i++) {
 		const s = samples[i];
 		if (s.L) result[i].L = place(s.L);

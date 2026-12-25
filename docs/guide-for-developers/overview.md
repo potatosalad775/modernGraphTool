@@ -71,4 +71,5 @@ Some directories under `src/lib/` carry their own `AGENTS.md` with the decisions
 | `npm run check`               | TypeScript + Svelte type checking                       |
 | `npm run test`                | Run all Vitest tests                                    |
 | `npm run lint`                | Prettier + ESLint check                                 |
+| `npm run lint:fast`           | Cached lint; can miss errors in files you did not edit  |
 | `npm run format`              | Auto-format code                                        |

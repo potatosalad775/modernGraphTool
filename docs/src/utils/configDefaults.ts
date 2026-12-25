@@ -321,7 +321,7 @@ export function createDefaultConfig(): ConfigFormState {
 				{ type: 'Neutral', files: ['KEMAR DF (KB006x)', 'ISO 11904-2 DF', 'IEF Neutral 2023'] },
 				{ type: 'Reviewer', files: ['Banbeucmas', 'HBB', 'Precogvision', 'Super 22 Adjusted'] },
 				{ type: 'Preference', files: ['AutoEQ', 'Rtings', 'Sonarworks'] },
-				{ type: '\u0394', files: ['Universal \u0394'] }
+				{ type: '\u0394', files: ['Universal \u2206'] }
 			],
 			i18n: {}
 		},

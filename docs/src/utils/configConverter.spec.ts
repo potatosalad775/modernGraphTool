@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
 	parseV1Config,
@@ -595,5 +595,17 @@ describe('malformed input', () => {
 
 	it('throws when no CONFIG object is present', () => {
 		expect(() => parseV2Config('const NOT_CONFIG = 1;')).toThrow();
+	});
+});
+
+describe('the default TARGET_MANIFEST', () => {
+	it('names only target files that ship in defaults/data/target', () => {
+		const missing = createDefaultConfig()
+			.TARGET_MANIFEST.items.flatMap((group) => group.files)
+			.filter(
+				(file) =>
+					!existsSync(new URL(`../../../defaults/data/target/${file} Target.txt`, import.meta.url))
+			);
+		expect(missing).toEqual([]);
 	});
 });

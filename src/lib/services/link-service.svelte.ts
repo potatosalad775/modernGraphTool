@@ -302,7 +302,6 @@ class LinkService {
 		link.on('status', (status) => this.#status(status));
 		link.on('notice', ({ ms }) => (linkStore.pausedMs = ms));
 		link.on('ended', (ended) => {
-			if (this.#link !== link) return;
 			this.#link = null;
 			this.#endBurst();
 			linkStore.choice = null;
@@ -361,8 +360,8 @@ class LinkService {
 		// settle once it goes quiet, as auto-write would have written then.
 		link.edit(ops, { burst });
 		this.#settleTimer = setTimeout(() => {
-			if (this.#link === link && this.#burst === burst) link.edit([], { burst, settle: true });
-			if (this.#burst === burst) this.#burst = null;
+			link.edit([], { burst, settle: true });
+			this.#burst = null;
 		}, AUTO_WRITE_DELAY_MS);
 	}
 

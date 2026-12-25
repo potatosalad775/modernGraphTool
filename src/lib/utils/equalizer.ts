@@ -306,10 +306,8 @@ export class Equalizer {
 					return this._lowshelf(f.freq, f.q, f.gain);
 				} else if (f.type === 'HSQ') {
 					return this._highshelf(f.freq, f.q, f.gain);
-				} else if (f.type === 'PK') {
-					return this._peaking(f.freq, f.q, f.gain);
 				}
-				return null;
+				return this._peaking(f.freq, f.q, f.gain);
 			})
 			.filter((f): f is number[] => f !== null);
 	}

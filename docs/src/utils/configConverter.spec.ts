@@ -672,7 +672,16 @@ describe('keys the imported config does not set', () => {
 			{ WATERMARK: [{ TYPE: 'TEXT', CONTENT: 'me' }] },
 			{}
 		];
-		for (const raw of raws) expect(reexport(raw)).toEqual(raw);
+		const { PATH } = createDefaultConfig();
+		for (const raw of raws) expect(reexport({ PATH, ...raw })).toEqual({ PATH, ...raw });
+	});
+
+	it('are written for PATH, which the app cannot do without', () => {
+		const { PATH } = createDefaultConfig();
+		expect(reexport({})).toEqual({ PATH });
+		expect(reexport({ PATH: { PHONE_MEASUREMENT: '/fr' } })).toEqual({
+			PATH: { ...PATH, PHONE_MEASUREMENT: '/fr' }
+		});
 	});
 
 	it('show in the editor as what the app does without them', () => {

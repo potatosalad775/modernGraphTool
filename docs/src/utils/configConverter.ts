@@ -1043,7 +1043,10 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 		DESCRIPTION: toI18nArrayState<DescriptionItemForm>(raw.DESCRIPTION ?? defaults.DESCRIPTION)
 	};
 
-	const omitted = findOmitted(buildConfig(state), withLegacyKeysMoved(raw));
+	const omitted = findOmitted(buildConfig(state), withLegacyKeysMoved(raw)).filter(
+		// The app has no working fallback for an absent `PATH` key, so the export supplies it.
+		({ path }) => path[0] !== 'PATH'
+	);
 	if (omitted.length > 0) state.OMITTED = omitted;
 
 	return state;

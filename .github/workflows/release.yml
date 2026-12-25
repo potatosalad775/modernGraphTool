@@ -151,9 +151,9 @@ jobs:
           mkdir -p dist-cdn-package
           cp dist-cdn/config.js dist-cdn-package/
           cp dist-cdn/theme.css dist-cdn-package/
-          cp dist-cdn/.htaccess dist-cdn-package/ 2>/dev/null || true
-          cp -r dist-cdn/data dist-cdn-package/ 2>/dev/null || true
-          cp -r dist-cdn/assets dist-cdn-package/ 2>/dev/null || true
+          cp dist-cdn/.htaccess dist-cdn-package/
+          cp -r dist-cdn/data dist-cdn-package/
+          cp -r dist-cdn/assets dist-cdn-package/
           cp dist-cdn/cdn-index.html dist-cdn-package/index.html
 
           cd dist-cdn-package

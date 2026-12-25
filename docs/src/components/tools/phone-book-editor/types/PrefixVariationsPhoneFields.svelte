@@ -9,10 +9,6 @@
 	let { phone = $bindable() }: Props = $props();
 
 	const id = $props.id();
-
-	$effect(() => {
-		phone.prefix ??= { name: '', prefix: '', files: [] };
-	});
 </script>
 
 {#if phone.prefix}
@@ -47,12 +43,7 @@
 			Distinguishing Parts
 			<span class="ceLabelHint">(used both as UI suffix and to build the filename)</span>
 		</span>
-		<!--
-			Inlined rather than reusing RowsEditor: `files` is a plain string[], and
-			adapting it to RowsEditor's object rows would mean mapping in and out on
-			every keystroke, which is exactly the round trip the port removes
-			elsewhere. Same markup and classes, so it looks identical.
-		-->
+		<!-- Not RowsEditor: `files` is a plain string[], and that takes object rows. -->
 		<div>
 			<div class="pbRowsTable">
 				<div class="pbRowsHeader pbRowOneCol">

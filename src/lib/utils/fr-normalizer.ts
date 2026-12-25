@@ -65,8 +65,6 @@ export function normalizeChannels(
 	return result;
 }
 
-// ── Private helpers ────────────────────────────────────────────────────────────
-
 /** Compute the dB offset that normalization would apply, without mutating. */
 function _computeDelta(data: ChannelData, type: string, hzValue: number): number {
 	return type === 'Hz' ? _hzDelta(data, hzValue) : _avgDelta(data);
@@ -92,11 +90,10 @@ function _avgDelta(data: ChannelData): number {
 
 /** Copy a channel and shift every point by `delta` (clamped). The input is never mutated. */
 function _shiftChannel(channelData: ChannelData, delta: number): ChannelData {
-	const { metadata } = channelData;
 	return {
 		...channelData,
 		data: channelData.data.map(([freq, db]) => [freq, clampDB(db + delta)] as FRDataPoint),
-		metadata: { ...metadata, ...(metadata.weights && { weights: [...metadata.weights] }) }
+		metadata: { ...channelData.metadata }
 	};
 }
 

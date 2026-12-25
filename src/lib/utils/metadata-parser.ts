@@ -25,55 +25,13 @@ import {
 	normalizeDisplayModes
 } from './sample-config.js';
 
-/**
- * Metadata Parser for phone and target data
- * Handles parsing and management of device metadata from phone_book.json and config files
- */
 const MetadataParser = {
 	phoneMetadata: null as BrandMetadata[] | null,
 	targetMetadata: null as TargetManifestEntry[] | null,
 
-	/** Initialize metadata parser and load data */
 	async init(): Promise<void> {
 		this.phoneMetadata ??= await this._fetchBookObject();
 		this.targetMetadata ??= this._fetchTargetObject();
-	},
-
-	/** Check if Phone object is included in phoneMetadata (phone_book.json). */
-	isPhoneAvailable(identifier: string): boolean {
-		if (!this.phoneMetadata) return false;
-
-		return (
-			this.phoneMetadata.some((brand) =>
-				brand.phones.some((phone) => phone.identifier === identifier)
-			) || // Try Full-Name search if it doesn't exist
-			this.phoneMetadata.some((brand) =>
-				brand.phones.some((phone) => {
-					// Handle both array and single file cases
-					return phone.files.some((file) => {
-						// If it's an object with fullName property
-						if (file.fullName) return file.fullName === identifier;
-						// If it's a string, construct the full name
-						const baseName = typeof phone.name === 'string' ? phone.name : phone.name[0];
-						const fullName = `${brand.brand} ${baseName} ${file.suffix}`;
-						return fullName === identifier;
-					});
-				})
-			)
-		);
-	},
-
-	/** Check if Target object is included in targetMetadata (config.js). */
-	isTargetAvailable(identifier: string): boolean {
-		if (!this.targetMetadata) return false;
-
-		return this.targetMetadata.some((obj) =>
-			obj.files.some(
-				(file) =>
-					(file.includes(' Target') ? file : `${file} Target`) ===
-					(identifier.includes(' Target') ? identifier : `${identifier} Target`)
-			)
-		);
 	},
 
 	/** Get Frequency Response Metadata from phone_book.json if available. */
@@ -83,31 +41,15 @@ const MetadataParser = {
 				throw new Error('Phone metadata not loaded');
 			}
 
-			// Find matching phone in transformed metadata
 			for (const brand of this.phoneMetadata) {
 				const phone = brand.phones.find((p) => p.identifier === identifier);
 				if (phone) {
 					return phone;
 				}
 			}
-			// If it fails, try searching fullName
 			return this.searchFRInfoWithFullName(identifier);
-		} else if (sourceType === 'target') {
-			return {
-				identifier: identifier,
-				files: [
-					{
-						files: `${identifier}.txt`
-					}
-				]
-			};
-		} else {
-			const fallback: TargetMetadata = {
-				identifier: identifier,
-				files: [{ files: `${identifier}.txt` }]
-			};
-			return fallback;
 		}
+		return { identifier, files: [{ files: `${identifier}.txt` }] };
 	},
 
 	/** Search Frequency Response Metadata from phone_book.json with fullName. */
@@ -116,10 +58,8 @@ const MetadataParser = {
 			throw new Error('Phone metadata not loaded');
 		}
 
-		// Search through all brands and phones
 		for (const brand of this.phoneMetadata) {
 			for (const phone of brand.phones) {
-				// Check all file variations
 				for (const file of phone.files) {
 					if (
 						file.fullName.toLowerCase() === inputStr.toLowerCase() ||
@@ -132,7 +72,6 @@ const MetadataParser = {
 						};
 					}
 				}
-				// Check identifier if fullName does not match
 				if (phone.identifier.toLowerCase() === inputStr.toLowerCase()) {
 					return {
 						...phone,
@@ -167,7 +106,6 @@ const MetadataParser = {
 		throw new Error(`No such target data found: ${inputStr}`);
 	},
 
-	/** Fetch phone_book metadata from (phone_book.json). */
 	async _fetchBookObject(): Promise<BrandMetadata[]> {
 		// The three HTML shells preload this same URL (path and fallback) from an inline script,
 		// and this plain fetch() picks that response up. Change the path there too, and keep the
@@ -184,7 +122,6 @@ const MetadataParser = {
 		const out: BrandMetadata[] = [];
 
 		rawData.forEach((brand, brandIdx) => {
-			// Skip entries that aren't plain objects (e.g. null, arrays, primitives).
 			if (typeof brand !== 'object' || brand === null || Array.isArray(brand)) {
 				console.warn(
 					`[modernGraphTool] phone_book.json: brand #${brandIdx} is not an object — skipping.`
@@ -235,7 +172,6 @@ const MetadataParser = {
 		phone: RawBrandData['phones'][number],
 		phoneIdx: number
 	): PhoneMetadata | null {
-		// If phone is a string, it's a single phone
 		if (typeof phone === 'string') {
 			return {
 				brand: brandName,
@@ -243,8 +179,8 @@ const MetadataParser = {
 				identifier: brandName + ' ' + phone,
 				files: [
 					{
-						suffix: this._getSuffix(phone, 0),
-						fullName: (brandName + ' ' + phone + ' ' + this._getSuffix(phone, 0)).trim(),
+						suffix: '',
+						fullName: (brandName + ' ' + phone).trim(),
 						files: { L: phone + ' L.txt', R: phone + ' R.txt' },
 						fileName: phone
 					}
@@ -252,7 +188,6 @@ const MetadataParser = {
 			};
 		}
 
-		// Skip phone entries that aren't a string or plain object.
 		if (typeof phone !== 'object' || phone === null || Array.isArray(phone)) {
 			console.warn(
 				`[modernGraphTool] phone_book.json: brand "${brandName}" phone #${phoneIdx} is not a string or object — skipping.`
@@ -262,15 +197,9 @@ const MetadataParser = {
 
 		const rowFields = this._phoneRowFields(brandName, phone, phoneIdx);
 
-		// If phone is an object, it has multiple phones
 		const baseName = Array.isArray(phone.name) ? phone.name[0] : phone.name;
 		const identifier = brandName + ' ' + baseName;
 
-		// `variants[]` composes with the terse phone-level form rather than
-		// replacing it, so one phone can declare its plain measurements the way
-		// every CrinGraph-derived tool reads them and still carry sample sets
-		// here. Both paths emit the same PhoneFileVariant[], so nothing
-		// downstream can tell which form was authored.
 		const explicit = Array.isArray(phone.variants) ? phone.variants : null;
 		this._warnMissingFile(brandName, baseName, phone);
 		this._warnInvalidPrefix(brandName, baseName, phone);
@@ -373,8 +302,7 @@ const MetadataParser = {
 	/**
 	 * A display scalar (`reviewScore`, `price`): a non-empty string or a finite,
 	 * non-zero number survives, anything else (object, array, boolean, NaN, null)
-	 * is dropped. Empty / zero stay dropped, as they were when this was a plain
-	 * truthiness check.
+	 * is dropped.
 	 */
 	_parseScalar(raw: unknown): string | number | null {
 		if (typeof raw === 'string') return raw.trim() ? raw : null;
@@ -430,7 +358,6 @@ const MetadataParser = {
 		return out.length ? out : undefined;
 	},
 
-	/** Fetch target_manifest metadata from (config.js). */
 	_fetchTargetObject(): TargetManifestEntry[] {
 		return foldTargetManifest(getConfigValue('TARGET_MANIFEST')).map((obj) => {
 			return {
@@ -462,8 +389,7 @@ const MetadataParser = {
 		raw: RawSampleSet | null,
 		brandDefaults: RawSampleSet | null
 	): { count: number; display: SampleDisplayMode[] } {
-		const count =
-			raw?.count ?? brandDefaults?.count ?? (raw?.files ? raw.files.length : defaultSampleCount());
+		const count = raw?.count ?? brandDefaults?.count ?? defaultSampleCount();
 		const display =
 			normalizeDisplayModes(raw?.display) ??
 			normalizeDisplayModes(brandDefaults?.display) ??
@@ -598,9 +524,7 @@ const MetadataParser = {
 	 * The suffix is how a variant is addressed — `fr-parser` looks it up by suffix and
 	 * the variant picker keys its rows on it — and a repeat is easy to author: `file[]`
 	 * with no `suffix` or `prefix` leaves every entry at `""`, as does a `variants[]`
-	 * list without suffixes. A repeat used to crash the picker and was unloadable
-	 * anyway, so renaming it breaks nothing that worked: the first keeps its suffix,
-	 * later ones get a counter (`"2"`, `"Foam 2"`).
+	 * list without suffixes. The first keeps its suffix, later ones get a counter (`"2"`, `"Foam 2"`).
 	 *
 	 * The counter is the address, not always what the UI shows. A repeat whose note
 	 * (`variantNote`) tells it apart keeps its suffix as `label`, and reads as
@@ -666,12 +590,6 @@ const MetadataParser = {
 	 *
 	 * Read permanently, not just for migration — operators hand-author
 	 * `phone_book.json` and most existing databases only speak this dialect.
-	 * (Cross-site search isn't the reason: the squig.link crawl reads names out of
-	 * a foreign book directly and never comes through here.)
-	 *
-	 * `allowNameFallback` is off when `variants[]` is also present: the name-derived
-	 * variant below exists so a phone with no `file` still has something to load,
-	 * and a phone declaring `variants[]` already does.
 	 */
 	_parseLegacyVariants(
 		brandName: string,
@@ -740,7 +658,6 @@ const MetadataParser = {
 		return [...fileVariants, ...hptfVariants];
 	},
 
-	/** Sample file references from explicit base filenames */
 	_generateExplicitSampleFiles(fileNames: string[]): PhoneFileReference[] {
 		return fileNames.map((f) => ({
 			L: `${f} L.txt`,
@@ -748,7 +665,6 @@ const MetadataParser = {
 		}));
 	},
 
-	/** Generate sample file references for multi-sample measurements */
 	_generateSampleFiles(fileName: string, sampleCount: number): PhoneFileReference[] {
 		return Array.from({ length: sampleCount }, (_, i) => ({
 			L: `${fileName} L${i + 1}.txt`,
@@ -759,19 +675,15 @@ const MetadataParser = {
 		}));
 	},
 
-	/** Get suffix for phone variants */
-	_getSuffix(phone: RawPhoneData | string, index: number | null = null): string {
-		if (typeof phone === 'string') {
-			return '';
-		}
+	_getSuffix(phone: RawPhoneData, index: number): string {
 		return Array.isArray(phone.file)
 			? this._suffixInFileList(phone, phone.file, index)
 			: this._suffixOfOneFile(phone, phone.file);
 	},
 
 	/** The suffix of entry `index` when `file` is an array. */
-	_suffixInFileList(phone: RawPhoneData, files: string[], index: number | null): string {
-		if (Array.isArray(phone.suffix) && index !== null) {
+	_suffixInFileList(phone: RawPhoneData, files: string[], index: number): string {
+		if (Array.isArray(phone.suffix)) {
 			// Distinguish "suffix explicitly empty" from "suffix missing".
 			// An explicit "" is a valid "no suffix" intent — don't fall back to the
 			// index (which would stringify to "0" and show up as a stray label).
@@ -779,9 +691,9 @@ const MetadataParser = {
 			return typeof entry === 'string' ? entry.trim() : String(index);
 		} else if (typeof phone.suffix === 'string') {
 			return phone.suffix.trim() || String(index);
-		} else if (Array.isArray(phone.prefix) && index !== null) {
+		} else if (Array.isArray(phone.prefix)) {
 			return this._stripPrefix(files[index], phone.prefix[index]);
-		} else if (typeof phone.prefix === 'string' && index !== null) {
+		} else if (typeof phone.prefix === 'string') {
 			return this._stripPrefix(files[index], phone.prefix);
 		} else {
 			return '';

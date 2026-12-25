@@ -1,6 +1,5 @@
 import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { fileURLToPath } from 'node:url';
 
 // The tools' `utils/` are framework-free and carry the bulk of the coverage —
 // they are the converters that emit the files operators paste into live
@@ -14,11 +13,6 @@ export default defineConfig({
 	// `$state` is a plain value and effects never run.
 	plugins: [svelte({ dynamicCompileOptions: () => ({ generate: 'client' }) })],
 	environments: { ssr: { resolve: { conditions: ['browser'] } } },
-	resolve: {
-		alias: {
-			'@site': fileURLToPath(new URL('.', import.meta.url))
-		}
-	},
 	test: {
 		include: ['src/**/*.spec.ts'],
 		environment: 'node'

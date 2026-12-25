@@ -14,10 +14,6 @@ three engines with it switched on, Trusted Types included, against `dist/` only.
 
 ## Releasing
 
-`npm run release -- patch` (or `minor`, `major`, `X.Y.Z`) runs lint, typecheck and tests, bumps the
-version, commits it with any uncommitted changelog edits, pushes `main` and starts `publish.yml`.
-That workflow runs CI on the pushed commit, then Release and Deploy CDN, so a red CI publishes
-nothing: fix it, push, and run `npm run release` with no version. With no version it releases the
-`package.json` version as it stands, for a bump already committed. `--dry-run` prints the steps and
-changes nothing. The changelog section for the version must be
-written first, in both languages.
+`npm run release -- <patch|minor|major|X.Y.Z>` checks, bumps, pushes `main` and publishes once CI
+passes ([release.js](release.js); `--dry-run` previews). Write the changelog section first, in both
+languages. A red CI publishes nothing: fix it, push, and run `npm run release` with no version.

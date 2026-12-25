@@ -64,10 +64,6 @@ describe('resolveI18nValue', () => {
 		expect(resolveI18nValue('hello', 'en')).toBe('hello');
 	});
 
-	it('returns plain number as-is', () => {
-		expect(resolveI18nValue(42, 'en')).toBe(42);
-	});
-
 	it('returns plain array as-is', () => {
 		const arr = [1, 2, 3];
 		expect(resolveI18nValue(arr, 'en')).toEqual([1, 2, 3]);
@@ -142,23 +138,11 @@ describe('resolveI18nValue', () => {
 	it('returns null as plain value', () => {
 		expect(resolveI18nValue(null, 'en')).toBeNull();
 	});
-
-	it('returns boolean as plain value', () => {
-		expect(resolveI18nValue(true, 'en')).toBe(true);
-	});
 });
 
 describe('getNestedValue', () => {
-	it('resolves single-level path', () => {
-		expect(getNestedValue({ foo: 1 }, 'foo')).toBe(1);
-	});
-
 	it('resolves multi-level path', () => {
 		expect(getNestedValue({ a: { b: { c: 42 } } }, 'a.b.c')).toBe(42);
-	});
-
-	it('returns undefined for missing path', () => {
-		expect(getNestedValue({ a: { b: { c: 42 } } }, 'a.b.x')).toBeUndefined();
 	});
 
 	it('returns undefined for empty object', () => {

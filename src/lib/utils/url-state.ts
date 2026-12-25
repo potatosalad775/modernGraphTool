@@ -1,11 +1,4 @@
-/**
- * Pure share-URL encoding/decoding.
- *
- * Split out of `url-provider.ts` so it can be tested without a DOM, a router or
- * the stores. `URLProvider` keeps everything that touches `window`, `document`,
- * `goto` and the FR/graph/EQ stores; everything below is a function of
- * its arguments only.
- */
+/** Pure share-URL encoding and decoding: no DOM, router or stores. */
 import Base62 from './base62.js';
 import type { EQFilter } from './equalizer.js';
 import type {
@@ -95,11 +88,7 @@ export function parseShareParam(value: string | null): string[] {
 	if (!value) return [];
 
 	if (value.startsWith(BASE62_PREFIX)) {
-		try {
-			return smartSplit(Base62.decode(value.slice(BASE62_PREFIX.length)));
-		} catch {
-			return [];
-		}
+		return smartSplit(Base62.decode(value.slice(BASE62_PREFIX.length)));
 	}
 
 	return smartSplit(value.replace(/_/g, ' '));
@@ -281,8 +270,6 @@ export function hasNonDefaultState(state: URLState, defaultYScale: number): bool
 	if (state.yScale != null && state.yScale !== defaultYScale) return true;
 	if (state.baseline) return true;
 	if (state.yOffsets && Object.keys(state.yOffsets).length > 0) return true;
-	// A sample set that is drawn exactly as the phone book declares carries no
-	// information — only a state the user changed is worth a longer URL.
 	if (state.sampleDisplay && Object.keys(state.sampleDisplay).length > 0) return true;
 	if (state.eq && state.eq.filters.length > 0) return true;
 	return false;

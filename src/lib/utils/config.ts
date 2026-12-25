@@ -19,22 +19,21 @@ const mergedLists = new WeakMap<object, WeakMap<object, unknown[]>>();
  */
 export function resolveI18nValue<T>(value: I18nValue<T>, lang: string): T {
 	if (typeof value === 'object' && value !== null && 'default' in value && 'i18n' in value) {
-		const wrapper = value;
-		const localized = wrapper.i18n[lang];
-		if (localized === undefined) return wrapper.default;
-		if (Array.isArray(wrapper.default) && Array.isArray(localized)) {
+		const localized = value.i18n[lang];
+		if (localized === undefined) return value.default;
+		if (Array.isArray(value.default) && Array.isArray(localized)) {
 			let byDefault = mergedLists.get(localized);
 			if (!byDefault) mergedLists.set(localized, (byDefault = new WeakMap()));
-			const cached = byDefault.get(wrapper.default);
+			const cached = byDefault.get(value.default);
 			if (cached) return cached as T;
 			const merged = (localized as unknown[]).map((item, i) => {
-				const def = (wrapper.default as unknown[])[i];
+				const def = (value.default as unknown[])[i];
 				if (typeof item === 'object' && item !== null && typeof def === 'object' && def !== null) {
 					return { ...def, ...item };
 				}
 				return item;
 			});
-			byDefault.set(wrapper.default, merged);
+			byDefault.set(value.default, merged);
 			return merged as T;
 		}
 		return localized;

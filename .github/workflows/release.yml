@@ -52,10 +52,8 @@ jobs:
           else
             VERSION=$(node -p "require('./package.json').version")
           fi
-          MAJOR=$(echo "$VERSION" | cut -d. -f1)
           echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "major=$MAJOR" >> $GITHUB_OUTPUT
-          echo "Version: $VERSION (major: $MAJOR)"
+          echo "Version: $VERSION"
 
       # Assembles the whole release body into a file, which the release step reads
       # via body_path. Nothing here may block the release: a missing or malformed
@@ -154,16 +152,13 @@ jobs:
         run: |
           VERSION="${{ steps.version.outputs.version }}"
 
-          # The CDN user package contains everything EXCEPT _app/ and index.html
-          # (they get the app from the CDN instead). We rename cdn-index.html → index.html.
+          # The operator's files plus cdn-index.html as index.html. The app itself stays on the CDN.
           mkdir -p dist-cdn-package
-          # Copy user-configurable files
           cp dist-cdn/config.js dist-cdn-package/
           cp dist-cdn/theme.css dist-cdn-package/
           cp dist-cdn/.htaccess dist-cdn-package/ 2>/dev/null || true
           cp -r dist-cdn/data dist-cdn-package/ 2>/dev/null || true
           cp -r dist-cdn/assets dist-cdn-package/ 2>/dev/null || true
-          # Use the thin CDN index.html
           cp dist-cdn/cdn-index.html dist-cdn-package/index.html
 
           cd dist-cdn-package
@@ -171,12 +166,6 @@ jobs:
           cd ..
           echo "CDN package size:"
           du -sh dist-cdn-package/
-
-      # ── Create GitHub Release ────────────────────────────────────────
-      # Guards against the body step having bailed out — body_path on a missing
-      # file would fail the release.
-      - name: Ensure release body exists
-        run: '[ -f release-body.md ] || touch release-body.md'
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3

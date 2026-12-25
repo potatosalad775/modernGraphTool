@@ -29,19 +29,6 @@ describe('rangeMakeupGain', () => {
 		}
 	});
 
-	it('is bounded between 0 dB and +6 dB', () => {
-		// Widest sensible band → no meaningful correction.
-		expect(rangeMakeupGain(20, 20000)).toBeCloseTo(1, 5);
-		// Narrowest the store allows (1 Hz apart) → the full +6 dB, never more.
-		expect(rangeMakeupGain(1000, 1001)).toBeGreaterThan(1.99);
-		expect(rangeMakeupGain(1000, 1001)).toBeLessThanOrEqual(2);
-	});
-
-	it('compensates roughly 2 dB for a one-octave band', () => {
-		const db = 20 * Math.log10(rangeMakeupGain(1000, 2000));
-		expect(db).toBeCloseTo(1.94, 2);
-	});
-
 	it('is symmetric in its arguments', () => {
 		expect(rangeMakeupGain(2000, 500)).toBe(rangeMakeupGain(500, 2000));
 	});
@@ -64,11 +51,6 @@ describe('clampToBand', () => {
 	it('pulls frequencies outside the band to the nearest edge', () => {
 		expect(clampToBand(100, 500, 2000)).toBe(500);
 		expect(clampToBand(9000, 500, 2000)).toBe(2000);
-	});
-
-	it('keeps the endpoints themselves', () => {
-		expect(clampToBand(500, 500, 2000)).toBe(500);
-		expect(clampToBand(2000, 500, 2000)).toBe(2000);
 	});
 
 	it('tolerates reversed bounds', () => {

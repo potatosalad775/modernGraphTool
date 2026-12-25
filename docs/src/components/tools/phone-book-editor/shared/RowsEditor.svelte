@@ -11,36 +11,23 @@
 		rows: Row[];
 		columns: RowsEditorColumn[];
 		createEmpty: () => Row;
-		minRows?: number;
-		addLabel?: string;
+		minRows: number;
+		addLabel: string;
 	}
 
-	let {
-		rows = $bindable(),
-		columns,
-		createEmpty,
-		minRows = 1,
-		addLabel = 'Add row'
-	}: Props = $props();
-
-	let twoCol = $derived(columns.length === 2);
-
-	function remove(index: number) {
-		if (rows.length <= minRows) return;
-		rows.splice(index, 1);
-	}
+	let { rows = $bindable(), columns, createEmpty, minRows, addLabel }: Props = $props();
 </script>
 
 <div class="ceArrayEditor">
 	<div class="pbRowsTable">
-		<div class={['pbRowsHeader', twoCol ? 'pbRowTwoCol' : 'pbRowOneCol']}>
+		<div class="pbRowsHeader pbRowTwoCol">
 			{#each columns as c (c.key)}
 				<span>{c.label}</span>
 			{/each}
 			<span></span>
 		</div>
 		{#each rows as row, i (i)}
-			<div class={['pbRow', twoCol ? 'pbRowTwoCol' : 'pbRowOneCol']}>
+			<div class="pbRow pbRowTwoCol">
 				{#each columns as c (c.key)}
 					<input
 						type="text"
@@ -54,7 +41,7 @@
 				<button
 					type="button"
 					class="ceArrayRemoveBtn"
-					onclick={() => remove(i)}
+					onclick={() => rows.splice(i, 1)}
 					aria-label="Remove row {i + 1}"
 					disabled={rows.length <= minRows}
 				>

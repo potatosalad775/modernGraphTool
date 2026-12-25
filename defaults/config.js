@@ -174,8 +174,8 @@ const CONFIG = {
 	// Full option lists live in the docs section named after each one.
 	// ─────────────────────────────────────────────────────────────────────────
 
-	// Watermark — text and/or images drawn over the graph. Accepts an array;
-	// one entry is picked at random per page load. → docs: WATERMARK
+	// Watermark — text and/or images drawn over the graph; every entry is shown. If an
+	// entry's CONTENT is an array, one item is picked at random per page load. → docs: WATERMARK
 	WATERMARK: [
 		{
 			TYPE: 'TEXT',

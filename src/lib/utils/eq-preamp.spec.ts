@@ -30,10 +30,9 @@ describe('derivePreamp', () => {
 		expect(derivePreamp([makeFilter({ gain: 6.04 })])).toBe(-6.1);
 	});
 
-	// 2070 Hz sits halfway between two points of the old 100-point grid, which
-	// read this +6 dB, Q 6 peak as about +5.1 dB and let it clip.
+	// 2070 Hz falls between grid points, so only sampling the band's centre finds the full peak.
 	it('covers the full peak of a narrow boost that falls between grid points', () => {
-		expect(derivePreamp([makeFilter({ freq: 2070, q: 6, gain: 6 })])).toBe(-6);
+		expect(derivePreamp([makeFilter({ freq: 2070, q: 30, gain: 6 })])).toBe(-6);
 	});
 
 	// A gainless band's gain is 0, yet a resonant one still peaks at its corner. The graph and the

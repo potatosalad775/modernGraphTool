@@ -2,8 +2,7 @@ import type { PaletteInputs } from './oklch';
 
 /**
  * Inputs at the ends of every range: black and white fills, both slider
- * extremes, zero and full saturation. Shared by the palette and the CSS specs,
- * so both check the same corners.
+ * extremes, zero and full saturation.
  */
 export const EXTREME_INPUTS: PaletteInputs[] = [
 	{

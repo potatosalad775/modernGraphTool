@@ -70,7 +70,7 @@
 					? m.graph_uploader_no_data()
 					: err instanceof Error
 						? err.message
-						: m.graph_uploader_invalid_format()
+						: String(err)
 		});
 	}
 

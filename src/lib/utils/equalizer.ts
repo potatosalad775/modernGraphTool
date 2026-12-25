@@ -1,7 +1,4 @@
-/**
- * Equalizer utility — biquad filter math + AutoEQ algorithm.
- * Ported from legacy src/features/equalizer/util/equalizer.ts
- */
+/** Equalizer utility: biquad filter math and the AutoEQ algorithm. */
 
 /**
  * eqcaps' filter types, with the app's own shelf spelling (`LSQ`/`HSQ` for eqcaps' `LSC`/`HSC`;
@@ -85,7 +82,6 @@ type FreqPoint = [number, number];
 
 interface EqualizerConfig {
 	DefaultSampleRate: number;
-	TrebleStartFrom: number;
 	AutoEQRange: [number, number];
 	OptimizeQRange: [number, number];
 	OptimizeGainRange: [number, number];
@@ -108,7 +104,6 @@ export class Equalizer {
 	constructor() {
 		this.config = {
 			DefaultSampleRate: 48000,
-			TrebleStartFrom: 7000,
 			AutoEQRange: [20, 15000],
 			OptimizeQRange: [0.5, 2],
 			OptimizeGainRange: [-12, 12],
@@ -309,10 +304,8 @@ export class Equalizer {
 					return this._lowshelf(f.freq, f.q, f.gain);
 				} else if (f.type === 'HSQ') {
 					return this._highshelf(f.freq, f.q, f.gain);
-				} else if (f.type === 'PK') {
-					return this._peaking(f.freq, f.q, f.gain);
 				}
-				return null;
+				return this._peaking(f.freq, f.q, f.gain);
 			})
 			.filter((f): f is number[] => f !== null);
 	}

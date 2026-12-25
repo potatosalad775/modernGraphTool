@@ -8,10 +8,7 @@ interface ProcessingParams {
 	normHz: number;
 }
 
-/**
- * Stateless data processing pipeline.
- * Consolidates the smooth → normalize chain used across DataProvider.
- */
+/** Smooth, then normalize: the pipeline every drawn curve goes through. */
 export const DataProcessor = {
 	/** Smooth and normalize channel data. */
 	processChannels(rawData: ParsedFRData, params: ProcessingParams): ParsedFRData {
@@ -21,26 +18,11 @@ export const DataProcessor = {
 			params.normHz
 		);
 	},
-
-	/** Smooth and normalize a single channel, returning just that channel's data. */
-	processChannel(
-		channelKey: 'L' | 'R',
-		data: { L?: ChannelData; R?: ChannelData },
-		params: ProcessingParams
-	) {
-		return normalizeChannels(
-			FRSmoother.smoothChannels({ [channelKey]: data[channelKey] }, params.smoothValue),
-			params.normType,
-			params.normHz
-		)[channelKey];
-	},
-
 	/**
-	 * Smooth a sample set, then anchor-normalize it so the spread between runs
-	 * survives the user's normalization choice (see anchorAndNormalizeSamples).
-	 *
-	 * One path for every sample set: normalizing each run on its own would erase the run-to-run
-	 * spread at the anchor. The pooled anchor is the offset `normalizeChannels` gives the average.
+	 * Smooth a sample set, then anchor-normalize it (see anchorAndNormalizeSamples). One path for
+	 * every sample set, because normalizing each run on its own would pin them all to one value at
+	 * the anchor frequency. The pooled anchor is also the offset `normalizeChannels` computes for the
+	 * averaged main channels, so runs and average share a reference.
 	 */
 	processSamples(rawSamples: SampleData[], params: ProcessingParams): SampleData[] {
 		const smoothed: SampleData[] = rawSamples.map((sample) => {
@@ -63,9 +45,8 @@ function placeOnPooledMean(
 	normType: string,
 	normHz: number
 ): (src: ChannelData) => ChannelData {
-	// Every run shares the same frequency grid after smoothing, so index-wise
-	// averaging is safe. (Matches the assumption in DataProvider#computeEnvelope,
-	// which indexes the grid directly.)
+	// Every run is on the parser's 1/48oct grid and smoothing keeps it, so index-wise averaging is
+	// safe.
 	const n = pooled[0].data.length;
 	const meanPoints = new Array<FRDataPoint>(n);
 	for (let k = 0; k < n; k++) {

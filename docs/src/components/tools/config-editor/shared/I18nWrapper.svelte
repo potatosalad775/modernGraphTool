@@ -6,11 +6,6 @@
 	import Checkbox from '../../shared/Checkbox.svelte';
 
 	interface Props {
-		/**
-		 * Named `value` rather than `state`: a local binding called `state` makes
-		 * every `$state(...)` in this file ambiguous with a store subscription on
-		 * it, which Svelte warns about.
-		 */
 		value: I18nArrayFormState<T>;
 		/** Renders the item editor for one language's items, which it may mutate. */
 		renderItems: Snippet<[T[], string]>;

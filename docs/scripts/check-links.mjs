@@ -1,21 +1,9 @@
 /**
  * Post-build link check over `dist/`.
  *
- * Two failure modes, both silent without this:
- *
- * 1. **A relative internal href.** It renders fine and looks right in the
- *    source, but the browser resolves it against the current URL — so it lands
- *    somewhere different depending on whether the page was served with a
- *    trailing slash. `href="intro/"` on the landing page reached
- *    `/modernGraphTool/intro/` instead of `/modernGraphTool/docs/intro/`.
- *    `remark-docs-links` and `src/routeData.ts` exist to rewrite these; this
- *    check is what proves they actually reached every one.
- *
- * 2. **A base-absolute href with no page behind it.** Sidebar `link:` entries
- *    and hand-written hrefs are not validated by Astro the way content-collection
- *    slugs are, so a typo only shows up as a 404 in production.
- *
- * Anchors are not resolved — only the page part of each URL.
+ * Fails on a relative internal href (see `remark-docs-links` for why those break)
+ * and on a base-absolute href with no page behind it: Astro does not validate
+ * sidebar `link:` entries or hand-written hrefs. Anchors are not checked.
  */
 import { readdir, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -44,9 +32,7 @@ async function* htmlFiles(dir) {
 function resolves(pathname) {
 	const p = pathname.slice(BASE.length) || '/';
 	if (extname(p)) return !p.endsWith('/') && existsSync(join(DIST, p));
-	return [join(DIST, p.replace(/\/$/, ''), 'index.html'), join(DIST, p, 'index.html')].some((c) =>
-		existsSync(c)
-	);
+	return existsSync(join(DIST, p, 'index.html'));
 }
 
 const relativeLinks = new Map(); // href -> Set(page)
@@ -59,11 +45,6 @@ for await (const file of htmlFiles(DIST)) {
 		if (!href || href.startsWith('#') || href.startsWith('mailto:')) continue;
 		if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('//')) continue;
 
-		if (!href.startsWith('/')) {
-			if (!relativeLinks.has(href)) relativeLinks.set(href, new Set());
-			relativeLinks.get(href).add(page);
-			continue;
-		}
 		if (!href.startsWith(BASE)) {
 			if (!relativeLinks.has(href)) relativeLinks.set(href, new Set());
 			relativeLinks.get(href).add(page);

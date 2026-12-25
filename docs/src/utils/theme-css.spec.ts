@@ -33,8 +33,6 @@ function declaredNames(css: string): Map<string, Set<string>> {
 
 describe('renderThemeCss', () => {
 	it('declares the same tokens in each block as the shipped defaults/theme.css', () => {
-		// Fails the next time a token lands in the shipped theme and not in the
-		// generator, which is how the generator fell behind the contrast block.
 		const shipped = declaredNames(SHIPPED);
 		expect([...shipped.keys()]).toEqual([
 			':root',
@@ -46,7 +44,8 @@ describe('renderThemeCss', () => {
 	});
 
 	it('writes no NaN or undefined for extreme inputs', () => {
-		for (const [i, inputs] of EXTREME_INPUTS.entries()) {
+		// A NaN is a variable the browser silently discards.
+		for (const [i, inputs] of [DEFAULT_INPUTS, ...EXTREME_INPUTS].entries()) {
 			const css = renderThemeCss(generateFullPalette(inputs));
 			expect(css, `case${i}`).not.toMatch(/NaN|undefined/);
 		}

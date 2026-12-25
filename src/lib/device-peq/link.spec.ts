@@ -5,7 +5,7 @@ import type {
 	PlanChange as LinkPlanChange,
 	LinkStatus
 } from 'peq-link/client';
-import { EQ_CHANNEL_SCOPES, filtersInScope } from '#lib/utils/eq-channel.js';
+import { filtersInScope } from '#lib/utils/eq-channel.js';
 import type { EQFilter } from '#lib/utils/equalizer.js';
 import { describeDeviceError } from './errors.js';
 import { drivesChannelsApart } from './push-plan.js';
@@ -93,7 +93,8 @@ describe('band lists', () => {
 	it('keeps every band in its bucket through uniPEQ and back', () => {
 		const L = (freq: number, gain: number) => pk(freq, gain, { channel: 'L' });
 		const R = (freq: number, gain: number) => pk(freq, gain, { channel: 'R' });
-		const buckets = (list: EQFilter[]) => EQ_CHANNEL_SCOPES.map((s) => filtersInScope(list, s));
+		const buckets = (list: EQFilter[]) =>
+			(['BOTH', 'L', 'R'] as const).map((s) => filtersInScope(list, s));
 		const cases: EQFilter[][] = [
 			[pk(100, 3), L(200, 4), pk(300, 5)],
 			[L(200, 4), pk(100, 3), R(250, 1), R(260, 2), pk(300, 5), L(210, -1)],

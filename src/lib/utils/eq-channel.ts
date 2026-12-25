@@ -7,10 +7,6 @@ import type { EQFilter } from './equalizer.js';
  * ear it reaches, and an absent `channel` means both. Everything that needs to
  * ask "what actually happens to the left ear?" goes through `effectiveFilters`
  * rather than re-deriving the union, so the rule lives in one place.
- *
- * With no per-channel bands present every function here degenerates to the
- * whole list, which is why adding the feature changed no behaviour for the
- * EQs users already had.
  */
 
 /** One physical output. */
@@ -18,8 +14,6 @@ export type EqChannel = 'L' | 'R';
 
 /** What the EQ panel is currently editing. `BOTH` is the shared bucket. */
 export type EqChannelScope = 'BOTH' | EqChannel;
-
-export const EQ_CHANNEL_SCOPES: readonly EqChannelScope[] = ['BOTH', 'L', 'R'];
 
 /**
  * Every band that shapes one ear: the shared bands plus that ear's own.
@@ -66,7 +60,7 @@ export function hasPerChannelFilters(filters: EQFilter[]): boolean {
 	return filters.some((f) => f.channel != null);
 }
 
-/** Count of bands pinned to one ear — what the "shared bands also apply" hint reports. */
+/** Count of shared bands: what the "shared bands also apply" hint reports. */
 export function countSharedFilters(filters: EQFilter[]): number {
 	return filters.reduce((n, f) => (f.channel == null ? n + 1 : n), 0);
 }
@@ -75,8 +69,7 @@ export function countSharedFilters(filters: EQFilter[]): number {
  * Bands the busiest output has to realise. A hardware band budget is per
  * output, not per list: 4 shared + 3 L + 3 R is 7 bands per ear, not 10.
  *
- * Equals `filters.length` whenever nothing is per-channel, so every
- * `maxBands` check keeps its old answer for an ordinary EQ.
+ * Equals `filters.length` when nothing is per-channel.
  */
 export function countBandsPerOutput(filters: EQFilter[]): number {
 	let shared = 0;
@@ -91,14 +84,9 @@ export function countBandsPerOutput(filters: EQFilter[]): number {
 }
 
 /**
- * Drop bands until every output fits within `maxBands`.
- *
- * Walks the list in order and keeps each band that still fits, so the bands a
- * user sees first are the ones that survive — the same "the tail is what you
- * lose" contract the single-channel `slice(0, maxBands)` had. It is a greedy
- * fill rather than a strict prefix cut: once a shared band no longer fits (it
- * costs a slot on both ears) a later single-ear band still might, and dropping
- * it too would waste a slot the device has.
+ * Drop bands until every output fits within `maxBands`, keeping the ones a user sees first.
+ * Greedy rather than a prefix cut: once a shared band no longer fits (it costs a slot on both
+ * ears), a later single-ear band still might.
  */
 export function trimToBandsPerOutput(filters: EQFilter[], maxBands: number): EQFilter[] {
 	if (maxBands <= 0) return filters;

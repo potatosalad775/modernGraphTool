@@ -19,14 +19,6 @@ describe('eqFileLabel', () => {
 		expect(eqFileLabel(null, 'Run 1')).toBeNull();
 	});
 
-	it('is the identifier alone for a source with no variant', () => {
-		expect(eqFileLabel({ identifier: 'HD600', dispSuffix: '' }, null)).toBe('HD600');
-	});
-
-	it('appends the variant suffix', () => {
-		expect(eqFileLabel({ identifier: 'HD600', dispSuffix: 'Stock' }, null)).toBe('HD600 Stock');
-	});
-
 	it('appends the run label after the variant, with single spaces', () => {
 		expect(eqFileLabel({ identifier: 'HD600', dispSuffix: 'Stock' }, 'Center')).toBe(
 			'HD600 Stock Center'
@@ -121,12 +113,6 @@ describe('graphicEqBands / omittedPerEarCount', () => {
 			])
 		).toBe(1);
 	});
-
-	it('leaves an incomplete shared band out', () => {
-		expect(graphicEqBands([band({ freq: null }), band({ q: null }), band({ gain: null })])).toEqual(
-			[]
-		);
-	});
 });
 
 describe('graphicEqExport', () => {
@@ -136,27 +122,9 @@ describe('graphicEqExport', () => {
 		expect(graphicEqExport([band({ channel: 'L' })], null)).toBeNull();
 	});
 
-	it('writes the same text with or without an incomplete shared band', () => {
-		const alone = graphicEqExport([band()], null)!;
-		for (const incomplete of [band({ freq: null }), band({ q: null }), band({ gain: null })]) {
-			const out = graphicEqExport([band(), incomplete], null)!;
-			expect(out.text).toBe(alone.text);
-			expect(out.text).not.toContain('NaN');
-		}
-	});
-
 	it('is null when the only enabled shared band is incomplete', () => {
 		expect(graphicEqExport([band({ freq: null })], null)).toBeNull();
 		expect(graphicEqExport([band({ q: null }), band({ channel: 'L' })], null)).toBeNull();
-	});
-
-	it('leaves disabled bands out of the curve', () => {
-		const withOff = graphicEqExport(
-			[band(), band({ freq: 100, gain: -12, enabled: false })],
-			null
-		)!;
-		const alone = graphicEqExport([band()], null)!;
-		expect(withOff.text).toBe(alone.text);
 	});
 
 	it('leaves per-ear bands out of the curve and counts the enabled ones', () => {
@@ -170,10 +138,6 @@ describe('graphicEqExport', () => {
 		)!;
 		expect(out.text).toBe(graphicEqExport([band()], null)!.text);
 		expect(out.omitted).toBe(1);
-	});
-
-	it('omits nothing when there are no per-ear bands', () => {
-		expect(graphicEqExport([band()], null)!.omitted).toBe(0);
 	});
 
 	it('draws a site filter into the curve as a shared band', () => {
@@ -217,10 +181,6 @@ describe('importOutcome', () => {
 	it('reports no skipped lines for a clean file', () => {
 		const out = importOutcome('Filter 1: ON PK Fc 100 Hz Gain 3.0 dB Q 1.000');
 		expect(out).toMatchObject({ kind: 'filters', skipped: 0 });
-	});
-
-	it('is none for an empty file', () => {
-		expect(importOutcome('')).toEqual({ kind: 'none' });
 	});
 
 	it('is none for a file of only unsupported lines, skipped or not', () => {

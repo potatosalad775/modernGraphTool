@@ -48,12 +48,7 @@
 					[brand.name || '(unnamed)', brand.suffix].filter(Boolean).join(' ')
 				)}
 				<li>
-					<!--
-						The row is a <div>, not a <button>: it carries the move-up/down
-						buttons, and a button cannot contain another button. Selection is a
-						real <button> on the label instead, so it stays keyboard-reachable
-						without the React version's role/tabindex on a clickable parent.
-					-->
+					<!-- A <div>: the row holds the move buttons, and a button cannot contain a button. -->
 					<div class={['pbBrandButton', brand.id === selectedBrandId && 'pbBrandButtonSelected']}>
 						<button
 							type="button"

@@ -51,10 +51,6 @@
 	const pinnedVersion = cfg.VERSION;
 	const bootIntegrity = cfg.BOOT_INTEGRITY;
 
-	// Resolve versions.json URL. Default: derive raw.githubusercontent.com from
-	// cdnBase so we bypass jsDelivr's edge cache for this one file. Falls back
-	// to `${cdnBase}/versions.json` if cdnBase isn't a recognizable jsDelivr
-	// gh/ URL (e.g. operator pointed BASE at their own server).
 	const primaryVersionsUrl =
 		cfg.VERSIONS_URL || rawGhVersionsUrl(cdnBase) || `${cdnBase}/versions.json`;
 	// jsDelivr-hosted backup. Only used if the primary fetch fails with a
@@ -196,11 +192,8 @@
 	for (const url of boot.preloads || []) addLink('modulepreload', url);
 
 	// --- Resolve base path ---
-	// Operator override via CDN_MODE.BASE_PATH; otherwise auto-detect from URL.
-	// Auto-detection strips an "*.html" filename from the pathname so SvelteKit
-	// sees the directory as the root route. For non-HTML paths (direct route
-	// visits like /share/abc) we cannot infer the base reliably — those cases
-	// need the explicit BASE_PATH override.
+	// Without BASE_PATH only a path ending in *.html tells the base; a deep link such as
+	// /share/abc could sit under any prefix.
 	const pathname = window.location.pathname;
 	const lastSlash = pathname.lastIndexOf('/');
 	const isHtmlFile = /\.html?$/i.test(pathname);
@@ -218,14 +211,12 @@
 	// to /cdn/cdn-index.html resolve to the root route under base "/cdn".
 	if (isHtmlFile) {
 		const normalized = baseDir + '/' + window.location.search + window.location.hash;
-		if (normalized !== pathname + window.location.search + window.location.hash) {
-			history.replaceState(null, '', normalized);
-		}
+		history.replaceState(null, '', normalized);
 	}
 
 	// --- Patch fetch to work around jsDelivr CORS on _app/version.json ---
-	// SvelteKit's version check (runtime/client/utils.js) sends
-	//   headers: { pragma: 'no-cache', 'cache-control': 'no-cache' }
+	// SvelteKit's version check sends 'cache-control: no-cache', and builds on SvelteKit 2 send
+	// 'pragma: no-cache' as well.
 	// jsDelivr's Access-Control-Allow-Headers does not include `cache-control`,
 	// so the preflight fails. Strip those headers and cache-bust via a query
 	// param instead. Scoped narrowly to `_app/version.json`.
@@ -295,9 +286,6 @@
 		try {
 			const res = await fetchWithTimeout(`${primaryUrl}?t=${Date.now()}`, LOAD_TIMEOUT_MS);
 			if (res.ok) return await res.json();
-			if (res.status >= 400 && res.status < 500) {
-				throw new Error(`versions.json: HTTP ${res.status}`);
-			}
 			throw new Error(`versions.json: HTTP ${res.status}`);
 		} catch (primaryErr) {
 			const isClientError = /HTTP 4\d\d/.test(primaryErr.message);

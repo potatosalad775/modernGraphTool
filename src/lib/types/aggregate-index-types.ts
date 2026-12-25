@@ -2,8 +2,7 @@
  * Type definitions for the GraphAggregator cross-site index.
  *
  * The index is a single JSON document that lists every site, database and
- * device known to the aggregator, replacing the per-site `phone_book.json`
- * crawl. Schema: https://github.com/HarutoHiroki/GraphAggregator
+ * device known to the aggregator. Schema: https://github.com/HarutoHiroki/GraphAggregator
  */
 
 // ── Raw index document ───────────────────────────────────────────────────────
@@ -62,7 +61,7 @@ export interface AggregateIndex {
 	phones: AggregatePhone[];
 }
 
-// ── Cross-site search (computed, shared by both data sources) ────────────────
+// ── Cross-site search (computed) ─────────────────────────────────────────────
 
 /** One search hit, produced from the aggregate index. */
 export interface CrossSiteSearchResult {

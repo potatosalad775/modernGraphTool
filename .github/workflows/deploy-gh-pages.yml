@@ -4,12 +4,10 @@ on:
   push:
     branches:
       - main
-  workflow_dispatch: # Allows manual triggering
+  workflow_dispatch:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 jobs:
   deploy:
@@ -35,12 +33,9 @@ jobs:
         env:
           BASE_PATH: '/modernGraphTool'
 
-      - name: Prepare deployment artifact directory
-        run: mkdir -p gh-pages-artifact
-
       - name: Prepare main app artifact
         run: |
-          echo "Copying built SvelteKit app from dist/ to gh-pages-artifact..."
+          mkdir -p gh-pages-artifact
           cp -r dist/* gh-pages-artifact/
           touch gh-pages-artifact/.nojekyll
           echo "Main app prepared:"
@@ -49,16 +44,13 @@ jobs:
       - name: Build docs site
         working-directory: ./docs
         run: |
-          echo "Installing docs dependencies..."
           npm ci
-          echo "Building docs site..."
-          npm run build # Astro writes to docs/dist (Docusaurus used docs/build)
+          npm run build
           echo "Docs site built in docs/dist:"
           ls -A dist
 
       - name: Prepare docs artifact
         run: |
-          echo "Copying docs build from docs/dist to gh-pages-artifact/docs..."
           mkdir -p gh-pages-artifact/docs
           cp -r docs/dist/* gh-pages-artifact/docs/
           echo "Docs app prepared in gh-pages-artifact/docs:"

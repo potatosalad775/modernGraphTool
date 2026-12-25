@@ -2,35 +2,17 @@
 	import { serializePhoneBook } from '../../../utils/phoneBookConverter';
 	import { phoneBook } from './phone-book-store.svelte';
 	import Icon from '../shared/Icon.svelte';
+	import { copyText, downloadText } from '../shared/export';
 
 	let showPreview = $state(false);
 	let copied = $state(false);
 
 	let output = $derived(serializePhoneBook(phoneBook.book));
 
-	function handleDownload() {
-		const blob = new Blob([output], { type: 'application/json' });
-		const url = URL.createObjectURL(blob);
-		const a = document.createElement('a');
-		a.href = url;
-		a.download = 'phone_book.json';
-		document.body.appendChild(a);
-		a.click();
-		document.body.removeChild(a);
-		URL.revokeObjectURL(url);
-	}
+	const handleDownload = () => downloadText(output, 'application/json', 'phone_book.json');
 
 	async function handleCopy() {
-		try {
-			await navigator.clipboard.writeText(output);
-		} catch {
-			const textarea = document.createElement('textarea');
-			textarea.value = output;
-			document.body.appendChild(textarea);
-			textarea.select();
-			document.execCommand('copy');
-			document.body.removeChild(textarea);
-		}
+		if (!(await copyText(output))) return;
 		copied = true;
 		setTimeout(() => (copied = false), 2000);
 	}

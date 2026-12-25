@@ -10,12 +10,7 @@
 
 	const id = $props.id();
 
-	/*
-	 * The React version wrote `value || undefined` so a blanked field dropped its
-	 * key. That is unnecessary here: `serializePhone` guards every one of these
-	 * with a truthiness check, so `''` and `undefined` emit the same JSON, and
-	 * binding straight to the field keeps the caret behaviour simple.
-	 */
+	/** A blanked field may stay `''`: `serializePhone` writes only the non-empty ones. */
 	const TEXT_FIELDS = [
 		{ key: 'reviewScore', label: 'Review Score', type: 'text', placeholder: 'e.g. "A+" or "4.5"' },
 		{ key: 'price', label: 'Price', type: 'text', placeholder: 'e.g. "$299"' },

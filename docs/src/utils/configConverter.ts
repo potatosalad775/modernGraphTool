@@ -31,30 +31,9 @@ export interface ConversionResult {
 	warnings: string[];
 }
 
-// ── Parsers ──────────────────────────────────────────────────────────────────
+const VALID_Y_SCALES = [30, 40, 50, 60, 80];
 
-/**
- * Parse v1 config.js — expects `const CONFIG = {...}; window.GRAPHTOOL_CONFIG = CONFIG;`
- */
-export function parseV1Config(source: string): Record<string, any> {
-	try {
-		const fn = new Function(`
-      const window = {};
-      ${source}
-      return window.GRAPHTOOL_CONFIG || (typeof CONFIG !== 'undefined' ? CONFIG : undefined);
-    `);
-		const result = fn();
-		if (!result || typeof result !== 'object') {
-			throw new Error('Could not extract CONFIG object from config.js');
-		}
-		return result;
-	} catch (e) {
-		if (e instanceof SyntaxError) {
-			throw new Error(`Syntax error in config.js: ${e.message}`, { cause: e });
-		}
-		throw e;
-	}
-}
+// ── Parsers ──────────────────────────────────────────────────────────────────
 
 /**
  * Parse v1 extensions.config.js — expects `export const EXTENSION_CONFIG = [...]`
@@ -86,10 +65,6 @@ export function parseV1Extensions(source: string): any[] {
  */
 export function parseCrinGraphConfig(source: string): Record<string, any> {
 	try {
-		// Strip function definitions and DOM-dependent code to avoid ReferenceErrors.
-		// Remove: function watermark(...){...}, function tsvParse(...){...},
-		//         function setLayout(...){...}, setLayout(); calls,
-		//         and everything after "Functions to support config options"
 		let cleaned = source;
 
 		// Remove everything after the "Functions to support" comment (helper code, DOM stuff)
@@ -107,74 +82,31 @@ export function parseCrinGraphConfig(source: string): Record<string, any> {
 		const knownVars = [
 			'init_phones',
 			'DIR',
-			'default_channels',
 			'default_normalization',
-			'default_norm_db',
 			'default_norm_hz',
-			'max_channel_imbalance',
-			'alt_layout',
-			'alt_sticky_graph',
-			'alt_animated',
-			'alt_header',
-			'alt_tutorial',
-			'site_url',
 			'share_url',
 			'watermark_text',
 			'watermark_image_url',
 			'page_title',
 			'page_description',
-			'accessories',
-			'externalLinksBar',
-			'expandable',
-			'expandableOnly',
-			'headerHeight',
 			'darkModeButton',
-			'targetDashed',
-			'targetColorCustom',
 			'labelsPosition',
-			'stickyLabels',
 			'analyticsEnabled',
-			'extraEnabled',
-			'extraUploadEnabled',
-			'extraEQEnabled',
-			'extraEQBands',
-			'extraEQBandsMax',
 			'targets',
-			'preference_bounds_name',
-			'preference_bounds_dir',
 			'preference_bounds_startup',
-			'allowSquigDownload',
-			'PHONE_BOOK',
 			'default_y_scale',
 			'default_DF_name',
-			'dfBaseline',
 			'default_bass_shelf',
 			'default_tilt',
 			'default_ear',
 			'default_treble',
 			'tiltableTargets',
-			'compTargets',
-			'compensateMeasurementByDefault',
-			'default_comp_target',
-			'showCustomDFAdjustmentButton',
-			'showCustomDFAdjustmentButtonOnDesktop',
-			'allowCreatorSupport',
-			'enableNonConfidenceIntervalTutorial',
 			'allowLanguageSelector',
 			'availableLanguages',
-			'defaultLanguage',
 			'useBrowserLangAsDefault',
-			'translateHeader',
-			'translateTutorial',
-			'translateAccessories',
-			'translateTargetTypes',
-			'translateAlertMessages',
-			'allowMultipleTargets',
 			'harmanFilters',
 			'headerLogoText',
-			'headerLogoImgUrl',
-			'headerLinks',
-			'tutorialDefinitions'
+			'headerLinks'
 		];
 
 		const returnExpr = knownVars
@@ -214,10 +146,9 @@ export function convertV1ToV2(
 	if (!vis.ASPECT_RATIO) {
 		vis.ASPECT_RATIO = 'CrinGraph';
 	}
-	const validYScales = [30, 40, 50, 60, 80];
-	if (vis.DEFAULT_Y_SCALE && !validYScales.includes(vis.DEFAULT_Y_SCALE)) {
+	if (vis.DEFAULT_Y_SCALE && !VALID_Y_SCALES.includes(vis.DEFAULT_Y_SCALE)) {
 		warnings.push(
-			`DEFAULT_Y_SCALE ${vis.DEFAULT_Y_SCALE} is not valid in v2 (valid: ${validYScales.join(', ')}). Mapped to 80.`
+			`DEFAULT_Y_SCALE ${vis.DEFAULT_Y_SCALE} is not valid in v2 (valid: ${VALID_Y_SCALES.join(', ')}). Mapped to 80.`
 		);
 		vis.DEFAULT_Y_SCALE = 80;
 	}
@@ -298,14 +229,7 @@ export function convertV1ToV2(
 		if (tc?.ENABLED && tc.CONFIG) {
 			v2.TARGET_CUSTOMIZER = {
 				CUSTOMIZABLE_TARGETS: tc.CONFIG.CUSTOMIZABLE_TARGETS ?? [],
-				FILTERS: (tc.CONFIG.FILTERS ?? []).map((f: any) => ({
-					id: f.id,
-					name: f.name,
-					type: f.type,
-					freq: f.freq,
-					q: f.q,
-					...(f.description ? { description: f.description } : {})
-				})),
+				FILTERS: tc.CONFIG.FILTERS ?? [],
 				FILTER_PRESET: tc.CONFIG.FILTER_PRESET ?? [],
 				INITIAL_TARGET_FILTERS: tc.CONFIG.INITIAL_TARGET_FILTERS ?? []
 			};
@@ -338,16 +262,8 @@ export function convertV1ToV2(
 // ── CrinGraph → v2 Conversion ────────────────────────────────────────────────
 
 function parseYScale(val: any): number {
-	if (typeof val === 'number') {
-		const valid = [30, 40, 50, 60, 80];
-		return valid.includes(val) ? val : 50;
-	}
-	if (typeof val === 'string') {
-		if (val === 'crin') return 50;
-		const num = parseInt(val.replace(/[^0-9]/g, ''), 10);
-		if (!isNaN(num) && [30, 40, 50, 60, 80].includes(num)) return num;
-	}
-	return 50;
+	const num = typeof val === 'string' ? parseInt(val.replace(/[^0-9]/g, ''), 10) : val;
+	return VALID_Y_SCALES.includes(num) ? num : 50;
 }
 
 function mapLabelPosition(val: any): string {
@@ -389,20 +305,14 @@ export function convertCrinGraphToV2(crin: Record<string, any>): ConversionResul
 	v2.INITIAL_PANEL = 'graph';
 
 	// NORMALIZATION
-	const normType = crin.default_normalization;
-	if (normType === 'dB') {
-		v2.NORMALIZATION = {
-			TYPE: 'Hz',
-			HZ_VALUE: crin.default_norm_hz ?? 500
-		};
+	v2.NORMALIZATION = {
+		TYPE: 'Hz',
+		HZ_VALUE: crin.default_norm_hz ?? 500
+	};
+	if (crin.default_normalization === 'dB') {
 		warnings.push(
 			'CrinGraph "dB" normalization mapped to v2 "Hz" normalization. You may need to adjust the HZ_VALUE.'
 		);
-	} else {
-		v2.NORMALIZATION = {
-			TYPE: 'Hz',
-			HZ_VALUE: crin.default_norm_hz ?? 500
-		};
 	}
 
 	// VISUALIZATION
@@ -510,7 +420,7 @@ export function convertCrinGraphToV2(crin: Record<string, any>): ConversionResul
 			'#F0E442'
 		],
 		CURVE_COLOR_PALETTE_RANDOMIZE: false,
-		TARGET_TRACE_DASH: crin.targetDashed ? [] : [],
+		TARGET_TRACE_DASH: [],
 		TARGET_TRACE_COLOR: []
 	};
 
@@ -651,16 +561,6 @@ export function prettyPrint(value: any, indent: number): string {
 		if (isSimple && JSON.stringify(value).length < 80) {
 			return '[' + value.map((v) => prettyPrint(v, 0)).join(', ') + ']';
 		}
-		// Check if it's an array of [code, name] pairs (language list)
-		const isLangPairs = value.every(
-			(v) => Array.isArray(v) && v.length === 2 && typeof v[0] === 'string'
-		);
-		if (isLangPairs) {
-			const items = value.map(
-				(v) => `${innerPad}[${prettyPrint(v[0], 0)}, ${prettyPrint(v[1], 0)}]`
-			);
-			return '[\n' + items.join(',\n') + '\n' + pad + ']';
-		}
 		// Complex array
 		const items = value.map((v) => `${innerPad}${prettyPrint(v, indent + 1)}`);
 		return '[\n' + items.join(',\n') + '\n' + pad + ']';
@@ -691,9 +591,6 @@ export function formatKey(key: string): string {
 	return /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(key) ? key : `"${key}"`;
 }
 
-/**
- * Generate a complete v2 config.js string with section comments.
- */
 export function generateV2ConfigString(config: Record<string, any>): string {
 	const sections: string[] = [];
 
@@ -746,7 +643,7 @@ window.GRAPHTOOL_CONFIG = CONFIG;`);
 // ── v2 Parsing & Form-State Conversion ──────────────────────────────────────
 
 /**
- * Parse v2 config.js — same format as v1: `const CONFIG = {...}; window.GRAPHTOOL_CONFIG = CONFIG;`
+ * Parse a v1 or v2 config.js — expects `const CONFIG = {...}; window.GRAPHTOOL_CONFIG = CONFIG;`
  */
 export function parseV2Config(source: string): Record<string, any> {
 	try {
@@ -785,7 +682,6 @@ function toAltText(val: any): string {
 	return '';
 }
 
-/** Convert a raw config i18n-capable field to I18nArrayFormState */
 function toI18nArrayState<T>(val: any): I18nArrayFormState<T> {
 	if (isI18nWrapped(val)) {
 		return {
@@ -800,9 +696,6 @@ function toI18nArrayState<T>(val: any): I18nArrayFormState<T> {
 	return { useI18n: false, items: [], i18n: {} };
 }
 
-/**
- * Convert a parsed v2 config object into ConfigFormState for the editor.
- */
 /** As the app's `defaultSampleDisplay` reads it; `HPTF.DEFAULT_DISPLAY` sets no site-wide default. */
 function legacyDisplayModes(raw: Record<string, any>): string[] | null {
 	return raw.MULTI_SAMPLE?.DEFAULT_DISPLAY === 'all' ? ['avg', 'curves'] : null;
@@ -1129,11 +1022,6 @@ function quotedNumber(value: any): any {
 	return typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
 }
 
-/** Convert I18nArrayFormState back to raw config format (plain array or i18n wrapper) */
-/**
- * `PREFERENCE_BOUND` → form rows. `BOUND_LIST` wins; a legacy `BASE_DF_TARGET_FILE` becomes a
- * single row, matching how the app reads it. An i18n-wrapped name keeps only its default.
- */
 /** A single boolean applies to both layouts; the form always edits the per-layout pair. */
 function toCollapseForm(
 	raw: any,
@@ -1146,6 +1034,10 @@ function toCollapseForm(
 	return { ...fallback };
 }
 
+/**
+ * `PREFERENCE_BOUND` → form rows. `BOUND_LIST` wins; a legacy `BASE_DF_TARGET_FILE` becomes a
+ * single row, matching how the app reads it. An i18n-wrapped name keeps only its default.
+ */
 function toBoundListForm(raw: any, fallback: PreferenceBoundForm[]): PreferenceBoundForm[] {
 	let list: any[] = [];
 	if (!raw) list = fallback;
@@ -1175,12 +1067,9 @@ function fromI18nArrayState<T>(state: I18nArrayFormState<T>): any {
 }
 
 /**
- * The legend's `LABEL` as config.js holds it: a `POSITION` key left empty is left
- * out, so it keeps the default inset (45 in, 21 up or down); a key set, `'0'`
- * included, is kept. An empty `TEXT_SIZE` is left out, so the legend and the
- * pointer readout each keep their own default.
- * A cleared `MAX_ROWS` (a blank number field) is left out too: the default applies.
- * So is a `BACKGROUND_OPACITY` that is cleared or not from 0 to 1.
+ * The legend's `LABEL` as config.js holds it. A blank `POSITION` key, `TEXT_SIZE` or `MAX_ROWS`,
+ * or a `BACKGROUND_OPACITY` not from 0 to 1, is left out so the default applies (see
+ * `DEFAULT_LABEL`); a `POSITION` of `'0'` is kept.
  */
 function legendLabelOut(label: LegendLabelFormState): Record<string, unknown> {
 	const { LOCATION, POSITION, TEXT_SIZE, MAX_ROWS, BACKGROUND_OPACITY, ...rest } = label;
@@ -1202,9 +1091,6 @@ function isOpacity(value: unknown): boolean {
 	return Number.isFinite(n) && n >= 0 && n <= 1;
 }
 
-/**
- * Convert ConfigFormState back to a v2 config.js string.
- */
 export function formStateToConfigString(state: ConfigFormState): string {
 	return generateV2ConfigString(dropOmitted(buildConfig(state), state.OMITTED ?? []));
 }

@@ -265,10 +265,7 @@ class EqCurve {
 		// has no ears to average, so its shared-only pass stands.
 		const { L, R, AVG } = modified;
 		if (perChannel && AVG && L && R) {
-			modified.AVG = {
-				data: L.data.map(([freq, lDb], i) => [freq, (lDb + R.data[i][1]) / 2] as [number, number]),
-				metadata: { ...AVG.metadata }
-			};
+			modified.AVG = FRParser.computeAvgChannel(L, R);
 		}
 		return modified;
 	}

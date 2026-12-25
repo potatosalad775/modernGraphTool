@@ -10,10 +10,8 @@ import type { FRDataObject, PhoneFileVariant } from '#lib/types/data-types.js';
  *   download file names. A repeated suffix reads as authored, with the note that tells the
  *   variant apart ("HD600 Foam (deep insertion)").
  *
- * Both append the suffix conditionally rather than interpolating it: `dispSuffix` is an empty
- * string for any device with no variants (and `null`/`undefined` on a few `updateFRData` paths),
- * so interpolating it unconditionally leaves a trailing space, a double space before the channel
- * tag, or a literal "undefined" in the label.
+ * A device with no variants has an empty `dispSuffix`; both then give the identifier alone, with
+ * no trailing space.
  */
 
 /** A variant as the UI shows it. `note` is set only when `suffix` alone repeats another variant's. */

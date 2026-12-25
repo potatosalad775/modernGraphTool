@@ -1,11 +1,8 @@
 /**
  * Supports Docusaurus-style explicit heading ids: `## Some heading {#custom-id}`.
  *
- * These came across with the migrated content and matter because ~8 in-page
- * links target them (`](#base-path)`, `](#custom-links)`, …). Without this the
- * id would be auto-slugged from the heading text instead — which silently
- * breaks every one of those anchors on the Korean pages, where the heading
- * text is Korean but the anchor is English.
+ * Without this the id is slugged from the heading text, so on Korean pages, where the heading is
+ * Korean and the anchor is English, every link to it breaks.
  *
  * The source keeps the braces escaped (`\{#custom-id\}`) so MDX reads them as
  * text rather than a JS expression. This plugin strips that trailing marker and

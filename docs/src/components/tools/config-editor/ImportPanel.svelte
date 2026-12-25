@@ -4,7 +4,6 @@
 	import { configEditor } from './config-store.svelte';
 	import {
 		parseV2Config,
-		parseV1Config,
 		parseV1Extensions,
 		parseCrinGraphConfig,
 		convertV1ToV2,
@@ -30,9 +29,6 @@
 	let error = $state<string | null>(null);
 	let warnings = $state<string[]>([]);
 	let success = $state<string | null>(null);
-	let fileInput = $state<HTMLInputElement | null>(null);
-
-	let activePlaceholder = $derived(TABS.find((t) => t.id === activeTab)!.placeholder);
 
 	function clearMessages() {
 		error = null;
@@ -40,11 +36,7 @@
 		success = null;
 	}
 
-	/*
-	 * Tabs.Root drives `activeTab` through the binding, so this only has the
-	 * side effect left to do. It takes a `string` because that is what bits-ui
-	 * hands back; the value can only ever be one of the three trigger values.
-	 */
+	/** bits-ui passes a plain `string`; it is always one of the trigger values. */
 	function selectTab(tab: string) {
 		activeTab = tab as ImportTab;
 		clearMessages();
@@ -78,7 +70,7 @@
 			const result =
 				activeTab === 'v1'
 					? convertV1ToV2(
-							parseV1Config(input),
+							parseV2Config(input),
 							v1Extensions.trim() ? parseV1Extensions(v1Extensions) : null
 						)
 					: convertCrinGraphToV2(parseCrinGraphConfig(input));
@@ -103,18 +95,11 @@
 		};
 		reader.readAsText(file);
 		// Reset file input so re-uploading the same file triggers change
-		if (fileInput) fileInput.value = '';
+		e.currentTarget.value = '';
 	}
 </script>
 
-<!--
-	bits-ui Tabs replaces three hand-rolled <button>s. The visible difference is
-	small; the behavioural one is not — the tab strip is now a single tab stop
-	with Left/Right arrow navigation, and each panel is a real `tabpanel` bound
-	to its trigger. The panel holds only the textareas: the action row and the
-	result messages are shared across all three tabs, so duplicating them into
-	every panel would just mean three file inputs racing for one `bind:this`.
--->
+<!-- Each panel holds only its textareas: the action row and messages serve all three tabs. -->
 <Tabs.Root class="ceImportPanel" value={activeTab} onValueChange={selectTab}>
 	<Tabs.List class="ceTabs">
 		{#each TABS as tab (tab.id)}
@@ -126,8 +111,8 @@
 		<Tabs.Content class="ceTabContent" value={tab.id}>
 			<textarea
 				class="ceImportTextarea"
-				placeholder={activePlaceholder}
-				aria-label={activePlaceholder}
+				placeholder={tab.placeholder}
+				aria-label={tab.placeholder}
 				bind:value={input}
 				spellcheck="false"></textarea>
 
@@ -150,13 +135,7 @@
 		<label class="ceImportFileLabel">
 			<Icon name="upload" />
 			Upload file
-			<input
-				bind:this={fileInput}
-				type="file"
-				accept=".js,.txt"
-				class="ceImportFileInput"
-				onchange={handleFileUpload}
-			/>
+			<input type="file" accept=".js,.txt" class="ceImportFileInput" onchange={handleFileUpload} />
 		</label>
 		<button type="button" class="ceBtn" onclick={loadDefaults}>Start Fresh</button>
 	</div>

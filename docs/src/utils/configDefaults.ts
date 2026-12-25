@@ -1,7 +1,4 @@
-/**
- * Default config values for the Config Editor.
- * Mirrors defaults/config.js — the canonical v2 default configuration.
- */
+/** The values the Config Editor starts from and fills gaps with. Not a copy of defaults/config.js. */
 
 export interface ConfigFormState {
 	INITIAL_PHONES: string[];

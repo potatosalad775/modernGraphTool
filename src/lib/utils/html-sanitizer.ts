@@ -95,12 +95,7 @@ function decodeEntities(input: string, { attribute = false } = {}): string {
 					body[1] === 'x' || body[1] === 'X'
 						? Number.parseInt(body.slice(2), 16)
 						: Number.parseInt(body.slice(1), 10);
-				if (!Number.isFinite(code) || code < 0 || code > 0x10ffff) return whole;
-				try {
-					return String.fromCodePoint(code);
-				} catch {
-					return whole;
-				}
+				return code > 0x10ffff ? whole : String.fromCodePoint(code);
 			}
 			if (attribute && !semicolon && input[offset + whole.length] === '=') return whole;
 			return NAMED_ENTITIES[body.toLowerCase()] ?? whole;
@@ -223,13 +218,8 @@ function matchTag(src: string, at: number): ParsedTag | null {
 
 const ATTR_RE = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g;
 
-function unquote(value: string | undefined): string {
-	if (value === undefined) return '';
-	const first = value[0];
-	if ((first === '"' || first === "'") && value.endsWith(first) && value.length >= 2) {
-		return value.slice(1, -1);
-	}
-	return value;
+function unquote(value = ''): string {
+	return /^["']/.test(value) ? value.slice(1, -1) : value;
 }
 
 function buildAttrs(name: string, rawAttrs: string, allowed: readonly string[]): string {
@@ -237,7 +227,6 @@ function buildAttrs(name: string, rawAttrs: string, allowed: readonly string[]):
 	const kept: string[] = [];
 	let href: string | null = null;
 
-	ATTR_RE.lastIndex = 0;
 	let match: RegExpExecArray | null;
 	while ((match = ATTR_RE.exec(rawAttrs)) !== null) {
 		const attr = match[1].toLowerCase();
@@ -391,7 +380,6 @@ export function sanitizeParagraphs(input: string | null | undefined): string[] {
  * well-formed tags with fully escaped attribute values.
  */
 export function stripHtml(input: string | null | undefined): string {
-	if (!input) return '';
 	return decodeEntities(
 		sanitizeHtml(input)
 			.replace(/<(?:br|wbr)\s*\/?>/gi, ' ')

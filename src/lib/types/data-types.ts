@@ -1,8 +1,3 @@
-/**
- * Type definitions for modernGraphTool data structures.
- * Converted from JSDoc typedefs (data-types.js).
- */
-
 // ── Core FR data ──────────────────────────────────────────────────────────────
 
 /** Frequency response data point [frequency_hz, amplitude_db] */
@@ -14,11 +9,9 @@ export type Channel = 'L' | 'R' | 'AVG';
 /** Every main channel in canonical order: left, right, average. */
 export const CHANNELS = ['L', 'R', 'AVG'] as const satisfies readonly Channel[];
 
-/** Channel data containing frequency response measurements */
 export interface ChannelData {
 	data: FRDataPoint[];
 	metadata: {
-		weights?: number[];
 		minFreq: number;
 		maxFreq: number;
 		/** Smoothing already applied (`'1/6'`, `'Var'`, …); absent on raw data. Set by `FRSmoother`. */
@@ -26,7 +19,6 @@ export interface ChannelData {
 	};
 }
 
-/** Raw frequency response data structure from parser */
 export interface ParsedFRData {
 	L?: ChannelData;
 	R?: ChannelData;
@@ -76,14 +68,12 @@ export type SampleDisplayMode = 'avg' | 'curves' | 'fill';
  *  Zero-based to match the keys already present in legacy `?state=` URLs. */
 export type SampleDisplayKey = `sample${number}_${Channel}`;
 
-/** Color scheme for frequency response traces */
 export interface FRColors {
 	L?: string;
 	R?: string;
 	AVG: string;
 }
 
-/** FR data type discriminant */
 export type FRDataType =
 	'phone' | 'target' | 'eq' | 'inserted-phone' | 'inserted-target' | 'inserted-eq';
 
@@ -128,17 +118,9 @@ export interface FRDataObject {
 	_rawData?: RawFRCache;
 }
 
-/** Input metadata for adding FR data */
 export interface FRInputMetadata {
 	dispSuffix?: string;
 	dispChannel?: Channel[];
-}
-
-/** Event data for FR-related events */
-export interface FREventData {
-	uuid: string;
-	identifier: string;
-	type?: FRDataType;
 }
 
 // ── Metadata ──────────────────────────────────────────────────────────────────
@@ -309,14 +291,11 @@ export interface PhoneMetadata {
 	/** Validated operator links — label non-empty, URL scheme already checked. */
 	links?: PhoneLink[];
 	dispSuffix?: string;
-	extensionData?: unknown;
 }
 
-/** Target metadata structure */
 export interface TargetMetadata {
 	identifier: string;
 	files: { files: string }[];
-	extensionData?: unknown;
 }
 
 /** Brand metadata from phone_book.json */
@@ -329,185 +308,6 @@ export interface BrandMetadata {
 export interface TargetManifestEntry {
 	type: string;
 	files: string[];
-}
-
-// ── Validation & Processing ───────────────────────────────────────────────────
-
-/** Validation result for data parsing */
-export interface ValidationResult {
-	isValid: boolean;
-	errors: string[];
-	warnings: string[];
-}
-
-/** Configuration for FR data processing */
-export interface FRProcessingConfig {
-	enableSmoothing: boolean;
-	smoothingFactor: number;
-	enableNormalization: boolean;
-	normalizationFreq: number;
-}
-
-// ── App Config ────────────────────────────────────────────────────────────────
-
-/** Internationalized configuration value with language variants */
-export interface I18nConfigValue {
-	default: unknown;
-	i18n: Record<string, unknown>;
-}
-
-/** Label position fine-tuning */
-export interface LabelPositionConfig {
-	LEFT: string;
-	RIGHT: string;
-	UP: string;
-	DOWN: string;
-}
-
-/** Label configuration for phone/target/baseline labels */
-export interface LabelConfig {
-	LOCATION: 'BOTTOM_LEFT' | 'BOTTOM_RIGHT' | 'TOP_LEFT' | 'TOP_RIGHT';
-	POSITION: LabelPositionConfig;
-	TEXT_SIZE: string;
-	TEXT_WEIGHT: string;
-}
-
-/** The legend's label config: the shared one, plus how many lines it lists. */
-export interface LegendLabelConfig extends LabelConfig {
-	/** Lines the legend lists, every line of every pill counted, before it ends on `+N more`; the first pill always stays. */
-	MAX_ROWS: number;
-	/** How opaque a pill's background is, from 0 (clear) to 1 (solid). */
-	BACKGROUND_OPACITY: number;
-	/** Draw the pills' text larger on a graph under 600px wide, at least 9px on screen. Off by default: a phone's legend then has a desktop's proportions. */
-	ENLARGE_ON_PHONE: boolean;
-}
-
-/** Normalization configuration */
-export interface NormalizationConfig {
-	TYPE: 'Hz' | 'Avg';
-	HZ_VALUE: number;
-}
-
-/** Visualization configuration */
-export interface VisualizationConfig {
-	DEFAULT_Y_SCALE: 30 | 40 | 50 | 60 | 80;
-	LABEL: LegendLabelConfig;
-	BASELINE_LABEL: LabelConfig;
-	RIG_DESCRIPTION: string;
-}
-
-/** Target interface configuration */
-export interface TargetInterfaceConfig {
-	ALLOW_MULTIPLE_LINE_PER_TYPE: boolean;
-	OMIT_TARGET_SUFFIX: boolean;
-	/** One value for every device, or one per layout (mobile = the `< 1000px` UI). */
-	COLLAPSE_TARGET_LIST_ON_INITIAL: boolean | { DESKTOP?: boolean; MOBILE?: boolean };
-}
-
-/** Interface configuration */
-export interface InterfaceConfig {
-	PREFERRED_DARK_MODE_THEME: 'light' | 'dark' | 'system';
-	ALLOW_REMOVING_PHONE_FROM_SELECTOR: boolean;
-	SWITCH_PHONE_PANEL_ON_BRAND_CLICK: boolean;
-	TARGET: TargetInterfaceConfig;
-	HIDE_DEV_DONATE_BUTTON: boolean;
-}
-
-/** URL configuration */
-export interface URLConfig {
-	AUTO_UPDATE_URL: boolean;
-	COMPRESS_URL: boolean;
-}
-
-/** Language configuration */
-export interface LanguageConfig {
-	LANGUAGE_LIST: [string, string][];
-	ENABLE_I18N: boolean;
-	ENABLE_SYSTEM_LANG_DETECTION: boolean;
-}
-
-/** Path configuration */
-export interface PathConfig {
-	PHONE_MEASUREMENT: string;
-	TARGET_MEASUREMENT: string;
-	PHONE_BOOK: string;
-}
-
-/** Watermark configuration item */
-export interface WatermarkConfig {
-	TYPE: 'TEXT' | 'IMAGE';
-	CONTENT: string | string[];
-	LOCATION: 'BOTTOM_LEFT' | 'BOTTOM_RIGHT' | 'TOP_LEFT' | 'TOP_RIGHT';
-	SIZE: string;
-	FONT_FAMILY?: string;
-	FONT_WEIGHT?: string;
-	COLOR?: string;
-	OPACITY: string;
-	POSITION?: LabelPositionConfig;
-}
-
-/** Topbar title configuration */
-export interface TopbarTitleConfig {
-	TYPE: 'TEXT' | 'IMAGE' | 'HTML';
-	CONTENT: string;
-	/** The site's name as text, for an IMAGE or HTML title. May be i18n-wrapped. */
-	ALT?: string | I18nConfigValue;
-}
-
-/** Topbar link configuration */
-export interface TopbarLinkConfig {
-	TITLE: string;
-	URL: string;
-}
-
-/** Topbar configuration */
-export interface TopbarConfig {
-	TITLE: TopbarTitleConfig;
-	LINK_LIST: TopbarLinkConfig[] | I18nConfigValue;
-}
-
-/** Description configuration item */
-export interface DescriptionConfig {
-	TYPE: 'TEXT' | 'HTML' | 'IMAGE';
-	CONTENT: string;
-}
-
-/** Sample-set configuration */
-export interface SamplesConfig {
-	/** Site-wide default run count when a variant declares no sample set. */
-	DEFAULT_COUNT?: number;
-	/** Site-wide default display set when a sample set declares none. */
-	DEFAULT_DISPLAY?: SampleDisplayMode[];
-	/** Opacity of the deviation fill area (0-1) */
-	FILL_OPACITY?: number;
-}
-
-/** The `MULTI_SAMPLE` section, which `SAMPLES` superseded. */
-export interface MultiSampleConfig {
-	/** Default display mode: 'average' shows only averaged trace, 'all' shows all samples */
-	DEFAULT_DISPLAY: 'average' | 'all';
-}
-
-/** The `HPTF` section, which `SAMPLES` superseded. */
-export interface HpTFConfig {
-	/** Default display mode for HpTF items */
-	DEFAULT_DISPLAY: 'fill' | 'fill+curves' | 'curves' | 'none';
-	/** Opacity of the deviation fill area (0-1) */
-	FILL_OPACITY: number;
-}
-
-/** Per-curve download button configuration */
-export interface DownloadConfig {
-	ENABLED: boolean;
-}
-
-/** Trace styling configuration */
-export interface TraceStylingConfig {
-	PHONE_TRACE_THICKNESS: number;
-	TARGET_TRACE_THICKNESS: number;
-	TARGET_TRACE_DASH: { name: string; dash: string }[];
-	/** A target's starting color, by name: `#hex`, `oklch(L C H)`, `rgb()`, `hsl()` or a color name. */
-	TARGET_TRACE_COLOR?: { name: string; color: string }[];
 }
 
 /**
@@ -552,77 +352,10 @@ export interface RankingSourceConfig {
 	ROW_FILTER?: { FIELD: string; VALUES: string[] };
 }
 
-/**
- * Ranking display in the device list, and the link out to a ranking page.
- *
- * Two independent halves, and the smaller one is the common case: `URL` alone
- * turns the score already in `phone_book.json` into a link to wherever the
- * operator keeps their rankings — a spreadsheet, a blog, anything. Reading the
- * ranks *from* a published sheet is the opt-in half, and needs either
- * `CONFIG_URL` (squigRanking) or `SOURCE` (any CSV).
- */
-export interface RankingConfig {
-	/**
-	 * Link template for the rank indicator. Placeholders: `{type}`, `{brand}`,
-	 * `{model}`, `{slug}`, `{fullName}`. A template with no placeholder is used
-	 * verbatim. Empty or unset leaves the rank display-only.
-	 */
-	URL?: string;
-	/**
-	 * Which squigRanking `types` entry this deploy measures — `'earphone'`,
-	 * `'headphone'`, whatever the ranking config declares. Selects the sheet when
-	 * the ranking config has several, and fills `{type}` in `URL`.
-	 */
-	TYPE?: string;
-	/**
-	 * URL of a squigRanking `ranking-config.js`. Loaded as a plain script, exactly
-	 * as the ranking page loads it, and read for the sheet URL, the rank column
-	 * and its scale — so grades are defined once, on the ranking page.
-	 */
-	CONFIG_URL?: string;
-	/** A ranking sheet declared inline instead. Ignored when `CONFIG_URL` resolves. */
-	SOURCE?: RankingSourceConfig;
-	/**
-	 * How a rank renders. `'auto'` picks a badge when the scale describes the
-	 * value, stars for a bare 0-5 number, and plain text otherwise.
-	 */
-	DISPLAY?: 'auto' | 'badge' | 'stars' | 'text';
-	/**
-	 * Row matching strictness. `'strict'` (default) accepts only an exact brand
-	 * and model match, before and after punctuation is stripped. `'loose'` adds
-	 * substring passes, which match more devices and mismatch more of them.
-	 */
-	MATCH?: 'strict' | 'loose';
-	/** Seconds a fetched sheet is reused before it is refetched. Default 900. */
-	CACHE_TTL?: number;
-}
-
-/** Main application configuration (window.GRAPHTOOL_CONFIG) */
-export interface AppConfig {
-	SQUIGLINK?: import('./squiglink-types').SquiglinkConfig;
-	INITIAL_PHONES: string[];
-	INITIAL_TARGETS: string[];
-	INITIAL_PANEL: 'phone' | 'graph' | 'misc';
-	NORMALIZATION: NormalizationConfig;
-	VISUALIZATION: VisualizationConfig;
-	INTERFACE: InterfaceConfig;
-	URL: URLConfig;
-	RANKING?: RankingConfig;
-	/** @deprecated Read as a fallback for `RANKING.URL`. */
-	RANKING_URL?: string;
-	LANGUAGE: LanguageConfig;
-	PATH: PathConfig;
-	WATERMARK: WatermarkConfig[];
-	TARGET_MANIFEST: TargetManifestEntry[] | I18nConfigValue;
-	TRACE_STYLING: TraceStylingConfig;
-	SAMPLES?: SamplesConfig;
-	DOWNLOAD?: DownloadConfig;
-	/** @deprecated Read as a fallback for `SAMPLES.DEFAULT_DISPLAY`. */
-	MULTI_SAMPLE?: MultiSampleConfig;
-	/** @deprecated Read as a fallback for `SAMPLES.DEFAULT_DISPLAY` / `SAMPLES.FILL_OPACITY`. */
-	HPTF?: HpTFConfig;
-	TOPBAR: TopbarConfig;
-	DESCRIPTION: DescriptionConfig[] | I18nConfigValue;
+/** Description configuration item */
+export interface DescriptionConfig {
+	TYPE: 'TEXT' | 'HTML' | 'IMAGE';
+	CONTENT: string;
 }
 
 /** How the baseline curve is subtracted from the others. */

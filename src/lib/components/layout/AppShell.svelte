@@ -136,7 +136,7 @@
 	});
 
 	function disableIOSZoom() {
-		const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+		const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
 		if (!isIOS) return;
 		const meta = document.querySelector('meta[name=viewport]');
 		if (!meta) return;

@@ -23,7 +23,7 @@
 	import GraphContainer from '#lib/components/graph/GraphContainer.svelte';
 	import GraphToolbar from '#lib/components/controls/GraphToolbar.svelte';
 	import { menuStore } from '#lib/stores/menu-store.svelte.js';
-	import DevicePanel from '#lib/components/panels/DevicePanel.svelte';
+	import PhoneSelector from '#lib/components/controls/PhoneSelector.svelte';
 	import GraphPanel from '#lib/components/panels/GraphPanel.svelte';
 	import { loadEqualizerPanel, preloadEqualizerPanel } from '#lib/components/panels/lazy-panels.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -317,7 +317,7 @@
 							out:flyOrFade={{ x: menuStore.slideDirection * -60, duration: MOTION_FAST }}
 						>
 							{#if menuStore.currentPanel === 'device'}
-								<DevicePanel />
+								<PhoneSelector />
 							{:else if menuStore.currentPanel === 'graph'}
 								<GraphPanel />
 							{:else if menuStore.currentPanel === 'equalizer'}
@@ -368,7 +368,7 @@
 							out:flyOrFade={{ x: menuStore.slideDirection * -60, duration: MOTION_FAST }}
 						>
 							{#if menuStore.currentPanel === 'device'}
-								<DevicePanel />
+								<PhoneSelector />
 							{:else if menuStore.currentPanel === 'graph'}
 								<GraphPanel />
 							{:else if menuStore.currentPanel === 'equalizer'}

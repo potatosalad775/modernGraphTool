@@ -31,6 +31,7 @@ import {
 } from '@potatosalad775/eqcaps-device-bridge/browser';
 import * as m from '#lib/paraglide/messages.js';
 import { eqcapsClient } from '#lib/services/eqcaps-client.js';
+import { labelOf } from './device-eqs.js';
 import type { DeviceCandidate, DeviceConnection, ProfileSource, ReopenWait } from './types.js';
 
 export type BridgeConnectionType = 'hid' | 'serial' | 'ble';
@@ -55,17 +56,12 @@ export type ConnectResult =
 	  }
 	| { kind: 'unsupported'; identity: DeviceIdentity };
 
-function entryLabel(e: Pick<IndexEntry, 'brand' | 'model' | 'engine'>): string {
-	const name = `${e.brand} ${e.model}`;
-	return e.engine ? `${name} · ${e.engine}` : name;
-}
-
 /**
  * Labels for the profiles a tie offers. Profiles that only the firmware tells apart share a brand
  * and model, so a label that would repeat says which firmware its profile is for.
  */
 function candidateLabels(entries: IndexEntry[]): string[] {
-	const labels = entries.map(entryLabel);
+	const labels = entries.map((e) => labelOf({ device: e, engine: e.engine }));
 	return entries.map((e, i) => {
 		const fw = e.match?.firmware;
 		if (!fw || labels.indexOf(labels[i]) === labels.lastIndexOf(labels[i])) return labels[i];
@@ -163,14 +159,15 @@ async function resolve(
 	});
 	if (!chosen || choice.source === 'guess') return guessed(fallbackName);
 	const profile = await eqcapsClient().loadProfile(chosen.id);
+	const name = labelOf({ device: chosen, engine: chosen.engine });
 	// Index reachable, profile not: drive it on its protocol with the protocol's own limits.
-	if (!profile) return guessed(entryLabel(chosen));
+	if (!profile) return guessed(name);
 	return {
 		protocol,
 		profile,
 		profileSource: chosen.group ? 'group' : 'device',
 		profileId: chosen.id,
-		name: entryLabel(chosen)
+		name
 	};
 }
 

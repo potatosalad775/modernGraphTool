@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import FRParser from './fr-parser.js';
 import type { ChannelData, FRDataPoint } from '#lib/types/data-types.js';
 
@@ -503,6 +503,52 @@ describe('FRParser', () => {
 					files: [{ suffix: '', fullName: 'B N', fileName: 'N' }]
 				})
 			).rejects.toThrow(/neither sample files nor an L\/R pair/);
+		});
+
+		describe('with files on the server', () => {
+			const realFetch = globalThis.fetch;
+			let served: string[];
+
+			beforeEach(() => {
+				served = [];
+				globalThis.fetch = vi.fn(async (url: string | URL | Request) => {
+					const name = String(url);
+					return served.some((f) => name.endsWith(f))
+						? new Response(`20\t${name.includes('Foam') ? 70 : 80}\n`)
+						: new Response('', { status: 404 });
+				}) as unknown as typeof fetch;
+			});
+
+			afterEach(() => {
+				globalThis.fetch = realFetch;
+			});
+
+			const pair = (name: string, suffix: string) => ({
+				suffix,
+				fullName: `B ${name}`,
+				fileName: name,
+				files: { L: `${name} L.txt`, R: `${name} R.txt` }
+			});
+			const phone = {
+				brand: 'B',
+				name: 'X',
+				identifier: 'B X',
+				files: [pair('X Foam', 'Foam'), pair('X Stock', '')]
+			};
+
+			it('throws when no file of the variant loads', async () => {
+				await expect(FRParser.getFRDataFromMetadata('phone', phone)).rejects.toThrow(
+					'X Foam L.txt'
+				);
+			});
+
+			it('loads the unsuffixed variant for an empty suffix, wherever it is listed', async () => {
+				served = ['X Foam L.txt', 'X Stock L.txt'];
+				const stock = await FRParser.getFRDataFromMetadata('phone', phone, '');
+				expect(stock.L!.data[0][1]).toBeCloseTo(80, 5);
+				const first = await FRParser.getFRDataFromMetadata('phone', phone);
+				expect(first.L!.data[0][1]).toBeCloseTo(70, 5);
+			});
 		});
 	});
 });

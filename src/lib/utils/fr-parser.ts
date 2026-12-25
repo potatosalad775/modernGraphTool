@@ -6,6 +6,7 @@ import type {
 	ChannelData,
 	ParsedFRData,
 	PhoneFileReference,
+	PhoneFileVariant,
 	PhoneMetadata,
 	TargetMetadata,
 	SampleData,
@@ -78,23 +79,24 @@ const FRParser = {
 	},
 
 	/**
-	 * Get frequency response data from metadata
+	 * The variant with `suffix`, or the first one when none is asked for. `''` falls back to the
+	 * first one too: it is also what an item without a suffix, such as a target, carries.
 	 */
+	_findVariant(files: PhoneFileVariant[], suffix: string | undefined): PhoneFileVariant {
+		const variant =
+			files.find((file) => file.suffix === suffix) ?? (suffix ? undefined : files.at(0));
+		if (!variant) throw new Error(`No file found with suffix: ${suffix}`);
+		return variant;
+	},
+
+	/** Get the data of the variant `_findVariant` picks. */
 	async getFRDataFromMetadata(
 		sourceType: FRDataType,
 		metaData: PhoneMetadata | TargetMetadata | undefined,
-		suffix = ''
+		suffix?: string
 	): Promise<FRParseResult> {
 		try {
-			const phoneMetaData = metaData as PhoneMetadata;
-			const variant =
-				suffix === ''
-					? phoneMetaData.files[0]
-					: phoneMetaData.files.find((file) => file.suffix === suffix);
-
-			if (!variant) {
-				throw new Error(`No file found with suffix: ${suffix}`);
-			}
+			const variant = this._findVariant((metaData as PhoneMetadata).files, suffix);
 
 			// Sample-set path: fetch every run, and use their mean as the main channels
 			if (variant.sampleFiles?.length) {
@@ -155,7 +157,7 @@ const FRParser = {
 					this._fetchChannel('phone', fileRef.L),
 					this._fetchChannel('phone', fileRef.R)
 				]);
-				// If the primary pair 404s, try the unnumbered fallback (e.g. "Foo L.txt"
+				// If the primary pair is missing, try the unnumbered fallback (e.g. "Foo L.txt"
 				// when "Foo L1.txt" doesn't exist). Only sample index 0 carries a fallback.
 				if (!left && !right && fileRef.fallback) {
 					[left, right] = await Promise.all([
@@ -271,8 +273,6 @@ const FRParser = {
 	},
 
 	/**
-	 * Fetch raw frequency response text data from a file
-	/**
 	 * One measurement file, parsed, or null when it is missing. A server may answer a missing file
 	 * with a page and a 200, as the bundled .htaccess does, so text without a data point is missing.
 	 */
@@ -283,6 +283,8 @@ const FRParser = {
 		return channel.data.length > 0 ? channel : null;
 	},
 
+	/**
+	 * Fetch raw frequency response text data from a file
 	 */
 	async _fetchFRTextData(sourceType: string, fileName: string): Promise<string | null> {
 		const phonePath = getConfigValue('PATH.PHONE_MEASUREMENT') as string;

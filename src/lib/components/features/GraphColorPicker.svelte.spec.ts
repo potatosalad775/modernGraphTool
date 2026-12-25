@@ -12,7 +12,7 @@ import { page } from 'vitest/browser';
 import GraphColorPicker from './GraphColorPicker.svelte';
 import { dataProvider } from '#lib/services/data-provider.svelte.js';
 import { frStore } from '#lib/stores/fr-store.svelte.js';
-import { parseOklch, oklchToHex, readableLightnessBand } from '#lib/utils/curve-palette.js';
+import { parseOklch, readableLightnessBand } from '#lib/utils/curve-palette.js';
 import type { FRDataObject } from '#lib/types/data-types.js';
 
 function makeItem(overrides: Partial<FRDataObject> = {}): FRDataObject {

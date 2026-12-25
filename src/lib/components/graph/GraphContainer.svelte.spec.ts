@@ -275,16 +275,6 @@ describe('GraphContainer legend', () => {
 		const heads = (pill: Element) => [
 			...pill.querySelectorAll<SVGTextElement>('.fr-graph-label-head')
 		];
-		/** The groups as they read: each one's name, then its words. */
-		const groups = (pill: Element) => {
-			const read: string[][] = [];
-			for (const text of pill.querySelectorAll('text')) {
-				if (text.classList.contains('fr-graph-label-head')) read.push([text.textContent]);
-				else if (text.classList.contains('fr-graph-label-word'))
-					read.at(-1)?.push(text.textContent);
-			}
-			return read;
-		};
 
 		it('groups its curves by run on two channels or more, every curve with its sample', async () => {
 			const pill = await pick(['sample0_L', 'sample0_R', 'sample1_L', 'sample1_AVG']);
@@ -320,8 +310,6 @@ describe('GraphContainer legend', () => {
 				expect(word.getAttribute('y')).toBe(head.getAttribute('y'));
 			}
 		});
-
-
 	});
 
 	it('leaves a target neutral, its dashed sample after its name', async () => {

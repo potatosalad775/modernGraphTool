@@ -134,7 +134,7 @@ describe('GraphEngine', () => {
 
 		it('builds a y-scale centred on 0 dB and inverted for screen coordinates', () => {
 			const { yScale } = graphEngine.getScales();
-			const half = graphEngine.getYScale() / 2;
+			const half = graphEngine.yScaleValue / 2;
 			expect(yScale.domain()).toEqual([-half, half]);
 			expect(yScale(10)).toBeLessThan(yScale(-10));
 		});
@@ -617,7 +617,7 @@ describe('GraphEngine', () => {
 	describe('updateYScale', () => {
 		it('rescales the domain around the new span', () => {
 			graphEngine.updateYScale('30');
-			expect(graphEngine.getYScale()).toBe(30);
+			expect(graphEngine.yScaleValue).toBe(30);
 			expect(graphEngine.getScales().yScale.domain()).toEqual([-15, 15]);
 			expect(graphStore.yScale).toBe(30);
 		});

@@ -51,7 +51,6 @@ describe('MiscPanel', () => {
 	// ── Theme ────────────────────────────────────────────────────────────────
 
 	describe('theme toggle', () => {
-
 		it('says so while the theme follows the system', async () => {
 			settingsStore.followsSystem = true;
 			await render(MiscPanel);

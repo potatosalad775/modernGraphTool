@@ -67,9 +67,9 @@
 	 * its partner (min never above max), and the box is then re-synced with what was stored — the
 	 * `value` attribute alone wouldn't redraw when the stored number is unchanged.
 	 */
-	function commitRange(e: Event, key: RangeKey) {
+	function commitRange(e: Event, key: AutoEqRangeKey) {
 		const input = e.currentTarget as HTMLInputElement;
-		const f = RANGE_FIELDS[key];
+		const f = AUTOEQ_RANGE_FIELDS[key];
 		const partner = settingsStore.autoEqOptions[f.partner];
 		const isMin = key.endsWith('Min');
 		const v = parseBounded(
@@ -91,15 +91,15 @@
 	);
 </script>
 
-{#snippet rangeBound(key: RangeKey)}
+{#snippet rangeBound(key: AutoEqRangeKey)}
 	<span id="{uid}-{key}" class="text-xs text-muted">
 		{key.endsWith('Min') ? m.equalizer_autoeq_min() : m.equalizer_autoeq_max()}
 	</span>
 	{@render rangeInput(key)}
 {/snippet}
 
-{#snippet rangeInput(key: RangeKey)}
-	{const f = $derived(RANGE_FIELDS[key])}
+{#snippet rangeInput(key: AutoEqRangeKey)}
+	{const f = $derived(AUTOEQ_RANGE_FIELDS[key])}
 	<!-- Named by its group's legend plus its own Min / Max label: "Frequency Range Min". -->
 	<NumberField
 		size="xs"
@@ -128,7 +128,7 @@
 						class="flex-1"
 						label={m.equalizer_autoeq_fit_mode()}
 						options={fitOptions}
-						value={opts.exactMatch ? 'exact' : 'autoeq'}
+						value={settingsStore.autoEqOptions.exactMatch ? 'exact' : 'autoeq'}
 						onValueChange={(mode) => (settingsStore.autoEqOptions.exactMatch = mode === 'exact')}
 					/>
 					<InfoPopover label={m.equalizer_autoeq_fit_help()} align="end">

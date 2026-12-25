@@ -318,7 +318,7 @@ describe('PhoneSelector', () => {
 				'truthear -max, aria',
 				['Moondrop Aria', 'Truthear Zero', 'Truthear Prodigy', 'Truthear Nozzle -6dB Bass']
 			],
-			['zzz', []],
+			['zzz', []]
 		];
 
 		it.each(CASES)('lists the same devices and brands for %j', async (query, expected) => {

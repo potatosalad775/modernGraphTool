@@ -85,8 +85,6 @@ export default function defaultsPlugin(): Plugin {
 			order: 'post',
 			async handler() {
 				const distDir = path.resolve(defaultsDir, '..', 'dist');
-				// Only run after adapter-static has written dist/index.html
-				if (!fs.existsSync(path.join(distDir, 'index.html'))) return;
 				copyDir(defaultsDir, distDir);
 			}
 		}

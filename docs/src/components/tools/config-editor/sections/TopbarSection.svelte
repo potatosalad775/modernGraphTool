@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AddButton from '../../shared/AddButton.svelte';
 	import Icon from '../../shared/Icon.svelte';
 	import { configEditor } from '../config-store.svelte';
 	import AccordionSection from '../shared/AccordionSection.svelte';
@@ -41,10 +42,7 @@
 				</div>
 			{/each}
 		</div>
-		<button type="button" class="ceArrayAddBtn" onclick={() => items.push({ TITLE: '', URL: '' })}>
-			<Icon name="plus" />
-			Add link
-		</button>
+		<AddButton label="Add link" onclick={() => items.push({ TITLE: '', URL: '' })} />
 	</div>
 {/snippet}
 

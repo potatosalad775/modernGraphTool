@@ -1,5 +1,6 @@
 <script lang="ts">
-	import Icon from '../../shared/Icon.svelte';
+	import CardHeader from '../shared/CardHeader.svelte';
+	import AddButton from '../../shared/AddButton.svelte';
 	import { configEditor } from '../config-store.svelte';
 	import AccordionSection from '../shared/AccordionSection.svelte';
 	import Checkbox from '../../shared/Checkbox.svelte';
@@ -26,16 +27,10 @@
 		<div class="ceSubSectionTitle">Bounds</div>
 		{#each bounds as b, i (i)}
 			<div class="ceCard">
-				<div class="ceCardHeader">
-					<span class="ceCardTitle">{b.name || b.target || `Bound #${i + 1}`}</span>
-					<button
-						type="button"
-						class="ceBtn ceBtnSmall ceBtnDanger"
-						onclick={() => bounds.splice(i, 1)}
-					>
-						Remove
-					</button>
-				</div>
+				<CardHeader
+					title={b.name || b.target || `Bound #${i + 1}`}
+					onRemove={() => bounds.splice(i, 1)}
+				/>
 				<div class="ceCardGrid">
 					<div class="ceFieldGroup">
 						<label class="ceLabel" for="{id}-b{i}-target">Base Target</label>
@@ -89,14 +84,10 @@
 				</div>
 			</div>
 		{/each}
-		<button
-			type="button"
-			class="ceArrayAddBtn"
+		<AddButton
+			label="Add bound"
 			onclick={() => bounds.push({ name: '', target: '', upper: '', lower: '' })}
-		>
-			<Icon name="plus" />
-			Add bound
-		</button>
+		/>
 	</div>
 
 	<div class="ceCardGrid">

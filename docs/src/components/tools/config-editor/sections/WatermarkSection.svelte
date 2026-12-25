@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Icon from '../../shared/Icon.svelte';
+	import AddButton from '../../shared/AddButton.svelte';
 	import { configEditor } from '../config-store.svelte';
 	import AccordionSection from '../shared/AccordionSection.svelte';
 	import WatermarkItemEditor from './WatermarkItemEditor.svelte';
@@ -32,8 +32,5 @@
 			onRemove={() => watermarks.splice(i, 1)}
 		/>
 	{/each}
-	<button type="button" class="ceArrayAddBtn" onclick={addItem}>
-		<Icon name="plus" />
-		Add watermark
-	</button>
+	<AddButton label="Add watermark" onclick={addItem} />
 </AccordionSection>

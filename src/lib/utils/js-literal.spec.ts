@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { extractDeclaredLiteral, readJsLiteral, JsLiteralError } from './js-literal.js';
 
-const read = (src: string) => readJsLiteral(src).value;
+const read = (src: string) => readJsLiteral(src);
 
 // Shaped like the live squig.link scripts: single-quoted keys and values, `\'` escapes inside a
 // `url("data:…")` value, a block of legacy CrinGraph code after the literal.
@@ -92,13 +92,8 @@ describe('readJsLiteral — what it accepts', () => {
 		expect(read('{ a: 1, a: 2 }')).toEqual({ a: 2 });
 	});
 
-	it('returns where the literal ended, and ignores what follows', () => {
-		const src = "[1, 2]; document.querySelector('#x').click();";
-		expect(readJsLiteral(src)).toEqual({ value: [1, 2], end: 6 });
-	});
-
 	it('starts from the given index', () => {
-		expect(readJsLiteral('let x = {a: 1}', 8).value).toEqual({ a: 1 });
+		expect(readJsLiteral('let x = {a: 1}', 8)).toEqual({ a: 1 });
 	});
 });
 

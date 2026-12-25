@@ -1,5 +1,6 @@
 <script lang="ts">
-	import Icon from '../../shared/Icon.svelte';
+	import CardHeader from '../shared/CardHeader.svelte';
+	import AddButton from '../../shared/AddButton.svelte';
 	import { configEditor } from '../config-store.svelte';
 	import AccordionSection from '../shared/AccordionSection.svelte';
 	import I18nWrapper from '../shared/I18nWrapper.svelte';
@@ -12,16 +13,7 @@
 	<div>
 		{#each items as item, i (i)}
 			<div class="ceCard">
-				<div class="ceCardHeader">
-					<span class="ceCardTitle">Item #{i + 1}</span>
-					<button
-						type="button"
-						class="ceBtn ceBtnSmall ceBtnDanger"
-						onclick={() => items.splice(i, 1)}
-					>
-						Remove
-					</button>
-				</div>
+				<CardHeader title="Item #{i + 1}" onRemove={() => items.splice(i, 1)} />
 				<div class="ceCardGrid">
 					<div class="ceFieldGroup">
 						<label class="ceLabel" for="desc-{lang}-{i}-type">Type</label>
@@ -52,14 +44,10 @@
 				</div>
 			</div>
 		{/each}
-		<button
-			type="button"
-			class="ceArrayAddBtn"
+		<AddButton
+			label="Add description item"
 			onclick={() => items.push({ TYPE: 'HTML', CONTENT: '' })}
-		>
-			<Icon name="plus" />
-			Add description item
-		</button>
+		/>
 	</div>
 {/snippet}
 

@@ -1,8 +1,9 @@
 <script lang="ts">
 	// Styles come from `src/styles/tools.css`, imported by the .astro page.
 	import { phoneBook } from './phone-book-store.svelte';
+	import { serializePhoneBook } from '../../../utils/phoneBookConverter';
 	import ImportPanel from './ImportPanel.svelte';
-	import ExportBar from './ExportBar.svelte';
+	import ExportBar from '../shared/ExportBar.svelte';
 	import BrandList from './BrandList.svelte';
 	import BrandEditor from './BrandEditor.svelte';
 
@@ -26,5 +27,9 @@
 			<BrandEditor brand={selectedBrand} />
 		{/key}
 	</div>
-	<ExportBar />
+	<ExportBar
+		output={serializePhoneBook(phoneBook.book)}
+		filename="phone_book.json"
+		type="application/json"
+	/>
 </div>

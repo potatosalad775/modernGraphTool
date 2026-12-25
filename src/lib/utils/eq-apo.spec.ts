@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import type { EQFilter } from './equalizer.js';
+import type { CompleteBand } from './equalizer.js';
 import { formatApoFilters, parseApoConfig } from './eq-apo.js';
 
 const parseApoFilters = (text: string) => parseApoConfig(text).filters;
 
-function band(over: Partial<EQFilter> = {}): EQFilter {
+function band(over: Partial<CompleteBand> = {}): CompleteBand {
 	return { enabled: true, type: 'PK', freq: 100, q: 1, gain: 3, ...over };
 }
 
@@ -243,16 +243,11 @@ describe('formatApoFilters', () => {
 		expect(text).toContain('Channel: L');
 		expect(text).not.toContain('Channel: R');
 	});
-
-	it('drops incomplete bands', () => {
-		const text = formatApoFilters([band({ freq: null }), band({ freq: 100 })], 0);
-		expect(text.match(/Filter/g)).toHaveLength(1);
-	});
 });
 
 describe('round trip', () => {
 	it('preserves buckets, enablement and values through format → parse', () => {
-		const original: EQFilter[] = [
+		const original: CompleteBand[] = [
 			band({ freq: 105, gain: -3.2, q: 1.41 }),
 			band({ freq: 2400, gain: 2, q: 0.9, type: 'LSQ' }),
 			band({ freq: 6800, gain: -1.4, q: 2, channel: 'L' }),

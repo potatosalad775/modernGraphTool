@@ -13,7 +13,6 @@ import {
 	randomizeInputs,
 	worstLightPairings,
 	BASE_LIGHTNESS_LIGHT_RANGE,
-	BASE_LIGHTNESS_DARK_RANGE,
 	DEFAULT_INPUTS,
 	DEFAULT_BASE_SATURATION,
 	ROLES,
@@ -214,12 +213,6 @@ describe('base lightness', () => {
 			expect(dark.baseContent.l).toBeGreaterThan(dark.base100.l);
 			expect(dark.base100.l).toBeGreaterThan(dark.base300.l);
 		}
-	});
-
-	it('clamps out-of-range requests into the published slider bounds', () => {
-		const { light, dark } = generateBaseScale(248, 0.3, 5, -5);
-		expect(light.base100.l).toBe(BASE_LIGHTNESS_LIGHT_RANGE[1]);
-		expect(dark.base100.l).toBe(BASE_LIGHTNESS_DARK_RANGE[0]);
 	});
 
 	it('lets a darker light surface hold more chroma than a near-white one', () => {

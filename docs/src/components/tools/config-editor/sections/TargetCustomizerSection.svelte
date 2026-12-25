@@ -1,5 +1,6 @@
 <script lang="ts">
-	import Icon from '../../shared/Icon.svelte';
+	import CardHeader from '../shared/CardHeader.svelte';
+	import AddButton from '../../shared/AddButton.svelte';
 	import { configEditor } from '../config-store.svelte';
 	import AccordionSection from '../shared/AccordionSection.svelte';
 	import FilterListEditor from '../shared/FilterListEditor.svelte';
@@ -81,16 +82,10 @@
 		<div class="ceSubSectionTitle">Filter Presets</div>
 		{#each tc.FILTER_PRESET as p, i (i)}
 			<div class="ceCard">
-				<div class="ceCardHeader">
-					<span class="ceCardTitle">{p.name || `Preset #${i + 1}`}</span>
-					<button
-						type="button"
-						class="ceBtn ceBtnSmall ceBtnDanger"
-						onclick={() => tc.FILTER_PRESET.splice(i, 1)}
-					>
-						Remove
-					</button>
-				</div>
+				<CardHeader
+					title={p.name || `Preset #${i + 1}`}
+					onRemove={() => tc.FILTER_PRESET.splice(i, 1)}
+				/>
 				<div class="ceFieldGroup">
 					<label class="ceLabel" for="{id}-p{i}-name">Name</label>
 					<input
@@ -107,30 +102,17 @@
 				</div>
 			</div>
 		{/each}
-		<button
-			type="button"
-			class="ceArrayAddBtn"
-			onclick={() => tc.FILTER_PRESET.push({ name: '', filter: {} })}
-		>
-			<Icon name="plus" />
-			Add preset
-		</button>
+		<AddButton label="Add preset" onclick={() => tc.FILTER_PRESET.push({ name: '', filter: {} })} />
 	</div>
 
 	<div class="ceSubSection">
 		<div class="ceSubSectionTitle">Initial Target Filters</div>
 		{#each tc.INITIAL_TARGET_FILTERS as entry, i (i)}
 			<div class="ceCard">
-				<div class="ceCardHeader">
-					<span class="ceCardTitle">{entry.name || `Entry #${i + 1}`}</span>
-					<button
-						type="button"
-						class="ceBtn ceBtnSmall ceBtnDanger"
-						onclick={() => tc.INITIAL_TARGET_FILTERS.splice(i, 1)}
-					>
-						Remove
-					</button>
-				</div>
+				<CardHeader
+					title={entry.name || `Entry #${i + 1}`}
+					onRemove={() => tc.INITIAL_TARGET_FILTERS.splice(i, 1)}
+				/>
 				<div class="ceFieldGroup">
 					<label class="ceLabel" for="{id}-i{i}-name">Target Name</label>
 					<input
@@ -147,13 +129,9 @@
 				</div>
 			</div>
 		{/each}
-		<button
-			type="button"
-			class="ceArrayAddBtn"
+		<AddButton
+			label="Add initial filter"
 			onclick={() => tc.INITIAL_TARGET_FILTERS.push({ name: '', filter: {} })}
-		>
-			<Icon name="plus" />
-			Add initial filter
-		</button>
+		/>
 	</div>
 </AccordionSection>

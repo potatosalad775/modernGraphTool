@@ -303,19 +303,13 @@ function hasViolations(violations: FilterViolation[]): boolean {
 }
 
 /**
- * Whether the band at `index` is past the profile's band cap.
- *
- * Pass `filters` to count per output rather than by flat position: with per-channel bands the
- * array is longer than any one ear has to realise, so position alone greys out rows a device can
- * still take. Without it the answer is the plain positional one.
+ * Whether the band at `index` is past the profile's band cap, counted per output: with per-channel
+ * bands the array is longer than any one ear has to realise, so position alone would grey out rows
+ * a device can still take.
  */
-export function isPastMaxBands(index: number, profile: Profile, filters?: EQFilter[]): boolean {
+export function isPastMaxBands(index: number, profile: Profile, filters: EQFilter[]): boolean {
 	const max = maxBandsOf(profile);
-	if (max <= 0) return false;
-	// A list that doesn't reach `index` isn't describing this band — fall back to the positional
-	// answer rather than reporting an empty list as "fits".
-	if (!filters || index >= filters.length) return index >= max;
-	return countBandsPerOutput(filters.slice(0, index + 1)) > max;
+	return max > 0 && countBandsPerOutput(filters.slice(0, index + 1)) > max;
 }
 
 /**

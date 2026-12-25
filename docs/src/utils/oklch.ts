@@ -338,16 +338,10 @@ function tinted(l: number, h: number, share: number): OklchColor {
 
 export function generateBaseScale(
 	hue: number,
-	saturation: number = DEFAULT_BASE_SATURATION,
-	lightnessLight: number = DEFAULT_BASE_LIGHTNESS_LIGHT,
-	lightnessDark: number = DEFAULT_BASE_LIGHTNESS_DARK
+	s: number = DEFAULT_BASE_SATURATION,
+	lightL: number = DEFAULT_BASE_LIGHTNESS_LIGHT,
+	darkL: number = DEFAULT_BASE_LIGHTNESS_DARK
 ): { light: BaseColors; dark: BaseColors } {
-	const s = clamp(0, saturation, 1);
-	const [lMin, lMax] = BASE_LIGHTNESS_LIGHT_RANGE;
-	const [dMin, dMax] = BASE_LIGHTNESS_DARK_RANGE;
-	const lightL = clamp(lMin, lightnessLight, lMax);
-	const darkL = clamp(dMin, lightnessDark, dMax);
-
 	return {
 		light: {
 			base100: tinted(lightL + SURFACE_STEPS.light[0], hue, s * TINT_SHARE.lightSurface),
@@ -365,10 +359,9 @@ export function generateBaseScale(
 }
 
 function generateNeutral(hue: number, saturation: number): { light: OklchColor; dark: OklchColor } {
-	const s = clamp(0, saturation, 1);
 	return {
-		light: tinted(0.44, hue + 9, s * TINT_SHARE.lightSurface),
-		dark: tinted(0.25, hue + 16, s * TINT_SHARE.darkSurface)
+		light: tinted(0.44, hue + 9, saturation * TINT_SHARE.lightSurface),
+		dark: tinted(0.25, hue + 16, saturation * TINT_SHARE.darkSurface)
 	};
 }
 

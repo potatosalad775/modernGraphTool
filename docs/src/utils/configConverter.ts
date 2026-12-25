@@ -134,6 +134,7 @@ export function convertV1ToV2(
 ): ConversionResult {
 	const warnings: string[] = [];
 	const v2: Record<string, any> = {};
+	const defaults = createDefaultConfig();
 
 	// Direct copy sections
 	v2.INITIAL_PHONES = v1Config.INITIAL_PHONES ?? [];
@@ -173,11 +174,7 @@ export function convertV1ToV2(
 		ENABLE_I18N: false,
 		ENABLE_SYSTEM_LANG_DETECTION: false
 	};
-	v2.PATH = v1Config.PATH ?? {
-		PHONE_MEASUREMENT: './data/phones',
-		TARGET_MEASUREMENT: './data/target',
-		PHONE_BOOK: './data/phone_book.json'
-	};
+	v2.PATH = v1Config.PATH ?? defaults.PATH;
 
 	// WATERMARK — copy as-is (COLOR and OPACITY are supported in v2)
 	v2.WATERMARK = v1Config.WATERMARK ?? [];
@@ -185,23 +182,11 @@ export function convertV1ToV2(
 	v2.TARGET_MANIFEST = v1Config.TARGET_MANIFEST ?? { default: [], i18n: {} };
 
 	// New v2 sections
-	v2.SAMPLES = { DEFAULT_COUNT: 1, DEFAULT_DISPLAY: ['avg'], FILL_OPACITY: 0.3 };
+	v2.SAMPLES = defaults.SAMPLES;
 
 	v2.TRACE_STYLING = v1Config.TRACE_STYLING ?? {
-		PHONE_TRACE_THICKNESS: 2,
-		TARGET_TRACE_THICKNESS: 1,
-		CURVE_COLOR_PALETTE: [
-			'#0072B2',
-			'#E69F00',
-			'#009E73',
-			'#CC79A7',
-			'#56B4E9',
-			'#D55E00',
-			'#F0E442'
-		],
-		CURVE_COLOR_PALETTE_RANDOMIZE: true,
-		TARGET_TRACE_DASH: [],
-		TARGET_TRACE_COLOR: []
+		...defaults.TRACE_STYLING,
+		CURVE_COLOR_PALETTE_RANDOMIZE: true
 	};
 
 	v2.TOPBAR = v1Config.TOPBAR ?? {
@@ -298,6 +283,7 @@ const LANG_NAMES: Record<string, string> = {
 export function convertCrinGraphToV2(crin: Record<string, any>): ConversionResult {
 	const warnings: string[] = [];
 	const v2: Record<string, any> = {};
+	const defaults = createDefaultConfig();
 
 	// INITIAL_PHONES
 	v2.INITIAL_PHONES = crin.init_phones ?? [];
@@ -321,13 +307,8 @@ export function convertCrinGraphToV2(crin: Record<string, any>): ConversionResul
 		DEFAULT_Y_SCALE: parseYScale(crin.default_y_scale),
 		// No POSITION: left out, the legend sits at its default inset from the corner.
 		LABEL: legendLabelOut({ ...DEFAULT_LABEL, LOCATION: mapLabelPosition(crin.labelsPosition) }),
-		BASELINE_LABEL: {
-			LOCATION: 'TOP_LEFT',
-			POSITION: { LEFT: '0', RIGHT: '0', UP: '0', DOWN: '0' },
-			TEXT_SIZE: '14px',
-			TEXT_WEIGHT: '500'
-		},
-		RIG_DESCRIPTION: 'Measured with IEC 60318-4 (711)'
+		BASELINE_LABEL: defaults.VISUALIZATION.BASELINE_LABEL,
+		RIG_DESCRIPTION: defaults.VISUALIZATION.RIG_DESCRIPTION
 	};
 
 	// INTERFACE
@@ -359,11 +340,7 @@ export function convertCrinGraphToV2(crin: Record<string, any>): ConversionResul
 	};
 
 	// PATH — CrinGraph uses a single DIR; v2 splits phones/targets
-	v2.PATH = {
-		PHONE_MEASUREMENT: './data/phones',
-		TARGET_MEASUREMENT: './data/target',
-		PHONE_BOOK: './data/phone_book.json'
-	};
+	v2.PATH = defaults.PATH;
 	if (crin.DIR && crin.DIR !== 'data/') {
 		warnings.push(
 			`CrinGraph DIR="${crin.DIR}" detected. v2 uses separate phone/target paths. You may need to reorganize your data directory.`
@@ -404,25 +381,10 @@ export function convertCrinGraphToV2(crin: Record<string, any>): ConversionResul
 	};
 
 	// SAMPLES (new v2 feature)
-	v2.SAMPLES = { DEFAULT_COUNT: 1, DEFAULT_DISPLAY: ['avg'], FILL_OPACITY: 0.3 };
+	v2.SAMPLES = defaults.SAMPLES;
 
 	// TRACE_STYLING
-	v2.TRACE_STYLING = {
-		PHONE_TRACE_THICKNESS: 2,
-		TARGET_TRACE_THICKNESS: 1,
-		CURVE_COLOR_PALETTE: [
-			'#0072B2',
-			'#E69F00',
-			'#009E73',
-			'#CC79A7',
-			'#56B4E9',
-			'#D55E00',
-			'#F0E442'
-		],
-		CURVE_COLOR_PALETTE_RANDOMIZE: false,
-		TARGET_TRACE_DASH: [],
-		TARGET_TRACE_COLOR: []
-	};
+	v2.TRACE_STYLING = defaults.TRACE_STYLING;
 
 	// TOPBAR
 	v2.TOPBAR = {
@@ -544,8 +506,6 @@ export function prettyPrint(value: any, indent: number): string {
 		// JSON.stringify covers quotes, backslashes and control characters — hand-rolled
 		// escaping of just \ and " let a newline or tab through verbatim, which closed
 		// the string literal early and made the emitted config.js a syntax error.
-		// U+2028/U+2029 are legal in JSON but were illegal in JS string literals before
-		// ES2019, and config.js is loaded as a plain <script>.
 		return JSON.stringify(value).replace(
 			LINE_SEPARATORS,
 			(c) => '\\u' + c.charCodeAt(0).toString(16)
@@ -701,6 +661,13 @@ function legacyDisplayModes(raw: Record<string, any>): string[] | null {
 	return raw.MULTI_SAMPLE?.DEFAULT_DISPLAY === 'all' ? ['avg', 'curves'] : null;
 }
 
+/** Each key of `defaults`, taken from `raw` where `raw` sets it. */
+function pick<T extends object>(defaults: T, raw: any): T {
+	return Object.fromEntries(
+		Object.entries(defaults).map(([key, value]) => [key, raw?.[key] ?? value])
+	) as T;
+}
+
 export function configToFormState(raw: Record<string, any>): ConfigFormState {
 	const defaults = createAppFallbackConfig();
 	// A section the config lacks starts, once switched on, as it does in a new file.
@@ -711,10 +678,7 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 		INITIAL_PHONES: raw.INITIAL_PHONES ?? defaults.INITIAL_PHONES,
 		INITIAL_TARGETS: raw.INITIAL_TARGETS ?? defaults.INITIAL_TARGETS,
 		INITIAL_PANEL: raw.INITIAL_PANEL ?? defaults.INITIAL_PANEL,
-		NORMALIZATION: {
-			TYPE: raw.NORMALIZATION?.TYPE ?? defaults.NORMALIZATION.TYPE,
-			HZ_VALUE: raw.NORMALIZATION?.HZ_VALUE ?? defaults.NORMALIZATION.HZ_VALUE
-		},
+		NORMALIZATION: pick(defaults.NORMALIZATION, raw.NORMALIZATION),
 		VISUALIZATION: {
 			ASPECT_RATIO: raw.VISUALIZATION?.ASPECT_RATIO ?? defaults.VISUALIZATION.ASPECT_RATIO,
 			DEFAULT_Y_SCALE: raw.VISUALIZATION?.DEFAULT_Y_SCALE ?? defaults.VISUALIZATION.DEFAULT_Y_SCALE,
@@ -747,56 +711,20 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 			RIG_DESCRIPTION: raw.VISUALIZATION?.RIG_DESCRIPTION ?? defaults.VISUALIZATION.RIG_DESCRIPTION
 		},
 		INTERFACE: {
-			PREFERRED_DARK_MODE_THEME:
-				raw.INTERFACE?.PREFERRED_DARK_MODE_THEME ?? defaults.INTERFACE.PREFERRED_DARK_MODE_THEME,
-			PANEL_POSITION: raw.INTERFACE?.PANEL_POSITION ?? defaults.INTERFACE.PANEL_POSITION,
-			ALLOW_REMOVING_PHONE_FROM_SELECTOR:
-				raw.INTERFACE?.ALLOW_REMOVING_PHONE_FROM_SELECTOR ??
-				defaults.INTERFACE.ALLOW_REMOVING_PHONE_FROM_SELECTOR,
-			SWITCH_PHONE_PANEL_ON_BRAND_CLICK:
-				raw.INTERFACE?.SWITCH_PHONE_PANEL_ON_BRAND_CLICK ??
-				defaults.INTERFACE.SWITCH_PHONE_PANEL_ON_BRAND_CLICK,
-			SHOW_FREQUENCY_TUTORIAL_ON_INITIAL_LOAD:
-				raw.INTERFACE?.SHOW_FREQUENCY_TUTORIAL_ON_INITIAL_LOAD ??
-				defaults.INTERFACE.SHOW_FREQUENCY_TUTORIAL_ON_INITIAL_LOAD,
+			...pick(defaults.INTERFACE, raw.INTERFACE),
 			TARGET: {
-				ALLOW_MULTIPLE_LINE_PER_TYPE:
-					raw.INTERFACE?.TARGET?.ALLOW_MULTIPLE_LINE_PER_TYPE ??
-					defaults.INTERFACE.TARGET.ALLOW_MULTIPLE_LINE_PER_TYPE,
-				OMIT_TARGET_SUFFIX:
-					raw.INTERFACE?.TARGET?.OMIT_TARGET_SUFFIX ?? defaults.INTERFACE.TARGET.OMIT_TARGET_SUFFIX,
+				...pick(defaults.INTERFACE.TARGET, raw.INTERFACE?.TARGET),
 				COLLAPSE_TARGET_LIST_ON_INITIAL: toCollapseForm(
 					raw.INTERFACE?.TARGET?.COLLAPSE_TARGET_LIST_ON_INITIAL,
 					defaults.INTERFACE.TARGET.COLLAPSE_TARGET_LIST_ON_INITIAL
 				)
-			},
-			HIDE_DEV_DONATE_BUTTON:
-				raw.INTERFACE?.HIDE_DEV_DONATE_BUTTON ?? defaults.INTERFACE.HIDE_DEV_DONATE_BUTTON
+			}
 		},
-		URL: {
-			AUTO_UPDATE_URL: raw.URL?.AUTO_UPDATE_URL ?? defaults.URL.AUTO_UPDATE_URL,
-			COMPRESS_URL: raw.URL?.COMPRESS_URL ?? defaults.URL.COMPRESS_URL
-		},
+		URL: pick(defaults.URL, raw.URL),
 		CDN_MODE_ENABLED: !!raw.CDN_MODE,
-		CDN_MODE: {
-			MAJOR_VERSION: raw.CDN_MODE?.MAJOR_VERSION ?? defaults.CDN_MODE.MAJOR_VERSION,
-			BASE: raw.CDN_MODE?.BASE ?? defaults.CDN_MODE.BASE,
-			BASE_PATH: raw.CDN_MODE?.BASE_PATH ?? defaults.CDN_MODE.BASE_PATH,
-			VERSIONS_URL: raw.CDN_MODE?.VERSIONS_URL ?? defaults.CDN_MODE.VERSIONS_URL,
-			VERSION: raw.CDN_MODE?.VERSION ?? defaults.CDN_MODE.VERSION,
-			BOOT_INTEGRITY: raw.CDN_MODE?.BOOT_INTEGRITY ?? defaults.CDN_MODE.BOOT_INTEGRITY
-		},
-		LANGUAGE: {
-			LANGUAGE_LIST: raw.LANGUAGE?.LANGUAGE_LIST ?? defaults.LANGUAGE.LANGUAGE_LIST,
-			ENABLE_I18N: raw.LANGUAGE?.ENABLE_I18N ?? defaults.LANGUAGE.ENABLE_I18N,
-			ENABLE_SYSTEM_LANG_DETECTION:
-				raw.LANGUAGE?.ENABLE_SYSTEM_LANG_DETECTION ?? defaults.LANGUAGE.ENABLE_SYSTEM_LANG_DETECTION
-		},
-		PATH: {
-			PHONE_MEASUREMENT: raw.PATH?.PHONE_MEASUREMENT ?? defaults.PATH.PHONE_MEASUREMENT,
-			TARGET_MEASUREMENT: raw.PATH?.TARGET_MEASUREMENT ?? defaults.PATH.TARGET_MEASUREMENT,
-			PHONE_BOOK: raw.PATH?.PHONE_BOOK ?? defaults.PATH.PHONE_BOOK
-		},
+		CDN_MODE: pick(defaults.CDN_MODE, raw.CDN_MODE),
+		LANGUAGE: pick(defaults.LANGUAGE, raw.LANGUAGE),
+		PATH: pick(defaults.PATH, raw.PATH),
 		WATERMARK: (raw.WATERMARK ?? defaults.WATERMARK).map((w: any): WatermarkFormState => ({
 			TYPE: w.TYPE ?? 'TEXT',
 			CONTENT: w.CONTENT ?? '',
@@ -820,21 +748,7 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 		},
 		...(raw.MULTI_SAMPLE ? { MULTI_SAMPLE: raw.MULTI_SAMPLE } : {}),
 		...(raw.HPTF ? { HPTF: raw.HPTF } : {}),
-		TRACE_STYLING: {
-			PHONE_TRACE_THICKNESS:
-				raw.TRACE_STYLING?.PHONE_TRACE_THICKNESS ?? defaults.TRACE_STYLING.PHONE_TRACE_THICKNESS,
-			TARGET_TRACE_THICKNESS:
-				raw.TRACE_STYLING?.TARGET_TRACE_THICKNESS ?? defaults.TRACE_STYLING.TARGET_TRACE_THICKNESS,
-			CURVE_COLOR_PALETTE:
-				raw.TRACE_STYLING?.CURVE_COLOR_PALETTE ?? defaults.TRACE_STYLING.CURVE_COLOR_PALETTE,
-			CURVE_COLOR_PALETTE_RANDOMIZE:
-				raw.TRACE_STYLING?.CURVE_COLOR_PALETTE_RANDOMIZE ??
-				defaults.TRACE_STYLING.CURVE_COLOR_PALETTE_RANDOMIZE,
-			TARGET_TRACE_DASH:
-				raw.TRACE_STYLING?.TARGET_TRACE_DASH ?? defaults.TRACE_STYLING.TARGET_TRACE_DASH,
-			TARGET_TRACE_COLOR:
-				raw.TRACE_STYLING?.TARGET_TRACE_COLOR ?? defaults.TRACE_STYLING.TARGET_TRACE_COLOR
-		},
+		TRACE_STYLING: pick(defaults.TRACE_STYLING, raw.TRACE_STYLING),
 		TOPBAR: {
 			TITLE: {
 				TYPE: raw.TOPBAR?.TITLE?.TYPE ?? defaults.TOPBAR.TITLE.TYPE,
@@ -847,12 +761,8 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 		},
 		PREFERENCE_BOUND_ENABLED: !!raw.PREFERENCE_BOUND,
 		PREFERENCE_BOUND: {
-			ENABLE_BOUND_ON_INITIAL_LOAD:
-				raw.PREFERENCE_BOUND?.ENABLE_BOUND_ON_INITIAL_LOAD ??
-				defaults.PREFERENCE_BOUND.ENABLE_BOUND_ON_INITIAL_LOAD,
-			BOUND_LIST: toBoundListForm(raw.PREFERENCE_BOUND, defaults.PREFERENCE_BOUND.BOUND_LIST),
-			COLOR_FILL: raw.PREFERENCE_BOUND?.COLOR_FILL ?? defaults.PREFERENCE_BOUND.COLOR_FILL,
-			COLOR_BORDER: raw.PREFERENCE_BOUND?.COLOR_BORDER ?? defaults.PREFERENCE_BOUND.COLOR_BORDER
+			...pick(defaults.PREFERENCE_BOUND, raw.PREFERENCE_BOUND),
+			BOUND_LIST: toBoundListForm(raw.PREFERENCE_BOUND, defaults.PREFERENCE_BOUND.BOUND_LIST)
 		},
 		TARGET_CUSTOMIZER_ENABLED: !!raw.TARGET_CUSTOMIZER,
 		TARGET_CUSTOMIZER: {
@@ -884,26 +794,17 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 				defaults.CROSS_SITE_SEARCH.ENABLED,
 			INDEX_URLS: raw.CROSS_SITE_SEARCH?.INDEX_URLS ?? defaults.CROSS_SITE_SEARCH.INDEX_URLS
 		},
-		SITE_SELECTOR: {
-			ENABLED: raw.SITE_SELECTOR?.ENABLED ?? defaults.SITE_SELECTOR.ENABLED,
-			INDEX_URLS: raw.SITE_SELECTOR?.INDEX_URLS ?? defaults.SITE_SELECTOR.INDEX_URLS
-		},
+		SITE_SELECTOR: pick(defaults.SITE_SELECTOR, raw.SITE_SELECTOR),
 		// The deprecated flat RANKING_URL is a valid way to have configured this,
 		// so importing such a config must light the section up rather than drop it.
 		RANKING_ENABLED: !!raw.RANKING || !!raw.RANKING_URL,
 		RANKING: {
+			...pick(defaults.RANKING, raw.RANKING),
 			URL: raw.RANKING?.URL ?? raw.RANKING_URL ?? defaults.RANKING.URL,
-			TYPE: raw.RANKING?.TYPE ?? defaults.RANKING.TYPE,
-			CONFIG_URL: raw.RANKING?.CONFIG_URL ?? defaults.RANKING.CONFIG_URL,
-			DISPLAY: raw.RANKING?.DISPLAY ?? defaults.RANKING.DISPLAY,
-			MATCH: raw.RANKING?.MATCH ?? defaults.RANKING.MATCH,
-			CACHE_TTL: raw.RANKING?.CACHE_TTL ?? defaults.RANKING.CACHE_TTL,
 			...(raw.RANKING?.SOURCE ? { SOURCE: raw.RANKING.SOURCE } : {})
 		},
 		DOWNLOAD_ENABLED: !!raw.DOWNLOAD,
-		DOWNLOAD: {
-			ENABLED: raw.DOWNLOAD?.ENABLED ?? defaults.DOWNLOAD.ENABLED
-		},
+		DOWNLOAD: pick(defaults.DOWNLOAD, raw.DOWNLOAD),
 		EQUALIZER_ENABLED: !!raw.EQUALIZER,
 		EQUALIZER: {
 			AUTOEQ_DEFAULT_BAND_COUNT:
@@ -912,26 +813,14 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 			FILTERS: (raw.EQUALIZER?.FILTERS ?? defaults.EQUALIZER.FILTERS).map(toFilterForm)
 		},
 		UNIPEQ_LINK_ENABLED: !!raw.UNIPEQ_LINK,
-		UNIPEQ_LINK: {
-			ENABLE: raw.UNIPEQ_LINK?.ENABLE ?? defaults.UNIPEQ_LINK.ENABLE,
-			SERVER: raw.UNIPEQ_LINK?.SERVER ?? defaults.UNIPEQ_LINK.SERVER
-		},
+		UNIPEQ_LINK: pick(defaults.UNIPEQ_LINK, raw.UNIPEQ_LINK),
 		SQUIGLINK_ENABLED: !!raw.SQUIGLINK,
 		SQUIGLINK: {
-			ENABLED: raw.SQUIGLINK?.ENABLED ?? defaults.SQUIGLINK.ENABLED,
-			DEBUG: raw.SQUIGLINK?.DEBUG ?? defaults.SQUIGLINK.DEBUG,
-			ANALYTICS_MEASUREMENT_IDS:
-				raw.SQUIGLINK?.ANALYTICS_MEASUREMENT_IDS ?? defaults.SQUIGLINK.ANALYTICS_MEASUREMENT_IDS,
-			ANALYTICS_SITE: raw.SQUIGLINK?.ANALYTICS_SITE ?? defaults.SQUIGLINK.ANALYTICS_SITE,
-			LOG_ANALYTICS: raw.SQUIGLINK?.LOG_ANALYTICS ?? defaults.SQUIGLINK.LOG_ANALYTICS,
-			ENABLE_ANALYTICS: raw.SQUIGLINK?.ENABLE_ANALYTICS ?? defaults.SQUIGLINK.ENABLE_ANALYTICS,
+			...pick(defaults.SQUIGLINK, raw.SQUIGLINK),
 			ANALYTICS_CONSENT:
 				raw.SQUIGLINK?.ANALYTICS_CONSENT === 'denied'
 					? 'denied'
-					: defaults.SQUIGLINK.ANALYTICS_CONSENT,
-			ENABLE_CROSS_SITE_SEARCH:
-				raw.SQUIGLINK?.ENABLE_CROSS_SITE_SEARCH ?? defaults.SQUIGLINK.ENABLE_CROSS_SITE_SEARCH,
-			ENABLE_SPONSOR: raw.SQUIGLINK?.ENABLE_SPONSOR ?? defaults.SQUIGLINK.ENABLE_SPONSOR
+					: defaults.SQUIGLINK.ANALYTICS_CONSENT
 		},
 		DESCRIPTION: toI18nArrayState<DescriptionItemForm>(raw.DESCRIPTION ?? defaults.DESCRIPTION)
 	};

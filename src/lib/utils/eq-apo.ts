@@ -120,7 +120,7 @@ function parseQ(params: string, type: EQFilterType, freq: number, gain: number):
  * exactly, since our filters are the same RBJ biquads APO builds; a shelf with
  * neither gets APO's default of 12 dB/oct (S = 1, Q = 1/√2).
  */
-function parseFilterBody(body: string): Omit<EQFilter, 'channel'> | null {
+function parseFilterBody(body: string): Omit<CompleteBand, 'channel'> | null {
 	const head = /^(?:(ON|OFF)\s+)?([A-Za-z]+)\s*(.*)$/i.exec(body.replace(/#.*$/, '').trim());
 	if (!head) return null;
 	const [, , rawType, params] = head;
@@ -160,8 +160,8 @@ function parseFilterBody(body: string): Omit<EQFilter, 'channel'> | null {
  * is deliberately ignored — ours is derived from the filter set, so honouring
  * an imported one would be overwritten on the next render anyway.
  */
-export function parseApoConfig(text: string): { filters: EQFilter[]; skipped: number } {
-	const filters: EQFilter[] = [];
+export function parseApoConfig(text: string): { filters: CompleteBand[]; skipped: number } {
+	const filters: CompleteBand[] = [];
 	let skipped = 0;
 	let channel: EqChannel | undefined = undefined;
 
@@ -195,20 +195,16 @@ export function parseApoConfig(text: string): { filters: EQFilter[]; skipped: nu
  * round-trips through `parseApoConfig`. `Filter N:` runs on across sections, so numbers never
  * collide.
  */
-export function formatApoFilters(filters: EQFilter[], preamp: number): string {
-	const valid = filters.filter(
-		(f): f is CompleteBand => f.freq != null && f.q != null && f.gain != null
-	);
-
+export function formatApoFilters(filters: CompleteBand[], preamp: number): string {
 	const sections: { directive: string | null; bands: CompleteBand[] }[] = hasPerChannelFilters(
-		valid
+		filters
 	)
 		? [
-				{ directive: 'ALL', bands: valid.filter((f) => f.channel == null) },
-				{ directive: 'L', bands: valid.filter((f) => f.channel === 'L') },
-				{ directive: 'R', bands: valid.filter((f) => f.channel === 'R') }
+				{ directive: 'ALL', bands: filters.filter((f) => f.channel == null) },
+				{ directive: 'L', bands: filters.filter((f) => f.channel === 'L') },
+				{ directive: 'R', bands: filters.filter((f) => f.channel === 'R') }
 			]
-		: [{ directive: null, bands: valid }];
+		: [{ directive: null, bands: filters }];
 
 	let text = `Preamp: ${preamp.toFixed(1)} dB\n`;
 	let n = 0;

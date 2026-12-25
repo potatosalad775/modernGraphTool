@@ -5,7 +5,6 @@ import {
 	UpdateDisplayChannelCommand,
 	UpdateDashPatternCommand,
 	UpdateVisibilityCommand,
-	UpdateFRDataWithRawDataCommand,
 	UpdateYOffsetCommand,
 	UpdateSampleDisplayCommand
 } from './commands.js';
@@ -95,25 +94,6 @@ describe('Commands', () => {
 			cmd.execute(store);
 			cmd.undo(store);
 			expect(store.data.get('a')!.dash).toBe('');
-		});
-	});
-
-	describe('UpdateFRDataWithRawDataCommand', () => {
-		it('replaces the entire FRDataObject', () => {
-			store.set('a', makeFRDataObject('a'));
-			const newObj = makeFRDataObject('a', { identifier: 'Updated' });
-			const cmd = new UpdateFRDataWithRawDataCommand('a', newObj);
-			cmd.execute(store);
-			expect(store.data.get('a')!.identifier).toBe('Updated');
-		});
-
-		it('restores previous object on undo', () => {
-			store.set('a', makeFRDataObject('a'));
-			const newObj = makeFRDataObject('a', { identifier: 'Updated' });
-			const cmd = new UpdateFRDataWithRawDataCommand('a', newObj);
-			cmd.execute(store);
-			cmd.undo(store);
-			expect(store.data.get('a')!.identifier).toBe('Test a');
 		});
 	});
 

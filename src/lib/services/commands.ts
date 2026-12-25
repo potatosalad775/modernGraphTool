@@ -192,30 +192,6 @@ export class UpdateVariantCommand implements Command {
 	}
 }
 
-// ─── Update raw FR data (equalizer / external processors) ───────────────────
-
-export class UpdateFRDataWithRawDataCommand implements Command {
-	#uuid: string;
-	#newData: FRDataObject;
-	#snapshot: FRDataObject | null = null;
-
-	constructor(uuid: string, newData: FRDataObject) {
-		this.#uuid = uuid;
-		this.#newData = structuredClone(newData);
-	}
-
-	execute(store: FRStoreWriteAPI): void {
-		const data = store.get(this.#uuid);
-		if (!data) return;
-		this.#snapshot = structuredClone(data);
-		store.set(this.#uuid, this.#newData);
-	}
-
-	undo(store: FRStoreWriteAPI): void {
-		if (this.#snapshot) store.set(this.#uuid, this.#snapshot);
-	}
-}
-
 // ─── Apply target adjustment ─────────────────────────────────────────────────
 
 /**
@@ -226,7 +202,7 @@ export class UpdateFRDataWithRawDataCommand implements Command {
  */
 export class ApplyTargetAdjustmentCommand implements Command {
 	#uuid: string;
-	#curve: UpdateFRDataWithRawDataCommand;
+	#curve: UpdateVariantCommand;
 	#prev: TargetAdjustment | undefined;
 	#next: TargetAdjustment | undefined;
 
@@ -237,7 +213,7 @@ export class ApplyTargetAdjustmentCommand implements Command {
 		next: TargetAdjustment | undefined
 	) {
 		this.#uuid = uuid;
-		this.#curve = new UpdateFRDataWithRawDataCommand(uuid, updated);
+		this.#curve = new UpdateVariantCommand(uuid, updated);
 		this.#prev = prev && structuredClone(prev);
 		this.#next = next && structuredClone(next);
 	}

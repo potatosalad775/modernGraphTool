@@ -119,13 +119,13 @@ export default defineConfig({
 			],
 			reporter: ['text', 'text-summary', 'html', 'json-summary'],
 			// A ratchet: raise when coverage improves, never lower. Each sits about 1 point under the
-			// measured figure (84.06 / 74.21 / 86.05 / 85.90), because browser specs race a little over
+			// measured figure (93.55 / 86.69 / 94.26 / 95.56), because browser specs race a little over
 			// which branches they reach.
 			thresholds: {
-				statements: 83,
-				branches: 73,
-				functions: 85,
-				lines: 84
+				statements: 92,
+				branches: 85,
+				functions: 93,
+				lines: 94
 			}
 		},
 		projects: [

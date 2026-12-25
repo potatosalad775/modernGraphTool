@@ -314,7 +314,7 @@ const MetadataParser = {
 	 * not HTML, so entities are left alone: decoding them corrupts `?a=1&tab=2`.
 	 */
 	_parseHref(raw: unknown): string | null {
-		return typeof raw === 'string' ? sanitizeUrl(raw, { entities: false }) : null;
+		return typeof raw === 'string' ? sanitizeUrl(raw) : null;
 	},
 
 	/**

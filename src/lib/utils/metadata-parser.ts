@@ -48,22 +48,8 @@ const MetadataParser = {
 				}
 			}
 			return this.searchFRInfoWithFullName(identifier);
-		} else if (sourceType === 'target') {
-			return {
-				identifier: identifier,
-				files: [
-					{
-						files: `${identifier}.txt`
-					}
-				]
-			};
-		} else {
-			const fallback: TargetMetadata = {
-				identifier: identifier,
-				files: [{ files: `${identifier}.txt` }]
-			};
-			return fallback;
 		}
+		return { identifier, files: [{ files: `${identifier}.txt` }] };
 	},
 
 	/** Search Frequency Response Metadata from phone_book.json with fullName. */
@@ -193,8 +179,8 @@ const MetadataParser = {
 				identifier: brandName + ' ' + phone,
 				files: [
 					{
-						suffix: this._getSuffix(phone, 0),
-						fullName: (brandName + ' ' + phone + ' ' + this._getSuffix(phone, 0)).trim(),
+						suffix: '',
+						fullName: (brandName + ' ' + phone).trim(),
 						files: { L: phone + ' L.txt', R: phone + ' R.txt' },
 						fileName: phone
 					}
@@ -404,8 +390,7 @@ const MetadataParser = {
 		raw: RawSampleSet | null,
 		brandDefaults: RawSampleSet | null
 	): { count: number; display: SampleDisplayMode[] } {
-		const count =
-			raw?.count ?? brandDefaults?.count ?? (raw?.files ? raw.files.length : defaultSampleCount());
+		const count = raw?.count ?? brandDefaults?.count ?? defaultSampleCount();
 		const display =
 			normalizeDisplayModes(raw?.display) ??
 			normalizeDisplayModes(brandDefaults?.display) ??
@@ -695,18 +680,15 @@ const MetadataParser = {
 		}));
 	},
 
-	_getSuffix(phone: RawPhoneData | string, index: number | null = null): string {
-		if (typeof phone === 'string') {
-			return '';
-		}
+	_getSuffix(phone: RawPhoneData, index: number): string {
 		return Array.isArray(phone.file)
 			? this._suffixInFileList(phone, phone.file, index)
 			: this._suffixOfOneFile(phone, phone.file);
 	},
 
 	/** The suffix of entry `index` when `file` is an array. */
-	_suffixInFileList(phone: RawPhoneData, files: string[], index: number | null): string {
-		if (Array.isArray(phone.suffix) && index !== null) {
+	_suffixInFileList(phone: RawPhoneData, files: string[], index: number): string {
+		if (Array.isArray(phone.suffix)) {
 			// Distinguish "suffix explicitly empty" from "suffix missing".
 			// An explicit "" is a valid "no suffix" intent — don't fall back to the
 			// index (which would stringify to "0" and show up as a stray label).
@@ -714,9 +696,9 @@ const MetadataParser = {
 			return typeof entry === 'string' ? entry.trim() : String(index);
 		} else if (typeof phone.suffix === 'string') {
 			return phone.suffix.trim() || String(index);
-		} else if (Array.isArray(phone.prefix) && index !== null) {
+		} else if (Array.isArray(phone.prefix)) {
 			return this._stripPrefix(files[index], phone.prefix[index]);
-		} else if (typeof phone.prefix === 'string' && index !== null) {
+		} else if (typeof phone.prefix === 'string') {
 			return this._stripPrefix(files[index], phone.prefix);
 		} else {
 			return '';

@@ -26,8 +26,15 @@ function createModuleWorker(url: URL | string): Worker {
 }
 
 function getWorker(): Worker {
-	worker ??= createModuleWorker(autoeqWorkerUrl);
-	return worker;
+	if (worker) return worker;
+	const created = createModuleWorker(autoeqWorkerUrl);
+	// A worker whose script failed to load never answers, so the next run needs a new one.
+	created.addEventListener('error', () => {
+		created.terminate();
+		if (worker === created) worker = null;
+	});
+	worker = created;
+	return created;
 }
 
 /**
@@ -35,8 +42,8 @@ function getWorker(): Worker {
  *
  * Spawning the worker, fetching its chunk and compiling the wasm otherwise all
  * land on the first click of Run, which is a visible stall. Nothing comes back:
- * a failed load is not cached in the worker, so the run that follows retries it
- * and falls back from there as usual. Cheap to repeat — the worker and the
+ * a failed load is not cached, here or in the worker, so the run that follows
+ * retries it and falls back from there as usual. Cheap to repeat — the worker and the
  * module are both instantiated once.
  */
 export function prewarmAutoEQ(): void {

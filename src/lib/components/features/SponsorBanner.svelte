@@ -8,10 +8,6 @@
 
 	let open = $state(false);
 
-	const showDialog = $derived(
-		squiglinkStore.isSponsorEnabled && squiglinkStore.sponsorContent !== null
-	);
-
 	onMount(async () => {
 		if (!squiglinkStore.isSponsorEnabled) return;
 
@@ -35,7 +31,7 @@
 	}
 </script>
 
-{#if showDialog && squiglinkStore.sponsorContent}
+{#if squiglinkStore.isSponsorEnabled && squiglinkStore.sponsorContent}
 	{const sponsor = $derived(squiglinkStore.sponsorContent)}
 	<Dialog.Root
 		bind:open

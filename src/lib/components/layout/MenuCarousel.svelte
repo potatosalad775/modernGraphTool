@@ -40,7 +40,7 @@
 	// A drag ends with a click on whatever is under the pointer; swallow that one.
 	let suppressClick = false;
 	// Wheel accumulator
-	let wheelAccumulator = $state(0);
+	let wheelAccumulator = 0;
 	const WHEEL_SENSITIVITY = 0.3;
 	const WHEEL_THRESHOLD = 1.0;
 

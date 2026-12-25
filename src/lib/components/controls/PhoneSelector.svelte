@@ -408,6 +408,17 @@
 	</button>
 {/snippet}
 
+{#snippet metaLink(href: string, text: string)}
+	<a
+		{href}
+		target="_blank"
+		rel="external noopener noreferrer"
+		class="pointer-events-auto text-xs text-info hover:underline"
+	>
+		{text}
+	</a>
+{/snippet}
+
 {#snippet rankIndicator(display: RankDisplay)}
 	{#if display.kind === 'badge'}
 		<!-- Operator-supplied scale colors, so they can't come from the token
@@ -721,38 +732,17 @@
 								{/if}
 
 								{#if phone.reviewLink}
-									<a
-										href={phone.reviewLink}
-										target="_blank"
-										rel="external noopener noreferrer"
-										class="pointer-events-auto text-xs text-info hover:underline"
-									>
-										{m.phone_selector_item_review()}
-									</a>
+									{@render metaLink(phone.reviewLink, m.phone_selector_item_review())}
 								{/if}
 
 								{#if phone.shopLink}
-									<a
-										href={phone.shopLink}
-										target="_blank"
-										rel="external noopener noreferrer"
-										class="pointer-events-auto text-xs text-info hover:underline"
-									>
-										{m.phone_selector_item_shop()}
-									</a>
+									{@render metaLink(phone.shopLink, m.phone_selector_item_shop())}
 								{/if}
 
 								<!-- Operator-defined extras — several shops, a manufacturer page,
 									     a measurement note. Labels come from phone_book.json as-is. -->
 								{#each phone.links ?? [] as link, i (`${link.url}\0${link.label}${i}`)}
-									<a
-										href={link.url}
-										target="_blank"
-										rel="external noopener noreferrer"
-										class="pointer-events-auto text-xs text-info hover:underline"
-									>
-										{link.label}
-									</a>
+									{@render metaLink(link.url, link.label)}
 								{/each}
 
 								{#if canExpand}

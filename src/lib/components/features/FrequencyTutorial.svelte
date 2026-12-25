@@ -5,41 +5,37 @@
 	import Button from '../atoms/Button.svelte';
 
 	const FREQ_RANGES = [
-		{ key: 'sub_bass', range: [20, 60] as [number, number] },
-		{ key: 'bass', range: [60, 250] as [number, number] },
-		{ key: 'lower_mids', range: [250, 1000] as [number, number] },
-		{ key: 'upper_mids', range: [1000, 4000] as [number, number] },
-		{ key: 'presence', range: [4000, 6000] as [number, number] },
-		{ key: 'brilliance', range: [6000, 20000] as [number, number] }
+		{ key: 'sub_bass', range: [20, 60] },
+		{ key: 'bass', range: [60, 250] },
+		{ key: 'lower_mids', range: [250, 1000] },
+		{ key: 'upper_mids', range: [1000, 4000] },
+		{ key: 'presence', range: [4000, 6000] },
+		{ key: 'brilliance', range: [6000, 20000] }
 	] as const;
 
-	function getRangeName(key: string): string {
-		const names: Partial<Record<string, () => string>> = {
-			sub_bass: m.tutorial_freq_sub_bass_name,
-			bass: m.tutorial_freq_bass_name,
-			lower_mids: m.tutorial_freq_lower_mids_name,
-			upper_mids: m.tutorial_freq_upper_mids_name,
-			presence: m.tutorial_freq_presence_name,
-			brilliance: m.tutorial_freq_brilliance_name
-		};
-		return names[key]?.() ?? key;
-	}
+	type RangeKey = (typeof FREQ_RANGES)[number]['key'];
 
-	function getRangeDesc(key: string): string {
-		const descs: Partial<Record<string, () => string>> = {
-			sub_bass: m.tutorial_freq_sub_bass_desc,
-			bass: m.tutorial_freq_bass_desc,
-			lower_mids: m.tutorial_freq_lower_mids_desc,
-			upper_mids: m.tutorial_freq_upper_mids_desc,
-			presence: m.tutorial_freq_presence_desc,
-			brilliance: m.tutorial_freq_brilliance_desc
-		};
-		return descs[key]?.() ?? '';
-	}
+	const RANGE_NAME: Record<RangeKey, () => string> = {
+		sub_bass: m.tutorial_freq_sub_bass_name,
+		bass: m.tutorial_freq_bass_name,
+		lower_mids: m.tutorial_freq_lower_mids_name,
+		upper_mids: m.tutorial_freq_upper_mids_name,
+		presence: m.tutorial_freq_presence_name,
+		brilliance: m.tutorial_freq_brilliance_name
+	};
 
-	let activeKey = $state<string | null>(null);
+	const RANGE_DESC: Record<RangeKey, () => string> = {
+		sub_bass: m.tutorial_freq_sub_bass_desc,
+		bass: m.tutorial_freq_bass_desc,
+		lower_mids: m.tutorial_freq_lower_mids_desc,
+		upper_mids: m.tutorial_freq_upper_mids_desc,
+		presence: m.tutorial_freq_presence_desc,
+		brilliance: m.tutorial_freq_brilliance_desc
+	};
 
-	function toggleRange(key: string): void {
+	let activeKey = $state<RangeKey | null>(null);
+
+	function toggleRange(key: RangeKey): void {
 		activeKey = activeKey === key ? null : key;
 	}
 
@@ -79,11 +75,11 @@
 </script>
 
 <div class="flex flex-col">
-	<ScrollArea orientation="horizontal" type="always" viewportClasses="flex gap-2 w-full">
+	<ScrollArea type="always" viewportClasses="flex gap-2 w-full">
 		<div class="flex justify-center gap-1.5 px-3 py-2">
 			{#each FREQ_RANGES as { key } (key)}
 				<Button
-					label={getRangeName(key)}
+					label={RANGE_NAME[key]()}
 					onclick={() => toggleRange(key)}
 					variant="outline"
 					pressed={activeKey === key}
@@ -96,7 +92,7 @@
 
 	{#if activeKey !== null}
 		<span class="flex justify-center rounded-md bg-base-300 px-3 py-2 text-xs">
-			{getRangeDesc(activeKey)}
+			{RANGE_DESC[activeKey]()}
 		</span>
 	{/if}
 </div>

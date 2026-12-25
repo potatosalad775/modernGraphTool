@@ -44,7 +44,7 @@
 	// The columns change from outside (the initial 65% split, a window resize, the parent's
 	// own grid string), so watch both the container and the left pane rather than only our moves.
 	$effect(() => {
-		if (!mainEl || !dividerEl || typeof ResizeObserver === 'undefined') return;
+		if (!mainEl || !dividerEl) return;
 		// No measure() of our own here: observing delivers a first callback once layout has
 		// run, while a direct read at mount forces a layout of the whole shell during boot.
 		const observer = new ResizeObserver(measure);

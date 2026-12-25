@@ -46,8 +46,9 @@ function stubBook(phone: PhoneMetadata): void {
 
 /** A row only shows its meta line (links, price, review) once the device is loaded. */
 function markLoaded(phone: PhoneMetadata): void {
-	frStore.set('uuid-1', {
-		uuid: 'uuid-1',
+	const uuid = `pin-${phone.identifier}`;
+	frStore.set(uuid, {
+		uuid,
 		type: 'phone',
 		identifier: phone.identifier,
 		channels: {},
@@ -67,7 +68,7 @@ describe('PhoneSelector', () => {
 
 	afterEach(() => {
 		MetadataParser.phoneMetadata = realBook;
-		frStore.delete('uuid-1');
+		frStore.clear();
 		delete (window as ConfigWindow).GRAPHTOOL_CONFIG;
 		rankingService.scale = [];
 		vi.restoreAllMocks();
@@ -156,7 +157,8 @@ describe('PhoneSelector', () => {
 		const phone = makePhone();
 		stubBook(phone);
 		markLoaded(phone);
-		frStore.set('uuid-1', { ...frStore.get('uuid-1')!, type: 'inserted-phone' });
+		const uuid = `pin-${phone.identifier}`;
+		frStore.set(uuid, { ...frStore.get(uuid)!, type: 'inserted-phone' });
 		await render(PhoneSelector);
 		const row = page.getByRole('button', { name: /HD 600/ });
 		await expect.element(row).toHaveAttribute('aria-pressed', 'false');
@@ -511,8 +513,6 @@ describe('PhoneSelector', () => {
 	});
 
 	describe('pinned devices', () => {
-		const added: string[] = [];
-
 		function stubBigBook(): void {
 			MetadataParser.phoneMetadata = [
 				{
@@ -525,18 +525,7 @@ describe('PhoneSelector', () => {
 		}
 
 		function load(identifier: string): void {
-			const uuid = `pin-${identifier}`;
-			added.push(uuid);
-			frStore.set(uuid, {
-				uuid,
-				type: 'phone',
-				identifier,
-				channels: {},
-				dispChannel: ['AVG'],
-				dispSuffix: '',
-				colors: { L: '#f00', R: '#00f', AVG: '#0f0' },
-				dash: '1 0'
-			} as unknown as FRDataObject);
+			markLoaded(makePhone({ identifier }));
 		}
 
 		/** Device rows in render order. Brand buttons live in the other pane. */
@@ -545,11 +534,6 @@ describe('PhoneSelector', () => {
 				b.textContent!.trim()
 			);
 		}
-
-		afterEach(() => {
-			for (const uuid of added) frStore.delete(uuid);
-			added.length = 0;
-		});
 
 		it('marks the boundary between the pinned block and the rest', async () => {
 			stubBigBook();

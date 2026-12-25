@@ -21,7 +21,7 @@
 		labelText?: string | undefined;
 		labelClass?: string;
 		children?: Snippet;
-		size?: 'sm' | 'md' | 'lg';
+		size?: 'sm' | 'md';
 		variant?: 'accent' | 'muted';
 		/**
 		 * Tooltip, and the accessible description when `labelText`, `aria-label` or
@@ -42,14 +42,12 @@
 
 	const sizeClasses = {
 		sm: 'h-5 w-9',
-		md: 'h-6 w-11',
-		lg: 'h-7 w-14'
+		md: 'h-6 w-11'
 	} as const;
 
 	const thumbSizeClasses = {
 		sm: 'size-3.5 data-[state=checked]:translate-x-4',
-		md: 'size-[18px] data-[state=checked]:translate-x-5',
-		lg: 'size-[22px] data-[state=checked]:translate-x-7'
+		md: 'size-[18px] data-[state=checked]:translate-x-5'
 	} as const;
 
 	// The off track is `subtle` (base-content at 60%) and its thumb base-100: both the track against the surface

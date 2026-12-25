@@ -37,8 +37,7 @@
 		return {
 			x: basePos.x + offsetX,
 			y: basePos.y + offsetY,
-			anchor: basePos.anchor,
-			growUp: basePos.growUp
+			anchor: basePos.anchor
 		};
 	}
 

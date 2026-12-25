@@ -13,6 +13,7 @@
 		"check:links": "node scripts/check-links.mjs",
 		"preview": "astro preview",
 		"astro": "astro",
+		"check": "astro check",
 		"test": "vitest --run",
 		"test:watch": "vitest",
 		"lint": "eslint ."
@@ -29,11 +30,13 @@
 		"svelte": "^5.63.0"
 	},
 	"devDependencies": {
+		"@astrojs/check": "^0.9.12",
 		"@eslint/js": "^10.0.1",
 		"@types/node": "^26",
 		"eslint": "^10.17.0",
 		"eslint-plugin-svelte": "^3.24.1",
 		"globals": "^17.15.1",
+		"typescript": "^6.0.3",
 		"typescript-eslint": "^8.77.0",
 		"vitest": "^5.1.2"
 	},

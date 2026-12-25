@@ -7,7 +7,9 @@ static SPA (SvelteKit, Svelte 5 runes, TypeScript, Tailwind 4, D3).
 Prettier.
 The root lint needs `docs/`'s dependencies (`cd docs && npm ci`); without them every `.js` file under
 `docs/` fails to parse. The docs site's own specs, its content rules included, run with
-`cd docs && npm test`.
+`cd docs && npm test`, and its type check with `cd docs && npm run check`, which needs the root
+`npm ci` as well. Not `npx astro check` on a tree without `docs/node_modules`: it stops at an
+install prompt.
 
 - **A rule a machine can check goes in [eslint.config.js](eslint.config.js), a test or a script,
   not in a guide.** Its message names the fix.

@@ -10,6 +10,7 @@
 	import { eqStore } from '#lib/stores/eq-store.svelte.js';
 	import { settingsStore } from '#lib/stores/settings-store.svelte.js';
 	import { LISTENING_HEADROOM_DB } from '#lib/utils/eq-preamp.js';
+	import { linearToLog, logToLinear } from '#lib/utils/log-scale.js';
 	import {
 		audioPlayerService,
 		SEEK_STEP_SEC,
@@ -64,20 +65,12 @@
 		audioRangeStore.isFrequencySelectionMode ? audioRangeStore.toHz : 20000
 	);
 
-	function toneSliderPos(hz: number, min: number, max: number): number {
-		const lo = Math.log10(min);
-		const span = Math.log10(max) - lo;
-		if (span <= 0) return 0;
-		return Math.min(1000, Math.max(0, Math.round(((Math.log10(hz) - lo) / span) * 1000)));
-	}
-
 	// A whole Hz is wider than one slider step (0.69%) below about 145 Hz, so the low end keeps
 	// one decimal, shown even when it is .0 so the readout doesn't change width mid-drag.
 	const DECIMAL_BELOW_HZ = 150;
 
 	function toneSliderHz(pos: number, min: number, max: number): number {
-		const lo = Math.log10(min);
-		const hz = Math.pow(10, lo + (pos / 1000) * (Math.log10(max) - lo));
+		const hz = linearToLog(pos, min, max);
 		return hz < DECIMAL_BELOW_HZ ? Math.round(hz * 10) / 10 : Math.round(hz);
 	}
 
@@ -204,7 +197,7 @@
 								step="1"
 								aria-label={m.equalizer_player_tone_slider_label()}
 								aria-valuetext={toneHzText}
-								value={toneSliderPos(audioPlayerService.toneFreq, bandMinHz, bandMaxHz)}
+								value={logToLinear(audioPlayerService.toneFreq, bandMinHz, bandMaxHz)}
 								oninput={(e) =>
 									audioPlayerService.setToneFreq(
 										toneSliderHz(

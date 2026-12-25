@@ -187,19 +187,11 @@ const FRParser = {
 	/** Compute the AVG channel as the per-point mean of L and R. Both channels are
 	 *  interpolated to the same standard frequencies, so averaging by index is safe. */
 	computeAvgChannel(left: ChannelData, right: ChannelData): ChannelData {
-		return {
-			data: left.data.map(
-				([freq, lDb], index) => [freq, (lDb + right.data[index][1]) / 2] as FRDataPoint
-			),
-			metadata: { ...left.metadata }
-		};
+		return this._averageChannelData([left, right]);
 	},
 
 	async parseFRData(rawData: string): Promise<ChannelData> {
-		const lines = rawData
-			.split('\n')
-			.map((line) => line.trim())
-			.filter((line) => line && !line.startsWith('#'));
+		const lines = rawData.split('\n');
 
 		const parsed = lines.reduce(
 			(acc, line) => {
@@ -210,20 +202,17 @@ const FRParser = {
 					return acc;
 				}
 
-				const freq = this._parseFrequency(parts[0]);
+				const freq = parseFloat(parts[0]);
 				const db = parseFloat(parts[1]);
-				const weight = parts[2] ? parseFloat(parts[2]) : null;
 
 				if (this._isValidDataPoint(freq, db)) {
 					acc.data.push([freq, db]);
-					if (weight !== null) acc.metadata.weights.push(weight);
 				}
 				return acc;
 			},
 			{
 				data: [] as FRDataPoint[],
 				metadata: {
-					weights: [] as number[],
 					minFreq: Infinity,
 					maxFreq: -Infinity
 				}
@@ -270,11 +259,6 @@ const FRParser = {
 			console.error(`Failed to load ${sourceType}: ${fileName}`, error);
 			return null;
 		}
-	},
-
-	/** The frequency column, already known to be numeric (`parseFRData` skips the line otherwise). */
-	_parseFrequency(value: string): number {
-		return parseFloat(value);
 	},
 
 	/**

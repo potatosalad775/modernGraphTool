@@ -110,7 +110,7 @@ describe('FRSmoother', () => {
 		const channels = (): ParsedFRData => ({
 			L: { data: makeFRData(), metadata: { minFreq: 20, maxFreq: 20000 } },
 			R: { data: makeFRData(), metadata: { minFreq: 20, maxFreq: 20000 } },
-			AVG: { data: makeFRData(), metadata: { minFreq: 20, maxFreq: 20000, weights: [1, 2, 3] } }
+			AVG: { data: makeFRData(), metadata: { minFreq: 20, maxFreq: 20000 } }
 		});
 
 		it('smooths every available channel and tags it with the smoothing', () => {
@@ -125,8 +125,7 @@ describe('FRSmoother', () => {
 			const result = FRSmoother.smoothChannels(channels(), '1/6');
 			expect(result.AVG!.metadata).toMatchObject({
 				minFreq: 20,
-				maxFreq: 20000,
-				weights: [1, 2, 3]
+				maxFreq: 20000
 			});
 		});
 

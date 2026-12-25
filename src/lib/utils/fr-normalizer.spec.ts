@@ -160,10 +160,6 @@ describe('fr-normalizer', () => {
 			return -(mid.reduce((sum, p) => sum + p[1], 0) / mid.length);
 		}
 
-		function withWeights(ch: ChannelData): ChannelData {
-			return { ...ch, metadata: { ...ch.metadata, weights: ch.data.map((_, i) => i % 3) } };
-		}
-
 		it('matches for every channel of normalizeChannels', () => {
 			const { L, R, AVG } = makeLRChannels();
 			const delta = midrangeDelta(AVG);
@@ -182,13 +178,11 @@ describe('fr-normalizer', () => {
 			);
 		});
 
-		it('returns fresh point tuples, metadata and weights', () => {
-			const ch = withWeights(makeChannelData(80));
+		it('returns fresh point tuples and metadata', () => {
+			const ch = makeChannelData(80);
 			const result = normalize(ch, 'Avg', 0);
 			expect(result.data[0]).not.toBe(ch.data[0]);
 			expect(result.metadata).not.toBe(ch.metadata);
-			expect(result.metadata.weights).not.toBe(ch.metadata.weights);
-			expect(result.metadata.weights).toEqual(ch.metadata.weights);
 		});
 	});
 });

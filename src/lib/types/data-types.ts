@@ -17,7 +17,6 @@ export const CHANNELS = ['L', 'R', 'AVG'] as const satisfies readonly Channel[];
 export interface ChannelData {
 	data: FRDataPoint[];
 	metadata: {
-		weights?: number[];
 		minFreq: number;
 		maxFreq: number;
 		/** Smoothing already applied (`'1/6'`, `'Var'`, …); absent on raw data. Set by `FRSmoother`. */

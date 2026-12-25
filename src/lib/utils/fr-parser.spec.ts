@@ -80,11 +80,10 @@ describe('FRParser', () => {
 			expect(result.data.length).toBe(0);
 		});
 
-		it('handles data with weight column', async () => {
+		it('accepts a third column', async () => {
 			const raw = '100\t80\t1.0\n1000\t85\t0.8\n10000\t75\t0.5';
 			const result = await FRParser.parseFRData(raw);
 			expect(result.data.length).toBeGreaterThan(0);
-			expect(result.metadata.weights!.length).toBeGreaterThan(0);
 		});
 
 		it('filters out data points outside valid range', async () => {
@@ -156,16 +155,6 @@ describe('FRParser', () => {
 			expect(result.data.length).toBeGreaterThan(0);
 			// Should still interpolate to standard 1/48 octave
 			expect(result.data[0][0]).toBeCloseTo(20, 0);
-		});
-	});
-
-	describe('_parseFrequency', () => {
-		it('parses a plain number', () => {
-			expect(FRParser._parseFrequency('1000')).toBe(1000);
-		});
-
-		it('parses decimal frequencies', () => {
-			expect(FRParser._parseFrequency('20.5')).toBeCloseTo(20.5);
 		});
 	});
 

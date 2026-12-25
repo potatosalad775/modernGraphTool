@@ -50,11 +50,7 @@
 	let tab = $state<ListTab>('history');
 
 	function timeStr(ts: number): string {
-		const d = new Date(ts);
-		return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(
-			2,
-			'0'
-		)}:${String(d.getSeconds()).padStart(2, '0')}`;
+		return new Date(ts).toTimeString().slice(0, 8);
 	}
 
 	function dateStr(ts: number): string {
@@ -201,7 +197,7 @@
 {/snippet}
 
 {#snippet notFit(id: string)}
-	<span id={id ? fitReasonId(id) : undefined} class="flex items-center gap-1 text-2xs text-muted">
+	<span id={fitReasonId(id)} class="flex items-center gap-1 text-2xs text-muted">
 		<TriangleAlert class="size-3 shrink-0" aria-hidden="true" />
 		<span class="truncate">{m.eq_history_not_fit({ constraint: constraintLabel })}</span>
 	</span>

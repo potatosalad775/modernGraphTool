@@ -84,9 +84,7 @@
 	);
 	/** Shared bands stack on top of whichever ear is being edited — say so. */
 	const sharedBandCount = $derived(
-		scope === 'BOTH'
-			? 0
-			: countSharedFilters(eqStore.filters.filter((f, i) => f.enabled && !sites.has(i)))
+		countSharedFilters(eqStore.filters.filter((f, i) => f.enabled && !sites.has(i)))
 	);
 
 	/** Whether the Graphic EQ export has a band to write (see `eq-file.ts`). */
@@ -172,10 +170,6 @@
 			: atMaxBands
 				? m.equalizer_filter_list_band_limit()
 				: undefined
-	);
-
-	const limitsSummary = $derived(
-		eqConstraintsStore.isLimiting ? limitsSummaryOf(eqConstraintsStore.profile) : ''
 	);
 
 	function addBand(type: EQFilter['type'] = 'PK') {
@@ -560,9 +554,7 @@
 				<p class="truncate text-base-content">
 					{m.eq_constraint_active({ label: eqConstraintsStore.active.label })}
 				</p>
-				{#if limitsSummary}
-					<p class="truncate text-muted">{limitsSummary}</p>
-				{/if}
+				<p class="truncate text-muted">{limitsSummaryOf(eqConstraintsStore.profile)}</p>
 			</div>
 			{#if eqConstraintsStore.violationCount > 0}
 				<Button

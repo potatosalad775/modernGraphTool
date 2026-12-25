@@ -22,7 +22,6 @@
 		type FilterViolation
 	} from '#lib/utils/eq-constraint.js';
 	import { domainHint } from '#lib/utils/eq-domain-hint.js';
-	import { twMerge } from 'tailwind-merge';
 
 	let {
 		filter,
@@ -126,10 +125,6 @@
 	/** What an input defaults to stepping by, before the slot's own grid. */
 	const BASE_STEP = { freq: 1, gain: 0.1, q: 0.01 } as const;
 
-	function bounds(field: 'freq' | 'gain' | 'q'): { min: number; max: number } {
-		return domainBounds(slot[field]);
-	}
-
 	/** The slot's grid step when it has one coarser than the input's default. */
 	function stepOf(field: 'freq' | 'gain' | 'q'): number {
 		const d: Domain = slot[field];
@@ -180,9 +175,9 @@
 
 	// ── Slider computed values ───────────────────────────────────────────────
 
-	const freqRange = $derived(bounds('freq'));
-	const gainRange = $derived(bounds('gain'));
-	const qRange = $derived(bounds('q'));
+	const freqRange = $derived(domainBounds(slot.freq));
+	const gainRange = $derived(domainBounds(slot.gain));
+	const qRange = $derived(domainBounds(slot.q));
 	let freqSliderValue = $derived(
 		filter.freq != null ? logToLinear(filter.freq, freqRange.min, freqRange.max) : 500
 	);
@@ -210,12 +205,6 @@
 	} as const;
 	const FIELDS = ['freq', 'gain', 'q'] as const;
 	const NOTE_UNITS = { freq: 'Hz', gain: 'dB', q: '' } as const;
-	function violationNote(field: 'freq' | 'gain' | 'q'): string {
-		return m.eq_constraint_field_violation({
-			label: constraintLabel,
-			allowed: domainHint(slot[field], NOTE_UNITS[field])
-		});
-	}
 
 	// ── Number input handling ────────────────────────────────────────────────
 
@@ -316,8 +305,7 @@
 			: violation.type
 				? m.eq_constraint_type_violation({ label: constraintLabel })
 				: m.equalizer_filter_card_change_type()}
-		onclick={(e: MouseEvent) => {
-			e.stopPropagation();
+		onclick={() => {
 			const allowed = appTypesOf(slot.types);
 			if (typeLocked || allowed.length === 0) return;
 			const next = allowed[(allowed.indexOf(filter.type) + 1) % allowed.length];
@@ -325,7 +313,7 @@
 		}}
 		variant="muted"
 		size="xs"
-		class={twMerge('w-6.5 p-0', violation.type ? 'ring-1 ring-error' : '')}
+		class="w-6.5 p-0 {violation.type ? 'ring-1 ring-error' : ''}"
 		disabled={typeLocked}
 	/>
 {/snippet}
@@ -486,10 +474,7 @@
 		{#if !isGraphic}
 			<Button
 				title={m.equalizer_filter_card_remove({ index: bandNumber })}
-				onclick={(e: MouseEvent) => {
-					e.stopPropagation();
-					onRemove();
-				}}
+				onclick={onRemove}
 				variant="ghost"
 				size="icon"
 				class="text-subtle hover:text-error"
@@ -502,7 +487,7 @@
 	<!-- What a rejected field says to a screen reader; the ring and `title` are visual-only. -->
 	{#each FIELDS as field (field)}
 		{#if violation[field]}
-			<span id={noteIds[field]} class="sr-only">{violationNote(field)}</span>
+			<span id={noteIds[field]} class="sr-only">{fieldTitle(field, NOTE_UNITS[field])}</span>
 		{/if}
 	{/each}
 

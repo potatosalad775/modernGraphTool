@@ -89,16 +89,18 @@
 				? stopNotices[autoEqService.stopReason]()
 				: ''
 	);
+
+	const RANGES = [
+		['freq', m.equalizer_autoeq_freq_range],
+		['gain', m.equalizer_autoeq_gain_range],
+		['q', m.equalizer_autoeq_q_range]
+	] as const;
 </script>
 
 {#snippet rangeBound(key: AutoEqRangeKey)}
 	<span id="{uid}-{key}" class="text-xs text-muted">
 		{key.endsWith('Min') ? m.equalizer_autoeq_min() : m.equalizer_autoeq_max()}
 	</span>
-	{@render rangeInput(key)}
-{/snippet}
-
-{#snippet rangeInput(key: AutoEqRangeKey)}
 	{const f = $derived(AUTOEQ_RANGE_FIELDS[key])}
 	<!-- Named by its group's legend plus its own Min / Max label: "Frequency Range Min". -->
 	<NumberField
@@ -163,29 +165,14 @@
 	{/if}
 
 	{#if !isGraphicMode}
-		<!-- Frequency Range -->
-		<FieldGroup legend={m.equalizer_autoeq_freq_range()} legendId="{uid}-freq-legend">
-			<div class="flex items-center gap-2">
-				{@render rangeBound('freqMin')}
-				{@render rangeBound('freqMax')}
-			</div>
-		</FieldGroup>
-
-		<!-- Gain Range -->
-		<FieldGroup legend={m.equalizer_autoeq_gain_range()} legendId="{uid}-gain-legend">
-			<div class="flex items-center gap-2">
-				{@render rangeBound('gainMin')}
-				{@render rangeBound('gainMax')}
-			</div>
-		</FieldGroup>
-
-		<!-- Q Range -->
-		<FieldGroup legend={m.equalizer_autoeq_q_range()} legendId="{uid}-q-legend">
-			<div class="flex items-center gap-2">
-				{@render rangeBound('qMin')}
-				{@render rangeBound('qMax')}
-			</div>
-		</FieldGroup>
+		{#each RANGES as [name, legend] (name)}
+			<FieldGroup legend={legend()} legendId="{uid}-{name}-legend">
+				<div class="flex items-center gap-2">
+					{@render rangeBound(`${name}Min`)}
+					{@render rangeBound(`${name}Max`)}
+				</div>
+			</FieldGroup>
+		{/each}
 	{/if}
 
 	<p class="text-xs text-muted">{m.equalizer_autoeq_description()}</p>

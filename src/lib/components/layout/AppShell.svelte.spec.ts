@@ -237,15 +237,12 @@ describe('AppShell boot', () => {
 		await expect.poll(() => frStore.size).toBe(3);
 		expect(eqStore.eqCurveUUID).not.toBeNull();
 
-		// Leave the Equalizer tab. The panel unmounts, and with it the only reactive
-		// caller of eqCurve.rebuild() this app used to have.
+		// Leave the Equalizer tab; the panel unmounts.
 		menuStore.currentPanel = 'graph';
 		await expect.poll(() => page.getByText(ADJUSTED_LABEL).elements().length).toBe(2);
 
-		// `\` is bound on AppShell's <svelte:window>, so it fires from any panel and
-		// flips eqStore.isEnabled. The curve on screen has to follow — it used to
-		// keep showing the EQ'd response until the user reopened the Equalizer tab,
-		// which made the audio and the graph disagree for the whole hold.
+		// `\` fires from any panel (AppShell's <svelte:window>), and the curve on screen must follow
+		// the audio.
 		window.dispatchEvent(new KeyboardEvent('keydown', { key: '\\', bubbles: true }));
 		await expect.poll(() => frStore.size).toBe(2);
 		expect(eqStore.isEnabled).toBe(false);

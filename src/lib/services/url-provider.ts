@@ -88,23 +88,21 @@ class URLProvider {
 
 	// ── URL update (called reactively from $effect or on demand) ─────────────
 
-	updateURL(changeURL = true): void {
+	updateURL(): void {
 		const { url, title, namesCombined } = this.#buildURL();
 
-		if (changeURL) {
-			const { pathname, search } = new URL(url);
-			const newPath = pathname + search;
-			const currentPath = window.location.pathname + window.location.search;
-			if (newPath !== currentPath) {
-				// newPath is already an absolute path (pathname from #baseURL includes
-				// the deployment base). Pass it directly to goto instead of resolve(),
-				// which would prepend base a second time under subpath deployments
-				// like /cdn/.
-				// eslint-disable-next-line svelte/no-navigation-without-resolve
-				goto(newPath, { shallow: true, replace: true }).catch((err: unknown) =>
-					console.error('URLProvider: failed to update the URL', err)
-				);
-			}
+		const { pathname, search } = new URL(url);
+		const newPath = pathname + search;
+		const currentPath = window.location.pathname + window.location.search;
+		if (newPath !== currentPath) {
+			// newPath is already an absolute path (pathname from #baseURL includes
+			// the deployment base). Pass it directly to goto instead of resolve(),
+			// which would prepend base a second time under subpath deployments
+			// like /cdn/.
+			// eslint-disable-next-line svelte/no-navigation-without-resolve
+			goto(newPath, { shallow: true, replace: true }).catch((err: unknown) =>
+				console.error('URLProvider: failed to update the URL', err)
+			);
 		}
 		document.title = title;
 		this.#updateMetaTags(namesCombined, url);
@@ -112,7 +110,7 @@ class URLProvider {
 
 	/** Auto-update URL if configured. Called from $effect. */
 	autoUpdate(): void {
-		if (this.#autoUpdateURL) this.updateURL(true);
+		if (this.#autoUpdateURL) this.updateURL();
 	}
 
 	/**
@@ -149,11 +147,6 @@ class URLProvider {
 		} catch {
 			// Storage is blocked: the reload falls back to the address bar.
 		}
-	}
-
-	toggleBase62(enable: boolean): void {
-		this.#useBase62 = enable;
-		this.updateURL();
 	}
 
 	// ── State restoration (called after initial data loads) ──────────────────
@@ -281,8 +274,6 @@ class URLProvider {
 		return stateData;
 	}
 
-	// Only the current shape is written. `hptfDisplay` is read on the way in
-	// (see normalizeSampleDisplay) and never emitted again.
 	#collectSampleDisplay(): Record<string, SampleDisplayState> {
 		const sampleDisplay: Record<string, SampleDisplayState> = {};
 		for (const [, data] of frStore.entries) {

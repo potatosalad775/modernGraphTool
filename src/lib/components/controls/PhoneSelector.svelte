@@ -429,7 +429,7 @@
 		<span
 			class="relative inline-block text-xs whitespace-nowrap text-rating"
 			role="img"
-			aria-label={m.phone_selector_item_rank({ rank: display.title })}
+			aria-label={m.phone_selector_item_rank({ rank: display.text })}
 		>
 			<span aria-hidden="true">☆☆☆☆☆</span>
 			<span
@@ -701,7 +701,7 @@
 							>
 								{#if rank}
 									{const rankTitle = $derived(
-										m.phone_selector_item_rank({ rank: rank.display.title })
+										m.phone_selector_item_rank({ rank: rank.display.text })
 									)}
 									{#if rank.href}
 										<a

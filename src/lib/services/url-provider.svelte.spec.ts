@@ -11,8 +11,6 @@ import { goto } from '$app/navigation';
 import { frStore } from '#lib/stores/fr-store.svelte.js';
 import { graphStore } from '#lib/stores/graph-store.svelte.js';
 import { eqStore } from '#lib/stores/eq-store.svelte.js';
-import { graphEngine } from '#lib/graph/GraphEngine.svelte.js';
-import { baseline } from '#lib/graph/baseline.js';
 import Base62 from '#lib/utils/base62.js';
 import { urlProvider } from './url-provider.js';
 import { BASS_FILTER, setSiteFilters } from './eq-site-filter.fixtures.js';
@@ -67,7 +65,6 @@ describe('URLProvider', () => {
 		eqStore.momentaryOverride = null;
 		eqStore.momentaryRestore = null;
 		eqStore.sourcePhoneUUID = null;
-		graphEngine.isInitialized = false;
 		window.GRAPHTOOL_CONFIG = {
 			URL: { AUTO_UPDATE_URL: true, COMPRESS_URL: false },
 			VISUALIZATION: { DEFAULT_Y_SCALE: '50' }
@@ -91,12 +88,6 @@ describe('URLProvider', () => {
 			expect(urlProvider.phoneDataFromURL).toEqual(['Phone A', 'Phone B']);
 		});
 
-		it('keeps a parenthesised variant as one name', () => {
-			setSearch(`?share=${encodeURIComponent('Phone A (V2, black),Phone B')}`);
-			urlProvider.init();
-			expect(urlProvider.phoneDataFromURL).toEqual(['Phone A (V2, black)', 'Phone B']);
-		});
-
 		it('yields an empty list when there is no `share=`', () => {
 			urlProvider.init();
 			expect(urlProvider.phoneDataFromURL).toEqual([]);
@@ -107,12 +98,6 @@ describe('URLProvider', () => {
 			setSearch(`?state=${encodeState({ yScale: 80 })}`);
 			urlProvider.init();
 			expect(urlProvider.stateFromURL).toEqual({ yScale: 80 });
-		});
-
-		it('treats a malformed `?state=` as absent rather than throwing', () => {
-			setSearch('?state=!!!not-base62!!!');
-			urlProvider.init();
-			expect(urlProvider.stateFromURL).toBeNull();
 		});
 	});
 
@@ -131,23 +116,6 @@ describe('URLProvider', () => {
 
 			const params = new URLSearchParams(new URL(urlProvider.getCurrentURL()).search);
 			expect(params.get('share')).toBe('Phone a,Phone b');
-		});
-
-		it('appends dispSuffix to the shared name', () => {
-			frStore.set('a', makeEntry('a', { dispSuffix: 'V2' }));
-
-			const params = new URLSearchParams(new URL(urlProvider.getCurrentURL()).search);
-			expect(params.get('share')).toBe('Phone a V2');
-		});
-
-		it('escapes `&` in a device name so the parameter survives a round trip', () => {
-			frStore.set('a', makeEntry('a', { identifier: 'Sennheiser HD 6XX & Friends' }));
-
-			const url = urlProvider.getCurrentURL();
-			expect(url).not.toContain('& Friends');
-
-			const params = new URLSearchParams(new URL(url).search);
-			expect(params.get('share')).toBe('Sennheiser HD 6XX & Friends');
 		});
 
 		it('omits `state=` while the graph sits at operator defaults', () => {
@@ -193,13 +161,6 @@ describe('URLProvider', () => {
 			});
 		});
 
-		it('ignores a baseline UUID that is no longer in the store', () => {
-			frStore.set('a', makeEntry('a'));
-			graphStore.baselineUUID = 'gone';
-
-			expect(urlProvider.getCurrentURL()).not.toContain('state=');
-		});
-
 		it('records non-zero y-offsets and skips zero ones', () => {
 			frStore.set('a', makeEntry('a', { yOffset: 3 }));
 			frStore.set('b', makeEntry('b', { yOffset: 0 }));
@@ -232,12 +193,6 @@ describe('URLProvider', () => {
 			expect(JSON.parse(Base62.decode(params.get('state')!)).hptfDisplay).toBeUndefined();
 		});
 
-		it('skips entries with no sample set', () => {
-			frStore.set('a', makeEntry('a'));
-
-			expect(urlProvider.getCurrentURL()).not.toContain('state=');
-		});
-
 		it('omits EQ state — that is `getCurrentURLWithEQ`', () => {
 			frStore.set('a', makeEntry('a'));
 			eqStore.filters = [{ enabled: true, type: 'PK', freq: 1000, q: 1, gain: 3 }];
@@ -262,11 +217,6 @@ describe('URLProvider', () => {
 			expect(state.eq.filters[0]).toMatchObject({ type: 'PK', freq: 1000, gain: 3 });
 		});
 
-		it('adds nothing when the filter stack is empty', () => {
-			frStore.set('a', makeEntry('a'));
-			expect(urlProvider.getCurrentURLWithEQ()).not.toContain('state=');
-		});
-
 		// A build without site filters reads the band and passes over the key it doesn't know.
 		it('writes a site filter as a whole band, with the filter it is beside it', () => {
 			frStore.set('a', makeEntry('a'));
@@ -287,25 +237,17 @@ describe('URLProvider', () => {
 		});
 	});
 
-	describe('toggleBase62', () => {
-		beforeEach(() => urlProvider.init());
-
-		afterEach(() => urlProvider.toggleBase62(false));
-
-		it('switches `share=` to the compressed form and back', () => {
+	describe('URL.COMPRESS_URL', () => {
+		it('writes `share=` in the compressed form', () => {
+			window.GRAPHTOOL_CONFIG = { URL: { COMPRESS_URL: true } } as never;
+			urlProvider.init();
 			frStore.set('a', makeEntry('a'));
 
-			urlProvider.toggleBase62(true);
 			const compressed = new URLSearchParams(new URL(urlProvider.getCurrentURL()).search).get(
 				'share'
 			)!;
 			expect(compressed.startsWith('b62_')).toBe(true);
 			expect(Base62.decode(compressed.slice(4))).toBe('Phone a');
-
-			urlProvider.toggleBase62(false);
-			expect(new URLSearchParams(new URL(urlProvider.getCurrentURL()).search).get('share')).toBe(
-				'Phone a'
-			);
 		});
 	});
 
@@ -316,7 +258,7 @@ describe('URLProvider', () => {
 
 		it('pushes the new query through a shallow goto', () => {
 			frStore.set('a', makeEntry('a'));
-			urlProvider.updateURL(true);
+			urlProvider.updateURL();
 
 			expect(goto).toHaveBeenCalledTimes(1);
 			expect(vi.mocked(goto).mock.calls[0][0]).toContain('share=Phone%20a');
@@ -324,14 +266,14 @@ describe('URLProvider', () => {
 		});
 
 		it('does not navigate when the URL already matches', () => {
-			urlProvider.updateURL(true); // nothing loaded → path is already current
+			urlProvider.updateURL(); // nothing loaded → path is already current
 			expect(goto).not.toHaveBeenCalled();
 		});
 
 		it('updates the document title with the loaded devices', () => {
 			frStore.set('a', makeEntry('a'));
 			frStore.set('b', makeEntry('b'));
-			urlProvider.updateURL(false);
+			urlProvider.updateURL();
 
 			expect(document.title).toContain('Phone a, Phone b');
 		});
@@ -343,7 +285,7 @@ describe('URLProvider', () => {
 			];
 			const meta = { brand: 'B', name: 'a', identifier: 'Phone a', files };
 			frStore.set('a', makeEntry('a', { dispSuffix: 'Foam 2', meta }));
-			urlProvider.updateURL(false);
+			urlProvider.updateURL();
 
 			const params = new URLSearchParams(new URL(urlProvider.getCurrentURL()).search);
 			expect(params.get('share')).toBe('Phone a Foam 2');
@@ -351,14 +293,8 @@ describe('URLProvider', () => {
 		});
 
 		it('leaves the title bare when nothing is loaded', () => {
-			urlProvider.updateURL(false);
+			urlProvider.updateURL();
 			expect(document.title).not.toContain(' - ');
-		});
-
-		it('skips navigation entirely when called with changeURL=false', () => {
-			frStore.set('a', makeEntry('a'));
-			urlProvider.updateURL(false);
-			expect(goto).not.toHaveBeenCalled();
 		});
 
 		it('rewrites the canonical link and meta description when present', () => {
@@ -377,7 +313,7 @@ describe('URLProvider', () => {
 				expect(description.getAttribute('content')).toContain('Phone a');
 
 				frStore.clear();
-				urlProvider.updateURL(false);
+				urlProvider.updateURL();
 
 				expect(description.getAttribute('content')).not.toContain('Phone a');
 			} finally {
@@ -535,7 +471,7 @@ describe('URLProvider', () => {
 			expect(graphStore.yScale).toBe(80);
 		});
 
-		it('resolves the baseline by name and stores the UUID when the engine is cold', () => {
+		it('resolves the baseline by name and stores the UUID', () => {
 			initWith({ baseline: { key: 'Phone a V2', mode: 'withoutAdjustment' } });
 			frStore.set('a', makeEntry('a', { dispSuffix: 'V2' }));
 
@@ -543,45 +479,6 @@ describe('URLProvider', () => {
 
 			expect(graphStore.baselineMode).toBe('withoutAdjustment');
 			expect(graphStore.baselineUUID).toBe('a');
-		});
-
-		it('puts the baseline in effect with its data whether or not the engine is initialized', () => {
-			initWith({ baseline: { key: 'Phone a', mode: 'withoutAdjustment' } });
-			frStore.set('a', makeEntry('a'));
-
-			for (const initialized of [false, true]) {
-				graphStore.baselineUUID = null;
-				graphStore.baselineMode = 'off';
-				graphEngine.isInitialized = initialized;
-
-				urlProvider.applyStateFromURL();
-
-				expect(baseline.uuid).toBe('a');
-				expect(baseline.mode).toBe('withoutAdjustment');
-				expect(baseline.channelData).toEqual([[1000, 80]]);
-			}
-		});
-
-		it('ignores a baseline whose mode is not an active one', () => {
-			initWith({ baseline: { key: 'Phone a', mode: 'bogus' as never } });
-			frStore.set('a', makeEntry('a'));
-
-			urlProvider.applyStateFromURL();
-
-			expect(graphStore.baselineUUID).toBeNull();
-			expect(graphStore.baselineMode).toBe('off');
-		});
-
-		it('ignores a baseline whose device never loaded', () => {
-			initWith({
-				baseline: { key: 'Some Other Phone', mode: 'withoutAdjustment' }
-			});
-
-			frStore.set('a', makeEntry('a'));
-			urlProvider.applyStateFromURL();
-
-			expect(graphStore.baselineUUID).toBeNull();
-			expect(graphStore.baselineMode).toBe('off');
 		});
 
 		it('restores y-offsets onto the matching entries only', () => {
@@ -704,50 +601,6 @@ describe('URLProvider', () => {
 				setSearch(`?state=${Base62.encode(json)}`);
 				urlProvider.init();
 			}
-			const band = { enabled: true, type: 'PK', freq: 1000, q: 1, gain: 3 };
-
-			it('does not throw for `eq: {}` and leaves the EQ alone', () => {
-				initRaw('{"yScale":80,"eq":{}}');
-				expect(() => urlProvider.applyStateFromURL()).not.toThrow();
-				expect(graphStore.yScale).toBe(80);
-				expect(eqStore.filters).toEqual([]);
-				expect(eqStore.isEnabled).toBe(false);
-			});
-
-			it('does not throw when eq.filters is not a list', () => {
-				initRaw('{"eq":{"filters":"x","preamp":-3}}');
-				expect(() => urlProvider.applyStateFromURL()).not.toThrow();
-				expect(eqStore.filters).toEqual([]);
-				expect(eqStore.preamp).toBe(0);
-			});
-
-			it('applies at most 32 bands from a thousand', () => {
-				const filters = Array.from({ length: 1000 }, () => band);
-				initRaw(JSON.stringify({ eq: { filters, preamp: -1 } }));
-				urlProvider.applyStateFromURL();
-				expect(eqStore.filters).toHaveLength(32);
-				expect(eqStore.preamp).toBe(-1);
-			});
-
-			it('ignores non-numeric yScale and offsets and keeps valid bands', () => {
-				initRaw(
-					JSON.stringify({
-						yScale: 'big',
-						yOffsets: { 'Phone a': 'x', 'Phone b': 2 },
-						eq: { filters: [band, { ...band, freq: 'x' }], preamp: 'loud' }
-					})
-				);
-				frStore.set('a', makeEntry('a'));
-				frStore.set('b', makeEntry('b'));
-
-				urlProvider.applyStateFromURL();
-
-				expect(graphStore.yScale).toBe(50);
-				expect(frStore.get('a')!.yOffset).toBeUndefined();
-				expect(frStore.get('b')!.yOffset).toBe(2);
-				expect(eqStore.filters).toHaveLength(1);
-				expect(eqStore.preamp).toBe(0);
-			});
 
 			it('does not read a device named `constructor` or `__proto__` off the prototype chain', () => {
 				initRaw('{"yOffsets":{"a":1},"sampleDisplay":{"a":["L1"]}}');

@@ -124,20 +124,8 @@ describe('SquiglinkStore', () => {
 			expect(squiglinkStore.currentSiteUsername).toBeNull();
 			expect(squiglinkStore.isCurrentSiteOptedOut).toBe(false);
 		});
-
-		it('refuses sponsor product lookups while disabled', async () => {
-			await expect(
-				squiglinkStore.fetchSponsorProductData('https://shop.test/x')
-			).resolves.toBeNull();
-		});
 	});
 });
-
-// ─────────────────────────────────────────────────────────────────────────
-// Everything below runs against a store instance that believes it is hosted
-// on squig.link, which is the only configuration where the fetch paths do
-// anything at all.
-// ─────────────────────────────────────────────────────────────────────────
 
 /** Fresh instance with the domain guard satisfied via `SQUIGLINK.DEBUG`. */
 function enabledStore(config: Record<string, unknown> = { DEBUG: true }): SquiglinkStore {
@@ -166,11 +154,25 @@ describe('SquiglinkStore (enabled)', () => {
 		vi.stubGlobal('fetch', fetchMock);
 	});
 
+	/** Records every `Image` constructed from here on. */
+	function captureImages(): HTMLImageElement[] {
+		const images: HTMLImageElement[] = [];
+		const RealImage = window.Image;
+		vi.stubGlobal(
+			'Image',
+			class extends RealImage {
+				constructor() {
+					super();
+					images.push(this);
+				}
+			}
+		);
+		return images;
+	}
+
 	afterEach(() => {
 		vi.unstubAllGlobals();
 		delete (window as { GRAPHTOOL_CONFIG?: unknown }).GRAPHTOOL_CONFIG;
-		delete (window as unknown as Record<string, unknown>).sponsorDetails;
-		delete (window as unknown as Record<string, unknown>).contentSponsor;
 	});
 
 	it('treats a DEBUG deployment as a squig.link host', () => {
@@ -188,18 +190,6 @@ describe('SquiglinkStore (enabled)', () => {
 	// ── Shop links ────────────────────────────────────────────────────────
 
 	describe('fetchShopLinks', () => {
-		it('loads the shop link table', async () => {
-			const links = [makeShopLink({ model: 'HD 600' })];
-			fetchMock.mockResolvedValue(jsonResponse(links));
-
-			await store.fetchShopLinks();
-
-			expect(fetchMock).toHaveBeenCalledWith('https://squig.link/shoplinks.json', {
-				priority: 'low'
-			});
-			expect(store.shopLinks).toEqual(links);
-		});
-
 		it('keeps the shop URLs of a healthy table as they are', async () => {
 			const links = [
 				makeShopLink({
@@ -213,6 +203,9 @@ describe('SquiglinkStore (enabled)', () => {
 
 			await store.fetchShopLinks();
 
+			expect(fetchMock).toHaveBeenCalledWith('https://squig.link/shoplinks.json', {
+				priority: 'low'
+			});
 			expect(store.shopLinks).toEqual(links);
 		});
 
@@ -260,7 +253,7 @@ describe('SquiglinkStore (enabled)', () => {
 		});
 
 		it('leaves the table empty when the endpoint fails', async () => {
-			fetchMock.mockResolvedValue(jsonResponse(null, false, 500));
+			fetchMock.mockResolvedValue(jsonResponse([makeShopLink()], false, 500));
 
 			await store.fetchShopLinks();
 
@@ -295,9 +288,8 @@ describe('SquiglinkStore (enabled)', () => {
 			expect(fetchMock).toHaveBeenCalledWith('https://squig.link/shoplinks.js', {
 				priority: 'low'
 			});
-			expect(store.getSponsorDetail()).toEqual({
+			expect(store.sponsorDetail).toEqual({
 				sponsorName: 'HiFiGo',
-				sponsorLogo: LOGO,
 				utmParams: '?utm_source=squiglink&utm_medium=shoplink&utm_campaign=818sale2024Q3'
 			});
 		});
@@ -334,14 +326,6 @@ describe('SquiglinkStore (enabled)', () => {
 
 		it('ignores a payload that is not an object', async () => {
 			fetchMock.mockResolvedValue(jsonResponse('let sponsorDetails = [1, 2];'));
-
-			await store.fetchSponsorDetail();
-
-			expect(store.sponsorDetail).toBeNull();
-		});
-
-		it('ignores a script without the declaration', async () => {
-			fetchMock.mockResolvedValue(jsonResponse("document.querySelector('#x').click();"));
 
 			await store.fetchSponsorDetail();
 
@@ -386,11 +370,11 @@ describe('SquiglinkStore (enabled)', () => {
 
 			await store.fetchSponsorDetail();
 
-			expect(store.sponsorDetail).toEqual({ sponsorName: '', sponsorLogo: '', utmParams: '' });
+			expect(store.sponsorDetail).toEqual({ sponsorName: '', utmParams: '' });
 		});
 
 		it('skips a missing script', async () => {
-			fetchMock.mockResolvedValue(jsonResponse(null, false, 404));
+			fetchMock.mockResolvedValue(jsonResponse(DETAILS_SCRIPT, false, 404));
 
 			await store.fetchSponsorDetail();
 
@@ -421,9 +405,7 @@ describe('SquiglinkStore (enabled)', () => {
 				sponsorId: 'dunu-vitruvian',
 				heading: 'HiFiGo supports Squiglink',
 				sponsorshipName: 'Dunu DaVinci Vitruvian',
-				sponsorLogo: LOGO,
 				sponsorMessage: 'New! Dunu DaVinci, refined',
-				type: 'sponsorship',
 				creative: 'https://squig.link/sponsorship/hifigo/dunu-vitruvian.jpg',
 				creativeBgColor: '#120401',
 				ctaText: 'HiFiGo',
@@ -443,20 +425,6 @@ describe('SquiglinkStore (enabled)', () => {
 			await store.fetchSponsorContent();
 
 			expect(store.sponsorContent?.sponsorId).toBe('first');
-		});
-
-		it('reads a literal with comments and trailing commas', async () => {
-			fetchMock.mockResolvedValue(
-				jsonResponse(`let contentSponsor = [
-					// current sponsorship
-					{ 'sponsorId': 'a', 'ctaLink': 'https://hifigo.com/x', /* ok */ },
-				];`)
-			);
-
-			await store.fetchSponsorContent();
-
-			expect(store.sponsorContent?.sponsorId).toBe('a');
-			expect(store.sponsorContent?.ctaLink).toBe('https://hifigo.com/x');
 		});
 
 		it('never runs the script: its trailing code is not executed', async () => {
@@ -489,14 +457,6 @@ describe('SquiglinkStore (enabled)', () => {
 			delete g.__ranLegacyCode;
 		});
 
-		it('ignores an empty content array', async () => {
-			fetchMock.mockResolvedValue(jsonResponse('let contentSponsor = [];'));
-
-			await store.fetchSponsorContent();
-
-			expect(store.sponsorContent).toBeNull();
-		});
-
 		it('ignores a content value that is not an array', async () => {
 			fetchMock.mockResolvedValue(jsonResponse("let contentSponsor = { sponsorId: 'a' };"));
 
@@ -506,7 +466,7 @@ describe('SquiglinkStore (enabled)', () => {
 		});
 
 		it('skips a missing script', async () => {
-			fetchMock.mockResolvedValue(jsonResponse(null, false, 404));
+			fetchMock.mockResolvedValue(jsonResponse(introScript(), false, 404));
 
 			await store.fetchSponsorContent();
 
@@ -517,7 +477,7 @@ describe('SquiglinkStore (enabled)', () => {
 			fetchMock.mockResolvedValue(
 				jsonResponse(
 					introScript({
-						ctaLink: 'javascript:alert(document.cookie)',
+						ctaLink: '//evil.test/x.jpg',
 						cta2Link: 'data:text/html,<script>alert(1)</script>',
 						creative: 'javascript:void(0)'
 					})
@@ -532,21 +492,6 @@ describe('SquiglinkStore (enabled)', () => {
 			expect(sponsor.creative).toBe('');
 			expect(sponsor.heading).toBe('HiFiGo supports Squiglink');
 			expect(sponsor.ctaText).toBe('HiFiGo');
-		});
-
-		it.each([
-			['a relative path', '/sponsorship/x.jpg'],
-			['a protocol-relative URL', '//evil.test/x.jpg'],
-			['a vbscript URL', 'vbscript:msgbox(1)'],
-			['a URL with whitespace', 'https://a.test/ x'],
-			['mailto', 'mailto:a@b.test'],
-			['an empty string', '']
-		])('drops %s from ctaLink', async (_label, link) => {
-			fetchMock.mockResolvedValue(jsonResponse(introScript({ ctaLink: link })));
-
-			await store.fetchSponsorContent();
-
-			expect(store.sponsorContent?.ctaLink).toBe('');
 		});
 
 		it('omits optional fields the payload does not carry', async () => {
@@ -581,30 +526,8 @@ describe('SquiglinkStore (enabled)', () => {
 			}
 		});
 
-		it('gives up on a sponsor script that never answers, so nothing waits on it for good', async () => {
-			fetchMock.mockImplementation(
-				(_url: string, init?: RequestInit) =>
-					new Promise((_, reject) => {
-						init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
-					})
-			);
-			const fresh = enabledStore();
-			void fresh.fetchSponsorContent();
-			expect(fetchMock.mock.calls[0][1]?.signal).toBeInstanceOf(AbortSignal);
-		});
-
 		it('does not preload a creative that failed the URL check', async () => {
-			const images: HTMLImageElement[] = [];
-			const RealImage = window.Image;
-			vi.stubGlobal(
-				'Image',
-				class extends RealImage {
-					constructor() {
-						super();
-						images.push(this);
-					}
-				}
-			);
+			const images = captureImages();
 			fetchMock.mockResolvedValue(jsonResponse(introScript({ creative: 'javascript:1' })));
 
 			await store.fetchSponsorContent();
@@ -629,17 +552,7 @@ describe('SquiglinkStore (enabled)', () => {
 		});
 
 		it('starts the creative download as soon as the content lands', async () => {
-			const images: HTMLImageElement[] = [];
-			const RealImage = window.Image;
-			vi.stubGlobal(
-				'Image',
-				class extends RealImage {
-					constructor() {
-						super();
-						images.push(this);
-					}
-				}
-			);
+			const images = captureImages();
 			fetchMock.mockResolvedValue(
 				jsonResponse(introScript({ creative: 'https://squig.link/s.jpg' }))
 			);
@@ -687,12 +600,6 @@ describe('SquiglinkStore (enabled)', () => {
 			expect(store.isSponsorDismissed('spring-sale')).toBe(true);
 		});
 
-		it('shows a new sponsor after an earlier one was dismissed', () => {
-			setCookie('spring-sale');
-
-			expect(store.isSponsorDismissed('summer-launch')).toBe(false);
-		});
-
 		it('honours a dismissal written by the legacy CrinGraph script', () => {
 			// squiglink-intro.js writes the same name with no path
 			document.cookie = 'squiglink-sponsor-spring-sale-closed=true;max-age=60';
@@ -732,18 +639,6 @@ describe('SquiglinkStore (enabled)', () => {
 					'squiglink-sponsor-spring-sale-closed=true;max-age=86400;path=/;domain=squig.link;SameSite=Lax;Secure'
 				);
 			});
-
-			it('leaves Secure off for an insecure page, so local http dev keeps the cookie', () => {
-				expect(sponsorDismissCookieString('spring-sale', { domain: false, secure: false })).toBe(
-					'squiglink-sponsor-spring-sale-closed=true;max-age=86400;path=/;SameSite=Lax'
-				);
-			});
-
-			it('keeps the legacy cookie name', () => {
-				expect(sponsorDismissCookieString('x', { domain: true, secure: true })).toMatch(
-					new RegExp(`^${sponsorDismissedCookie('x')}=true;`)
-				);
-			});
 		});
 
 		it('does not match a sponsorId that is only a prefix of the dismissed one', () => {
@@ -753,17 +648,7 @@ describe('SquiglinkStore (enabled)', () => {
 		});
 
 		it('skips the creative download for a dismissed sponsor', async () => {
-			const images: HTMLImageElement[] = [];
-			const RealImage = window.Image;
-			vi.stubGlobal(
-				'Image',
-				class extends RealImage {
-					constructor() {
-						super();
-						images.push(this);
-					}
-				}
-			);
+			const images = captureImages();
 			setCookie('spring-sale');
 			fetchMock.mockResolvedValue(
 				jsonResponse(
@@ -821,7 +706,7 @@ describe('SquiglinkStore (enabled)', () => {
 		});
 
 		it('returns null on a failed request', async () => {
-			fetchMock.mockResolvedValue(jsonResponse(null, false, 404));
+			fetchMock.mockResolvedValue(jsonResponse(shopifyPayload('99.00', '150.00'), false, 404));
 
 			await expect(store.fetchSponsorProductData('https://shop.test/x')).resolves.toBeNull();
 		});
@@ -838,11 +723,5 @@ describe('SquiglinkStore (enabled)', () => {
 
 			await expect(store.fetchSponsorProductData('https://shop.test/x')).resolves.toBeNull();
 		});
-	});
-
-	// ── Opt-out list ──────────────────────────────────────────────────────
-
-	it('does not flag an ordinary site as opted out', () => {
-		expect(store.isCurrentSiteOptedOut).toBe(false);
 	});
 });

@@ -89,8 +89,6 @@ function sanitizeSponsorDetail(raw: unknown): SponsorDetail | null {
 	if (!isRecord(raw)) return null;
 	return {
 		sponsorName: text(raw.sponsorName),
-		// A CSS value for CrinGraph's overlay; nothing here renders it
-		sponsorLogo: text(raw.sponsorLogo),
 		utmParams: sanitizeUtmParams(raw.utmParams)
 	};
 }
@@ -107,9 +105,7 @@ function sanitizeSponsorContent(raw: unknown): SponsorContent | null {
 		sponsorId,
 		heading: text(raw.heading),
 		sponsorshipName: text(raw.sponsorshipName),
-		sponsorLogo: text(raw.sponsorLogo),
 		sponsorMessage: text(raw.sponsorMessage),
-		type: text(raw.type),
 		creative: sanitizeHttpUrl(raw.creative) ?? '',
 		creativeBgColor: text(raw.creativeBgColor),
 		ctaText: text(raw.ctaText),
@@ -152,13 +148,9 @@ const OPT_OUT_SITES = new Set([
 
 /**
  * squig.link-only integration: sponsor content and shop links, gated on the
- * deployment actually being hosted there. The site registry and phone-book
- * crawl this used to own now come from the GAA site index and the
- * GraphAggregator index respectively — both host-agnostic.
+ * deployment actually being hosted there.
  *
  * Exported for tests only — the app uses the `squiglinkStore` singleton below.
- * The domain guard runs in the constructor, so covering the enabled paths means
- * building an instance after `SQUIGLINK.DEBUG` is in place.
  */
 export class SquiglinkStore {
 	// ── Domain guard ─────────────────────────────────────────────────────────
@@ -283,7 +275,7 @@ export class SquiglinkStore {
 			// DOM work. Only the literal is read, as data: the script itself never runs, so
 			// the page needs no `'unsafe-eval'`.
 			const data = extractDeclaredLiteral(await res.text(), 'sponsorDetails');
-			this.sponsorDetail = sanitizeSponsorDetail(data) ?? this.sponsorDetail;
+			this.sponsorDetail = sanitizeSponsorDetail(data);
 		} catch {
 			// Silently skip if the sponsor script is unavailable or not a plain literal
 		}
@@ -351,13 +343,8 @@ export class SquiglinkStore {
 				onSale: compareAt !== null && Number(price) < Number(compareAt)
 			};
 		} catch {
-			// Silently skip if shoplinks are unavailable
 			return null;
 		}
-	}
-
-	getSponsorDetail(): SponsorDetail | null {
-		return this.sponsorDetail;
 	}
 
 	findShopLink(modelName: string): ShopLinkEntry | undefined {

@@ -8,8 +8,8 @@
  * user has deliberately bypassed is an edit, and re-enabling under them would
  * fight the `\` momentary-compare workflow.
  *
- * `eqCommands.ensureEnabled` itself — including its momentary-hold redirect —
- * is unit-tested in `services/eq-commands.spec.ts`.
+ * `eqCommands.ensureEnabled`, its momentary-hold redirect included, is unit-tested in
+ * `services/eq-commands.spec.ts`.
  */
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';

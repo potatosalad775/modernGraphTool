@@ -28,12 +28,6 @@ export const MAX_BANDS = 32;
  */
 export type BandLimits = TurboEQBandLimits;
 
-/** The band the error is scored over — *not* where filters may sit. */
-export interface LossBand {
-	minF?: number;
-	maxF?: number;
-}
-
 /**
  * How the curve is read before it is fitted.
  *
@@ -71,7 +65,6 @@ export type AutoEqRequest =
 			limits?: BandLimits;
 			/** Gain window for the shelves, if it differs from `limits`. */
 			shelfLimits?: BandLimits;
-			loss?: LossBand;
 			/** Defaults to `'exact'`. */
 			fit?: FitMode;
 	  }
@@ -81,7 +74,6 @@ export type AutoEqRequest =
 			bands: { freq: number; q?: number }[];
 			/** How far each slider may travel. */
 			gain?: { min?: number; max?: number };
-			loss?: LossBand;
 			/** Defaults to `'exact'`. */
 			fit?: FitMode;
 	  };

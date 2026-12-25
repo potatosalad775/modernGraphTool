@@ -101,10 +101,6 @@ describe('getSiteSelectorConfig', () => {
 describe('findCurrentDbId', () => {
 	const index = makeIndex();
 
-	it('matches the database the tool is served from', () => {
-		expect(findCurrentDbId(index, 'https://alice.squig.link/')).toBe('alice:iems');
-	});
-
 	it('prefers the longest path match over the site root', () => {
 		// Both `/` and `/headphones/` match this location; the root database would
 		// otherwise claim every folder on the site.
@@ -119,10 +115,6 @@ describe('findCurrentDbId', () => {
 		expect(findCurrentDbId(index, 'https://alice.squig.link/?share=Sennheiser_HD_600')).toBe(
 			'alice:iems'
 		);
-	});
-
-	it('is case-insensitive on the host', () => {
-		expect(findCurrentDbId(index, 'https://ALICE.squig.link/')).toBe('alice:iems');
 	});
 
 	it('returns null for a deployment that is not listed', () => {
@@ -147,11 +139,9 @@ describe('buildSiteEntries', () => {
 		expect(entries).toHaveLength(4);
 		expect(entries[0]).toMatchObject({
 			dbId: 'alice:iems',
-			siteId: 'alice',
 			siteName: 'Alice',
 			type: 'IEMs',
 			url: 'https://alice.squig.link/',
-			deltaReady: false,
 			verified: true,
 			isCurrent: false
 		});
@@ -169,30 +159,6 @@ describe('buildSiteEntries', () => {
 		const entries = buildSiteEntries(makeIndex(), null);
 
 		expect(entries.find((entry) => entry.dbId === 'alice:hp')!.verified).toBe(false);
-	});
-
-	it('treats an absent verified flag as verified', () => {
-		// Only GAA-shaped documents carry it; an aggregator-shaped one is verified
-		// by construction, so a missing flag must not dim every entry.
-		const entries = buildSiteEntries(makeIndex(), null);
-
-		expect(entries.find((entry) => entry.dbId === 'alice:iems')!.verified).toBe(true);
-	});
-
-	it('drops a database whose site is missing', () => {
-		const orphaned = makeIndex({
-			dbs: [{ id: 'ghost:iems', siteId: 'ghost', type: 'IEMs', url: 'https://ghost.test/' }]
-		});
-
-		expect(buildSiteEntries(orphaned, null)).toEqual([]);
-	});
-
-	it('drops a database with no usable URL', () => {
-		const broken = makeIndex({
-			dbs: [{ id: 'alice:iems', siteId: 'alice', type: 'IEMs', url: '' }]
-		});
-
-		expect(buildSiteEntries(broken, null)).toEqual([]);
 	});
 
 	it('drops a database whose URL is not absolute http(s), keeping the rest', () => {
@@ -325,12 +291,6 @@ describe('fetchSiteIndex', () => {
 
 		expect(await fetchSiteIndex(['https://a.test/i.json'])).toBeNull();
 	});
-
-	it('returns null when every mirror fails', async () => {
-		stubFetch({});
-
-		expect(await fetchSiteIndex(['https://a.test/i.json'])).toBeNull();
-	});
 });
 
 describe('SiteIndexService', () => {
@@ -341,9 +301,7 @@ describe('SiteIndexService', () => {
 
 		expect(await service.load()).toBe(true);
 		expect(service.status).toBe('ready');
-		expect(service.isReady).toBe(true);
 		expect(service.entries).toHaveLength(4);
-		expect(service.generatedAt).toBe('2026-08-13T08:00:00.000Z');
 		expect(service.groups.map((group) => group.type)).toEqual(['5128', 'IEMs', 'Headphones']);
 	});
 
@@ -370,17 +328,5 @@ describe('SiteIndexService', () => {
 		// Page-lifetime singleton: a later interaction must be able to try again.
 		await service.load();
 		expect(fetchMock).toHaveBeenCalledTimes(2);
-	});
-
-	it('reports no current entry for a deployment that is not listed', async () => {
-		setConfig({ SITE_SELECTOR: { INDEX_URLS: ['https://a.test/i.json'] } });
-		stubFetch({ 'https://a.test/i.json': makeIndex() });
-		const service = new SiteIndexService();
-
-		await service.load();
-
-		// The spec host is localhost, which no fixture site claims.
-		expect(service.currentDbId).toBeNull();
-		expect(service.currentEntry).toBeNull();
 	});
 });

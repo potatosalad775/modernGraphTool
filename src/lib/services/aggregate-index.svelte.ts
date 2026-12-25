@@ -18,15 +18,9 @@ import {
  */
 export class AggregateIndexService {
 	status = $state<'idle' | 'loading' | 'ready' | 'failed'>('idle');
-	/** Timestamp the loaded index was generated at, for staleness display. */
-	generatedAt = $state<string | null>(null);
 
 	#rows: SearchRow[] = [];
 	#loading: Promise<boolean> | null = null;
-
-	get isReady(): boolean {
-		return this.status === 'ready';
-	}
 
 	/** Fetches and indexes the aggregate document. Resolves `true` once usable. */
 	load(): Promise<boolean> {
@@ -52,7 +46,6 @@ export class AggregateIndexService {
 		}
 
 		this.#rows = buildSearchRows(index);
-		this.generatedAt = index.generatedAt ?? null;
 		this.status = 'ready';
 		return true;
 	}

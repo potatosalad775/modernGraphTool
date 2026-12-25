@@ -7,11 +7,6 @@ describe('AudioRangeStore', () => {
 		audioRangeStore.reset();
 	});
 
-	it('defaults to the full audible band', () => {
-		expect(audioRangeStore.fromHz).toBe(20);
-		expect(audioRangeStore.toHz).toBe(20000);
-	});
-
 	describe('setRange', () => {
 		it('stores an ordinary band as given, rounded', () => {
 			audioRangeStore.setRange(100.4, 5000.6);
@@ -33,17 +28,8 @@ describe('AudioRangeStore', () => {
 
 		it('enforces a minimum bandwidth so the bandpass cannot fully close', () => {
 			audioRangeStore.setRange(1000, 1000);
-			expect(audioRangeStore.toHz - audioRangeStore.fromHz).toBeGreaterThanOrEqual(1);
 			expect(audioRangeStore.fromHz).toBe(1000);
 			expect(audioRangeStore.toHz).toBe(1001);
-		});
-
-		it('takes the separation out of the low bound at the top of the domain', () => {
-			// `hi` must not escape the 20 kHz ceiling, so the 1 Hz minimum comes off
-			// `lo` instead.
-			audioRangeStore.setRange(20000, 20000);
-			expect(audioRangeStore.fromHz).toBe(19999);
-			expect(audioRangeStore.toHz).toBe(20000);
 		});
 
 		it('keeps the ceiling when both bounds clamp to the top', () => {

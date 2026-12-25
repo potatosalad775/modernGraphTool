@@ -140,21 +140,6 @@ class EQStore {
 
 	/** EQ-modified FR data (pre-normalization) — used for overlay node positioning */
 	readonly eqModifiedData = new SvelteMap<string, ParsedFRData>();
-
-	updateBandAt(index: number, partial: Partial<EQFilter>): void {
-		if (index < 0 || index >= this.filters.length) return;
-		const filters = [...this.filters];
-		filters[index] = { ...filters[index], ...partial };
-		this.filters = filters;
-	}
-
-	addBand(band: EQFilter): void {
-		this.filters = [...this.filters, band];
-	}
-
-	removeBandAt(index: number): void {
-		this.filters = this.filters.filter((_, i) => i !== index);
-	}
 }
 
 export const eqStore = new EQStore();

@@ -76,12 +76,8 @@ describe('EqAutoEq', () => {
 	});
 
 	afterEach(() => {
-		autoEqService.reset();
+		resetAutoEqStores();
 		vi.restoreAllMocks();
-		frStore.entries.clear();
-		eqStore.filters = [];
-		eqStore.isEnabled = false;
-		settingsStore.autoEqOptions = { ...DEFAULT_OPTS };
 		delete (window as { GRAPHTOOL_CONFIG?: unknown }).GRAPHTOOL_CONFIG;
 	});
 

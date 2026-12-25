@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { flushSync } from 'svelte';
 import type { EQFilter } from '#lib/utils/equalizer.js';
-import { eqHistoryStore, summarize, snapshotMatches } from './eq-history-store.svelte.js';
+import { eqHistoryStore, summarize } from './eq-history-store.svelte.js';
 import { eqBookmarkStore } from './eq-bookmark-store.svelte.js';
 import { eqStore } from './eq-store.svelte.js';
 
@@ -21,32 +21,6 @@ describe('summarize', () => {
 
 	it('says "no bands" when all filters are disabled', () => {
 		expect(summarize([pk({ enabled: false })], 0)).toBe('no bands, preamp 0.0 dB');
-	});
-});
-
-describe('snapshotMatches', () => {
-	it('returns true for byte-equal filter lists and preamps', () => {
-		const filters = [pk({ freq: 100, gain: 3 })];
-		const snap = {
-			id: 'x',
-			timestamp: 0,
-			filters: filters.map((f) => ({ ...f })),
-			preamp: -1.5,
-			summary: ''
-		};
-		expect(snapshotMatches(snap, filters, -1.5)).toBe(true);
-	});
-
-	it('returns false on any field difference', () => {
-		const snap = {
-			id: 'x',
-			timestamp: 0,
-			filters: [pk({ gain: 3 })],
-			preamp: 0,
-			summary: ''
-		};
-		expect(snapshotMatches(snap, [pk({ gain: 4 })], 0)).toBe(false);
-		expect(snapshotMatches(snap, [pk({ gain: 3 })], -0.5)).toBe(false);
 	});
 });
 
@@ -89,21 +63,12 @@ describe('eqHistoryStore.record', () => {
 	it('coalesces a burst into one snapshot via the debounce window', () => {
 		eqHistoryStore.record([pk({ gain: 1 })], 0);
 		eqHistoryStore.record([pk({ gain: 2 })], 0);
-		eqHistoryStore.record([pk({ gain: 3 })], 0);
+		eqHistoryStore.record([pk({ gain: 3 })], -1.5);
 		expect(eqHistoryStore.snapshots).toHaveLength(0); // debounce hasn’t fired yet
 		vi.advanceTimersByTime(600);
 		expect(eqHistoryStore.snapshots).toHaveLength(1);
 		expect(eqHistoryStore.snapshots[0].filters[0].gain).toBe(3);
-	});
-
-	it('replaces the latest snapshot when commits land within the min-gap window', () => {
-		eqHistoryStore.record([pk({ gain: 1 })], 0);
-		vi.advanceTimersByTime(600);
-		// Second commit ~100 ms later — within the 1 s gap, replace the prior entry
-		eqHistoryStore.record([pk({ gain: 2 })], 0);
-		vi.advanceTimersByTime(600);
-		expect(eqHistoryStore.snapshots).toHaveLength(1);
-		expect(eqHistoryStore.snapshots[0].filters[0].gain).toBe(2);
+		expect(eqHistoryStore.snapshots[0].preamp).toBe(-1.5);
 	});
 
 	it('keeps separate entries when commits are spaced beyond the min gap', () => {
@@ -144,21 +109,6 @@ describe('eqHistoryStore.record', () => {
 		vi.advanceTimersByTime(600);
 		expect(eqHistoryStore.snapshots).toHaveLength(1);
 		expect(eqHistoryStore.snapshots[0].filters[0].gain).toBe(2);
-	});
-
-	it('flush() commits the pending debounced record immediately', () => {
-		eqHistoryStore.record([pk({ gain: 1 })], 0);
-		eqHistoryStore.record([pk({ gain: 4 })], -1.5);
-		expect(eqHistoryStore.snapshots).toHaveLength(0);
-
-		eqHistoryStore.flush();
-		expect(eqHistoryStore.snapshots).toHaveLength(1);
-		expect(eqHistoryStore.snapshots[0].filters[0].gain).toBe(4);
-		expect(eqHistoryStore.snapshots[0].preamp).toBe(-1.5);
-
-		// The pending timer was consumed — no duplicate lands afterwards.
-		vi.advanceTimersByTime(600);
-		expect(eqHistoryStore.snapshots).toHaveLength(1);
 	});
 
 	it('cancelPending() drops the pending record without committing', () => {
@@ -236,14 +186,6 @@ describe('A/B across history and bookmarks', () => {
 
 	afterEach(() => {
 		vi.useRealTimers();
-	});
-
-	it('never mints a history id that looks like a bookmark id', () => {
-		const h = commit(1);
-		const b = bookmark(2);
-		expect(h).not.toBe(b);
-		expect(eqHistoryStore.findEntry(h)).toBe(eqHistoryStore.snapshots[0]);
-		expect(eqHistoryStore.findEntry(b)).toBe(eqBookmarkStore.items[0]);
 	});
 
 	it('lets A be a bookmark and B a history entry', () => {

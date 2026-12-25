@@ -7,18 +7,12 @@ import type {
 	SiteIndex,
 	SiteIndexEntry,
 	SiteIndexGroup,
-	SiteIndexSite,
 	SiteSelectorConfig
 } from '#lib/types/site-index-types.js';
 
 /**
  * Pure half of the site selector: config resolution, index fetching, flattening
  * and grouping. No reactive state — that lives in `site-index.svelte.ts`.
- *
- * The document is the GAA site index: every known graph site and database, with
- * URLs already resolved. It deliberately excludes the device corpus that makes
- * the GraphAggregator index large, so it costs a few KB rather than a few
- * hundred and can be fetched on load.
  */
 
 /** Official GAA index. Used when the operator leaves `SITE_SELECTOR.INDEX_URLS` empty. */
@@ -55,9 +49,8 @@ function splitUrl(url: string): { host: string; path: string } | null {
 	} catch {
 		return null;
 	}
-	const port = parsed.port ? ':' + parsed.port : '';
 	return {
-		host: parsed.hostname.toLowerCase() + port,
+		host: parsed.host,
 		path: parsed.pathname.replace(/\/+$/, '') + '/'
 	};
 }
@@ -87,7 +80,7 @@ export function findCurrentDbId(index: SiteIndex, href?: string): string | null 
 		if (!isRecord(db) || typeof db.id !== 'string' || typeof db.url !== 'string') continue;
 		const target = splitUrl(db.url);
 		if (target?.host !== here.host) continue;
-		if (here.path !== target.path && !here.path.startsWith(target.path)) continue;
+		if (!here.path.startsWith(target.path)) continue;
 
 		if (target.path.length > matchedLength) {
 			matchedLength = target.path.length;
@@ -115,14 +108,11 @@ export async function fetchSiteIndex(urls: string[]): Promise<SiteIndex | null> 
 
 /** Flattens the index into one entry per database, joined to its owning site. */
 export function buildSiteEntries(index: SiteIndex, currentDbId: string | null): SiteIndexEntry[] {
-	// A throwaway lookup, rebuilt whenever the index reloads and never read
-	// outside this function — nothing to make reactive.
 	// The document is someone else's, so each row's fields are type-checked and a
 	// bad row is skipped rather than allowed to throw.
-	const sitesById = new Map<string, SiteIndexSite>();
+	const sitesById = new Map<string, { id: string; name: string }>();
 	for (const site of index.sites as unknown[]) {
-		if (!isSiteRow(site)) continue;
-		sitesById.set(site.id, site as unknown as SiteIndexSite);
+		if (isSiteRow(site)) sitesById.set(site.id, site);
 	}
 	const entries: SiteIndexEntry[] = [];
 
@@ -136,11 +126,9 @@ export function buildSiteEntries(index: SiteIndex, currentDbId: string | null): 
 
 		entries.push({
 			dbId: db.id,
-			siteId: site.id,
 			siteName: site.name,
 			type: db.type,
 			url,
-			deltaReady: db.deltaReady === true,
 			// Absent means verified — only GAA-style documents carry the flag, and a
 			// plain aggregator-shaped one has already been verified by definition.
 			verified: db.verified !== false,

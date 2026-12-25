@@ -10,7 +10,7 @@
 
 	let { item = $bindable(), index, onRemove }: Props = $props();
 
-	const LOCATIONS = ['BOTTOM_LEFT', 'BOTTOM_RIGHT', 'TOP_LEFT', 'TOP_RIGHT'];
+	const LOCATIONS = ['BOTTOM_LEFT', 'BOTTOM_RIGHT', 'TOP_LEFT', 'TOP_RIGHT', 'CENTER'];
 	const DIRECTIONS = ['UP', 'DOWN', 'LEFT', 'RIGHT'] as const;
 	const id = $props.id();
 
@@ -52,6 +52,7 @@
 		<div class="ceFieldGroup">
 			<label class="ceLabel" for="{id}-location">Location</label>
 			<select id="{id}-location" class="ceSelect" bind:value={item.LOCATION}>
+				<option value="">Default (center)</option>
 				{#each LOCATIONS as loc (loc)}
 					<option value={loc}>{loc.replace(/_/g, ' ')}</option>
 				{/each}

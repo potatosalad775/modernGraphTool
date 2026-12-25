@@ -7,6 +7,7 @@
  */
 
 import {
+	createAppFallbackConfig,
 	createDefaultConfig,
 	DEFAULT_LABEL,
 	type ConfigFormState,
@@ -19,7 +20,8 @@ import {
 	type FilterForm,
 	type FilterPresetForm,
 	type InitialTargetFilterForm,
-	type PreferenceBoundForm
+	type PreferenceBoundForm,
+	type OmittedSetting
 } from './configDefaults';
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -701,130 +703,38 @@ export function generateV2ConfigString(config: Record<string, any>): string {
  */
 const CONFIG = {`);
 
-	// INITIAL_PHONES / TARGETS / PANEL
-	sections.push(`  // Phone & Targets to display on initial load.
-  INITIAL_PHONES: ${prettyPrint(config.INITIAL_PHONES, 1)},
-  INITIAL_TARGETS: ${prettyPrint(config.INITIAL_TARGETS, 1)},
-  INITIAL_PANEL: ${prettyPrint(config.INITIAL_PANEL, 1)},`);
+	const add = (key: string, comment: string) => {
+		if (config[key] === undefined) return;
+		sections.push(`  // ${comment}\n  ${key}: ${prettyPrint(config[key], 1)},`);
+	};
 
-	// NORMALIZATION
-	sections.push(`  // Default Normalization Type and Value.
-  NORMALIZATION: ${prettyPrint(config.NORMALIZATION, 1)},`);
-
-	// VISUALIZATION
-	sections.push(`  // Default Visualization Settings.
-  VISUALIZATION: ${prettyPrint(config.VISUALIZATION, 1)},`);
-
-	// INTERFACE
-	sections.push(`  // User Interface Settings
-  INTERFACE: ${prettyPrint(config.INTERFACE, 1)},`);
-
-	// URL
-	sections.push(`  // URL Settings
-  URL: ${prettyPrint(config.URL, 1)},`);
-
-	// LANGUAGE
-	sections.push(`  // Language Settings
-  LANGUAGE: ${prettyPrint(config.LANGUAGE, 1)},`);
-
-	// PATH
-	sections.push(`  // File Path Settings
-  PATH: ${prettyPrint(config.PATH, 1)},`);
-
-	// WATERMARK
-	sections.push(`  // Watermark Settings
-  WATERMARK: ${prettyPrint(config.WATERMARK, 1)},`);
-
-	// TARGET_MANIFEST
-	sections.push(`  // Target configuration
-  TARGET_MANIFEST: ${prettyPrint(config.TARGET_MANIFEST, 1)},`);
-
-	// SAMPLES
-	if (config.SAMPLES) {
-		sections.push(`  // Sample Set Settings
-  SAMPLES: ${prettyPrint(config.SAMPLES, 1)},`);
-	}
-
-	if (config.MULTI_SAMPLE) {
-		sections.push(`  // Deprecated, still read for legacy phone_book entries
-  MULTI_SAMPLE: ${prettyPrint(config.MULTI_SAMPLE, 1)},`);
-	}
-	if (config.HPTF) {
-		sections.push(`  // Deprecated, still read for legacy phone_book entries
-  HPTF: ${prettyPrint(config.HPTF, 1)},`);
-	}
-
-	// TRACE_STYLING
-	sections.push(`  // Graph Trace Styling
-  TRACE_STYLING: ${prettyPrint(config.TRACE_STYLING, 1)},`);
-
-	// TOPBAR
-	sections.push(`  // Topbar Link List
-  TOPBAR: ${prettyPrint(config.TOPBAR, 1)},`);
-
-	// PREFERENCE_BOUND (optional)
-	if (config.PREFERENCE_BOUND) {
-		sections.push(`  // Preference Bound Settings
-  PREFERENCE_BOUND: ${prettyPrint(config.PREFERENCE_BOUND, 1)},`);
-	}
-
-	// TARGET_CUSTOMIZER (optional)
-	if (config.TARGET_CUSTOMIZER) {
-		sections.push(`  // Target Customizer Settings
-  TARGET_CUSTOMIZER: ${prettyPrint(config.TARGET_CUSTOMIZER, 1)},`);
-	}
-
-	// CROSS_SITE_SEARCH
-	if (config.CROSS_SITE_SEARCH) {
-		sections.push(`  // Cross-Site Search Settings
-  CROSS_SITE_SEARCH: ${prettyPrint(config.CROSS_SITE_SEARCH, 1)},`);
-	}
-
-	// SITE_SELECTOR
-	if (config.SITE_SELECTOR) {
-		sections.push(`  // Site Selector Settings
-  SITE_SELECTOR: ${prettyPrint(config.SITE_SELECTOR, 1)},`);
-	}
-
-	// RANKING (optional)
-	if (config.RANKING) {
-		sections.push(`  // Ranking Settings
-  RANKING: ${prettyPrint(config.RANKING, 1)},`);
-	}
-
-	// DOWNLOAD (optional)
-	if (config.DOWNLOAD) {
-		sections.push(`  // Per-Curve Download Button
-  DOWNLOAD: ${prettyPrint(config.DOWNLOAD, 1)},`);
-	}
-
-	// EQUALIZER (optional)
-	if (config.EQUALIZER) {
-		sections.push(`  // Equalizer Settings
-  EQUALIZER: ${prettyPrint(config.EQUALIZER, 1)},`);
-	}
-
-	// UNIPEQ_LINK (optional)
-	if (config.UNIPEQ_LINK) {
-		sections.push(`  // Link with uniPEQ
-  UNIPEQ_LINK: ${prettyPrint(config.UNIPEQ_LINK, 1)},`);
-	}
-
-	// SQUIGLINK (optional)
-	if (config.SQUIGLINK) {
-		sections.push(`  // squig.link Integration Settings
-  SQUIGLINK: ${prettyPrint(config.SQUIGLINK, 1)},`);
-	}
-
-	// CDN_MODE (optional)
-	if (config.CDN_MODE) {
-		sections.push(`  // CDN Deployment Settings
-  CDN_MODE: ${prettyPrint(config.CDN_MODE, 1)},`);
-	}
-
-	// DESCRIPTION
-	sections.push(`  // Misc Panel Description
-  DESCRIPTION: ${prettyPrint(config.DESCRIPTION, 1)},`);
+	add('INITIAL_PHONES', 'Phone & Targets to display on initial load.');
+	add('INITIAL_TARGETS', 'Targets to display on initial load.');
+	add('INITIAL_PANEL', 'Panel to display on initial load.');
+	add('NORMALIZATION', 'Default Normalization Type and Value.');
+	add('VISUALIZATION', 'Default Visualization Settings.');
+	add('INTERFACE', 'User Interface Settings');
+	add('URL', 'URL Settings');
+	add('LANGUAGE', 'Language Settings');
+	add('PATH', 'File Path Settings');
+	add('WATERMARK', 'Watermark Settings');
+	add('TARGET_MANIFEST', 'Target configuration');
+	add('SAMPLES', 'Sample Set Settings');
+	add('MULTI_SAMPLE', 'Deprecated, still read for legacy phone_book entries');
+	add('HPTF', 'Deprecated, still read for legacy phone_book entries');
+	add('TRACE_STYLING', 'Graph Trace Styling');
+	add('TOPBAR', 'Topbar Link List');
+	add('PREFERENCE_BOUND', 'Preference Bound Settings');
+	add('TARGET_CUSTOMIZER', 'Target Customizer Settings');
+	add('CROSS_SITE_SEARCH', 'Cross-Site Search Settings');
+	add('SITE_SELECTOR', 'Site Selector Settings');
+	add('RANKING', 'Ranking Settings');
+	add('DOWNLOAD', 'Per-Curve Download Button');
+	add('EQUALIZER', 'Equalizer Settings');
+	add('UNIPEQ_LINK', 'Link with uniPEQ');
+	add('SQUIGLINK', 'squig.link Integration Settings');
+	add('CDN_MODE', 'CDN Deployment Settings');
+	add('DESCRIPTION', 'Misc Panel Description');
 
 	sections.push(`};
 
@@ -899,7 +809,10 @@ function legacyDisplayModes(raw: Record<string, any>): string[] | null {
 }
 
 export function configToFormState(raw: Record<string, any>): ConfigFormState {
-	const defaults = createDefaultConfig();
+	const defaults = createAppFallbackConfig();
+	// A section the config lacks starts, once switched on, as it does in a new file.
+	if (!raw.TARGET_CUSTOMIZER) defaults.TARGET_CUSTOMIZER = createDefaultConfig().TARGET_CUSTOMIZER;
+	if (!raw.DOWNLOAD) defaults.DOWNLOAD = createDefaultConfig().DOWNLOAD;
 
 	const state: ConfigFormState = {
 		INITIAL_PHONES: raw.INITIAL_PHONES ?? defaults.INITIAL_PHONES,
@@ -994,8 +907,8 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 		WATERMARK: (raw.WATERMARK ?? defaults.WATERMARK).map((w: any): WatermarkFormState => ({
 			TYPE: w.TYPE ?? 'TEXT',
 			CONTENT: w.CONTENT ?? '',
-			LOCATION: w.LOCATION ?? 'BOTTOM_RIGHT',
-			SIZE: w.SIZE ?? '14px',
+			LOCATION: w.LOCATION ?? '',
+			SIZE: w.SIZE ?? '',
 			FONT_FAMILY: w.FONT_FAMILY,
 			FONT_WEIGHT: w.FONT_WEIGHT,
 			COLOR: w.COLOR,
@@ -1130,7 +1043,63 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 		DESCRIPTION: toI18nArrayState<DescriptionItemForm>(raw.DESCRIPTION ?? defaults.DESCRIPTION)
 	};
 
+	const omitted = findOmitted(buildConfig(state), withLegacyKeysMoved(raw));
+	if (omitted.length > 0) state.OMITTED = omitted;
+
 	return state;
+}
+
+/** `raw` with deprecated keys also where the form writes them, so the export keeps their values. */
+function withLegacyKeysMoved(raw: Record<string, any>): Record<string, any> {
+	const moved = { ...raw };
+	if (raw.RANKING_URL) moved.RANKING = { URL: raw.RANKING_URL, ...raw.RANKING };
+	const base = raw.PREFERENCE_BOUND?.BASE_DF_TARGET_FILE;
+	if (base) moved.PREFERENCE_BOUND = { BOUND_LIST: [base], ...raw.PREFERENCE_BOUND };
+	return moved;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** The keys of `config` that `source` lacks, children before their parent. */
+function findOmitted(
+	config: Record<string, unknown>,
+	source: Record<string, unknown> | undefined,
+	parent: string[] = []
+): OmittedSetting[] {
+	return Object.entries(config).flatMap(([key, value]) => {
+		const path = [...parent, key];
+		const present = source !== undefined && key in source;
+		const given = present ? source[key] : undefined;
+		if (!isPlainObject(value)) return present ? [] : [{ path, value }];
+		if (present && !isPlainObject(given)) return [];
+		const children = findOmitted(value, given as Record<string, unknown> | undefined, path);
+		return present ? children : [...children, { path, value: {} }];
+	});
+}
+
+function copyObjects(value: unknown): unknown {
+	if (!isPlainObject(value)) return value;
+	return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, copyObjects(v)]));
+}
+
+/** `config` without the keys that still hold what `findOmitted` recorded for them. */
+function dropOmitted(
+	config: Record<string, unknown>,
+	omitted: OmittedSetting[]
+): Record<string, unknown> {
+	const out = copyObjects(config) as Record<string, unknown>;
+	for (const { path, value } of omitted) {
+		const holder = path
+			.slice(0, -1)
+			.reduce<unknown>((node, key) => (isPlainObject(node) ? node[key] : undefined), out);
+		const key = path[path.length - 1];
+		if (isPlainObject(holder) && JSON.stringify(holder[key]) === JSON.stringify(value)) {
+			delete holder[key];
+		}
+	}
+	return out;
 }
 
 /**
@@ -1234,6 +1203,11 @@ function isOpacity(value: unknown): boolean {
  * Convert ConfigFormState back to a v2 config.js string.
  */
 export function formStateToConfigString(state: ConfigFormState): string {
+	return generateV2ConfigString(dropOmitted(buildConfig(state), state.OMITTED ?? []));
+}
+
+/** The config the form describes, every key of it written out. */
+function buildConfig(state: ConfigFormState): Record<string, unknown> {
 	const config: Record<string, any> = {};
 
 	config.INITIAL_PHONES = state.INITIAL_PHONES;
@@ -1264,7 +1238,12 @@ export function formStateToConfigString(state: ConfigFormState): string {
 
 	config.LANGUAGE = state.LANGUAGE;
 	config.PATH = state.PATH;
-	config.WATERMARK = state.WATERMARK;
+	// Left empty, `LOCATION` and `SIZE` are left out: the app then centres the mark at its own size.
+	config.WATERMARK = state.WATERMARK.map(({ LOCATION, SIZE, ...rest }) => ({
+		...rest,
+		...(LOCATION ? { LOCATION } : {}),
+		...(SIZE ? { SIZE } : {})
+	}));
 	config.TARGET_MANIFEST = fromI18nArrayState(state.TARGET_MANIFEST);
 	config.SAMPLES = state.SAMPLES;
 	if (state.MULTI_SAMPLE) config.MULTI_SAMPLE = state.MULTI_SAMPLE;
@@ -1319,5 +1298,5 @@ export function formStateToConfigString(state: ConfigFormState): string {
 
 	config.DESCRIPTION = fromI18nArrayState(state.DESCRIPTION);
 
-	return generateV2ConfigString(config);
+	return config;
 }

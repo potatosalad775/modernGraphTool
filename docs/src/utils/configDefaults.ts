@@ -152,6 +152,16 @@ export interface ConfigFormState {
 		ENABLE_SPONSOR: boolean;
 	};
 	DESCRIPTION: I18nArrayFormState<DescriptionItemForm>;
+	/**
+	 * What the form holds for keys the imported config.js left out. The export leaves such a key
+	 * out again for as long as its value is unchanged.
+	 */
+	OMITTED?: OmittedSetting[];
+}
+
+export interface OmittedSetting {
+	path: string[];
+	value: unknown;
 }
 
 export interface LabelFormState {
@@ -495,5 +505,62 @@ export function createDefaultConfig(): ConfigFormState {
 			],
 			i18n: {}
 		}
+	};
+}
+
+/**
+ * What the app does for a key config.js leaves out, which is what an imported config shows in
+ * its place. `createDefaultConfig` is the other thing: the starting point of a new file. An
+ * absent `PATH` key has no working fallback, so those keep the shipped values.
+ */
+export function createAppFallbackConfig(): ConfigFormState {
+	const base = createDefaultConfig();
+	return {
+		...base,
+		VISUALIZATION: {
+			...base.VISUALIZATION,
+			BASELINE_LABEL: {
+				...base.VISUALIZATION.BASELINE_LABEL,
+				POSITION: { LEFT: '0', RIGHT: '44', UP: '0', DOWN: '24' }
+			}
+		},
+		INTERFACE: {
+			...base.INTERFACE,
+			PREFERRED_DARK_MODE_THEME: 'system',
+			TARGET: {
+				ALLOW_MULTIPLE_LINE_PER_TYPE: true,
+				OMIT_TARGET_SUFFIX: false,
+				COLLAPSE_TARGET_LIST_ON_INITIAL: { DESKTOP: false, MOBILE: false }
+			}
+		},
+		URL: { AUTO_UPDATE_URL: true, COMPRESS_URL: false },
+		LANGUAGE: {
+			LANGUAGE_LIST: [],
+			ENABLE_I18N: false,
+			ENABLE_SYSTEM_LANG_DETECTION: false
+		},
+		WATERMARK: [],
+		TARGET_MANIFEST: { useI18n: false, items: [], i18n: {} },
+		TOPBAR: {
+			TITLE: { TYPE: 'TEXT', CONTENT: 'modernGraphTool', ALT: '' },
+			LINK_LIST: { useI18n: false, items: [], i18n: {} }
+		},
+		TARGET_CUSTOMIZER: {
+			CUSTOMIZABLE_TARGETS: [],
+			FILTERS: [
+				{ id: 'tilt', name: 'Tilt (dB/oct)', type: 'TILT', freq: 0, q: 0 },
+				{ id: 'bass', name: 'Bass (dB)', type: 'LSQ', freq: 105, q: 0.707 },
+				{ id: 'treble', name: 'Treble (dB)', type: 'HSQ', freq: 2500, q: 0.42 },
+				{ id: 'ear', name: 'Ear (dB)', type: 'PK', freq: 2750, q: 1 }
+			],
+			FILTER_PRESET: [
+				{ name: 'Harman 2013', filter: { bass: 6.6, treble: -1.4 } },
+				{ name: 'Harman 2015', filter: { bass: 6.6, treble: -3, ear: -1.8 } },
+				{ name: 'Harman 2018', filter: { bass: 4.8, treble: -4.4 } }
+			],
+			INITIAL_TARGET_FILTERS: []
+		},
+		DOWNLOAD: { ENABLED: false },
+		DESCRIPTION: { useI18n: false, items: [], i18n: {} }
 	};
 }

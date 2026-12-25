@@ -660,3 +660,57 @@ describe('the legacy MULTI_SAMPLE and HPTF sections', () => {
 		expect(display(legacy)).toEqual(['avg', 'curves']);
 	});
 });
+
+describe('keys the imported config does not set', () => {
+	it('stay absent', () => {
+		const raws: Record<string, unknown>[] = [
+			{ TARGET_CUSTOMIZER: { CUSTOMIZABLE_TARGETS: ['A'] } },
+			{ INTERFACE: { PANEL_POSITION: 'right' }, URL: {}, DOWNLOAD: {} },
+			{ VISUALIZATION: { BASELINE_LABEL: { LOCATION: 'BOTTOM_LEFT' } } },
+			{ INTERFACE: { TARGET: { COLLAPSE_TARGET_LIST_ON_INITIAL: { DESKTOP: true } } } },
+			{ TOPBAR: { TITLE: { TYPE: 'TEXT' } }, SQUIGLINK: { ANALYTICS_SITE: 'me' } },
+			{ WATERMARK: [{ TYPE: 'TEXT', CONTENT: 'me' }] },
+			{}
+		];
+		for (const raw of raws) expect(reexport(raw)).toEqual(raw);
+	});
+
+	it('show in the editor as what the app does without them', () => {
+		const state = configToFormState({ TARGET_CUSTOMIZER: {}, DOWNLOAD: {} });
+		expect(state.WATERMARK).toEqual([]);
+		expect(state.INTERFACE.PREFERRED_DARK_MODE_THEME).toBe('system');
+		expect(state.INTERFACE.TARGET.OMIT_TARGET_SUFFIX).toBe(false);
+		expect(state.TARGET_CUSTOMIZER.FILTERS.map((f) => f.id)).toEqual([
+			'tilt',
+			'bass',
+			'treble',
+			'ear'
+		]);
+		expect(state.TARGET_CUSTOMIZER.FILTER_PRESET).toHaveLength(3);
+		expect(state.TARGET_CUSTOMIZER.INITIAL_TARGET_FILTERS).toEqual([]);
+		expect(state.DOWNLOAD.ENABLED).toBe(false);
+	});
+
+	it('are written once the operator changes them', () => {
+		const state = configToFormState({});
+		state.INTERFACE.PANEL_POSITION = 'right';
+		state.TARGET_CUSTOMIZER_ENABLED = true;
+		const out = parseV2Config(formStateToConfigString(state));
+		expect(out.INTERFACE).toEqual({ PANEL_POSITION: 'right' });
+		expect(out.TARGET_CUSTOMIZER.FILTERS.length).toBeGreaterThan(0);
+	});
+
+	it('does not lose a setting written under its deprecated key', () => {
+		expect(reexport({ RANKING_URL: '/r' }).RANKING).toEqual({ URL: '/r' });
+		expect(reexport({ PREFERENCE_BOUND: { BASE_DF_TARGET_FILE: 'DF' } }).PREFERENCE_BOUND).toEqual({
+			BOUND_LIST: [{ target: 'DF' }]
+		});
+	});
+
+	it('adds no section to the shipped config', () => {
+		const shipped = parseV2Config(
+			readFileSync(new URL('../../../defaults/config.js', import.meta.url), 'utf8')
+		);
+		expect(Object.keys(reexport(shipped)).sort()).toEqual(Object.keys(shipped).sort());
+	});
+});

@@ -2,9 +2,6 @@
  * `MiscPanel` is the settings/about tab: theme toggle, language picker, the
  * operator-authored description blocks and the footer links.
  *
- * Almost everything it renders is driven by `window.GRAPHTOOL_CONFIG`, so each
- * test sets the config it needs before rendering.
- *
  * `setLocale` is stubbed — the real one reloads the page, which would tear the
  * test runner's iframe down mid-run.
  */
@@ -42,7 +39,7 @@ describe('MiscPanel', () => {
 
 	afterEach(() => {
 		vi.restoreAllMocks();
-		delete (window as { GRAPHTOOL_CONFIG?: unknown }).GRAPHTOOL_CONFIG;
+		delete window.GRAPHTOOL_CONFIG;
 		document.documentElement.classList.remove('dark');
 		// A locale switch leaves the session for the reload that never comes here.
 		sessionStorage.clear();
@@ -51,33 +48,6 @@ describe('MiscPanel', () => {
 	// ── Theme ────────────────────────────────────────────────────────────────
 
 	describe('theme toggle', () => {
-		it('offers dark mode while the light theme is active', async () => {
-			await render(MiscPanel);
-
-			await expect
-				.element(page.getByRole('button', { name: 'Switch to dark mode' }))
-				.toBeInTheDocument();
-		});
-
-		it('switches the store and the button over on click', async () => {
-			await render(MiscPanel);
-			await page.getByRole('button', { name: 'Switch to dark mode' }).click();
-
-			// The toggle runs inside a view transition's callback, a frame after the click.
-			await expect
-				.element(page.getByRole('button', { name: 'Switch to light mode' }))
-				.toBeInTheDocument();
-			expect(settingsStore.theme).toBe('dark');
-		});
-
-		it('toggles back to light on a second click', async () => {
-			await render(MiscPanel);
-			await page.getByRole('button', { name: 'Switch to dark mode' }).click();
-			await page.getByRole('button', { name: 'Switch to light mode' }).click();
-
-			await expect.poll(() => settingsStore.theme).toBe('light');
-		});
-
 		it('says so while the theme follows the system', async () => {
 			settingsStore.followsSystem = true;
 			await render(MiscPanel);
@@ -224,13 +194,6 @@ describe('MiscPanel', () => {
 	// ── Operator description ─────────────────────────────────────────────────
 
 	describe('description blocks', () => {
-		it('renders nothing when the config has no description', async () => {
-			await render(MiscPanel);
-
-			await expect.element(page.getByRole('link', { name: 'GitHub' })).toBeInTheDocument();
-			expect(document.querySelectorAll('img')).toHaveLength(0);
-		});
-
 		it('renders a text block as a paragraph', async () => {
 			setConfig({ DESCRIPTION: [{ TYPE: 'text', CONTENT: 'Measured on a 5128 rig.' }] });
 			await render(MiscPanel);

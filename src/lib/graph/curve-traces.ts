@@ -13,15 +13,10 @@ import { sampleKeyParts } from './curve-label.js';
 /**
  * What a curve item puts on the graph, and how each trace is stroked.
  *
- * The engine (paths), the legend (rows) and the hover readout (rows) all need
- * the same answer to "which traces does this item draw?", and each used to work
- * it out on its own — and had drifted: the hover listed an average that was not
- * drawn, a ghosted run drawn with the average off got no label, and the engine
- * and the readers disagreed on what counts as a target. They all call
- * `curveTraces` now, and `traceStroke` for the line itself, so a legend sample
- * is the stroke the engine draws. Pure on purpose (no stores, no d3): callers
- * derive the EQ context and read the `TRACE_STYLING` config, and keep `yOffset`,
- * baseline compensation, `hidden` and sort order.
+ * The engine (paths), the legend (rows) and the hover readout (rows) all call `curveTraces`,
+ * and `traceStroke` for the line itself, so a legend sample is the stroke the engine draws.
+ * Pure on purpose (no stores, no d3): callers derive the EQ context and read the
+ * `TRACE_STYLING` config, and keep `yOffset`, baseline compensation, `hidden` and sort order.
  */
 
 /**

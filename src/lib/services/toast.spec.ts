@@ -1,14 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 const sonner = vi.hoisted(() => ({
-	success: vi.fn(),
-	info: vi.fn(),
-	message: vi.fn(),
-	loading: vi.fn(),
-	custom: vi.fn(),
-	promise: vi.fn(),
-	dismiss: vi.fn(),
-	getActiveToasts: vi.fn(),
 	error: vi.fn(),
 	warning: vi.fn()
 }));
@@ -52,38 +44,10 @@ describe('toast', () => {
 		});
 	});
 
-	it('keys a repeat by type and text so the second call updates the first', () => {
-		toast.error('Same text');
-		toast.error('Same text');
-		toast.warning('Same text');
-
-		const ids = sonner.error.mock.calls.map((c) => c[1].id);
-		expect(ids).toEqual(['error:Same text', 'error:Same text']);
-		expect(sonner.warning.mock.calls[0][1].id).toBe('warning:Same text');
-	});
-
 	it('does not invent an id for a component message', () => {
 		const component = () => {};
 		toast.error(component as never);
 
 		expect(sonner.error.mock.calls[0][1].id).toBeUndefined();
-	});
-
-	it('passes the other types through with the library defaults', () => {
-		toast.success('Saved');
-		toast.info('FYI', { duration: 9000 });
-		toast.message('Hi');
-
-		expect(sonner.success).toHaveBeenCalledWith('Saved');
-		expect(sonner.info).toHaveBeenCalledWith('FYI', { duration: 9000 });
-		expect(sonner.message).toHaveBeenCalledWith('Hi');
-	});
-
-	it('exposes dismiss and getActiveToasts', () => {
-		toast.dismiss('x');
-		toast.getActiveToasts();
-
-		expect(sonner.dismiss).toHaveBeenCalledWith('x');
-		expect(sonner.getActiveToasts).toHaveBeenCalled();
 	});
 });

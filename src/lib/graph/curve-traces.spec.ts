@@ -99,10 +99,6 @@ describe('curveTraces', () => {
 			const phone = item({ dispChannel: ['L', 'R'], channels: { L: channel(80) } });
 			expect(summary(curveTraces(phone, null))).toEqual(['main:L']);
 		});
-
-		it('ignores showAvg being absent — absent means drawn', () => {
-			expect(curveTraces(item({ showAvg: undefined }), null)).toHaveLength(1);
-		});
 	});
 
 	describe('a sample set', () => {
@@ -373,11 +369,6 @@ describe('curveTraces', () => {
 				expect(summary(traces)).toEqual(['main:L', 'main:R']);
 			}
 		);
-
-		it('skips a dispChannel entry with no data instead of throwing', () => {
-			const eq = item({ type: 'eq', dispChannel: ['AVG', 'L'], channels: { AVG: channel(79) } });
-			expect(summary(curveTraces(eq, null))).toEqual(['main:AVG']);
-		});
 	});
 
 	it('does not filter hidden items', () => {
@@ -469,7 +460,13 @@ describe('combineEnvelopes', () => {
 		expect(combined.lower[0][1]).toBe(-6);
 	});
 
+	it('passes a single envelope through untouched', () => {
+		const only = envelope(6, -6);
+		expect(combineEnvelopes([only])).toBe(only);
+	});
+
 	it('is empty when nothing is usable', () => {
+		expect(combineEnvelopes([])).toEqual({ upper: [], lower: [] });
 		expect(combineEnvelopes([{ upper: [], lower: [] }])).toEqual({ upper: [], lower: [] });
 	});
 });

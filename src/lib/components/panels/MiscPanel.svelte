@@ -5,6 +5,7 @@
 
 <script lang="ts">
 	import NativeSelect from '#lib/components/atoms/NativeSelect.svelte';
+	import type { DescriptionConfig } from '#lib/types/data-types.js';
 	import { getConfigValue } from '#lib/utils/config.js';
 	import { siteLanguages } from '#lib/utils/site-locale.js';
 	import { trustedHtml } from '#lib/utils/trusted-types.js';
@@ -25,15 +26,10 @@
 
 	const appVersion = __APP_VERSION__;
 
-	interface DescriptionItem {
-		TYPE: string;
-		CONTENT: string;
-	}
-
 	const languages = siteLanguages();
 
 	const enableI18n = $derived(!!getConfigValue('LANGUAGE.ENABLE_I18N'));
-	const description = $derived(getConfigValue('DESCRIPTION') as DescriptionItem[] | undefined);
+	const description = $derived(getConfigValue('DESCRIPTION') as DescriptionConfig[] | undefined);
 
 	const hideDonate = $derived(!!getConfigValue('INTERFACE.HIDE_DEV_DONATE_BUTTON'));
 
@@ -89,12 +85,7 @@
 	<!-- Settings -->
 	<Accordion type="multiple" class="pt-1">
 		<!-- Single-key shortcuts (WCAG 2.1.4: a bare-key shortcut must be switchable off) -->
-		<AccordionItem
-			value="eq-settings"
-			title={m.misc_panel_settings_accordion_title()}
-			class="px-1"
-			revealOnOpen
-		>
+		<AccordionItem title={m.misc_panel_settings_accordion_title()} class="px-1" revealOnOpen>
 			<Field label={m.misc_panel_single_key_shortcuts()} class="p-2 pt-1">
 				{#snippet info()}
 					<InfoPopover label={m.info_popover_about({ topic: m.misc_panel_single_key_shortcuts() })}>
@@ -106,7 +97,6 @@
 				{#snippet children({ labelId })}
 					<Switch
 						aria-labelledby={labelId}
-						labelClass="text-xs font-normal"
 						size="sm"
 						bind:checked={
 							() => settingsStore.singleKeyShortcuts,
@@ -127,7 +117,6 @@
 					{#snippet children({ labelId })}
 						<Switch
 							aria-labelledby={labelId}
-							labelClass="text-xs font-normal"
 							size="sm"
 							bind:checked={
 								() => analyticsService.consent === 'granted',
@@ -141,7 +130,6 @@
 		<div class="mt-1 h-px w-full bg-line-strong"></div>
 	</Accordion>
 
-	<!-- Description (conditional) -->
 	{#if description && description.length > 0}
 		<div class="flex flex-col gap-2 p-4 text-sm">
 			<!-- By index: the list never reorders, and a repeated block may be deliberate -->
@@ -163,12 +151,9 @@
 
 	<!-- App info section -->
 	<div class="mb-3 flex flex-col items-center gap-1 text-center">
-		<div class="flex items-baseline gap-2">
-			<h3 class="text-base font-bold text-base-content">modernGraphTool v2</h3>
-		</div>
+		<h3 class="text-base font-bold text-base-content">modernGraphTool v2</h3>
 		<p class="-mt-1 text-xs text-muted">v{appVersion}</p>
 		<div class="flex gap-2 pt-0.5">
-			<!-- GitHub button -->
 			<Button
 				href="https://github.com/potatosalad775/modernGraphTool"
 				target="_blank"
@@ -195,7 +180,6 @@
 				</svg>
 			</Button>
 
-			<!-- Docs button -->
 			<Button
 				href="https://potatosalad775.github.io/modernGraphTool/docs"
 				target="_blank"
@@ -221,7 +205,6 @@
 				<ScrollText class="h-4 w-4" aria-hidden="true" />
 			</Button>
 
-			<!-- Tutorial button -->
 			<Button
 				title={m.tutorial_modal_replay_btn()}
 				variant="ghost"
@@ -232,7 +215,6 @@
 				<GraduationCap class="h-4.5 w-4.5" aria-hidden="true" />
 			</Button>
 
-			<!-- Donate button (conditional) -->
 			{#if !hideDonate}
 				<Button
 					href="https://ko-fi.com/potatosalad775"

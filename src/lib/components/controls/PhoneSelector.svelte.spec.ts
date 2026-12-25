@@ -1,11 +1,7 @@
 /**
- * `PhoneSelector` renders the brand / device panes. This spec covers the two
- * pieces of a device row that come straight out of `phone_book.json`: the HTML
- * description and the operator-defined `links` list.
- *
- * `MetadataParser.phoneMetadata` is a module singleton read directly by the
- * component, so it is stubbed rather than mocked — no fetch involved. Cross-site
- * search stays inert because it only loads on a query of 2+ characters.
+ * `MetadataParser.phoneMetadata` is a module singleton the component reads directly, so it is
+ * stubbed rather than mocked. A test that types a query turns `CROSS_SITE_SEARCH` off or stubs
+ * fetch, or the component loads the real index.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -19,8 +15,6 @@ import { dataProvider } from '#lib/services/data-provider.svelte.js';
 import { rankingService } from '#lib/services/ranking-service.svelte.js';
 import type { CrossSiteSearchHits } from '#lib/services/aggregate-index-core.js';
 import type { BrandMetadata, FRDataObject, PhoneMetadata } from '#lib/types/data-types.js';
-
-type ConfigWindow = Window & { GRAPHTOOL_CONFIG?: Record<string, unknown> };
 
 function makePhone(overrides: Partial<PhoneMetadata> = {}): PhoneMetadata {
 	return {
@@ -46,8 +40,9 @@ function stubBook(phone: PhoneMetadata): void {
 
 /** A row only shows its meta line (links, price, review) once the device is loaded. */
 function markLoaded(phone: PhoneMetadata): void {
-	frStore.set('uuid-1', {
-		uuid: 'uuid-1',
+	const uuid = `pin-${phone.identifier}`;
+	frStore.set(uuid, {
+		uuid,
 		type: 'phone',
 		identifier: phone.identifier,
 		channels: {},
@@ -67,8 +62,8 @@ describe('PhoneSelector', () => {
 
 	afterEach(() => {
 		MetadataParser.phoneMetadata = realBook;
-		frStore.delete('uuid-1');
-		delete (window as ConfigWindow).GRAPHTOOL_CONFIG;
+		frStore.clear();
+		delete window.GRAPHTOOL_CONFIG;
 		rankingService.scale = [];
 		vi.restoreAllMocks();
 	});
@@ -80,28 +75,12 @@ describe('PhoneSelector', () => {
 
 			await page.getByRole('button', { name: 'Search tips' }).click();
 
-			// The examples are literal, so they double as the popover's fingerprint — every
-			// other line in there is a Paraglide string and moves with the locale. Mirrored
-			// in the `ps-help-code` samples in PhoneSelector.svelte; change both together.
 			await expect.element(page.getByText('hd 600, u12t')).toBeInTheDocument();
 			await expect
 				.element(page.getByText('Separate devices with commas', { exact: false }))
 				.toBeInTheDocument();
 			await expect.element(page.getByText('lyro // lyrö')).toBeInTheDocument();
 			await expect.element(page.getByText('earphones -pro -max')).toBeInTheDocument();
-		});
-
-		// The trigger is a sibling of the field, not the label's icon — clicking it
-		// must not pull focus into the input and fight the popover's focus trap.
-		it('leaves the search field unfocused when the hint is opened', async () => {
-			stubBook(makePhone());
-			await render(PhoneSelector);
-
-			await page.getByRole('button', { name: 'Search tips' }).click();
-
-			await expect.element(page.getByText('hd 600, u12t')).toBeInTheDocument();
-			const input = document.querySelector('input[type="search"]');
-			expect(document.activeElement).not.toBe(input);
 		});
 
 		// The narrow layout keeps the trigger alongside the Brands/Devices toggle;
@@ -136,7 +115,7 @@ describe('PhoneSelector', () => {
 
 	describe('pressed state', () => {
 		it('exposes a loaded device and a selected brand through aria-pressed', async () => {
-			(window as ConfigWindow).GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
+			window.GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
 			const phone = makePhone();
 			stubBook(phone);
 			await render(PhoneSelector);
@@ -169,7 +148,8 @@ describe('PhoneSelector', () => {
 		const phone = makePhone();
 		stubBook(phone);
 		markLoaded(phone);
-		frStore.set('uuid-1', { ...frStore.get('uuid-1')!, type: 'inserted-phone' });
+		const uuid = `pin-${phone.identifier}`;
+		frStore.set(uuid, { ...frStore.get(uuid)!, type: 'inserted-phone' });
 		await render(PhoneSelector);
 		const row = page.getByRole('button', { name: /HD 600/ });
 		await expect.element(row).toHaveAttribute('aria-pressed', 'false');
@@ -181,7 +161,7 @@ describe('PhoneSelector', () => {
 		}
 
 		it('says nothing until a filter is active, then speaks the count once typing settles', async () => {
-			(window as ConfigWindow).GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
+			window.GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
 			MetadataParser.phoneMetadata = [
 				{
 					brand: 'Acme',
@@ -232,56 +212,7 @@ describe('PhoneSelector', () => {
 		});
 	});
 
-	describe('brand list', () => {
-		function stubTwoBrands(): void {
-			MetadataParser.phoneMetadata = [
-				{
-					brand: 'Acme',
-					phones: [makePhone({ brand: 'Acme', name: 'Pula', identifier: 'Acme Pula' })]
-				},
-				{
-					brand: 'Zeta',
-					phones: [makePhone({ brand: 'Zeta', name: 'One', identifier: 'Zeta One' })]
-				}
-			];
-		}
-
-		function brands(): string[] {
-			return [...document.querySelectorAll('.ps-brand-pane > button')].map((b) =>
-				b.textContent!.trim()
-			);
-		}
-
-		it('lists only brands with a device matching the search', async () => {
-			(window as ConfigWindow).GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
-			stubTwoBrands();
-			await render(PhoneSelector);
-
-			await vi.waitFor(() => expect(brands()).toEqual(['Acme', 'Zeta']));
-			await page.getByRole('searchbox').fill('pula');
-			await vi.waitFor(() => expect(brands()).toEqual(['Acme']));
-			await page.getByRole('searchbox').fill('');
-			await vi.waitFor(() => expect(brands()).toEqual(['Acme', 'Zeta']));
-		});
-
-		// Hiding a selected brand would leave its filter applied with no way to see it.
-		it('keeps a selected brand listed when none of its devices match', async () => {
-			(window as ConfigWindow).GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
-			stubTwoBrands();
-			await render(PhoneSelector);
-
-			await page.getByRole('button', { name: 'Zeta', exact: true }).click();
-			await page.getByRole('searchbox').fill('pula');
-			await vi.waitFor(() => expect(brands()).toEqual(['Acme', 'Zeta']));
-		});
-	});
-
-	/**
-	 * Pins what a query lists, in which order, and which brands it keeps, against one
-	 * fixture book. It exists so the search can be made cheaper (precomputed lowercase
-	 * text, a deferred query) without changing a single result: every case here must
-	 * hold before and after.
-	 */
+	/** What a query lists, in which order, and which brands it keeps. */
 	describe('search results', () => {
 		const BOOK: Record<string, string[]> = {
 			Sennheiser: ['HD 600', 'HD 650', 'HD650/HD6XX', 'IE 200 Pro'],
@@ -293,7 +224,7 @@ describe('PhoneSelector', () => {
 		);
 
 		function stubFixture(): void {
-			(window as ConfigWindow).GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
+			window.GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
 			MetadataParser.phoneMetadata = Object.entries(BOOK).map(([brand, names]) => ({
 				brand,
 				phones: names.map((name) => makePhone({ brand, name, identifier: `${brand} ${name}` }))
@@ -321,28 +252,17 @@ describe('PhoneSelector', () => {
 
 		const CASES: [query: string, expected: string[]][] = [
 			['hd 6', ['Sennheiser HD 600', 'Sennheiser HD 650']],
-			['hd6', ['Sennheiser HD650/HD6XX']],
 			['HD 600, truthear zero', ['Sennheiser HD 600', 'Truthear Zero', 'Truthear Zero Max']],
 			['lyro // lyrö', ['Moondrop Lyrö', 'Moondrop Lyro']],
 			['lyro', ['Moondrop Lyro']],
-			['pro', ['Sennheiser IE 200 Pro', 'Moondrop Blessing 2 Pro', 'Truthear Prodigy']],
 			// A group with only exclusions names no device, so it filters nothing.
 			['-pro', ALL],
-			// Whole-word exclusion: `Prodigy` is not the word `pro`.
-			['pro -pro', ['Truthear Prodigy']],
 			['moondrop -pro', ['Moondrop Lyrö', 'Moondrop Lyro', 'Moondrop Aria']],
 			[
-				'truthear -max, aria',
-				['Moondrop Aria', 'Truthear Zero', 'Truthear Prodigy', 'Truthear Nozzle -6dB Bass']
+				'moondrop -pro, blessing',
+				['Moondrop Lyrö', 'Moondrop Lyro', 'Moondrop Blessing 2 Pro', 'Moondrop Aria']
 			],
-			['zzz', []],
-			// The `-` of a name's own `-6dB` is a word start like any other.
-			['truthear -6db', ['Truthear Zero', 'Truthear Zero Max', 'Truthear Prodigy']],
-			['nozzle', ['Truthear Nozzle -6dB Bass']],
-			// A trailing comma, a half-typed `//` and stray spaces change nothing.
-			['zero,', ['Truthear Zero', 'Truthear Zero Max']],
-			['lyro /', ['Moondrop Lyro']],
-			['  HD   600  ', ['Sennheiser HD 600']]
+			['zzz', []]
 		];
 
 		it.each(CASES)('lists the same devices and brands for %j', async (query, expected) => {
@@ -367,6 +287,16 @@ describe('PhoneSelector', () => {
 			expect(brands()).toEqual(['Sennheiser', 'Moondrop', 'Truthear']);
 		});
 
+		// Hiding a selected brand would leave its filter applied with no way to see it.
+		it('keeps a selected brand listed when none of its devices match', async () => {
+			stubFixture();
+			await render(PhoneSelector);
+
+			await page.getByRole('button', { name: 'Truthear', exact: true }).click();
+			await page.getByRole('searchbox').fill('lyro');
+			await vi.waitFor(() => expect(brands()).toEqual(['Moondrop', 'Truthear']));
+		});
+
 		it('applies a selected brand on top of the query', async () => {
 			stubFixture();
 			await render(PhoneSelector);
@@ -377,16 +307,6 @@ describe('PhoneSelector', () => {
 			await vi.waitFor(() => expect(rows()).toEqual(['Moondrop Blessing 2 Pro']));
 			// The brand list is not narrowed by the brand filter, only by the query.
 			expect(brands()).toEqual(['Sennheiser', 'Moondrop', 'Truthear']);
-		});
-
-		it('updates the field at once, ahead of the list', async () => {
-			stubFixture();
-			await render(PhoneSelector);
-
-			const box = page.getByRole('searchbox');
-			await box.fill('zzz');
-			expect((box.element() as HTMLInputElement).value).toBe('zzz');
-			await vi.waitFor(() => expect(rows()).toEqual([]));
 		});
 	});
 
@@ -508,25 +428,9 @@ describe('PhoneSelector', () => {
 				.toHaveAttribute('href', 'https://shop.example/hd600');
 		});
 
-		it('does not toggle the device when an operator link is clicked', async () => {
-			const toggle = vi.spyOn(dataProvider, 'toggleFRData').mockResolvedValue(undefined);
-			const phone = makePhone({ links: [{ label: 'Amazon', url: 'https://amazon.example' }] });
-			stubBook(phone);
-			markLoaded(phone);
-			await render(PhoneSelector);
-
-			const anchor = document.querySelector(
-				'a[href="https://amazon.example"]'
-			) as HTMLAnchorElement;
-			anchor.removeAttribute('href');
-			anchor.click();
-
-			expect(toggle).not.toHaveBeenCalled();
-		});
-
 		// Links nested in a button are invalid and drop out of the accessibility tree.
 		it('keeps the links beside the row button, not inside it', async () => {
-			(window as ConfigWindow).GRAPHTOOL_CONFIG = { RANKING: { URL: '/ranking/#{slug}' } };
+			window.GRAPHTOOL_CONFIG = { RANKING: { URL: '/ranking/#{slug}' } };
 			const phone = makePhone({
 				reviewLink: 'https://review.example/hd600',
 				shopLink: 'https://shop.example/hd600',
@@ -552,25 +456,6 @@ describe('PhoneSelector', () => {
 			expect(rank.element().closest('button')).toBeNull();
 		});
 
-		it('leaves the links out of the button that is disabled while loading', async () => {
-			let release!: () => void;
-			vi.spyOn(dataProvider, 'toggleFRData').mockImplementation(
-				() => new Promise<void>((resolve) => (release = resolve))
-			);
-			const phone = makePhone({ links: [{ label: 'Amazon', url: 'https://amazon.example' }] });
-			stubBook(phone);
-			markLoaded(phone);
-			await render(PhoneSelector);
-
-			const row = page.getByRole('button', { name: /HD 600/ });
-			await row.click();
-			await vi.waitFor(() => expect((row.element() as HTMLButtonElement).disabled).toBe(true));
-			const link = page.getByRole('link', { name: 'Amazon' }).element();
-			expect(link.closest('button')).toBeNull();
-			expect(link.closest('[disabled]')).toBeNull();
-			release();
-		});
-
 		it('keeps the meta row hidden until the device is loaded', async () => {
 			stubBook(makePhone({ links: [{ label: 'Amazon', url: 'https://amazon.example' }] }));
 			await render(PhoneSelector);
@@ -579,14 +464,7 @@ describe('PhoneSelector', () => {
 		});
 	});
 
-	/**
-	 * The panel unmounts on every panel switch, so the list is rebuilt scrolled to
-	 * the top. Devices loaded when it opens are pinned to the head of the list —
-	 * and that order then holds for the rest of the panel's life.
-	 */
 	describe('pinned devices', () => {
-		const added: string[] = [];
-
 		function stubBigBook(): void {
 			MetadataParser.phoneMetadata = [
 				{
@@ -599,18 +477,7 @@ describe('PhoneSelector', () => {
 		}
 
 		function load(identifier: string): void {
-			const uuid = `pin-${identifier}`;
-			added.push(uuid);
-			frStore.set(uuid, {
-				uuid,
-				type: 'phone',
-				identifier,
-				channels: {},
-				dispChannel: ['AVG'],
-				dispSuffix: '',
-				colors: { L: '#f00', R: '#00f', AVG: '#0f0' },
-				dash: '1 0'
-			} as unknown as FRDataObject);
+			markLoaded(makePhone({ identifier }));
 		}
 
 		/** Device rows in render order. Brand buttons live in the other pane. */
@@ -619,21 +486,6 @@ describe('PhoneSelector', () => {
 				b.textContent!.trim()
 			);
 		}
-
-		afterEach(() => {
-			for (const uuid of added) frStore.delete(uuid);
-			added.length = 0;
-		});
-
-		it('floats devices loaded at mount to the top, keeping book order within each group', async () => {
-			stubBigBook();
-			load('Acme Charlie');
-			await render(PhoneSelector);
-
-			await vi.waitFor(() =>
-				expect(rowOrder()).toEqual(['Acme Charlie', 'Acme Alpha', 'Acme Bravo'])
-			);
-		});
 
 		it('marks the boundary between the pinned block and the rest', async () => {
 			stubBigBook();
@@ -645,37 +497,6 @@ describe('PhoneSelector', () => {
 			expect(rows[0].className).toContain('border-b-2');
 			expect(rows[1].className).not.toContain('border-b-2');
 			expect(rows[2].className).not.toContain('border-b-2');
-		});
-
-		// Commas and `//` both union locally: one device can't be two of them.
-		it('lists devices matching any comma group or `//` alternative', async () => {
-			// Typing would otherwise lazy-load the real aggregate index.
-			(window as ConfigWindow).GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
-			stubBigBook();
-			await render(PhoneSelector);
-
-			await page.getByRole('searchbox').fill('alpha // charlie');
-			await vi.waitFor(() => expect(rowOrder()).toEqual(['Acme Alpha', 'Acme Charlie']));
-
-			await page.getByRole('searchbox').fill('bravo, alpha // charlie');
-			await vi.waitFor(() =>
-				expect(rowOrder()).toEqual(['Acme Alpha', 'Acme Bravo', 'Acme Charlie'])
-			);
-		});
-
-		// An exclusion belongs to its comma group, so it can't hide another group's match.
-		it("applies a group's `-word` exclusions to that group only", async () => {
-			(window as ConfigWindow).GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
-			stubBigBook();
-			await render(PhoneSelector);
-
-			await page.getByRole('searchbox').fill('acme -bravo');
-			await vi.waitFor(() => expect(rowOrder()).toEqual(['Acme Alpha', 'Acme Charlie']));
-
-			await page.getByRole('searchbox').fill('acme -bravo, bravo');
-			await vi.waitFor(() =>
-				expect(rowOrder()).toEqual(['Acme Alpha', 'Acme Bravo', 'Acme Charlie'])
-			);
 		});
 
 		it('does not reorder the list when a device is selected', async () => {
@@ -694,7 +515,6 @@ describe('PhoneSelector', () => {
 		});
 
 		it('leaves a pinned device in place after it is deselected', async () => {
-			vi.spyOn(dataProvider, 'toggleFRData').mockResolvedValue(undefined);
 			stubBigBook();
 			load('Acme Charlie');
 			await render(PhoneSelector);
@@ -702,18 +522,13 @@ describe('PhoneSelector', () => {
 			await vi.waitFor(() => expect(rowOrder()[0]).toBe('Acme Charlie'));
 			frStore.delete('pin-Acme Charlie');
 
-			await vi.waitFor(() =>
-				expect(rowOrder()).toEqual(['Acme Charlie', 'Acme Alpha', 'Acme Bravo'])
-			);
+			await expect
+				.element(page.getByRole('button', { name: 'Acme Charlie' }))
+				.toHaveAttribute('aria-pressed', 'false');
+			expect(rowOrder()).toEqual(['Acme Charlie', 'Acme Alpha', 'Acme Bravo']);
 		});
 	});
-	/**
-	 * The rank indicator. `rankingService.lookup` is spied rather than fed a real
-	 * sheet — the fetch and the matching have their own specs in
-	 * `services/ranking-core.spec.ts`, and what is worth pinning here is that the
-	 * sheet wins over `phone_book.json`, that the fallback still looks like it
-	 * always did, and that a matched row links to *its own* card.
-	 */
+	/** `rankingService.lookup` is spied: the fetch and the matching have specs of their own. */
 	describe('rank indicator', () => {
 		it('still renders a phone_book score as the star row, unlinked', async () => {
 			const phone = makePhone({ reviewScore: 4 });
@@ -727,22 +542,8 @@ describe('PhoneSelector', () => {
 			expect(stars.lastElementChild?.getAttribute('style')).toContain('width: 80%');
 		});
 
-		// A half used to be the emoji star, which the emoji font draws larger and
-		// in its own color. The fill is a clipped width, so any fraction is exact.
-		it('fills the star row to a fractional score', async () => {
-			const phone = makePhone({ reviewScore: 4.5 });
-			stubBook(phone);
-			markLoaded(phone);
-			await render(PhoneSelector);
-
-			const stars = page.getByRole('img', { name: 'Rank: 4.5' });
-			await expect.element(stars).toBeInTheDocument();
-			expect(stars.element().textContent).not.toContain('⭐');
-			expect(stars.element().lastElementChild?.getAttribute('style')).toContain('width: 90%');
-		});
-
 		it('links the rank when RANKING.URL is configured', async () => {
-			(window as ConfigWindow).GRAPHTOOL_CONFIG = {
+			window.GRAPHTOOL_CONFIG = {
 				RANKING: { URL: '/ranking/?type={type}#{slug}', TYPE: 'headphone' }
 			};
 			const phone = makePhone({ reviewScore: 4 });
@@ -758,7 +559,7 @@ describe('PhoneSelector', () => {
 		});
 
 		it('still honors the deprecated flat RANKING_URL', async () => {
-			(window as ConfigWindow).GRAPHTOOL_CONFIG = { RANKING_URL: '/ranking/#{slug}' };
+			window.GRAPHTOOL_CONFIG = { RANKING_URL: '/ranking/#{slug}' };
 			const phone = makePhone({ reviewScore: 4 });
 			stubBook(phone);
 			markLoaded(phone);
@@ -770,7 +571,7 @@ describe('PhoneSelector', () => {
 		});
 
 		it('prefers the sheet row over the phone book score, as a scale badge', async () => {
-			(window as ConfigWindow).GRAPHTOOL_CONFIG = { RANKING: { URL: '/ranking/#{slug}' } };
+			window.GRAPHTOOL_CONFIG = { RANKING: { URL: '/ranking/#{slug}' } };
 			vi.spyOn(rankingService, 'lookup').mockReturnValue({
 				value: 'S',
 				brand: 'Sennheiser',

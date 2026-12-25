@@ -65,7 +65,6 @@ export interface AggregateIndex {
 
 /** One search hit, produced from the aggregate index. */
 export interface CrossSiteSearchResult {
-	siteId: string;
 	siteName: string;
 	dbId: string;
 	dbType: string;

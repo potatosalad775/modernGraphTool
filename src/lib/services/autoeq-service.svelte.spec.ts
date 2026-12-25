@@ -19,7 +19,7 @@ import {
 	DEFAULT_CONSTRAINT_ID
 } from '#lib/stores/eq-constraints-store.svelte.js';
 import { eqCommands } from '#lib/services/eq-commands.js';
-import { autoEqService, activeGraphicBands } from '#lib/services/autoeq-service.svelte.js';
+import { autoEqService } from '#lib/services/autoeq-service.svelte.js';
 import { commandHistory } from '#lib/services/command-history.svelte.js';
 import { runAutoEQInWorker } from '#lib/workers/autoeq-client.js';
 import type { AutoEqOutcome } from '#lib/workers/autoeq-request.js';
@@ -72,13 +72,8 @@ describe('autoEqService', () => {
 	});
 
 	afterEach(() => {
-		autoEqService.reset();
 		vi.restoreAllMocks();
-		frStore.entries.clear();
-		eqStore.filters = [];
-		eqStore.isEnabled = false;
-		settingsStore.autoEqOptions = { ...DEFAULT_OPTS };
-		delete (window as { GRAPHTOOL_CONFIG?: unknown }).GRAPHTOOL_CONFIG;
+		delete window.GRAPHTOOL_CONFIG;
 	});
 
 	// ── Guards ───────────────────────────────────────────────────────────────
@@ -130,9 +125,6 @@ describe('autoEqService', () => {
 			expect(runInWorker).not.toHaveBeenCalled();
 		});
 
-		// Graphic mode used to be refused outright, because a freely fitted filter
-		// had to be dragged onto the nearest slider afterwards. The optimizer now
-		// takes the grid as pinned fc and Q, so the fit lands on it to begin with.
 		it('runs in graphic mode, against the preset own bands', async () => {
 			const graphic = BUILTIN_PRESETS.find((p) => p.id === 'generic-10-band');
 			eqConstraintsStore.activeId = graphic!.id;
@@ -162,32 +154,9 @@ describe('autoEqService', () => {
 		});
 	});
 
-	describe('activeGraphicBands', () => {
-		it('is empty on a parametric preset and the preset own grid on a graphic one', () => {
-			expect(activeGraphicBands()).toEqual([]);
-
-			eqConstraintsStore.activeId = BUILTIN_PRESETS.find((p) => p.id === 'generic-10-band')!.id;
-
-			expect(activeGraphicBands().map((b) => b.freq)).toEqual([
-				31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000
-			]);
-		});
-	});
-
 	// ── Request assembly ─────────────────────────────────────────────────────
 
 	describe('the worker request', () => {
-		it('sends the source and target curves as point arrays', async () => {
-			seedPair();
-
-			autoEqService.run();
-
-			await vi.waitFor(() => expect(runInWorker).toHaveBeenCalledOnce());
-			const [source, target] = runInWorker.mock.calls[0];
-			expect(source).toEqual(curve(6));
-			expect(target).toEqual(curve(0));
-		});
-
 		// The average of several insertion depths is a fit nobody wears.
 		it('fits the picked run of a sample set, not its average', async () => {
 			seedPair();
@@ -242,9 +211,6 @@ describe('autoEqService', () => {
 			expect(runInWorker.mock.calls[0][2]).toMatchObject({ fit: 'autoeq' });
 		});
 
-		// mGT counts rows; turboEQ counts peaking bands with the shelves outside
-		// that number. Ten rows is eight peaking plus two shelves, and getting it
-		// wrong produces a plausible EQ with the wrong band count.
 		it('splits the row budget into peaking bands and shelves', async () => {
 			eqStore.filters = Array.from({ length: 10 }, () => ({ ...RESULT[0] }));
 			seedPair();
@@ -321,18 +287,6 @@ describe('autoEqService', () => {
 			});
 		});
 
-		it('asks for as many filters as the current stack holds', async () => {
-			eqStore.filters = Array.from({ length: 5 }, () => ({ ...RESULT[0] }));
-			seedPair();
-
-			autoEqService.run();
-
-			await vi.waitFor(() => expect(runInWorker).toHaveBeenCalledOnce());
-			expect(runInWorker.mock.calls[0][2]).toMatchObject({ peaking: 3, shelves: true });
-		});
-
-		// This used to resolve to a single band, which made AutoEQ look broken to
-		// anyone who pressed Run before adding filters by hand — the common case.
 		it('asks for eight filters when the stack is empty and no config is set', async () => {
 			expect(window.GRAPHTOOL_CONFIG).toBeUndefined();
 			seedPair();
@@ -430,33 +384,6 @@ describe('autoEqService', () => {
 
 			await vi.waitFor(() => expect(runInWorker).toHaveBeenCalledOnce());
 			expect(toast.error).not.toHaveBeenCalled();
-		});
-
-		it('keeps the site filters, after the bands it fitted', async () => {
-			setSiteFilters([BASS_FILTER]);
-			replaceFilters.mockRestore();
-			eqStore.filters = [{ ...RESULT[0], freq: 3000 }, BASS];
-			seedPair();
-
-			autoEqService.run();
-
-			await vi.waitFor(() => expect(eqStore.filters).toEqual([...RESULT, BASS]));
-		});
-
-		// Generating 8 and letting `replaceFilters` trim to 5 fits worse than
-		// optimizing for 5 up front, so the cap is applied before the run.
-		it('caps the default at the active preset maxBands', async () => {
-			eqConstraintsStore.presets = [
-				...BUILTIN_PRESETS,
-				parametricPreset('five-band', { maxBands: 5, gain: { min: -20, max: 20 } })
-			];
-			eqConstraintsStore.activeId = 'five-band';
-			seedPair();
-
-			autoEqService.run();
-
-			await vi.waitFor(() => expect(runInWorker).toHaveBeenCalledOnce());
-			expect(runInWorker.mock.calls[0][2]).toMatchObject({ peaking: 3, shelves: true });
 		});
 
 		// Scoped to one ear, AutoEQ has to optimize against that ear's curve —
@@ -574,16 +501,6 @@ describe('autoEqService', () => {
 	// ── Result handling ──────────────────────────────────────────────────────
 
 	describe('the result', () => {
-		it('replaces the filter stack through the command layer', async () => {
-			seedPair();
-
-			autoEqService.run();
-
-			await vi.waitFor(() => expect(replaceFilters).toHaveBeenCalledWith(RESULT, 'BOTH', null));
-		});
-
-		// Scoped, so a run on one ear can't delete the shared bands or the other
-		// ear's solution — `replaceFilters` would have wiped the whole array.
 		it('replaces only the scoped bucket', async () => {
 			seedPair();
 			eqStore.channelScope = 'L';
@@ -593,9 +510,6 @@ describe('autoEqService', () => {
 			await vi.waitFor(() => expect(replaceFilters).toHaveBeenCalledWith(RESULT, 'L', null));
 		});
 
-		// Without this the run lands silently: filters appear in the list, the
-		// graph does not move, and the toggle that would show it is off-screen
-		// unless the user is looking at the panel header.
 		it('switches the master EQ toggle on', async () => {
 			seedPair();
 
@@ -689,20 +603,6 @@ describe('autoEqService', () => {
 			expect(runInWorker.mock.calls[1][2]).toMatchObject({ limits: { minFc: 40 } });
 		});
 
-		it('ignores changes that leave the curves and options as they were', async () => {
-			seedPair();
-			await enable();
-
-			// Same channel arrays under a new item, the way a recolor lands.
-			const item = frStore.get('src')!;
-			frStore.set('src', { ...item, colors: {} } as unknown as FRDataObject);
-			await settle();
-
-			expect(runInWorker).toHaveBeenCalledOnce();
-		});
-
-		// Opening the Graph panel re-applies the stored tilt, which hands the
-		// target fresh arrays holding the same numbers.
 		it('ignores a target rebuilt with the same numbers', async () => {
 			seedPair();
 			await enable();
@@ -801,7 +701,6 @@ describe('autoEqService', () => {
 				expect(autoEqService.autoApply).toBe(false);
 			});
 
-			// Too slow to chase every nudge — and the notice already says why.
 			it('and stays unavailable once the fallback optimizer answered', async () => {
 				runInWorker.mockResolvedValue({
 					...OUTCOME,

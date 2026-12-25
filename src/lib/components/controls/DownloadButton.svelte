@@ -12,9 +12,8 @@
 
 	let triggerLabel = $derived(name ? m.selection_list_download_named({ name }) : undefined);
 
-	// A plain curve has nothing to choose, so it stays one click. A sample set
-	// asks whether to take the runs too: `channels` holds only their average,
-	// and that average was all this button used to export.
+	// A plain curve has nothing to choose, so it stays one click. A sample set asks whether to
+	// take the runs too: `channels` holds only their average.
 	let hasRuns = $derived((item.samples?.length ?? 0) > 0);
 	const items: MenuItem[] = [
 		{

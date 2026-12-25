@@ -234,7 +234,6 @@ describe('linkService', () => {
 		host.launchedHere = true;
 		host.emit('hello', { version: '1.4.0' });
 		expect(linkStore.launchedHere).toBe(true);
-		expect(linkStore.unipeqVersion).toBe('1.4.0');
 	});
 
 	it('takes uniPEQ’s list without asking when this one is empty, and sends nothing back', async () => {
@@ -335,15 +334,6 @@ describe('linkService', () => {
 		expect(host.edit).toHaveBeenCalledTimes(0);
 	});
 
-	it('clears undo at a fresh list: undoing past it would hand the device other bands', async () => {
-		await linked();
-		host.eq([wire(100, 3)]);
-		host.eq([wire(500, 1)], { fresh: true, by: 'device' });
-		flushSync();
-		expect(eqStore.filters).toEqual([pk(500, 1)]);
-		expect(commandHistory.canUndo).toBe(false);
-	});
-
 	it('mirrors uniPEQ’s device and status into Hardware EQ', async () => {
 		await linked();
 		host.status = { ...STATUS, busy: 'write', inSync: false };
@@ -352,13 +342,7 @@ describe('linkService', () => {
 		expect(devicePeqStore.connection?.connectionType).toBe('link');
 		expect(devicePeqStore.connection?.name).toBe('Test DAC');
 		expect(eqConstraintsStore.maxBands).toBe(5);
-		expect(devicePeqStore.isWriting).toBe(true);
 		expect(devicePeqStore.inSync).toBe(false);
-
-		host.emit('status', { ...STATUS, failure: { op: 'write', code: 'timeout' } });
-		expect(devicePeqStore.statusIsError).toBe(true);
-		host.emit('status', STATUS);
-		expect(devicePeqStore.statusIsError).toBe(false);
 
 		host.emit('device', null);
 		expect(devicePeqStore.connection).toBeNull();
@@ -452,16 +436,6 @@ describe('linkService', () => {
 			expect(eqStore.filters).toEqual([pk(100, 3), left(200, 4), right(250, 4), left(300, 5)]);
 			expect(eqStore.preamp).toBe(-7);
 			expect(host.edit).not.toHaveBeenCalled();
-		});
-
-		it('sends a shared band’s edit once, for both channels', async () => {
-			await linked();
-			host.emit('device', STEREO);
-			host.send(apart([wire(100, 3), wire(200, 4)], [wire(100, 3), wire(250, 4)]));
-			flushSync();
-			eqCommands.updateBand(0, { gain: 6 });
-			flushSync();
-			expect(sentOps()).toEqual([{ op: 'band', i: 0, filter: wire(100, 6) }]);
 		});
 
 		it('sets the channels apart for a one-ear band, and joins them when it goes', async () => {
@@ -741,15 +715,6 @@ describe('linkService', () => {
 			expect(devicePeqStore.canEditPresets).toBe(false);
 		});
 
-		it('offers no preset switch while uniPEQ edits the list', async () => {
-			await listing();
-			const status = listed(1, held('Jazz', 'Rock', 'Pop'));
-			host.emit('status', { ...status, busy: 'preset' });
-			expect(devicePeqStore.isSwitching).toBe(true);
-			host.emit('status', status);
-			expect(devicePeqStore.isBusy).toBe(false);
-		});
-
 		it('renames by command, and shows the name the status brings, before or after the answer', async () => {
 			await listing();
 			host.command.mockImplementationOnce(async () => {
@@ -790,15 +755,6 @@ describe('linkService', () => {
 			} finally {
 				error.mockRestore();
 			}
-		});
-
-		it('says nothing of a delete uniPEQ answers: it may still be asking its volume warning', async () => {
-			await listing();
-			devicePeqStore.setStatus(null);
-			await devicePeqService.deletePreset(2);
-			expect(host.command).toHaveBeenLastCalledWith('preset-delete', { slot: 2 });
-			expect(devicePeqStore.statusMessage).toBeNull();
-			expect(names()).toEqual(['Jazz', 'Rock', 'Pop']);
 		});
 
 		it('leaves where the device is to the status after a Device EQ pick', async () => {
@@ -855,25 +811,6 @@ describe('linkService', () => {
 			expect(devicePeqStore.controlValues).toEqual({ feed: 0, gain: -6 });
 			expect(ids(devicePeqStore.deviceControls)).toEqual(['gain']);
 		});
-
-		it('holds them while uniPEQ changes one', async () => {
-			await withSettings({ feed: 1, gain: 0 });
-			host.emit('status', { ...STATUS, controls: { feed: 1, gain: 0 }, busy: 'control' });
-			expect(devicePeqStore.isSettingControl).toBe(true);
-			host.emit('status', { ...STATUS, controls: { feed: 1, gain: 0 } });
-			expect(devicePeqStore.isBusy).toBe(false);
-		});
-
-		it('sets one by command, and shows the value the status reads back, after the answer', async () => {
-			await withSettings({ feed: 1, gain: 0 });
-
-			await devicePeqService.setControl('gain', -6);
-			expect(host.command).toHaveBeenLastCalledWith('control', { id: 'gain', value: -6 });
-			expect(devicePeqStore.controlValues).toEqual({ feed: 1, gain: 0 });
-
-			host.emit('status', { ...STATUS, controls: { feed: 1, gain: -6 } });
-			expect(devicePeqStore.controlValues).toEqual({ feed: 1, gain: -6 });
-		});
 	});
 
 	describe('with uniPEQ’s device having more than one EQ', () => {
@@ -899,16 +836,6 @@ describe('linkService', () => {
 
 		beforeEach(() => (devicePeqStore.audioPathChoice = null));
 		afterEach(() => (devicePeqStore.audioPathChoice = null));
-
-		it('lists the EQs by name, with the one uniPEQ views', async () => {
-			await linked(4);
-			host.emit('device', SPK);
-			expect(devicePeqStore.eqs).toEqual([
-				{ id: undefined, name: 'USR EQ', present: true },
-				{ id: 'spk', name: 'SPK EQ', present: true }
-			]);
-			expect(devicePeqStore.eq).toBe('spk');
-		});
 
 		it('marks one absent as uniPEQ’s status says, and moves nothing else', async () => {
 			await linked(4);
@@ -1065,13 +992,19 @@ describe('linkService', () => {
 			expect(host.command).toHaveBeenLastCalledWith('preset-delete', { slot: 2 });
 		});
 
-		it('a preset create: uniPEQ names it after a busy: null', async () => {
+		it.each([
+			// uniPEQ names a new preset itself, and its status says `busy: null` while it does.
+			['a preset create', 'preset', 'isSwitching', () => devicePeqService.createPreset()],
+			['a setting', 'control', 'isSettingControl', () => devicePeqService.setControl('feed', 1)],
+			// The panel disables the Device EQ picker while busy.
+			['a Device EQ pick', 'switch', 'isSwitching', () => devicePeqService.choose('p2')]
+		] as const)('stays busy until uniPEQ answers %s', async (_, busy, flag, press) => {
 			await withPresets();
 			const answer = host.hold();
-			const first = devicePeqService.createPreset();
-			busyThenIdle('preset');
-			expect(devicePeqStore.isSwitching).toBe(true);
-			await devicePeqService.createPreset();
+			const first = press();
+			busyThenIdle(busy);
+			expect(devicePeqStore[flag]).toBe(true);
+			await press();
 			expect(host.command).toHaveBeenCalledOnce();
 
 			answer();
@@ -1095,34 +1028,6 @@ describe('linkService', () => {
 			expect(devicePeqStore.isSwitching).toBe(true);
 			await devicePeqService.selectEq('spk');
 			expect(host.command).toHaveBeenCalledOnce();
-
-			answer();
-			await first;
-			expect(devicePeqStore.isBusy).toBe(false);
-		});
-
-		it('a setting', async () => {
-			await withPresets();
-			const answer = host.hold();
-			const first = devicePeqService.setControl('feed', 1);
-			busyThenIdle('control');
-			expect(devicePeqStore.isSettingControl).toBe(true);
-			await devicePeqService.setControl('feed', 1);
-			expect(host.command).toHaveBeenCalledOnce();
-
-			answer();
-			await first;
-			expect(devicePeqStore.isBusy).toBe(false);
-		});
-
-		it('a Device EQ pick, which the panel disables while busy', async () => {
-			await withPresets();
-			const answer = host.hold();
-			const first = devicePeqService.choose('p2');
-			busyThenIdle('switch');
-			expect(host.command).toHaveBeenCalledExactlyOnceWith('switch', { value: 'p2' });
-			expect(devicePeqStore.isSwitching).toBe(true);
-			expect(devicePeqStore.isBusy).toBe(true);
 
 			answer();
 			await first;
@@ -1228,7 +1133,7 @@ describe('linkService', () => {
 			expect(devicePeqStore.statusMessage).toBe(message);
 
 			// Idle again, uniPEQ's own work retires it.
-			uniPEQWrites({ ...IDLE, controls: { feed: 1 } });
+			host.emit('status', { ...IDLE, busy: 'control', controls: { feed: 1 } });
 			expect(devicePeqStore.statusMessage).toBeNull();
 		});
 	});

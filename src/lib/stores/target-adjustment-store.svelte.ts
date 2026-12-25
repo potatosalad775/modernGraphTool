@@ -29,13 +29,9 @@ export interface TargetAdjustment {
 }
 
 /**
- * Filters offered when the operator doesn't specify `TARGET_CUSTOMIZER.FILTERS`.
- *
- * Kept to the four general-purpose controls. More specialized sets — the Harman
- * 2025 MoA filters, say — are a deployment choice rather than a default, and
- * ship in `defaults/config.js`. Setting `FILTERS`
- * replaces this list outright, so an operator adding one filter has to restate
- * the ones they want to keep.
+ * Filters offered without a `TARGET_CUSTOMIZER.FILTERS`, which replaces this list rather than
+ * extending it. Specialized sets (the Harman 2025 MoA filters) ship in `defaults/config.js`
+ * instead.
  */
 const DEFAULT_FILTERS: FilterDef[] = [
 	{ id: 'tilt', name: 'Tilt (dB/oct)', type: 'TILT', freq: 0, q: 0 },
@@ -63,17 +59,10 @@ export function normalizeTargetName(name: string): string {
 }
 
 /**
- * TargetAdjustmentStore — Tilt / Bass / Treble / … slider state for customizable
- * targets, keyed by FR-data UUID.
- *
- * This state used to live inside `TargetCustomizer.svelte`, which renders through
- * `SelectionList` → `GraphPanel`. `AppShell` tears that subtree down on every panel
- * switch (`{#key menuStore.currentPanel}`), so the user's adjustments were discarded
- * and re-seeded from `INITIAL_TARGET_FILTERS` on the way back to the Graph tab.
- *
- * Holding the state here also lets `DataProvider` re-apply adjustments itself after
- * `reSmoothAll()` / `renormalizeAll()` rebuild a target from its raw source, instead
- * of depending on a mounted component to notice and re-apply them.
+ * Tilt / Bass / Treble / … slider state for customizable targets, keyed by FR-data UUID. It lives
+ * here rather than in `TargetCustomizer.svelte` because `AppShell` unmounts a panel on every
+ * switch, and because `DataProvider.reSmoothAll()` rebuilds a target from its raw source and has
+ * to re-apply the adjustment with no customizer mounted.
  */
 class TargetAdjustmentStore {
 	readonly #byUuid = new SvelteMap<string, TargetAdjustment>();
@@ -230,13 +219,6 @@ class TargetAdjustmentStore {
 	}
 
 	// ── Derived output ────────────────────────────────────────────────────────
-
-	/** True when the target has at least one filter contributing a non-zero gain. */
-	hasActiveAdjustment(uuid: string): boolean {
-		const adj = this.#byUuid.get(uuid);
-		if (!adj) return false;
-		return adj.activeIds.some((id) => (adj.values[id] ?? 0) !== 0);
-	}
 
 	/**
 	 * Apply the target's tilt + shelf/peak stack to a set of pre-adjustment channels.

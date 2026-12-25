@@ -16,12 +16,7 @@
 		variantNote,
 		variantText
 	} from '#lib/utils/curve-name.js';
-	import {
-		isTargetType,
-		type FRDataObject,
-		type PhoneFileVariant,
-		type PhoneMetadata
-	} from '#lib/types/data-types.js';
+	import { isTargetType, type PhoneMetadata } from '#lib/types/data-types.js';
 	import {
 		channelOptions,
 		dispChannelToSelectValue,
@@ -39,14 +34,11 @@
 
 	// ── Derived: sorted entries ──────────────────────────────────────────────────
 	// Targets always first, phones/others after.
-	const sortedEntries = $derived.by((): [string, FRDataObject][] => {
-		const _size = frStore.size; // subscribe to size changes
-		const entries = [...frStore.entries.entries()];
-		return entries.sort(([, a], [, b]) => Number(isTargetType(b)) - Number(isTargetType(a)));
-	});
+	const sortedEntries = $derived(
+		[...frStore.entries].sort(([, a], [, b]) => Number(isTargetType(b)) - Number(isTargetType(a)))
+	);
 
-	// ── Per-item state (keyed by uuid) ──────────────────────────────────────────
-	// Variant dropdowns open state
+	/** The row whose variant picker is open; one at a time. */
 	let openVariantUUID = $state<string | null>(null);
 
 	// Off by default — set DOWNLOAD.ENABLED in config.js to expose it.
@@ -60,12 +52,9 @@
 	// A press steps a tenth of a dB, fine enough to match two curves' levels. Held, the button
 	// repeats in tenths for about a second, then in whole dB, so stacking curves apart stays quick.
 	// It waits before the first repeat, so a slow tap is still one step.
-	// Timer lives at component level to survive re-renders triggered by frStore updates.
-	// Per-render closures (via {const}) would lose the timer reference on each re-render,
-	// causing the repeat to keep running after release (runaway increment).
+	// The timer lives here, not in a row's {const}, which is rebuilt on every store update.
 	// Pointer events, not mouse events: a touch press gets the same hold-to-repeat, and pointer
 	// capture keeps the release coming to the button even after the finger or cursor drifts off.
-	// A keyboard activation has no pointer, so `onclick` (detail 0) steps once instead.
 	/** Under `MERGE_WINDOW_MS`, so a hold stays one undo step. */
 	const Y_OFFSET_REPEAT_DELAY_MS = 300;
 	const Y_OFFSET_REPEAT_MS = 150;
@@ -157,12 +146,8 @@
 		}
 	}
 
-	async function handleVariantAdd(identifier: string, suffix: string) {
-		try {
-			await dataProvider.addFRData('phone', identifier, { dispSuffix: suffix });
-		} catch (e) {
-			console.error(e);
-		}
+	function handleVariantAdd(identifier: string, suffix: string) {
+		void dataProvider.addFRData('phone', identifier, { dispSuffix: suffix });
 	}
 </script>
 
@@ -175,16 +160,12 @@
 		{const baselineMode = $derived(baseline.modeFor(uuid))}
 		{const channelOpts = $derived(channelOptions(item))}
 		{const currentChannelVal = $derived(dispChannelToSelectValue(item.dispChannel))}
-		{const variantFiles = $derived(
-			(isTargetType(item)
-				? undefined
-				: (item.meta as { files?: PhoneFileVariant[] } | undefined)?.files) ?? []
-		)}
-		{const hasVariants = $derived(variantFiles.length > 1)}
 		<!-- Only a device from the phone book has a description; an upload has no `meta`. -->
 		{const phone = $derived(
 			item.type === 'phone' ? (item.meta as PhoneMetadata | undefined) : undefined
 		)}
+		{const variantFiles = $derived(phone?.files ?? [])}
+		{const hasVariants = $derived(variantFiles.length > 1)}
 		{const name = $derived(curveName(item))}
 		{const shown = $derived(curveVariant(item))}
 		<!-- The caption describes the set, not the fill — a single-run set drawn as `avg` or
@@ -343,7 +324,6 @@
 					{/if}
 
 					<div class="-mt-1 -mr-1 mb-2 flex items-center justify-end gap-1">
-						<!-- Target Customizer (for target items only) -->
 						{#if isTargetType(item)}
 							<TargetCustomizer {uuid} {item} {name} />
 						{/if}
@@ -405,7 +385,6 @@
 							{/if}
 						</Button>
 
-						<!-- Download button -->
 						{#if downloadEnabled}
 							<DownloadButton {uuid} {item} {name} />
 						{/if}
@@ -414,7 +393,7 @@
 						<Button
 							title={m.selection_list_remove()}
 							aria-label={m.selection_list_remove_named({ name })}
-							onclick={() => dataProvider.removeFRDataWithUUID(item.type, uuid)}
+							onclick={() => dataProvider.removeFRDataWithUUID(uuid)}
 							variant="ghost"
 							size="icon"
 							class="hover:bg-error/10 hover:text-error"
@@ -425,74 +404,71 @@
 				</div>
 
 				<!-- Row 2: action buttons -->
-				<div class="-mt-2 flex flex-col">
-					<div class="flex flex-wrap items-center justify-end gap-3">
-						<!-- Channel select (not for targets) -->
-						{#if !isTargetType(item) && channelOpts.length > 0}
-							{#if item.samples?.length}
-								<SampleChannelSelector {uuid} {item} {name} />
-							{:else}
-								<NativeSelect
-									value={currentChannelVal}
-									onchange={(e) => handleChannelChange(uuid, e.currentTarget.value)}
-									aria-label={m.selection_list_channel_named({ name })}
-								>
-									{#each channelOpts as opt (opt.value)}
-										<option value={opt.value}>{opt.label}</option>
-									{/each}
-								</NativeSelect>
-							{/if}
+				<div class="-mt-2 flex flex-wrap items-center justify-end gap-3">
+					<!-- Channel select (not for targets) -->
+					{#if !isTargetType(item) && channelOpts.length > 0}
+						{#if item.samples?.length}
+							<SampleChannelSelector {uuid} {item} {name} />
+						{:else}
+							<NativeSelect
+								value={currentChannelVal}
+								onchange={(e) => handleChannelChange(uuid, e.currentTarget.value)}
+								aria-label={m.selection_list_channel_named({ name })}
+							>
+								{#each channelOpts as opt (opt.value)}
+									<option value={opt.value}>{opt.label}</option>
+								{/each}
+							</NativeSelect>
 						{/if}
+					{/if}
 
-						<!-- Y-offset controls -->
-						<div class="flex items-center gap-1">
-							<Button
-								title={m.selection_list_y_offset_decrease()}
-								aria-label={m.selection_list_y_offset_decrease_named({ name })}
-								onpointerdown={(e: PointerEvent) => startYOffset(e, uuid, 'dec')}
-								onpointerup={stopYOffset}
-								onpointercancel={stopYOffset}
-								onlostpointercapture={stopYOffset}
-								onclick={(e: MouseEvent) => handleYOffsetClick(e, uuid, 'dec')}
-								variant="muted"
-								size="icon-xs"
-								class="touch-none rounded-full"
-							>
-								<Minus class="h-4 w-4" aria-hidden="true" />
-							</Button>
+					<!-- Y-offset controls -->
+					<div class="flex items-center gap-1">
+						<Button
+							title={m.selection_list_y_offset_decrease()}
+							aria-label={m.selection_list_y_offset_decrease_named({ name })}
+							onpointerdown={(e: PointerEvent) => startYOffset(e, uuid, 'dec')}
+							onpointerup={stopYOffset}
+							onpointercancel={stopYOffset}
+							onlostpointercapture={stopYOffset}
+							onclick={(e: MouseEvent) => handleYOffsetClick(e, uuid, 'dec')}
+							variant="muted"
+							size="icon-xs"
+							class="touch-none rounded-full"
+						>
+							<Minus class="h-4 w-4" aria-hidden="true" />
+						</Button>
 
-							<NumberField
-								step="any"
-								name="yOffset"
-								id="yOffset_{uuid}"
-								value={item.yOffset ?? 0}
-								onchange={(e) => handleYOffsetChange(uuid, e.currentTarget)}
-								aria-label={m.selection_list_y_offset_named({ name })}
-								class="w-14 px-0.5 text-center"
-							/>
+						<NumberField
+							step="any"
+							name="yOffset"
+							id="yOffset_{uuid}"
+							value={item.yOffset ?? 0}
+							onchange={(e) => handleYOffsetChange(uuid, e.currentTarget)}
+							aria-label={m.selection_list_y_offset_named({ name })}
+							class="w-14 px-0.5 text-center"
+						/>
 
-							<Button
-								title={m.selection_list_y_offset_increase()}
-								aria-label={m.selection_list_y_offset_increase_named({ name })}
-								onpointerdown={(e: PointerEvent) => startYOffset(e, uuid, 'inc')}
-								onpointerup={stopYOffset}
-								onpointercancel={stopYOffset}
-								onlostpointercapture={stopYOffset}
-								onclick={(e: MouseEvent) => handleYOffsetClick(e, uuid, 'inc')}
-								variant="muted"
-								size="icon-xs"
-								class="touch-none rounded-full"
-							>
-								<Plus class="h-4 w-4" aria-hidden="true" />
-							</Button>
-						</div>
+						<Button
+							title={m.selection_list_y_offset_increase()}
+							aria-label={m.selection_list_y_offset_increase_named({ name })}
+							onpointerdown={(e: PointerEvent) => startYOffset(e, uuid, 'inc')}
+							onpointerup={stopYOffset}
+							onpointercancel={stopYOffset}
+							onlostpointercapture={stopYOffset}
+							onclick={(e: MouseEvent) => handleYOffsetClick(e, uuid, 'inc')}
+							variant="muted"
+							size="icon-xs"
+							class="touch-none rounded-full"
+						>
+							<Plus class="h-4 w-4" aria-hidden="true" />
+						</Button>
 					</div>
 				</div>
 			</div>
 		</div>
 	{/each}
 
-	<!-- Graph Uploader -->
 	<div class="-mb-2 px-2 py-4">
 		<GraphUploader />
 	</div>

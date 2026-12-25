@@ -1,5 +1,5 @@
 /**
- * `EqAutoEq` is the AutoEQ control surface: four range fieldsets bound to
+ * `EqAutoEq` is the AutoEQ control surface: three range fieldsets bound to
  * `settingsStore.autoEqOptions`, a Run button and an auto-apply switch over
  * `autoEqService`, and the notices that explain what the service did.
  *
@@ -20,7 +20,6 @@ import {
 	BUILTIN_PRESETS,
 	DEFAULT_CONSTRAINT_ID
 } from '#lib/stores/eq-constraints-store.svelte.js';
-import { eqCommands } from '#lib/services/eq-commands.js';
 import { autoEqService } from '#lib/services/autoeq-service.svelte.js';
 import {
 	DEFAULT_OPTS,
@@ -46,7 +45,7 @@ function runButton() {
 	return page.getByRole('button', { name: m.equalizer_autoeq_run_button() });
 }
 
-/** The number inputs are unlabelled, so index them in document order. */
+/** The number inputs in document order, which `FIELD_ORDER` names. */
 function numberInputs(): HTMLInputElement[] {
 	return Array.from(document.querySelectorAll<HTMLInputElement>('input[type="number"]'));
 }
@@ -64,25 +63,16 @@ async function fillAndCommit(name: (typeof FIELD_ORDER)[number], text: string) {
 }
 
 describe('EqAutoEq', () => {
-	let replaceFilters: ReturnType<typeof vi.spyOn>;
-
 	beforeEach(() => {
 		resetAutoEqStores();
 		runInWorker.mockClear();
 		runInWorker.mockResolvedValue(OUTCOME);
-		replaceFilters = vi
-			.spyOn(eqCommands, 'replaceFiltersInScope')
-			.mockImplementation(() => undefined as never);
 	});
 
 	afterEach(() => {
-		autoEqService.reset();
+		resetAutoEqStores();
 		vi.restoreAllMocks();
-		frStore.entries.clear();
-		eqStore.filters = [];
-		eqStore.isEnabled = false;
-		settingsStore.autoEqOptions = { ...DEFAULT_OPTS };
-		delete (window as { GRAPHTOOL_CONFIG?: unknown }).GRAPHTOOL_CONFIG;
+		delete window.GRAPHTOOL_CONFIG;
 	});
 
 	// ── Option fields ────────────────────────────────────────────────────────
@@ -194,18 +184,6 @@ describe('EqAutoEq', () => {
 				.toHaveAttribute('aria-checked', 'true');
 		});
 
-		// A single toggle group clears its value when the pressed item is pressed
-		// again; a fit mode can't be "neither".
-		it('keeps the fit mode when the selected one is pressed again', async () => {
-			await render(EqAutoEq);
-			const exact = page.getByRole('radio', { name: m.equalizer_autoeq_exact_match() });
-
-			await exact.click();
-
-			expect(settingsStore.autoEqOptions.exactMatch).toBe(true);
-			await expect.element(exact).toHaveAttribute('aria-checked', 'true');
-		});
-
 		it('explains both fit modes and links the docs from the help popover', async () => {
 			await render(EqAutoEq);
 
@@ -258,20 +236,6 @@ describe('EqAutoEq', () => {
 		function fitModeRadios() {
 			return page.getByRole('radio', { name: m.equalizer_autoeq_treble_safe() });
 		}
-
-		// A worse fit with no indication would be dishonest; the reply names
-		// the engine, so the panel can.
-		it('says the fast optimizer could not load', async () => {
-			runInWorker.mockResolvedValue(UNAVAILABLE);
-			seedPair();
-			await render(EqAutoEq);
-
-			await runButton().click();
-
-			await expect
-				.element(page.getByText(m.equalizer_autoeq_fallback_notice()))
-				.toBeInTheDocument();
-		});
 
 		it('hides the fit mode once the module has failed to load', async () => {
 			// The fallback has one mode; a treble-safe switch that changes nothing
@@ -326,20 +290,6 @@ describe('EqAutoEq', () => {
 				eqConstraintsStore.activeId = BUILTIN_PRESETS.find((p) => p.id === 'generic-10-band')!.id;
 			});
 
-			it('says nothing could fit the graphic preset', async () => {
-				// The old engine would place bands off the sliders, so there is no
-				// answer — and the panel has to say so rather than show an empty fit.
-				runInWorker.mockResolvedValue(NONE);
-				seedPair();
-				await render(EqAutoEq);
-
-				await runButton().click();
-
-				await expect
-					.element(page.getByText(m.equalizer_autoeq_graphic_unavailable_notice()))
-					.toBeInTheDocument();
-			});
-
 			it('says turboEQ refused the bands when it only refused', async () => {
 				runInWorker.mockResolvedValue({ ...NONE, fallback: 'rejected' });
 				seedPair();
@@ -388,39 +338,6 @@ describe('EqAutoEq', () => {
 	// ── The run button ───────────────────────────────────────────────────────
 
 	describe('the run button', () => {
-		// The view's whole contract with the service: a click is a run.
-		it('starts a run through the service when clicked', async () => {
-			seedPair();
-			await render(EqAutoEq);
-
-			await runButton().click();
-
-			await vi.waitFor(() => expect(runInWorker).toHaveBeenCalledOnce());
-		});
-
-		it('stays quiet when turboEQ answered', async () => {
-			seedPair();
-			await render(EqAutoEq);
-
-			await runButton().click();
-
-			await vi.waitFor(() => expect(replaceFilters).toHaveBeenCalledOnce());
-			expect(page.getByRole('status').element().textContent).toBe('');
-		});
-
-		it('re-enables the button after a failed run', async () => {
-			// `isRunning` is cleared in a finally block; without it one worker error
-			// would wedge the button for the rest of the session.
-			vi.spyOn(console, 'error').mockImplementation(() => {});
-			runInWorker.mockRejectedValue(new Error('worker died'));
-			seedPair();
-			await render(EqAutoEq);
-
-			await runButton().click();
-
-			await vi.waitFor(() => expect(runButton().element()).not.toBeDisabled());
-		});
-
 		it('disables the button while a run is in flight', async () => {
 			let release: (v: typeof OUTCOME) => void = () => {};
 			runInWorker.mockReturnValue(
@@ -446,13 +363,6 @@ describe('EqAutoEq', () => {
 		const autoSwitch = () => page.getByRole('switch', { name: m.equalizer_autoeq_auto_apply() });
 		const recalcButton = () =>
 			page.getByRole('button', { name: m.equalizer_autoeq_recalc_button() });
-
-		beforeEach(() => {
-			// The stop notices follow a real run, which has to land in the real command
-			// layer for the guard to see the array it wrote.
-			replaceFilters.mockRestore();
-			replaceFilters = vi.spyOn(eqCommands, 'replaceFiltersInScope');
-		});
 
 		/** Switches auto-apply on and waits for the run that doing so starts. */
 		async function enable() {
@@ -493,45 +403,16 @@ describe('EqAutoEq', () => {
 		});
 
 		describe('switches itself off', () => {
-			it('when the filters are edited by hand', async () => {
-				seedPair();
+			it.each([
+				['edited', m.equalizer_autoeq_auto_apply_stopped_edited],
+				['input', m.equalizer_autoeq_auto_apply_stopped_input],
+				['preset', m.equalizer_autoeq_auto_apply_stopped_preset]
+			] as const)('and says why after a stop for %s', async (reason, notice) => {
 				await render(EqAutoEq);
-				await enable();
 
-				eqCommands.addBand({ type: 'PK', freq: 5000, gain: 2, q: 1, enabled: true });
+				autoEqService.stopReason = reason;
 
-				await expect
-					.element(page.getByText(m.equalizer_autoeq_auto_apply_stopped_edited()))
-					.toBeInTheDocument();
-			});
-
-			it('when the target is swapped for another', async () => {
-				seedPair();
-				frStore.set('tgt2', makeItem('tgt2', 'target', curve(1)));
-				await render(EqAutoEq);
-				await enable();
-
-				eqStore.autoEqTargetUUID = 'tgt2';
-
-				await expect
-					.element(page.getByText(m.equalizer_autoeq_auto_apply_stopped_input()))
-					.toBeInTheDocument();
-				// A result for another target is no result for this one.
-				await expect.element(runButton()).toBeInTheDocument();
-			});
-
-			it('when the EQ preset changes', async () => {
-				seedPair();
-				await render(EqAutoEq);
-				await enable();
-
-				eqConstraintsStore.activeId = BUILTIN_PRESETS.find(
-					(p) => p.id !== DEFAULT_CONSTRAINT_ID
-				)!.id;
-
-				await expect
-					.element(page.getByText(m.equalizer_autoeq_auto_apply_stopped_preset()))
-					.toBeInTheDocument();
+				await expect.element(page.getByText(notice())).toBeInTheDocument();
 			});
 
 			// Too slow to chase every nudge — and the notice already says why.

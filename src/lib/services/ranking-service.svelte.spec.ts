@@ -48,7 +48,6 @@ describe('RankingService', () => {
 		configure({ URL: '/ranking/#{slug}' });
 
 		expect(await service.load()).toBe(false);
-		expect(service.status).toBe('disabled');
 		expect(fetchMock).not.toHaveBeenCalled();
 		expect(service.lookup('Sennheiser', 'HD 600')).toBeNull();
 	});

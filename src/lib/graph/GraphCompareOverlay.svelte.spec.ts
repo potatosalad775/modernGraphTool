@@ -34,7 +34,6 @@ const RIGHT: FRDataPoint[] = [
 ];
 
 const VISIBLE: CompareGhostState = {
-	visible: true,
 	label: 'B (compare)',
 	curves: [LEFT],
 	yOffset: 0,
@@ -58,11 +57,6 @@ describe('GraphCompareOverlay', () => {
 	beforeEach(() => {
 		engine = makeEngine();
 		overlay = new GraphCompareOverlay(engine as unknown as GraphEngine);
-	});
-
-	it('draws nothing while hidden', () => {
-		overlay.update({ ...VISIBLE, visible: false });
-		expect(paths(engine).size()).toBe(0);
 	});
 
 	it('draws one dashed, non-interactive path per channel, colored by the graph token', () => {
@@ -107,13 +101,9 @@ describe('GraphCompareOverlay', () => {
 		expect(firstY(engine)).toBeCloseTo(engine.yScale(4), 2);
 	});
 
-	it('removes itself when the curves go away, and on clear()', () => {
+	it('removes itself when the curves go away', () => {
 		overlay.update(VISIBLE);
 		overlay.update({ ...VISIBLE, curves: [] });
-		expect(engine.curveGroup.selectAll('g.fr-graph-compare-ghost').size()).toBe(0);
-
-		overlay.update(VISIBLE);
-		overlay.clear();
 		expect(engine.curveGroup.selectAll('g.fr-graph-compare-ghost').size()).toBe(0);
 	});
 });

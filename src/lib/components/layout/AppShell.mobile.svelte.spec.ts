@@ -17,12 +17,8 @@ import { loadDefaultConfig, installWriteBudget } from './app-boot-harness.js';
  * assertion sharing a file with the desktop tests would read whatever the first
  * boot left behind rather than what a mobile visitor actually gets.
  *
- * What this covers: the preference-bound selector sits in the target list, and
- * bits-ui renders accordion content under `{#if open}` — when collapsed it
- * genuinely unmounts, and on mobile the list is off-screen in another panel as
- * often as not. Any initial-load default owned by a component in there silently
- * never applies. That is why the preference-bound state lives in a store hydrated
- * from `AppShell.onMount` instead.
+ * Covers the preference-bound default, which has to apply even when the selector row never
+ * mounts (see `PreferenceBoundStore`).
  */
 
 const ADJUSTED_LABEL = 'Tilt −0.8 dB/oct · Bass +6.0 dB';
@@ -84,9 +80,7 @@ describe('AppShell boot (mobile)', () => {
 		// Polled: INITIAL_PHONES and INITIAL_TARGETS load concurrently, so the target
 		// label this waits on can render before the phone has landed in the store.
 		await expect.poll(() => frStore.size).toBe(2);
-		// Polled for the same reason as the desktop boot test: the D3 curve draw is
-		// coalesced into a `requestAnimationFrame`, so it lands a frame after the
-		// Svelte-rendered label this test waits on.
+		// Polled: the D3 draw lands a frame after the label.
 		await expect
 			.poll(() => document.querySelectorAll('.fr-graph-phone-curve').length)
 			.toBeGreaterThan(0);

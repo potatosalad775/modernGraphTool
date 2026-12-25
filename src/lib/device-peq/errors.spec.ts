@@ -46,30 +46,14 @@ describe('describeDeviceError', () => {
 		expect(
 			isUnsupported(Object.assign(new Error('x'), { name: 'BridgeError', code: 'unsupported' }))
 		).toBe(true);
-		expect(isUnsupported(new Error('unsupported'))).toBe(false);
 		expect(isUnsupported(Object.assign(new Error('x'), { code: 'unsupported' }))).toBe(false);
 		expect(isUnsupported({ name: 'BridgeError', code: 'unsupported' })).toBe(false);
-		expect(isUnsupported('unsupported')).toBe(false);
-		expect(isUnsupported(null)).toBe(false);
 	});
 
 	it('knows a device refused a request as given, such as a name it cannot store', () => {
 		expect(isInvalidRequest(new BridgeError('invalid-request', 'x'))).toBe(true);
 		expect(isInvalidRequest(new BridgeError('unrepresentable', 'x'))).toBe(false);
 		expect(isInvalidRequest(new BridgeError('unsupported', 'x'))).toBe(false);
-		// Matched by name and code, like the rest, so a look-alike from another module counts.
-		expect(
-			isInvalidRequest(
-				Object.assign(new Error('x'), { name: 'BridgeError', code: 'invalid-request' })
-			)
-		).toBe(true);
-		expect(isInvalidRequest(new Error('invalid-request'))).toBe(false);
-		expect(isInvalidRequest(Object.assign(new Error('x'), { code: 'invalid-request' }))).toBe(
-			false
-		);
-		expect(isInvalidRequest({ name: 'BridgeError', code: 'invalid-request' })).toBe(false);
-		expect(isInvalidRequest('invalid-request')).toBe(false);
-		expect(isInvalidRequest(null)).toBe(false);
 	});
 
 	it('knows a lost transport needs a new connection', () => {

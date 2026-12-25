@@ -33,7 +33,6 @@
 	let {
 		trigger,
 		items,
-		align = 'end',
 		onCloseAutoFocus,
 		contentClass = ''
 	}: {
@@ -41,7 +40,6 @@
 		trigger: Snippet<[{ props: Record<string, unknown> }]>;
 		/** Items, or groups of them under a heading. */
 		items: readonly (MenuItem | MenuGroup)[];
-		align?: 'start' | 'center' | 'end';
 		/** Call `preventDefault()` to keep focus from going back to the trigger. */
 		onCloseAutoFocus?: (event: Event) => void;
 		contentClass?: string;
@@ -89,7 +87,7 @@
 		{/snippet}
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Portal>
-		<DropdownMenu.Content {align} sideOffset={4} class={contentClasses} {onCloseAutoFocus}>
+		<DropdownMenu.Content align="end" sideOffset={4} class={contentClasses} {onCloseAutoFocus}>
 			{#each items as entry, i (i)}
 				{#if 'heading' in entry}
 					{#if i > 0}

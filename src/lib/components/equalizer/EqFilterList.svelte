@@ -84,9 +84,7 @@
 	);
 	/** Shared bands stack on top of whichever ear is being edited — say so. */
 	const sharedBandCount = $derived(
-		scope === 'BOTH'
-			? 0
-			: countSharedFilters(eqStore.filters.filter((f, i) => f.enabled && !sites.has(i)))
+		countSharedFilters(eqStore.filters.filter((f, i) => f.enabled && !sites.has(i)))
 	);
 
 	/** Whether the Graphic EQ export has a band to write (see `eq-file.ts`). */
@@ -162,7 +160,7 @@
 		return overCap(undefined, siteFilterParts(def).length);
 	}
 
-	/** Graphic mode: the band list is fixed, so add/remove/sort/import are no-ops. */
+	/** Graphic mode: the band list is fixed, so Add, Sort and Delete all are disabled. */
 	const isGraphic = $derived(eqConstraintsStore.isGraphic);
 
 	const addDisabled = $derived(atMaxBands || isGraphic || linkStore.readOnly);
@@ -172,10 +170,6 @@
 			: atMaxBands
 				? m.equalizer_filter_list_band_limit()
 				: undefined
-	);
-
-	const limitsSummary = $derived(
-		eqConstraintsStore.isLimiting ? limitsSummaryOf(eqConstraintsStore.profile) : ''
 	);
 
 	function addBand(type: EQFilter['type'] = 'PK') {
@@ -347,10 +341,7 @@
 			: 'grid-cols-[auto_auto_minmax(0,3fr)_minmax(0,2fr)_minmax(0,2fr)_auto]'
 	);
 
-	/**
-	 * Every band in every bucket, not just the one in view: the request this
-	 * answers is clearing what a dropped constraint left behind. One undo entry.
-	 */
+	/** Every band in every bucket, not just the one in view, as one undo entry. */
 	function deleteAllBands() {
 		deleteAllOpen = false;
 		expandedIndex = null;
@@ -378,8 +369,6 @@
 			eqCommands.toggleBandEnabled(index, partial.enabled);
 			return;
 		}
-		// Number inputs and sliders flow through the coalescer so a slider
-		// drag (60 oninput events/sec) collapses into one undo entry.
 		eqCommands.updateBand(index, partial);
 	}
 
@@ -406,18 +395,13 @@
 			const outcome = importOutcome(await file.text());
 			if (outcome.kind === 'filters') {
 				const { filters, skipped } = outcome;
-				// An imported parametric file is authored without a device
-				// constraint in mind — applying it under a graphic preset
-				// (e.g. Sony 10-band) would fold the filters into the wrong
-				// shape. `importFilters` drops to unlimited PEQ so the import lands
-				// faithfully, and undo brings the restriction back with the bands.
 				eqCommands.importFilters(filters);
 				eqCommands.ensureEnabled();
 				toast.success(m.equalizer_filter_list_import(), {
 					description: m.equalizer_filter_list_import_count({ count: filters.length })
 				});
-				// A filter type we can't model (band-pass, notch, …) is left out;
-				// say so, or the EQ silently differs from the file.
+				// A filter line no band can be built from is left out; say so, or the EQ silently differs
+				// from the file.
 				if (skipped > 0) {
 					toast.warning(m.equalizer_filter_list_import_skipped({ count: skipped }));
 				}
@@ -514,7 +498,6 @@
 						<Button
 							{...props}
 							title={m.equalizer_filter_list_add_menu()}
-							aria-label={m.equalizer_filter_list_add_menu()}
 							hint={addHint}
 							variant="outline"
 							size="icon-sm"
@@ -543,10 +526,6 @@
 		</Menu>
 	</div>
 
-	<!--
-		Channel scope — above the list because it scopes it: which bands are shown,
-		and which bucket `addBand` fills.
-	-->
 	<EqChannelSelect />
 
 	<!-- Always rendered: a live region has to exist before its text changes. Hidden while empty. -->
@@ -572,9 +551,7 @@
 				<p class="truncate text-base-content">
 					{m.eq_constraint_active({ label: eqConstraintsStore.active.label })}
 				</p>
-				{#if limitsSummary}
-					<p class="truncate text-muted">{limitsSummary}</p>
-				{/if}
+				<p class="truncate text-muted">{limitsSummaryOf(eqConstraintsStore.profile)}</p>
 			</div>
 			{#if eqConstraintsStore.violationCount > 0}
 				<Button

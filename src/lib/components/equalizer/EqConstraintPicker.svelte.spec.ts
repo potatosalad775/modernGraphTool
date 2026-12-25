@@ -121,9 +121,9 @@ describe('EqConstraintPicker', () => {
 		eqConstraintsStore.activeId = DEVICE_PRESET.id;
 		await open();
 
-		// The label appears twice while the dialog is open — once above the search box,
-		// once as its own row. The first in document order is the one above the box.
-		await expect.element(page.getByText(DEVICE_PRESET.label).first()).toBeInTheDocument();
+		await expect
+			.element(page.getByText(`${m.eq_constraint_select_label()}: ${DEVICE_PRESET.label}`))
+			.toBeInTheDocument();
 	});
 
 	it('splits the catalog into built-in and device groups', async () => {
@@ -242,7 +242,7 @@ describe('EqConstraintPicker', () => {
 
 		it('also matches on preset id', async () => {
 			await open();
-			await search().fill('jm21');
+			await search().fill('fiio-jm21');
 
 			await expect.element(presetOption(DEVICE_PRESET.label)).toBeInTheDocument();
 		});

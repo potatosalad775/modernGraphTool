@@ -108,13 +108,9 @@ class EqBookmarkStore {
 	/** Rename a bookmark. A blank name is ignored rather than saved. */
 	rename(id: string, name: string): void {
 		const trimmed = name.trim();
-		if (!trimmed) return;
-		const changed = this.items.some((b) => b.id === id && b.name !== trimmed);
-		this.items = this.items.map((b) => {
-			if (b.id !== id || b.name === trimmed) return b;
-			return { ...b, name: trimmed };
-		});
-		if (changed) this.#persist(id);
+		if (!trimmed || !this.items.some((b) => b.id === id && b.name !== trimmed)) return;
+		this.items = this.items.map((b) => (b.id === id ? { ...b, name: trimmed } : b));
+		this.#persist(id);
 	}
 
 	remove(id: string): void {
@@ -165,13 +161,8 @@ export function bookmarkDeviceName(device: EqBookmarkDevice): string {
 	return curveName({ identifier: device.identifier, dispSuffix: device.variant ?? '', meta });
 }
 
-/** Whether a bookmark was made on `device`. Matched by name, since UUIDs don't survive a reload. */
-export function isSameDevice(
-	a: EqBookmarkDevice | null | undefined,
-	b: EqBookmarkDevice | null | undefined
-): boolean {
-	if (!a || !b) return false;
-	return a.identifier === b.identifier && (a.variant ?? null) === (b.variant ?? null);
+function isSameDevice(a: EqBookmarkDevice | null, b: EqBookmarkDevice | null): boolean {
+	return !!a && !!b && a.identifier === b.identifier && a.variant === b.variant;
 }
 
 /** `device`'s bookmarks first, then newest first within each group. */
@@ -187,16 +178,9 @@ export function sortBookmarks(
 }
 
 function readStorage(): EqBookmark[] {
-	let raw: string | null;
-	try {
-		raw = localStorage.getItem(BOOKMARK_LS_KEY);
-	} catch {
-		return [];
-	}
-	if (!raw) return [];
 	let parsed: unknown;
 	try {
-		parsed = JSON.parse(raw);
+		parsed = JSON.parse(localStorage.getItem(BOOKMARK_LS_KEY) ?? 'null');
 	} catch {
 		return [];
 	}

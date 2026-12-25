@@ -54,12 +54,9 @@
 	const onDevice = $derived(devicePeqStore.playsEq);
 	const deviceName = $derived(devicePeqStore.deviceName ?? '');
 
-	// In frequency-selection mode the single-frequency sources are constrained to the
-	// selected band — the range gates them by moving them, not by filtering them. The
-	// tone slider maps across the band, otherwise most of its travel would clamp to the
-	// endpoints. The sweep spans the band outright, so it hides its own From/To inputs
-	// rather than showing a second, identically labelled pair of the same numbers that
-	// the next graph drag would overwrite.
+	// In frequency-selection mode the band moves the single-frequency sources rather than filtering
+	// them: the tone slider maps across it and the sweep spans it, so the sweep hides its own
+	// From/To, which would be a second pair of the band's.
 	const bandMinHz = $derived(
 		audioRangeStore.isFrequencySelectionMode ? audioRangeStore.fromHz : 20
 	);
@@ -193,14 +190,12 @@
 			{/if}
 
 			<div class="flex shrink-0 flex-col gap-2">
-				<!-- Tone controls (only when tone selected) -->
 				{#if audioPlayerService.audioSource === 'tone'}
 					<div>
 						<div class="flex items-baseline justify-between text-xs text-muted">
 							<span>{m.equalizer_player_tone_freq_label()}</span>
 							<span class="font-semibold text-base-content tabular-nums">{toneHzText}</span>
 						</div>
-						<!-- The ends the slider travels between: the whole range, or the selected band. -->
 						<div class={sliderRow}>
 							<span>{formatHzShort(bandMinHz)}</span>
 							<Slider
@@ -226,13 +221,9 @@
 					</div>
 				{/if}
 
-				<!-- Sweep controls (only when sweep selected) -->
 				{#if audioPlayerService.audioSource === 'sweep'}
 					<div class="flex flex-col gap-2">
 						<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-							<!-- In range mode the band *is* the sweep span, and the Range From/To pair
-				     above the volume already edits it — a second pair here would
-				     carry the same labels and the same numbers. -->
 							{#if !audioRangeStore.isFrequencySelectionMode}
 								<label class="flex items-baseline gap-1">
 									{m.equalizer_player_sweep_from_label()}
@@ -323,10 +314,7 @@
 					</div>
 				{/if}
 
-				<!--
-		The band's bounds stay in the sheet while the mode is on: they are what the tone and the
-		sweep are held to, and the sweep has no endpoint inputs of its own meanwhile.
-	-->
+				<!-- The bounds sit in the sheet because the tone and the sweep are held to them. -->
 				{#if audioRangeStore.isFrequencySelectionMode}
 					<div class="flex min-h-7 items-center gap-2 text-xs text-muted">
 						<label class="flex items-baseline gap-1">
@@ -428,7 +416,6 @@
 					<span class="justify-self-end">{Math.round(audioPlayerService.volume * 100)}%</span>
 				</div>
 
-				<!-- Source select, and beside it the picker for the file source -->
 				<div class="mt-1 flex items-center gap-2">
 					<NativeSelect
 						size="md"

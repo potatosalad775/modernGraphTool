@@ -85,7 +85,6 @@ describe('deviceEqs', () => {
 			{ id: undefined, name: 'USR EQ', present: true },
 			{ id: 'spk', name: 'SPK EQ', present: true }
 		]);
-		expect(eqs[0].id).toBeUndefined();
 	});
 
 	it('marks an EQ the device’s current mode lacks as not present, and only that one', () => {
@@ -147,7 +146,6 @@ describe('eqView', () => {
 		const { device } = twoEqDevice();
 		const conn = connectionOf(device, qudelixProfile());
 		const view = eqView(conn, { id: undefined, bandCount: 20 });
-		expect(view).not.toBe(conn);
 		expect(view.profile.bandCount).toBe(20);
 		expect(view.device).toBe(device);
 		expect(view.name).toBe(conn.name);

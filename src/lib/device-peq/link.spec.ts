@@ -25,7 +25,6 @@ import {
 	LinkPeqDevice,
 	reviewChanges,
 	sendLosses,
-	toLinkFilters,
 	toLinkLists,
 	type LinkLists,
 	type LinkPort
@@ -68,7 +67,7 @@ describe('band lists', () => {
 			{ enabled: false, type: 'NO', freq: 500, q: 4, gain: 0 },
 			{ enabled: true, type: 'LSQ', freq: 105, q: 0.7, gain: 2 }
 		];
-		expect(toLinkFilters(list)).toEqual([
+		expect(toLinkLists(list, false).left).toEqual([
 			{ type: 'PK', freq: 100, q: 1, gain: 3 },
 			{ type: 'PK', freq: 200, q: 1, gain: 0 },
 			{ type: 'LSC', freq: 105, q: 0.7, gain: 2 }
@@ -180,11 +179,11 @@ describe('band lists', () => {
 	});
 
 	it('sends one changed band as a band op, and anything bigger as the whole list', () => {
-		const a = toLinkFilters([pk(100, 1), pk(200, 2), pk(300, 3)]);
+		const a = [wire(100, 1), wire(200, 2), wire(300, 3)];
 		expect(linkOps(a, a)).toEqual([]);
-		const one = toLinkFilters([pk(100, 1), pk(250, 2), pk(300, 3)]);
+		const one = [wire(100, 1), wire(250, 2), wire(300, 3)];
 		expect(linkOps(a, one)).toEqual([{ op: 'band', i: 1, filter: one[1] }]);
-		const two = toLinkFilters([pk(100, 9), pk(250, 2), pk(300, 3)]);
+		const two = [wire(100, 9), wire(250, 2), wire(300, 3)];
 		expect(linkOps(a, two)).toEqual([{ op: 'list', filters: two }]);
 		const shorter = a.slice(0, 2);
 		expect(linkOps(a, shorter)).toEqual([{ op: 'list', filters: shorter }]);

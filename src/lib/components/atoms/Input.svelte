@@ -30,7 +30,7 @@
 	{#if label}
 		<span>{label}</span>
 	{/if}
-	<div class="relative flex-1 gap-1">
+	<div class="relative flex-1">
 		{#if icon}
 			<div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
 				{@render icon()}

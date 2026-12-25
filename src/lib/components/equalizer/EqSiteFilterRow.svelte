@@ -263,9 +263,7 @@
 		</Button>
 	</span>
 
-	<!-- The second line, from the name's column to the row's end. -->
 	<span class="col-[2/-1] -mt-0.5 flex min-w-0 items-center pr-2.5">
-		<!-- The admin's range and step, as the target customizer's slider has them. -->
 		<Slider
 			roomy
 			min={range.min}

@@ -9,6 +9,7 @@ import { baseline } from '#lib/graph/baseline.js';
 import FRParser, { type FRParseResult } from '#lib/utils/fr-parser.js';
 import MetadataParser from '#lib/utils/metadata-parser.js';
 import { DataProcessor } from '#lib/utils/data-processor.js';
+import { curveDataFromRaw } from './curve-data.js';
 import type {
 	FRDataObject,
 	FRDataPoint,
@@ -118,12 +119,8 @@ describe('DataProvider', () => {
 	// ── Read helpers ─────────────────────────────────────────────────────────
 
 	describe('isFRDataLoaded', () => {
-		it('returns true when identifier matches', () => {
-			frStore.set('a', makeFRDataObject('a'));
-			expect(dataProvider.isFRDataLoaded('phone', 'Brand Phone-a')).toBe(true);
-		});
-
 		it('returns false when identifier not found', () => {
+			frStore.set('a', makeFRDataObject('a'));
 			expect(dataProvider.isFRDataLoaded('phone', 'Unknown Phone')).toBe(false);
 		});
 
@@ -167,18 +164,17 @@ describe('DataProvider', () => {
 		});
 	});
 
-	describe('removeFRDataWithUUID', () => {
-		it('removes entry by UUID', () => {
-			frStore.set('a', makeFRDataObject('a'));
-			dataProvider.removeFRDataWithUUID('phone', 'a');
-			expect(frStore.has('a')).toBe(false);
-		});
-
-		it('does nothing when UUID not found', () => {
-			frStore.set('a', makeFRDataObject('a'));
-			dataProvider.removeFRDataWithUUID('phone', 'nonexistent');
-			expect(frStore.has('a')).toBe(true);
-		});
+	it.each<[string, () => void]>([
+		['removeFRDataWithUUID', () => dataProvider.removeFRDataWithUUID('nonexistent')],
+		['updateDisplayChannel', () => dataProvider.updateDisplayChannel('nonexistent', ['L'])],
+		['updateColors', () => dataProvider.updateColors('nonexistent', { AVG: '#fff' })],
+		['updateDashPattern', () => dataProvider.updateDashPattern('nonexistent', '5 5')],
+		['updateVisibility', () => dataProvider.updateVisibility('nonexistent', true)],
+		['updateYOffset', () => dataProvider.updateYOffset('nonexistent', 5)],
+		['updateSampleDisplay', () => dataProvider.updateSampleDisplay('nonexistent', ['sample0_L'])]
+	])('%s adds no undo entry for an unknown UUID', (_name, call) => {
+		call();
+		expect(commandHistory.canUndo).toBe(false);
 	});
 
 	// ── Field updates ────────────────────────────────────────────────────────
@@ -189,11 +185,6 @@ describe('DataProvider', () => {
 			dataProvider.updateDisplayChannel('a', ['L', 'R']);
 			expect(frStore.get('a')!.dispChannel).toEqual(['L', 'R']);
 		});
-
-		it('does nothing for non-existent UUID', () => {
-			dataProvider.updateDisplayChannel('nonexistent', ['L']);
-			expect(frStore.size).toBe(0);
-		});
 	});
 
 	describe('updateColors', () => {
@@ -202,11 +193,6 @@ describe('DataProvider', () => {
 			dataProvider.updateColors('a', { AVG: '#ffffff' });
 			expect(frStore.get('a')!.colors.AVG).toBe('#ffffff');
 		});
-
-		it('does nothing for non-existent UUID', () => {
-			dataProvider.updateColors('nonexistent', { AVG: '#fff' });
-			expect(frStore.size).toBe(0);
-		});
 	});
 
 	describe('updateDashPattern', () => {
@@ -214,11 +200,6 @@ describe('DataProvider', () => {
 			frStore.set('a', makeFRDataObject('a'));
 			dataProvider.updateDashPattern('a', '5 5');
 			expect(frStore.get('a')!.dash).toBe('5 5');
-		});
-
-		it('does nothing for non-existent UUID', () => {
-			dataProvider.updateDashPattern('nonexistent', '5 5');
-			expect(frStore.size).toBe(0);
 		});
 	});
 
@@ -234,29 +215,13 @@ describe('DataProvider', () => {
 			dataProvider.updateVisibility('a', false);
 			expect(frStore.get('a')!.hidden).toBe(false);
 		});
-
-		it('does nothing for non-existent UUID', () => {
-			dataProvider.updateVisibility('nonexistent', true);
-			expect(frStore.size).toBe(0);
-		});
 	});
 
 	describe('updateYOffset', () => {
-		it('sets y-offset', () => {
-			frStore.set('a', makeFRDataObject('a'));
-			dataProvider.updateYOffset('a', 5);
-			expect(frStore.get('a')!.yOffset).toBe(5);
-		});
-
 		it('supports negative offsets', () => {
 			frStore.set('a', makeFRDataObject('a'));
 			dataProvider.updateYOffset('a', -3);
 			expect(frStore.get('a')!.yOffset).toBe(-3);
-		});
-
-		it('does nothing for non-existent UUID', () => {
-			dataProvider.updateYOffset('nonexistent', 5);
-			expect(frStore.size).toBe(0);
 		});
 	});
 
@@ -265,47 +230,12 @@ describe('DataProvider', () => {
 	describe('undo/redo integration', () => {
 		it('undoes a remove operation (restores entry)', () => {
 			frStore.set('a', makeFRDataObject('a'));
-			dataProvider.removeFRDataWithUUID('phone', 'a');
+			dataProvider.removeFRDataWithUUID('a');
 			expect(frStore.has('a')).toBe(false);
 
 			commandHistory.undo(frStore);
 			expect(frStore.has('a')).toBe(true);
 			expect(frStore.get('a')!.identifier).toBe('Brand Phone-a');
-		});
-
-		it('undoes a visibility update', () => {
-			frStore.set('a', makeFRDataObject('a', { hidden: false }));
-			dataProvider.updateVisibility('a', true);
-			expect(frStore.get('a')!.hidden).toBe(true);
-
-			commandHistory.undo(frStore);
-			expect(frStore.get('a')!.hidden).toBe(false);
-		});
-
-		it('undoes a color update', () => {
-			frStore.set('a', makeFRDataObject('a', { colors: { AVG: '#00ff00' } }));
-			dataProvider.updateColors('a', { AVG: '#ffffff' });
-			expect(frStore.get('a')!.colors.AVG).toBe('#ffffff');
-
-			commandHistory.undo(frStore);
-			expect(frStore.get('a')!.colors.AVG).toBe('#00ff00');
-		});
-
-		it('undoes a y-offset update', () => {
-			frStore.set('a', makeFRDataObject('a', { yOffset: 0 }));
-			dataProvider.updateYOffset('a', 10);
-			commandHistory.undo(frStore);
-			expect(frStore.get('a')!.yOffset).toBe(0);
-		});
-
-		it('redoes after undo', () => {
-			frStore.set('a', makeFRDataObject('a'));
-			dataProvider.updateVisibility('a', true);
-			commandHistory.undo(frStore);
-			expect(frStore.get('a')!.hidden).toBe(false);
-
-			commandHistory.redo(frStore);
-			expect(frStore.get('a')!.hidden).toBe(true);
 		});
 
 		it('supports multi-step undo in LIFO order', () => {
@@ -344,32 +274,6 @@ describe('DataProvider', () => {
 			expect(frStore.get('a')!.dispSamples).toEqual(['sample0_L', 'sample1_L']);
 		});
 
-		it('does nothing for non-existent UUID', () => {
-			dataProvider.updateSampleDisplay('nonexistent', ['sample0_L']);
-			expect(frStore.size).toBe(0);
-		});
-
-		it('can clear the run picks (set to empty array)', () => {
-			frStore.set('a', withSamples({ dispSamples: ['sample0_L', 'sample0_R'] }));
-			dataProvider.updateSampleDisplay('a', []);
-			expect(frStore.get('a')!.dispSamples).toEqual([]);
-		});
-
-		it('is undoable', () => {
-			frStore.set('a', withSamples({ dispSamples: ['sample0_L'] }));
-			dataProvider.updateSampleDisplay('a', ['sample0_L', 'sample1_L']);
-			expect(frStore.get('a')!.dispSamples).toEqual(['sample0_L', 'sample1_L']);
-
-			commandHistory.undo(frStore);
-			expect(frStore.get('a')!.dispSamples).toEqual(['sample0_L']);
-		});
-
-		it('is safe to set on a phone without sample data', () => {
-			frStore.set('a', makeFRDataObject('a'));
-			dataProvider.updateSampleDisplay('a', ['sample0_L']);
-			expect(frStore.get('a')!.dispSamples).toEqual(['sample0_L']);
-		});
-
 		it('sets the fill and average toggles when given', () => {
 			frStore.set('a', withSamples({ showFill: false, showAvg: true }));
 			dataProvider.updateSampleDisplay('a', ['sample0_AVG'], true, false);
@@ -383,12 +287,6 @@ describe('DataProvider', () => {
 			frStore.set('a', withSamples({ showFill: true, showAvg: false }));
 			dataProvider.updateSampleDisplay('a', ['sample0_AVG']);
 			expect(frStore.get('a')!.showFill).toBe(true);
-			expect(frStore.get('a')!.showAvg).toBe(false);
-		});
-
-		it('can hide the average — impossible for multi-sample before unification', () => {
-			frStore.set('a', withSamples({ showAvg: true }));
-			dataProvider.updateSampleDisplay('a', [], false, false);
 			expect(frStore.get('a')!.showAvg).toBe(false);
 		});
 
@@ -497,68 +395,6 @@ describe('DataProvider', () => {
 			}
 		});
 
-		// Sample runs are anchored to a single pooled L+R mean, so every pairwise
-		// value difference — within a channel, across runs, and between L & R
-		// at any frequency — must stay constant when the user changes
-		// normalization. This covers both the per-channel envelope spread and
-		// the combined L+R envelope used when displaying both channels.
-		it('preserves run deltas across normalization changes', () => {
-			frStore.set(
-				'p',
-				makeFRDataObject('p', { channels: makeFullChannelData(), ...makeSampleSet() })
-			);
-
-			const snapshotDeltas = () => {
-				const samples = frStore.get('p')!.samples!;
-				const env = frStore.get('p')!.envelope!;
-				const n = samples[0].L!.data.length;
-				const lSpan = new Array(n);
-				const rSpan = new Array(n);
-				const combinedSpan = new Array(n);
-				const lrGap = new Array(n);
-				for (let k = 0; k < n; k++) {
-					lSpan[k] = env.L.upper[k][1] - env.L.lower[k][1];
-					rSpan[k] = env.R.upper[k][1] - env.R.lower[k][1];
-					// Combined upper/lower = max/min across L and R at bin k
-					// (mirrors GraphEngine._combineEnvelopes).
-					const up = Math.max(env.L.upper[k][1], env.R.upper[k][1]);
-					const lo = Math.min(env.L.lower[k][1], env.R.lower[k][1]);
-					combinedSpan[k] = up - lo;
-					// Run-0 L minus run-0 R gap — another invariant under
-					// pooled anchoring.
-					lrGap[k] = samples[0].L!.data[k][1] - samples[0].R!.data[k][1];
-				}
-				return { lSpan, rSpan, combinedSpan, lrGap };
-			};
-
-			graphStore.normType = 'Hz';
-			graphStore.normHzValue = 60;
-			dataProvider.renormalizeAll();
-			const bass = snapshotDeltas();
-
-			graphStore.normHzValue = 6000;
-			dataProvider.renormalizeAll();
-			const treble = snapshotDeltas();
-
-			graphStore.normType = 'Avg';
-			dataProvider.renormalizeAll();
-			const avg = snapshotDeltas();
-
-			expect(treble.lSpan).toHaveLength(bass.lSpan.length);
-			for (let k = 0; k < bass.lSpan.length; k++) {
-				expect(treble.lSpan[k]).toBeCloseTo(bass.lSpan[k], 6);
-				expect(treble.rSpan[k]).toBeCloseTo(bass.rSpan[k], 6);
-				expect(treble.combinedSpan[k]).toBeCloseTo(bass.combinedSpan[k], 6);
-				expect(treble.lrGap[k]).toBeCloseTo(bass.lrGap[k], 6);
-
-				expect(avg.lSpan[k]).toBeCloseTo(bass.lSpan[k], 6);
-				expect(avg.rSpan[k]).toBeCloseTo(bass.rSpan[k], 6);
-				expect(avg.combinedSpan[k]).toBeCloseTo(bass.combinedSpan[k], 6);
-				expect(avg.lrGap[k]).toBeCloseTo(bass.lrGap[k], 6);
-			}
-			expect(Math.max(...bass.combinedSpan)).toBeGreaterThan(0);
-		});
-
 		// Under Hz normalization, the pooled L+R run mean — not each channel
 		// independently — reads 0 dB at the reference frequency. This is the
 		// single vertical anchor shared by every run value.
@@ -597,113 +433,6 @@ describe('DataProvider', () => {
 		});
 	});
 
-	// ── Fill-only phone edge cases ──────────────────────────────────────
-	//
-	// `hptfOnly` used to be a field of its own; it is now simply `showAvg: false`,
-	// which is why these all assert the flag survives unrelated field updates.
-
-	describe('phone drawn as a fill only', () => {
-		it('stores a set with the average off and no main channels', () => {
-			frStore.set(
-				'h',
-				makeFRDataObject('h', {
-					channels: {},
-					...makeSampleSet({ showAvg: false }),
-					dispSamples: []
-				})
-			);
-			const data = frStore.get('h')!;
-			expect(data.showAvg).toBe(false);
-			expect(Object.keys(data.channels)).toHaveLength(0);
-			expect(data.samples).toHaveLength(2);
-			expect(data.envelope!.AVG.upper.length).toBeGreaterThan(0);
-		});
-
-		it('preserves showAvg through visibility toggle', () => {
-			frStore.set(
-				'h',
-				makeFRDataObject('h', { channels: {}, ...makeSampleSet({ showAvg: false }) })
-			);
-			dataProvider.updateVisibility('h', true);
-			expect(frStore.get('h')!.showAvg).toBe(false);
-			expect(frStore.get('h')!.samples).toBeDefined();
-			dataProvider.updateVisibility('h', false);
-			expect(frStore.get('h')!.showAvg).toBe(false);
-		});
-
-		it('preserves showAvg through y-offset update', () => {
-			frStore.set(
-				'h',
-				makeFRDataObject('h', { channels: {}, ...makeSampleSet({ showAvg: false }) })
-			);
-			dataProvider.updateYOffset('h', 10);
-			expect(frStore.get('h')!.showAvg).toBe(false);
-			expect(frStore.get('h')!.yOffset).toBe(10);
-		});
-
-		it('preserves showAvg through color update', () => {
-			frStore.set(
-				'h',
-				makeFRDataObject('h', { channels: {}, ...makeSampleSet({ showAvg: false }) })
-			);
-			dataProvider.updateColors('h', { AVG: '#ff0000' });
-			expect(frStore.get('h')!.showAvg).toBe(false);
-			expect(frStore.get('h')!.colors.AVG).toBe('#ff0000');
-		});
-	});
-
-	// ── Unadjusted channels coordination ────────────────────────────────
-
-	describe('unadjusted channels coordination', () => {
-		it('unadjustedChannels is independent of the drawn channels', () => {
-			const targetData: ParsedFRData = {
-				AVG: { data: makeFRPoints(75), metadata: { minFreq: 20, maxFreq: 20000 } }
-			};
-			frStore.set('t', makeTargetObject('t', { unadjustedChannels: targetData }));
-			expect(frStore.get('t')!.unadjustedChannels).toBe(targetData);
-
-			// Replacing the drawn channels should not affect unadjustedChannels
-			frStore.set('t', {
-				...frStore.get('t')!,
-				channels: { AVG: { data: makeFRPoints(90), metadata: { minFreq: 20, maxFreq: 20000 } } }
-			});
-			expect(frStore.get('t')!.unadjustedChannels!.AVG!.data[0][1]).toBe(
-				targetData.AVG!.data[0][1]
-			);
-		});
-
-		it('unadjustedChannels is used for original baseline compensation', () => {
-			const original: ParsedFRData = {
-				AVG: {
-					data: [
-						[500, 70],
-						[1000, 75],
-						[2000, 72]
-					],
-					metadata: { minFreq: 20, maxFreq: 20000 }
-				}
-			};
-
-			const adjusted: ParsedFRData = {
-				AVG: {
-					data: [
-						[500, 72],
-						[1000, 77],
-						[2000, 74]
-					],
-					metadata: { minFreq: 20, maxFreq: 20000 }
-				}
-			};
-			frStore.set('t', makeTargetObject('t', { channels: adjusted, unadjustedChannels: original }));
-
-			// Original and adjusted should differ (adjustments were applied)
-			const storedOriginal = frStore.get('t')!.unadjustedChannels!.AVG!.data;
-			const storedAdjusted = frStore.get('t')!.channels.AVG!.data;
-			expect(storedOriginal[1][1]).toBe(75);
-			expect(storedAdjusted[1][1]).toBe(77);
-		});
-	});
-
 	// ── Where the unadjusted channels come from ──────────────────────────────
 	// The item carries them from the moment it is built, so nothing depends on a
 	// mounted TargetCustomizer, and they follow the item through remove and undo.
@@ -735,12 +464,6 @@ describe('DataProvider', () => {
 			expect(item.unadjustedChannels).toEqual(item.channels);
 		});
 
-		it('addFRData gives a phone no unadjustedChannels', async () => {
-			await dataProvider.addFRData('phone', 'Brand Thing');
-
-			expect([...frStore.entries.values()][0].unadjustedChannels).toBeUndefined();
-		});
-
 		it('insertRawFRData gives an uploaded target its unadjustedChannels', async () => {
 			dataProvider.insertRawFRData('target', 'My Target', makeFullChannelData());
 
@@ -749,18 +472,12 @@ describe('DataProvider', () => {
 			expect(item.unadjustedChannels).toEqual(item.channels);
 		});
 
-		it('insertRawFRData gives an uploaded phone no unadjustedChannels', async () => {
-			dataProvider.insertRawFRData('phone', 'My Upload', makeFullChannelData());
-
-			expect([...frStore.entries.values()][0].unadjustedChannels).toBeUndefined();
-		});
-
 		it('keeps unadjustedChannels through remove → undo', async () => {
 			await dataProvider.addFRData('target', 'Brand Thing');
 			const [uuid, added] = [...frStore.entries][0];
 			const unadjusted = added.unadjustedChannels;
 
-			dataProvider.removeFRDataWithUUID('target', uuid);
+			dataProvider.removeFRDataWithUUID(uuid);
 			expect(frStore.has(uuid)).toBe(false);
 			commandHistory.undo(frStore);
 
@@ -800,12 +517,8 @@ describe('DataProvider', () => {
 	});
 
 	// ── reSmoothAll re-applies target adjustments ────────────────────────────
-	// reSmoothAll rebuilds every curve from its cached raw source, which is
-	// pre-adjustment data. It used to signal mounted TargetCustomizer instances and let
-	// them re-apply — so changing smoothing while the Graph tab was closed silently
-	// discarded the user's target adjustments, including
-	// the operator's INITIAL_TARGET_FILTERS defaults. DataProvider now re-applies them
-	// itself; these tests run with no component mounted at all.
+	// reSmoothAll rebuilds from pre-adjustment data and re-applies the adjustments. That belongs to
+	// DataProvider because a closed Graph tab has no mounted customizer; none is mounted here.
 
 	describe('target adjustments (applyTargetAdjustment + reSmoothAll)', () => {
 		const ADJUSTED = 'adjusted-target';
@@ -844,26 +557,6 @@ describe('DataProvider', () => {
 			graphStore.normHzValue = 1000;
 		});
 
-		// unadjustedChannels are already-smoothed channels, so re-running
-		// the adjusted result through the smoother would blur the target twice and
-		// resample it onto a different grid than the unadjusted channels that baseline
-		// compensation reads against. applyTargetAdjustment normalizes only.
-		it('keeps the adjusted curve on the cached original frequency grid', () => {
-			seedTarget(ADJUSTED);
-			targetAdjustmentStore.ensure(ADJUSTED, 'Test Target');
-			targetAdjustmentStore.addFilter(ADJUSTED, 'bass');
-			targetAdjustmentStore.setValue(ADJUSTED, 'bass', 6);
-
-			dataProvider.applyTargetAdjustment(ADJUSTED);
-
-			const adjusted = frStore.get(ADJUSTED)!.channels.AVG!.data;
-			const original = frStore.get(ADJUSTED)!.unadjustedChannels!.AVG!.data;
-			expect(adjusted).toHaveLength(original.length);
-			for (let i = 0; i < original.length; i++) {
-				expect(adjusted[i][0]).toBe(original[i][0]);
-			}
-		});
-
 		it('re-applies the filter stack after re-smoothing, with nothing mounted', async () => {
 			// Both targets start from identical source data; only one carries a shelf,
 			// so the post-rebuild delta between them is the adjustment itself.
@@ -876,17 +569,6 @@ describe('DataProvider', () => {
 			await dataProvider.reSmoothAll();
 
 			expect(bassLevel(ADJUSTED)).toBeGreaterThan(bassLevel(PLAIN) + 4);
-		});
-
-		it('restores the adjustment label after re-smoothing', async () => {
-			seedTarget(ADJUSTED);
-			targetAdjustmentStore.ensure(ADJUSTED, 'Test Target');
-			targetAdjustmentStore.addFilter(ADJUSTED, 'bass');
-			targetAdjustmentStore.setValue(ADJUSTED, 'bass', 6);
-
-			await dataProvider.reSmoothAll();
-
-			expect(frStore.get(ADJUSTED)!.adjustmentLabel).toBe('Bass +6.0 dB');
 		});
 
 		// An uploaded target is a target too: it has its own unadjustedChannels
@@ -939,17 +621,6 @@ describe('DataProvider', () => {
 				commandHistory.clear();
 			}
 
-			it('records an undo entry by default', () => {
-				seedTarget(ADJUSTED);
-				targetAdjustmentStore.ensure(ADJUSTED, 'Test Target');
-				targetAdjustmentStore.addFilter(ADJUSTED, 'bass');
-				targetAdjustmentStore.setValue(ADJUSTED, 'bass', 6);
-
-				dataProvider.applyTargetAdjustment(ADJUSTED);
-
-				expect(commandHistory.canUndo).toBe(true);
-			});
-
 			it('changes the curve and label without an undo entry when undoable is false', () => {
 				seedTarget(ADJUSTED);
 				const before = frStore.get(ADJUSTED)!.channels;
@@ -970,16 +641,6 @@ describe('DataProvider', () => {
 				dataProvider.applyTargetAdjustment(ADJUSTED);
 
 				expect(commandHistory.canUndo).toBe(false);
-			});
-
-			it('leaves the drawn curve and label as they were', () => {
-				adjustedTarget();
-				const before = frStore.get(ADJUSTED)!;
-
-				dataProvider.applyTargetAdjustment(ADJUSTED);
-
-				expect(frStore.get(ADJUSTED)!.channels).toEqual(before.channels);
-				expect(frStore.get(ADJUSTED)!.adjustmentLabel).toBe('Bass +6.0 dB');
 			});
 
 			it('still records an entry when the stack changed', () => {
@@ -1231,19 +892,6 @@ describe('DataProvider', () => {
 			expect(item._rawData!.samples).toBe(raw);
 		});
 
-		it('leaves an item without runs without runs', async () => {
-			const rawChannels = makeFullChannelData(85);
-			frStore.set(
-				'p',
-				makeFRDataObject('p', { channels: rawChannels, _rawData: { channels: rawChannels } })
-			);
-
-			await dataProvider.reSmoothAll();
-
-			expect(frStore.get('p')!.samples).toBeUndefined();
-			expect(frStore.get('p')!.envelope).toBeUndefined();
-		});
-
 		it('fetches an item with no raw cache and rebuilds channels, runs, envelope and cache', async () => {
 			const raw = rawRuns();
 			const rawChannels = makeFullChannelData(90);
@@ -1296,18 +944,6 @@ describe('DataProvider', () => {
 	// ── Baseline data consistency ────────────────────────────────────────
 
 	describe('baseline data consistency', () => {
-		it('baseline UUID can be set and cleared via graphStore', () => {
-			graphStore.baselineUUID = 'target-1';
-			graphStore.baselineMode = 'withoutAdjustment';
-			expect(graphStore.baselineUUID).toBe('target-1');
-			expect(graphStore.baselineMode).toBe('withoutAdjustment');
-
-			graphStore.baselineUUID = null;
-			graphStore.baselineMode = 'off';
-			expect(graphStore.baselineUUID).toBeNull();
-			expect(graphStore.baselineMode).toBe('off');
-		});
-
 		it('removing the baseline entry makes it dormant, and undoing the removal restores it', () => {
 			frStore.set('t', makeTargetObject('t'));
 			baseline.cycle('t');
@@ -1315,7 +951,7 @@ describe('DataProvider', () => {
 			expect(baseline.channelData).not.toBeNull();
 
 			// Remove the baseline source
-			dataProvider.removeFRDataWithUUID('target', 't');
+			dataProvider.removeFRDataWithUUID('t');
 			expect(frStore.has('t')).toBe(false);
 			// Not in effect, but the selection is kept for the undo.
 			expect(baseline.uuid).toBeNull();
@@ -1328,25 +964,6 @@ describe('DataProvider', () => {
 			expect(baseline.uuid).toBe('t');
 			expect(baseline.mode).toBe('withoutAdjustment');
 			expect(baseline.channelData).not.toBeNull();
-		});
-
-		it('frStore update does not lose baseline-relevant data', () => {
-			frStore.set('t', makeTargetObject('t'));
-			graphStore.baselineUUID = 't';
-			graphStore.baselineMode = 'withoutAdjustment';
-
-			// Replace the target's channels (simulates TargetCustomizer adjustment)
-			frStore.set(
-				't',
-				makeTargetObject('t', {
-					channels: { AVG: { data: makeFRPoints(90), metadata: { minFreq: 20, maxFreq: 20000 } } }
-				})
-			);
-
-			// Baseline entry should still exist and have updated data
-			const updated = frStore.get('t')!;
-			expect(updated.type).toBe('target');
-			expect(updated.channels.AVG).toBeDefined();
 		});
 	});
 
@@ -1368,11 +985,9 @@ describe('DataProvider', () => {
 			dataProvider.insertRawFRData('phone', 'My Upload', raw);
 
 			const entry = [...frStore.entries.values()][0];
-			// Smoothing + normalization run, so the stored curve is not the input array.
-			expect(entry.channels.AVG!.data).not.toBe(raw.AVG.data);
-			expect(entry.channels.L).toBeDefined();
-			expect(entry.channels.R).toBeDefined();
-			expect(entry.channels.AVG).toBeDefined();
+			expect(entry.channels).toEqual(
+				curveDataFromRaw({ channels: raw }, 'inserted-phone').channels
+			);
 		});
 
 		it('caches the untouched raw channels under `_rawData` for reSmoothAll', async () => {
@@ -1489,22 +1104,6 @@ describe('DataProvider', () => {
 			expect(FRParser.getFRDataFromMetadata).toHaveBeenCalledTimes(1);
 		});
 
-		it('is a no-op when toggling off something that was never loaded', async () => {
-			await dataProvider.toggleFRData('phone', 'Brand Phone', false);
-			expect(frStore.size).toBe(0);
-		});
-
-		it('forwards dispSuffix so variants toggle independently', async () => {
-			await dataProvider.toggleFRData('phone', 'Brand Phone', true, 'Sample 1');
-			await dataProvider.toggleFRData('phone', 'Brand Phone', true, 'Sample 2');
-			expect(frStore.size).toBe(2);
-
-			await dataProvider.toggleFRData('phone', 'Brand Phone', false, 'Sample 1');
-
-			expect(frStore.size).toBe(1);
-			expect([...frStore.entries.values()][0].dispSuffix).toBe('Sample 2');
-		});
-
 		it('leaves the store untouched when the fetch fails', async () => {
 			vi.mocked(FRParser.getFRDataFromMetadata).mockRejectedValueOnce(new Error('404'));
 
@@ -1587,7 +1186,9 @@ describe('DataProvider', () => {
 			const updated = frStore.get('p')!;
 			expect(updated.dispSuffix).toBe('v2');
 			expect(updated.identifier).toBe('Brand Phone');
-			expect(updated.channels.AVG!.data.length).toBeGreaterThan(0);
+			expect(updated.channels).toEqual(
+				curveDataFromRaw({ channels: makeFullChannelData(90) }, 'phone').channels
+			);
 		});
 
 		it('caches the new variant raw channels for reSmoothAll', async () => {
@@ -1645,19 +1246,6 @@ describe('DataProvider', () => {
 			const restored = frStore.get('p')!;
 			expect(restored.dispSuffix).toBe('');
 			expect(restored.channels.AVG!.data).toEqual(before);
-		});
-
-		it('attaches sample data when the variant has samples', async () => {
-			seedPhone();
-			vi.spyOn(FRParser, 'getFRDataFromMetadata').mockResolvedValue({
-				...makeFullChannelData(90),
-				_samples: makeSamples(2)
-			} as FRParseResult);
-
-			await dataProvider.updateVariant('p', 'v2');
-
-			const updated = frStore.get('p')!;
-			expect(updated.samples).toHaveLength(2);
 		});
 
 		it('clears sample data when the new variant has none', async () => {

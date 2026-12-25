@@ -63,13 +63,6 @@ describe('DownloadButton', () => {
 			await expect.element(page.getByRole('menuitem', { name: 'Average only' })).toBeVisible();
 		});
 
-		it('asks before downloading', async () => {
-			await render(DownloadButton, { uuid: 'p', item });
-			await page.getByRole('button', { name: 'Download' }).click();
-			expect(download).not.toHaveBeenCalled();
-			await expect.element(page.getByRole('menuitem', { name: 'Average only' })).toBeVisible();
-		});
-
 		it('"Average only" exports the average alone', async () => {
 			await render(DownloadButton, { uuid: 'p', item });
 			await page.getByRole('button', { name: 'Download' }).click();

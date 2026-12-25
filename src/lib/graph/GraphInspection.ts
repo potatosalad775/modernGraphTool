@@ -81,7 +81,6 @@ class GraphInspection {
 	/** A hidden ellipsis in the readout's font: what a cut name adds. */
 	ellipsisProbe!: Selection<SVGTextElement>;
 	rowGroup!: Selection<SVGGElement>;
-	bisector: (array: ArrayLike<FRDataPoint>, x: number, lo?: number, hi?: number) => number;
 	mouseTracker: Selection<SVGRectElement> | null;
 	/** The readout rows, kept between renders and reused rather than rebuilt. */
 	private _rows: ReadoutRowNodes[] = [];
@@ -101,8 +100,6 @@ class GraphInspection {
 		this.isEnabled = false;
 		this.mouseTracker = null;
 		this._config = readLegendConfig();
-		const byFrequency = d3.bisector<FRDataPoint, number>((d) => d[0]);
-		this.bisector = (array, x, lo, hi) => byFrequency.left(array, x, lo, hi);
 
 		this._setupInspectionElements();
 		document.fonts.addEventListener('loadingdone', this._onFontsLoaded);
@@ -150,7 +147,6 @@ class GraphInspection {
 		this.rowGroup = this.card.append('g').attr('class', 'inspection-rows');
 	}
 
-	/** Called by GraphPanel component to toggle inspection mode */
 	setEnabled(enabled: boolean) {
 		this.isEnabled = enabled;
 
@@ -223,7 +219,7 @@ class GraphInspection {
 		const [rawX] = d3.pointer(event, this.mouseTracker?.node() ?? undefined);
 		const g = this.graphEngine.graphGeometry;
 		// Clamp the overhang back onto the plot so the readout stays inside the
-		// 20 Hz–20 kHz domain and `_interpolateSPL` never extrapolates.
+		// 20 Hz–20 kHz domain and `lookupFRValueAtFreq` never extrapolates.
 		const mouseX = Math.min(Math.max(rawX, g.xStart), g.xEnd);
 		const frequency = this.graphEngine.xScale.invert(mouseX);
 
@@ -397,18 +393,10 @@ class GraphInspection {
 		return this._rows;
 	}
 
-	/** The level `data` reads at `frequency`, against the baseline in effect; null outside its data. */
+	/** The level `data` reads at `frequency`, against the baseline in effect; null for an empty curve. */
 	private _levelAt(data: FRDataPoint[], frequency: number): number | null {
-		const spl = this._interpolateSPL(data, frequency);
-		return spl === null ? null : this._applyBaselineCompensation(spl, frequency);
-	}
-
-	_interpolateSPL(channelData: [number, number][], frequency: number): number | null {
-		return lookupFRValueAtFreq(channelData, frequency);
-	}
-
-	_applyBaselineCompensation(splValue: number, frequency: number): number {
-		return compensateAt(splValue, frequency, baseline.channelData);
+		const spl = lookupFRValueAtFreq(data, frequency);
+		return spl === null ? null : compensateAt(spl, frequency, baseline.channelData);
 	}
 
 	/**

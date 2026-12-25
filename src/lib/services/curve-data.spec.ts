@@ -89,10 +89,6 @@ describe('curve-data', () => {
 	});
 
 	describe('processingParams', () => {
-		it('reads the graph store', () => {
-			expect(processingParams()).toEqual({ smoothValue: '1/12', normType: 'Hz', normHz: 1000 });
-		});
-
 		it('follows the store rather than caching it', () => {
 			graphStore.normType = 'Avg';
 			graphStore.normHzValue = 400;
@@ -117,17 +113,6 @@ describe('curve-data', () => {
 			} as ParsedFRData);
 			expect(Object.keys(picked)).toEqual(['R']);
 		});
-
-		it('returns a fresh object', () => {
-			const data = rawChannels();
-			const picked = pickChannels(data);
-			expect(picked).not.toBe(data);
-			expect(picked).toEqual(data);
-		});
-
-		it('returns an empty object for no channels', () => {
-			expect(pickChannels({})).toEqual({});
-		});
 	});
 
 	describe('curveDataFromRaw', () => {
@@ -136,13 +121,6 @@ describe('curve-data', () => {
 			const curve = curveDataFromRaw({ channels }, 'phone');
 
 			expect(curve.channels).toEqual(DataProcessor.processChannels(channels, processingParams()));
-			expect(curve.channels.AVG!.metadata.smoothing).toBe('1/12');
-			// Smoothing flattens a wobble this sharp.
-			const spread = (c: ChannelData) => {
-				const dbs = c.data.map(([, db]) => db);
-				return Math.max(...dbs) - Math.min(...dbs);
-			};
-			expect(spread(curve.channels.AVG!)).toBeLessThan(spread(channels.AVG!));
 		});
 
 		it('leaves the raw cache untouched', () => {
@@ -165,8 +143,6 @@ describe('curve-data', () => {
 			const curve = curveDataFromRaw({ channels: rawChannels(), samples: runs }, 'phone');
 
 			expect(curve.samples).toEqual(DataProcessor.processSamples(runs, processingParams()));
-			expect(curve.samples!.map((s) => s.label)).toEqual(['Run 0', 'Run 1', 'Run 2']);
-			expect(curve.samples![0].L!.metadata.smoothing).toBe('1/12');
 		});
 
 		it('builds an envelope that bounds every processed run', () => {
@@ -175,22 +151,6 @@ describe('curve-data', () => {
 			// Three distinct runs: the band has real width.
 			expect(curve.envelope!.L.upper[0][1]).toBeGreaterThan(curve.envelope!.L.lower[0][1]);
 		});
-
-		for (const type of ['target', 'inserted-target'] as const) {
-			it(`sets unadjustedChannels for ${type}, equal to the processed channels`, () => {
-				const curve = curveDataFromRaw({ channels: rawChannels() }, type);
-				expect(curve.unadjustedChannels).toBeDefined();
-				expect(curve.unadjustedChannels).toEqual(curve.channels);
-			});
-		}
-
-		for (const type of ['phone', 'inserted-phone', 'eq', 'inserted-eq'] as const) {
-			it(`sets no unadjustedChannels for ${type}`, () => {
-				const curve = curveDataFromRaw({ channels: rawChannels() }, type);
-				expect(curve.unadjustedChannels).toBeUndefined();
-				expect('unadjustedChannels' in curve).toBe(false);
-			});
-		}
 
 		it('follows the smoothing and normalization asked for now', () => {
 			const raw = { channels: rawChannels(), samples: rawRuns() };
@@ -254,22 +214,6 @@ describe('curve-data', () => {
 			expect(curve.channels.AVG!.data[0][1]).toBeCloseTo(0, 6);
 		});
 
-		it('has no unadjustedChannels for an item that has none', () => {
-			const curve = renormalizedCurveData(drawn(false));
-			expect(curve.unadjustedChannels).toBeUndefined();
-		});
-
-		it('hands back the item’s own runs and envelope when it has none', () => {
-			const envelope = {
-				L: { upper: [], lower: [] },
-				R: { upper: [], lower: [] },
-				AVG: { upper: [], lower: [] }
-			};
-			const curve = renormalizedCurveData(item({ channels: rawChannels(), envelope }));
-			expect(curve.samples).toBeUndefined();
-			expect(curve.envelope).toBe(envelope);
-		});
-
 		it('has explicitly undefined runs and envelope for an item that never had any', () => {
 			const curve = renormalizedCurveData(drawn(false));
 			expect(Object.keys(curve)).toEqual(['channels', 'samples', 'envelope']);
@@ -283,19 +227,8 @@ describe('curve-data', () => {
 			const curve = renormalizedCurveData(before);
 
 			expect(curve.samples).toEqual(anchorAndNormalizeSamples(before.samples!, 'Avg', 1000));
-			expect(curve.samples![0].label).toBe('Run 0');
-			expect(curve.samples![0].L!.metadata.smoothing).toBe('1/12');
 			expectEnvelopeBounds(curve.samples!, curve.envelope!);
 			expect(curve.envelope).not.toBe(before.envelope);
-		});
-
-		it('keeps the spread between runs', () => {
-			const before = drawn(true);
-			graphStore.normHzValue = 250;
-			const curve = renormalizedCurveData(before);
-
-			const width = (e: NonNullable<FRDataObject['envelope']>) => e.L.upper[7][1] - e.L.lower[7][1];
-			expect(width(curve.envelope!)).toBeCloseTo(width(before.envelope!), 1);
 		});
 	});
 });

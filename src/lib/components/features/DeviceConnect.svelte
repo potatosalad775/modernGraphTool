@@ -140,18 +140,16 @@
 				onpointerenter={warm}
 				onfocusin={warm}
 			>
-				{#if primaryKind}
-					<Button
-						label={devicePeqStore.isConnecting
-							? m.equalizer_device_peq_connecting()
-							: KIND_LABEL[primaryKind]()}
-						variant="primary"
-						size="sm"
-						class="w-full"
-						disabled={devicePeqStore.isConnecting}
-						onclick={() => connect(primaryKind)}
-					/>
-				{/if}
+				<Button
+					label={devicePeqStore.isConnecting
+						? m.equalizer_device_peq_connecting()
+						: KIND_LABEL[primaryKind]()}
+					variant="primary"
+					size="sm"
+					class="w-full"
+					disabled={devicePeqStore.isConnecting}
+					onclick={() => connect(primaryKind)}
+				/>
 				<div class="flex flex-wrap items-center gap-1 text-xs text-muted">
 					<span>{m.equalizer_device_peq_other_connections()}</span>
 					{#each otherKinds as kind (kind)}

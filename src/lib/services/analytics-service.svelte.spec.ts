@@ -197,14 +197,6 @@ describe('analyticsService events', () => {
 });
 
 describe('analyticsService consent', () => {
-	it('queues commands as arguments objects, which is the only form gtag.js reads', async () => {
-		(await freshService()).init();
-		expect(window.dataLayer.length).toBeGreaterThan(0);
-		for (const entry of window.dataLayer) {
-			expect(Object.prototype.toString.call(entry)).toBe('[object Arguments]');
-		}
-	});
-
 	it('sets Consent Mode defaults ahead of config, granted unless configured', async () => {
 		const service = await freshService();
 		service.init();

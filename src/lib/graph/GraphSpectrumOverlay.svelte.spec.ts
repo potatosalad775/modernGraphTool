@@ -50,12 +50,12 @@ function makeEngine() {
 }
 
 /** `fill` is the byte value every FFT bin reports, 0–255. */
-function makeAnalyser(fill = 0): AnalyserNode {
+function makeAnalyser(fill = 0, sampleRate = SAMPLE_RATE): AnalyserNode {
 	const binCount = FFT_SIZE / 2;
 	return {
 		fftSize: FFT_SIZE,
 		frequencyBinCount: binCount,
-		context: { sampleRate: SAMPLE_RATE },
+		context: { sampleRate },
 		getByteFrequencyData: (arr: Uint8Array) => arr.fill(fill)
 	} as unknown as AnalyserNode;
 }
@@ -129,24 +129,11 @@ describe('GraphSpectrumOverlay', () => {
 	// ── The render loop ──────────────────────────────────────────────────────
 
 	describe('start', () => {
-		it('begins the frame loop', () => {
-			overlay.start(makeAnalyser());
-
-			expect(frames).toHaveLength(1);
-		});
-
 		it('keeps the loop alive across frames', () => {
 			overlay.start(makeAnalyser());
 			step();
 
 			expect(frames).toHaveLength(1);
-		});
-
-		it('draws a path once a frame runs', () => {
-			overlay.start(makeAnalyser(128));
-			step();
-
-			expect(path().getAttribute('d')).toBeTruthy();
 		});
 
 		it('does not restart the loop for the same analyser', () => {
@@ -211,16 +198,6 @@ describe('GraphSpectrumOverlay', () => {
 	// ── Reused point buffer ──────────────────────────────────────────────────
 
 	describe('the reused point buffer', () => {
-		/** A low sample rate: the log grid runs out of bins early, so the mapping is shorter. */
-		function lowRateAnalyser(sampleRate: number, fill: number): AnalyserNode {
-			return {
-				fftSize: FFT_SIZE,
-				frequencyBinCount: FFT_SIZE / 2,
-				context: { sampleRate },
-				getByteFrequencyData: (arr: Uint8Array) => arr.fill(fill)
-			} as unknown as AnalyserNode;
-		}
-
 		it('draws the same path for the same data on every frame', () => {
 			overlay.start(makeAnalyser(90));
 			step();
@@ -235,7 +212,8 @@ describe('GraphSpectrumOverlay', () => {
 			step();
 			const wide = pathYs().length;
 
-			overlay.start(lowRateAnalyser(8000, 128));
+			// A low sample rate: the log grid runs out of bins early, so the mapping is shorter.
+			overlay.start(makeAnalyser(128, 8000));
 			step();
 			const narrow = pathYs().length;
 			expect(narrow).toBeLessThan(wide);

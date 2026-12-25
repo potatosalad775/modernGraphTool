@@ -74,8 +74,6 @@ export interface LegendRow {
 	variant: string | null;
 	/** Muted text after the name: channels, run count, a short caption, a cut summary. */
 	suffix: string | null;
-	/** A second, smaller line under the name: an adjustment summary, a long caption. */
-	subtext: string | null;
 	/** Indented under the item's header, in muted text. */
 	child: boolean;
 	/** Set on every readout row that prints a value; null on headers. */
@@ -84,7 +82,6 @@ export interface LegendRow {
 
 /** One item in the readout: a group of rows. */
 export interface LegendItem {
-	uuid: string;
 	/** The header first, then the children. */
 	rows: LegendRow[];
 }
@@ -254,8 +251,7 @@ function tidyRow(row: LegendRow): LegendRow {
 		...row,
 		name: collapse(row.name),
 		variant: row.variant && collapse(row.variant),
-		suffix: row.suffix && collapse(row.suffix),
-		subtext: row.subtext && collapse(row.subtext)
+		suffix: row.suffix && collapse(row.suffix)
 	};
 }
 
@@ -335,7 +331,6 @@ function header(e: Entry, sample: RowSample, suffix: string | null): LegendRow {
 		name: e.obj.identifier,
 		variant: shownVariant(e),
 		suffix,
-		subtext: null,
 		child: false,
 		value: null
 	};
@@ -348,7 +343,6 @@ function child(key: string, sample: RowSample, name: string): LegendRow {
 		name,
 		variant: null,
 		suffix: null,
-		subtext: null,
 		child: true,
 		value: null
 	};
@@ -548,7 +542,6 @@ export function moreRow(more: number): LegendRow {
 		name: `+${more} more`,
 		variant: null,
 		suffix: null,
-		subtext: null,
 		child: false,
 		value: null
 	};
@@ -597,7 +590,7 @@ const readoutItem =
 		if (isTargetType(e.obj)) {
 			const [trace] = listedTraces(e.traces);
 			const row = header(e, lineSample(e, trace, style), joined([offset, e.obj.adjustmentLabel]));
-			return [{ uuid: e.obj.uuid, rows: [{ ...row, value: valueOf(e, trace) }] }];
+			return [{ rows: [{ ...row, value: valueOf(e, trace) }] }];
 		}
 		const eqChannel = pairChannel(e);
 		const children = readoutChildren(e, eqChannel, style);
@@ -606,11 +599,11 @@ const readoutItem =
 		if (children.length === 1 && !e.withEq) {
 			const [only] = children;
 			const row = header(e, only.sample, joined([only.name, only.suffix, offset]));
-			return [{ uuid: e.obj.uuid, rows: [{ ...row, value: only.value }] }];
+			return [{ rows: [{ ...row, value: only.value }] }];
 		}
 		const run = beforeTraces(e).find((t) => t.fromRun)?.runLabel;
 		const top = header(e, null, joined([run, eqChannel, ownOffsets(e) ? null : offset]));
-		return [{ uuid: e.obj.uuid, rows: [top, ...children] }];
+		return [{ rows: [top, ...children] }];
 	};
 
 /** The EQ curve is an item of its own, and is drawn at an offset its source does not share. */

@@ -50,7 +50,6 @@ export function resolveBaselineChannelData(
 	if (mode === 'withoutAdjustment') {
 		const data = frStore.get(uuid)?.unadjustedChannels?.AVG?.data;
 		if (data) return data;
-		// Items without unadjusted channels fall through to their drawn channels.
 	}
 
 	const data = frStore.get(uuid);

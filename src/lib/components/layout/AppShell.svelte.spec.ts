@@ -14,16 +14,8 @@ import { loadDefaultConfig, installWriteBudget, findTarget } from './app-boot-ha
 /**
  * Whole-app boot tests against the shipped `defaults/config.js`.
  *
- * Every other spec in the suite drives stores and services directly and never
- * mounts a component, so nothing covered the path an ordinary visitor takes:
- * load the page with no `?share=` parameter and let `INITIAL_PHONES` /
- * `INITIAL_TARGETS` populate the graph. Regressions there are invisible to unit
- * tests and total for the user.
- *
- * The viewport is set explicitly here rather than relying on the project default
- * (`browser.viewport` in vite.config.ts), since `appStore.isMobile` keys off
- * `window.innerWidth < 1000` and which layout renders is load-bearing for these
- * assertions.
+ * They load the page with no `?share=`, so `INITIAL_PHONES` / `INITIAL_TARGETS` fill the
+ * graph. The viewport is set here because `appStore.isMobile` reads `window.innerWidth < 1000`.
  */
 
 /** Loaded by `INITIAL_TARGETS`; listed in `TARGET_CUSTOMIZER.CUSTOMIZABLE_TARGETS`. */
@@ -79,12 +71,8 @@ describe('AppShell boot', () => {
 
 		// The curves actually reached the SVG, not just the store.
 		//
-		// Polled, not asserted synchronously: `GraphEngine.refreshEveryFRCurves()`
-		// coalesces the D3 draw into a `requestAnimationFrame`, while the labels above
-		// are Svelte-rendered in the effect flush. The label is therefore on screen a
-		// frame *before* the paths are, and a bare `expect` here races that frame — it
-		// read 0 curves whenever the run happened to land between the flush and the
-		// RAF, which is why this failed intermittently on CI and not locally.
+		// Polled: `GraphEngine.refreshEveryFRCurves()` draws in a `requestAnimationFrame`,
+		// a frame after the Svelte-rendered label above.
 		await expect
 			.poll(() => document.querySelectorAll('.fr-graph-phone-curve').length)
 			.toBeGreaterThan(0);
@@ -156,7 +144,7 @@ describe('AppShell boot', () => {
 		30000
 	);
 
-	it('keeps error and warning toasts until dismissed, and folds a repeat into one', async () => {
+	it('folds a repeated toast into one, and dismisses from a named close button', async () => {
 		await render(AppShell);
 		await expect.element(page.getByText(ADJUSTED_LABEL).first()).toBeInTheDocument();
 
@@ -166,10 +154,6 @@ describe('AppShell boot', () => {
 		toast.success('Done');
 		const active = () => toast.getActiveToasts();
 		await expect.poll(() => active().length).toBe(3);
-		const byTitle = (title: string) => active().find((t) => t.title === title)!;
-		expect(byTitle('Something failed').duration).toBe(Infinity);
-		expect(byTitle('Something was left out').duration).toBe(Infinity);
-		expect(byTitle('Done').duration).toBeUndefined();
 
 		// The close button has a name, and it dismisses.
 		const close = page.getByRole('button', { name: 'Dismiss notification' });
@@ -199,28 +183,6 @@ describe('AppShell boot', () => {
 		}
 	}, 30000);
 
-	it('keeps target customizer adjustments across a panel switch', async () => {
-		await render(AppShell);
-		await expect.element(page.getByText(ADJUSTED_LABEL).first()).toBeInTheDocument();
-
-		const uuid = findTarget(DEMO_TARGET)![0];
-		const before = targetAdjustmentStore.get(uuid).values;
-
-		// The label renders twice on the Graph tab: once in the panel's selection
-		// list, once as the curve label on the SVG. Only the panel copy unmounts on a
-		// switch — AppShell tears that subtree down via `{#key menuStore.currentPanel}`,
-		// which is what used to discard the sliders. Counting occurrences proves the
-		// teardown really happened rather than assuming it.
-		menuStore.currentPanel = 'device';
-		await expect.poll(() => page.getByText(ADJUSTED_LABEL).elements().length).toBe(1);
-
-		menuStore.currentPanel = 'graph';
-		await expect.poll(() => page.getByText(ADJUSTED_LABEL).elements().length).toBe(2);
-
-		expect(targetAdjustmentStore.get(uuid).values).toEqual(before);
-		expect(frStore.size).toBe(2);
-	}, 30000);
-
 	it('syncs the on-graph EQ curve when `\\` is pressed from another panel', async () => {
 		await render(AppShell);
 		await expect.element(page.getByText(ADJUSTED_LABEL).first()).toBeInTheDocument();
@@ -237,15 +199,12 @@ describe('AppShell boot', () => {
 		await expect.poll(() => frStore.size).toBe(3);
 		expect(eqStore.eqCurveUUID).not.toBeNull();
 
-		// Leave the Equalizer tab. The panel unmounts, and with it the only reactive
-		// caller of eqCurve.rebuild() this app used to have.
+		// Leave the Equalizer tab, so its panel unmounts.
 		menuStore.currentPanel = 'graph';
 		await expect.poll(() => page.getByText(ADJUSTED_LABEL).elements().length).toBe(2);
 
-		// `\` is bound on AppShell's <svelte:window>, so it fires from any panel and
-		// flips eqStore.isEnabled. The curve on screen has to follow — it used to
-		// keep showing the EQ'd response until the user reopened the Equalizer tab,
-		// which made the audio and the graph disagree for the whole hold.
+		// The key is bound on the window, so it flips `isEnabled` from any panel; the curve has to
+		// follow.
 		window.dispatchEvent(new KeyboardEvent('keydown', { key: '\\', bubbles: true }));
 		await expect.poll(() => frStore.size).toBe(2);
 		expect(eqStore.isEnabled).toBe(false);

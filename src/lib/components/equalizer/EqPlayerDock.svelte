@@ -53,11 +53,8 @@
 <svelte:window onkeydown={onWindowKeydown} />
 
 <!--
-	The sheet lies over the panel instead of taking a part of it, and is only as tall as what it
-	holds: a tone's slider leaves most of the tabs in view, a long track list covers them. It is
-	placed against the panel, the nearest positioned ancestor, and pinned by its foot, so it grows
-	and slides upward. The panel pads its scrollers by its height, so what the sheet hides can
-	be scrolled out from under it, and makes inert what cannot.
+	The sheet lies over the panel (the nearest positioned ancestor) instead of taking a part of
+	it, pinned by its foot and only as tall as what it holds.
 
 	The cap shares the panel's height out in turn: the sheet takes up to 26rem first, room for its
 	controls and a track list; the panel keeps up to 24rem above it, for the header, the tab strip

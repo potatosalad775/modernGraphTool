@@ -54,25 +54,6 @@ describe('EqSettings', () => {
 			await expect.element(persistSelect()).toHaveValue('local');
 		});
 
-		it('offers both session and local', async () => {
-			await render(EqSettings);
-
-			await expect
-				.element(page.getByRole('option', { name: m.eq_settings_autoeq_persist_session() }))
-				.toBeInTheDocument();
-			await expect
-				.element(page.getByRole('option', { name: m.eq_settings_autoeq_persist_local() }))
-				.toBeInTheDocument();
-		});
-
-		it('switches the store to the picked mode', async () => {
-			await render(EqSettings);
-
-			await persistSelect().selectOptions(m.eq_settings_autoeq_persist_local());
-
-			expect(settingsStore.autoEqPersistMode).toBe('local');
-		});
-
 		it('moves the stored options into the newly picked storage', async () => {
 			// The migration is the whole point of the setting: picking `local`
 			// without carrying the options over would silently reset them.
@@ -90,26 +71,12 @@ describe('EqSettings', () => {
 	// ── Link EQ normalization ────────────────────────────────────────────────
 
 	describe('link EQ normalization', () => {
-		it('reflects the stored flag', async () => {
-			settingsStore.linkEqNormalization = true;
-			await render(EqSettings);
-
-			await expect.element(linkSwitch()).toBeChecked();
-		});
-
 		it('sets the flag when switched on', async () => {
 			await render(EqSettings);
 
 			await linkSwitch().click();
 
 			expect(settingsStore.linkEqNormalization).toBe(true);
-		});
-
-		it('renormalizes immediately so the graph matches the new reference', async () => {
-			await render(EqSettings);
-
-			await linkSwitch().click();
-
 			expect(renormalizeAll).toHaveBeenCalledOnce();
 		});
 

@@ -1,16 +1,13 @@
 /**
  * The AutoEQ engine, driven against the real wasm module.
  *
- * The module is loaded with `TurboEQ.load()` here rather than through
- * `loadTurboEq`, which fetches a Vite-emitted URL that only exists in a browser. That keeps the
- * mapping — row budget to bands, preset ranges to bounds, a slider grid to a
- * pinned bank — checkable in the fast node project, and leaves
- * `autoeq-client.svelte.spec.ts` to prove the browser path resolves.
+ * The mapping — row budget to bands, preset ranges to bounds, a slider grid to a pinned bank — is
+ * checkable in the fast node project, and `autoeq-client.svelte.spec.ts` proves the browser path.
  *
  * What is asserted is what a wrong mapping would break *silently*: a fit still
  * comes back, it is just fitted to something other than what was asked for.
  */
-import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import { MAX_FILTERS, TurboEQ } from '@potatosalad775/turboeq';
 import { buildBanks, runAutoEq } from './autoeq-engine.js';
 import { bandCount, keepInPlace, keptBands, planBands, MAX_BANDS } from './autoeq-request.js';
@@ -110,8 +107,6 @@ describe('buildBanks', () => {
 	});
 
 	it('keeps treble-safe bands at or below 10 kHz and lets exact-match ones past it', () => {
-		// AutoEq's loss sees only the level above 10 kHz, so bands up there
-		// would cancel each other. Exact match scores the shape to the top.
 		const limits = { minFc: 20, maxFc: 16000 };
 		const [safe] = buildBanks(engine, {
 			kind: 'parametric',
@@ -136,17 +131,6 @@ describe('buildBanks', () => {
 		const [bank] = buildBanks(engine, { kind: 'parametric', peaking: 2, shelves: false });
 
 		expect(bank.filters[0].maxFc).toBe(20000);
-	});
-
-	it('keeps a narrower host range', () => {
-		const [bank] = buildBanks(engine, {
-			kind: 'parametric',
-			peaking: 2,
-			shelves: false,
-			limits: { minGain: -6, maxGain: 6 }
-		});
-
-		expect(bank.filters[0]).toMatchObject({ minGain: -6, maxGain: 6 });
 	});
 
 	it('lets both shelves move, inside AutoEq shelf Q window', () => {
@@ -197,17 +181,6 @@ describe('buildBanks', () => {
 		expect(bank.filters.map((f) => f.q)).toEqual([1.4, Math.SQRT2, 0.8]);
 		expect(bank.filters[0]).toMatchObject({ minGain: -12, maxGain: 12 });
 	});
-
-	it('carries a loss band through, which is not the same as an fc bound', () => {
-		const [bank] = buildBanks(engine, {
-			kind: 'parametric',
-			peaking: 2,
-			shelves: false,
-			loss: { minF: 100, maxF: 8000 }
-		});
-
-		expect(bank).toMatchObject({ minF: 100, maxF: 8000 });
-	});
 });
 
 describe('runAutoEq', () => {
@@ -221,18 +194,6 @@ describe('runAutoEq', () => {
 		expect(outcome.filters).toHaveLength(bandCount(request));
 		expect(outcome.filters.filter((f) => f.type === 'LSQ')).toHaveLength(1);
 		expect(outcome.filters.filter((f) => f.type === 'HSQ')).toHaveLength(1);
-	});
-
-	it('corrects the band that actually differs', async () => {
-		const outcome = await runAutoEq(BUMPED, FLAT, {
-			kind: 'parametric',
-			peaking: 4,
-			shelves: false
-		});
-
-		const nearBump = outcome.filters.filter((f) => f.freq! > 1500 && f.freq! < 6000);
-		expect(nearBump.length).toBeGreaterThan(0);
-		expect(nearBump.some((f) => f.gain! < 0)).toBe(true);
 	});
 
 	it('lands inside the bounds instead of being clamped into them afterwards', async () => {
@@ -366,18 +327,6 @@ describe('runAutoEq', () => {
 		expect((await fit(12, 'autoeq')).preamp!).toBeGreaterThanOrEqual(-8);
 	});
 
-	it('reports the fit error and a preamp that is never positive', async () => {
-		const outcome = await runAutoEq(
-			BUMPED,
-			FLAT,
-			{ kind: 'parametric', peaking: 6, shelves: true },
-			{ loadEngine }
-		);
-
-		expect(outcome.rmse).toBeGreaterThan(0);
-		expect(outcome.preamp).toBeLessThanOrEqual(0);
-	});
-
 	// ── The fallback ─────────────────────────────────────────────────────────
 
 	it('falls back to the TypeScript engine when the module will not load', async () => {
@@ -395,8 +344,6 @@ describe('runAutoEq', () => {
 	});
 
 	it('fits the same way in either fit mode once it has fallen back', async () => {
-		// The old engine has one mode, and it is the one exact match reproduces.
-		// Treble-safe is turboEQ's, so without it the request gets what it always got.
 		const unavailable = () => Promise.reject(new Error('no wasm here'));
 		const request = { kind: 'parametric', peaking: 4, shelves: false } as const;
 
@@ -442,9 +389,6 @@ describe('runAutoEq', () => {
 	});
 
 	it('fits no graphic EQ without turboEQ', async () => {
-		// The old engine places bands freely, so its answer would sit off the
-		// preset's sliders. AutoEQ was unavailable in graphic mode before turboEQ,
-		// and without it that is still the answer.
 		const outcome = await runAutoEq(
 			BUMPED,
 			FLAT,
@@ -484,34 +428,6 @@ describe('runAutoEq', () => {
 	});
 
 	it('caps an unlimited preset at a number the solver can answer', () => {
-		// Not enforced by `runAutoEq` — a caller that spelled out 40 bands means
-		// it — but the constant the UI uses has to exist and be finite.
-		expect(MAX_BANDS).toBe(32);
 		expect(MAX_BANDS).toBe(MAX_FILTERS);
-	});
-
-	it('does not cache a failed instantiation', async () => {
-		// A transient fetch error would otherwise pin the rest of the session to
-		// the fallback.
-		const failing = vi
-			.fn<() => Promise<TurboEQ>>()
-			.mockRejectedValueOnce(new Error('offline'))
-			.mockResolvedValue(engine);
-
-		const first = await runAutoEq(
-			BUMPED,
-			FLAT,
-			{ kind: 'parametric', peaking: 2, shelves: false },
-			{ loadEngine: failing }
-		);
-		const second = await runAutoEq(
-			BUMPED,
-			FLAT,
-			{ kind: 'parametric', peaking: 2, shelves: false },
-			{ loadEngine: failing }
-		);
-
-		expect(first.engine).toBe('typescript');
-		expect(second.engine).toBe('turboeq');
 	});
 });

@@ -1,4 +1,3 @@
-import { browser } from '$app/env';
 import * as m from '#lib/paraglide/messages.js';
 import { getConfigValue } from '#lib/utils/config.js';
 import { sanitizeHttpUrl } from '#lib/utils/html-sanitizer.js';
@@ -16,9 +15,7 @@ import type {
 /**
  * Pure half of cross-site search: config resolution, index fetching, row
  * building, matching and sorting. No reactive state — that lives in
- * `aggregate-index.svelte.ts`. The squig.link phone-book fallback in
- * `squiglink-store` reuses the link and sort helpers so both data sources emit
- * an identical `CrossSiteSearchResult`.
+ * `aggregate-index.svelte.ts`.
  */
 
 /**
@@ -121,8 +118,6 @@ export function dbTypeLabel(dbType: string): string {
 
 /** True when `site` is the site this tool is currently served from. */
 function isCurrentSite(site: AggregateSite): boolean {
-	if (!browser) return false;
-
 	let siteUrl: URL;
 	try {
 		siteUrl = new URL(site.url);
@@ -149,15 +144,6 @@ function compareResults(a: CrossSiteSearchResult, b: CrossSiteSearchResult): num
 	if (a.deltaReady !== b.deltaReady) return a.deltaReady ? -1 : 1;
 	if (a.siteName !== b.siteName) return collator.compare(a.siteName, b.siteName);
 	return collator.compare(a.phoneName, b.phoneName);
-}
-
-/**
- * Orders hits by rig class, then delta-ready databases, then site and device
- * name. `buildSearchRows` applies the same order once per index load; this
- * stays for callers that hold loose results.
- */
-export function sortCrossSiteResults(results: CrossSiteSearchResult[]): CrossSiteSearchResult[] {
-	return results.sort(compareResults);
 }
 
 function isAggregateIndex(data: unknown): data is AggregateIndex {
@@ -270,7 +256,6 @@ export function buildSearchRows(index: AggregateIndex): SearchRow[] {
 				seq: rows.length,
 				tie: 0,
 				result: {
-					siteId: site.id,
 					siteName: site.name,
 					dbId: db.id,
 					dbType: db.type,

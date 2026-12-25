@@ -55,11 +55,7 @@
 	const showFillOf = () => item.showFill ?? false;
 	const showAvgOf = () => item.showAvg ?? true;
 
-	/**
-	 * One row per run that loaded something, with a checkbox per channel it has.
-	 * Rows carry their own checked state so the template needs no `{const}` or
-	 * per-checkbox lookup inside the loop.
-	 */
+	/** One row per run that loaded something, with a checkbox per channel it has. */
 	let sampleRows = $derived.by(() => {
 		const disp = item.dispSamples ?? [];
 		return (item.samples ?? [])
@@ -73,9 +69,6 @@
 			}))
 			.filter((row) => row.boxes.length > 0);
 	});
-
-	let showAvg = $derived(item.showAvg ?? true);
-	let showFill = $derived(item.showFill ?? false);
 
 	let selectedRunCount = $derived(
 		sampleRows.reduce((total, row) => total + row.boxes.filter((box) => box.checked).length, 0)
@@ -102,14 +95,6 @@
 		dataProvider.updateDisplayChannel(uuid, selectValueToDispChannel(value));
 	}
 
-	/**
-	 * Toggle one channel of one run.
-	 *
-	 * The old HpTF control emitted `sample{n}_AVG` unconditionally, so an
-	 * individual sample curve was always the L/R mean no matter which channel the
-	 * user wanted. The renderer has always understood all three suffixes — the
-	 * UI just never produced them.
-	 */
 	function handleSampleToggle(key: SampleDisplayKey): void {
 		const current = [...dispSamplesOf()];
 		const idx = current.indexOf(key);
@@ -118,26 +103,12 @@
 		dataProvider.updateSampleDisplay(uuid, current);
 	}
 
-	function keysFor(channels: readonly Channel[]): SampleDisplayKey[] {
-		const keys: SampleDisplayKey[] = [];
-		runsOf().forEach((run, i) => {
-			for (const ch of channels) {
-				if (run[ch]) keys.push(sampleKey(i, ch));
-			}
-		});
-		return keys;
-	}
-
-	function handlePreset(preset: 'allL' | 'allR' | 'all' | 'none'): void {
-		const next: SampleDisplayKey[] =
-			preset === 'allL'
-				? keysFor(['L'])
-				: preset === 'allR'
-					? keysFor(['R'])
-					: preset === 'all'
-						? keysFor(CHANNELS)
-						: [];
-		dataProvider.updateSampleDisplay(uuid, next);
+	/** Draw exactly these channels of every run that loaded them. */
+	function showChannels(channels: readonly Channel[]): void {
+		const keys = runsOf().flatMap((run, i) =>
+			channels.filter((ch) => run[ch]).map((ch) => sampleKey(i, ch))
+		);
+		dataProvider.updateSampleDisplay(uuid, keys);
 	}
 
 	function handleFillToggle(): void {
@@ -206,18 +177,17 @@
 			</div>
 		</fieldset>
 
-		<!-- Section 2: Sample set — one section for every kind of set -->
+		<!-- Section 2: Sample set -->
 		{#if sampleRows.length > 0}
 			<div class="mt-2 border-t border-line-subtle pt-2">
 				<p class="mb-1.5 px-1.5 text-xs font-medium text-muted">
 					{m.selection_list_samples_header()} ({sampleRows.length})
 				</p>
 
-				<!-- Averaged curve -->
 				<label
 					class="flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs hover:bg-base-300 pointer-coarse:min-h-10 pointer-coarse:gap-2"
 				>
-					<Checkbox checked={showAvg} onchange={handleAvgToggle} class={boxClass} />
+					<Checkbox checked={showAvgOf()} onchange={handleAvgToggle} class={boxClass} />
 					{m.selection_list_samples_avg_toggle()}
 				</label>
 
@@ -226,15 +196,11 @@
 					<label
 						class="flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs hover:bg-base-300 pointer-coarse:min-h-10 pointer-coarse:gap-2"
 					>
-						<Checkbox checked={showFill} onchange={handleFillToggle} class={boxClass} />
+						<Checkbox checked={showFillOf()} onchange={handleFillToggle} class={boxClass} />
 						{m.selection_list_samples_fill_toggle()}
 					</label>
 				{/if}
 
-				<!--
-						Per-run curves, behind a disclosure. The list is capped and scrolls:
-						a set with a dozen runs used to push the popover past the viewport.
-					-->
 				<Button
 					label={m.selection_list_samples_runs_toggle()}
 					onclick={() => (runsOpen = !runsOpen)}
@@ -261,10 +227,7 @@
 					-->
 				<div id="{uuid}-sample-runs">
 					{#if runsOpen}
-						<!--
-						One row per run, with a checkbox per channel that run loaded. The sheet's body
-						already scrolls, so there the list has no cap of its own.
-					-->
+						<!-- The sheet's body already scrolls, so there the list has no cap of its own. -->
 						<div
 							class="mt-1 flex flex-col gap-0.5 {sheet
 								? ''
@@ -292,18 +255,17 @@
 							{/each}
 						</div>
 
-						<!-- Preset buttons -->
 						<div class="mt-1.5 flex gap-1 px-1">
 							<Button
 								label={m.selection_list_samples_all_l()}
-								onclick={() => handlePreset('allL')}
+								onclick={() => showChannels(['L'])}
 								variant="muted"
 								size="sm"
 								class="flex-1"
 							/>
 							<Button
 								label={m.selection_list_samples_all_r()}
-								onclick={() => handlePreset('allR')}
+								onclick={() => showChannels(['R'])}
 								variant="muted"
 								size="sm"
 								class="flex-1"
@@ -312,14 +274,14 @@
 						<div class="mt-1.5 flex gap-1 px-1">
 							<Button
 								label={m.selection_list_samples_all()}
-								onclick={() => handlePreset('all')}
+								onclick={() => showChannels(CHANNELS)}
 								variant="muted"
 								size="sm"
 								class="flex-1"
 							/>
 							<Button
 								label={m.selection_list_samples_none()}
-								onclick={() => handlePreset('none')}
+								onclick={() => showChannels([])}
 								variant="muted"
 								size="sm"
 								class="flex-1"

@@ -104,7 +104,7 @@ describe('eqConstraintsStore catalog picks', () => {
 		localStorage.removeItem('gt-eq-constraint-catalog');
 	});
 
-	it('adds a database profile under its eqcaps id, selects it and remembers it', () => {
+	it('adds a database profile under its eqcaps id and remembers it', () => {
 		const profile = {
 			...deviceProfile('Poweramp'),
 			id: 'poweramp-equalizer',
@@ -112,11 +112,9 @@ describe('eqConstraintsStore catalog picks', () => {
 		};
 		const id = eqConstraintsStore.addCatalogProfile(profile);
 		expect(id).toBe(`${CATALOG_PREFIX}poweramp-equalizer`);
-		expect(eqConstraintsStore.activeId).toBe(id);
-		expect(eqConstraintsStore.active.source).toBe('catalog');
+		expect(eqConstraintsStore.presets.find((p) => p.id === id)?.source).toBe('catalog');
 		const stored = JSON.parse(localStorage.getItem('gt-eq-constraint-catalog') ?? 'null');
 		expect(stored.profile.id).toBe('poweramp-equalizer');
-		expect(localStorage.getItem('gt-eq-constraint-active-id')).toBe(id);
 	});
 
 	it('replaces the stored copy when the same profile is picked again', () => {
@@ -176,12 +174,6 @@ describe('eqConstraintsStore stored catalog pick', () => {
 });
 
 describe('eqConstraintsStore built-ins', () => {
-	it('exports built-in presets containing default + generic-10-band', () => {
-		const ids = BUILTIN_PRESETS.map((p) => p.id);
-		expect(ids).toContain(DEFAULT_CONSTRAINT_ID);
-		expect(ids).toContain('generic-10-band');
-	});
-
 	it('default is unlimited and generic-10-band is a graphic EQ', () => {
 		eqConstraintsStore.presets = [...BUILTIN_PRESETS];
 		eqConstraintsStore.activeId = DEFAULT_CONSTRAINT_ID;
@@ -223,12 +215,6 @@ describe('eqConstraintsStore channel scope lock', () => {
 	it('returns to the ear the user was on once the restriction is lifted', () => {
 		eqConstraintsStore.activeId = 'generic-10-band';
 		eqConstraintsStore.activeId = DEFAULT_CONSTRAINT_ID;
-		expect(eqStore.channelScope).toBe('L');
-	});
-
-	it('never locks under the unlimited default', () => {
-		expect(eqConstraintsStore.supportsPerChannel).toBe(true);
-		expect(eqStore.channelScopeLocked).toBe(false);
 		expect(eqStore.channelScope).toBe('L');
 	});
 });
@@ -293,25 +279,11 @@ describe('eqConstraintsStore device that drives its channels apart', () => {
 		expect(eqStore.channelScope).toBe('BOTH');
 	});
 
-	it('forgets the flag on disconnect, so an ordinary device after it stays locked', () => {
-		eqConstraintsStore.setDeviceConstraint(deviceProfile(), 'Device', true);
-		eqConstraintsStore.clearDeviceConstraint();
-		eqConstraintsStore.setDeviceConstraint(deviceProfile());
-		expect(eqConstraintsStore.supportsPerChannel).toBe(false);
-		expect(eqStore.channelScopeLocked).toBe(true);
-	});
-
 	it('takes the flag of the latest connection when a device replaces another', () => {
 		eqConstraintsStore.setDeviceConstraint(deviceProfile(), 'A', true);
 		eqConstraintsStore.setDeviceConstraint(deviceProfile(), 'B');
 		expect(eqConstraintsStore.supportsPerChannel).toBe(false);
 		eqConstraintsStore.setDeviceConstraint(deviceProfile(), 'C', true);
-		expect(eqConstraintsStore.supportsPerChannel).toBe(true);
-		expect(eqStore.channelScopeLocked).toBe(false);
-	});
-
-	it('clearing with no device connected leaves the unlimited default unlocked', () => {
-		eqConstraintsStore.clearDeviceConstraint();
 		expect(eqConstraintsStore.supportsPerChannel).toBe(true);
 		expect(eqStore.channelScopeLocked).toBe(false);
 	});

@@ -15,5 +15,3 @@ export const fieldSizeClass = {
 	md: 'h-(--control-md) px-2.5 text-sm',
 	lg: 'h-(--control-lg) px-3 text-sm'
 } as const;
-
-export type FieldSize = keyof typeof fieldSizeClass;

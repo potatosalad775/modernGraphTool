@@ -520,6 +520,37 @@ describe('SettingsStore', () => {
 		});
 	});
 
+	describe('with site storage blocked', () => {
+		beforeEach(() => {
+			for (const name of ['localStorage', 'sessionStorage'] as const) {
+				vi.spyOn(window, name, 'get').mockImplementation(() => {
+					throw new DOMException('Access is denied', 'SecurityError');
+				});
+			}
+		});
+
+		afterEach(() => {
+			vi.restoreAllMocks();
+		});
+
+		it('hydrates to the defaults', () => {
+			expect(() => settingsStore.hydrate()).not.toThrow();
+			expect(settingsStore.autoEqOptions).toEqual(DEFAULT_AUTOEQ);
+			expect(settingsStore.singleKeyShortcuts).toBe(true);
+		});
+
+		it('keeps a changed setting for the page', () => {
+			settingsStore.setTheme('dark');
+			settingsStore.setAutoEqPersistMode('local');
+			settingsStore.setListeningHeadroom(true);
+			settingsStore.persistAutoEqOptions();
+
+			expect(settingsStore.theme).toBe('dark');
+			expect(settingsStore.autoEqPersistMode).toBe('local');
+			expect(settingsStore.listeningHeadroom).toBe(true);
+		});
+	});
+
 	describe('listeningHeadroom', () => {
 		it('is off by default and after a hydrate with nothing stored', () => {
 			settingsStore.hydrate();

@@ -19,8 +19,6 @@ export type EqChannel = 'L' | 'R';
 /** What the EQ panel is currently editing. `BOTH` is the shared bucket. */
 export type EqChannelScope = 'BOTH' | EqChannel;
 
-export const EQ_CHANNEL_SCOPES: readonly EqChannelScope[] = ['BOTH', 'L', 'R'];
-
 /**
  * Every band that shapes one ear: the shared bands plus that ear's own.
  * This is the set to hand to `applyFilters`, a `BiquadFilterNode` chain, or

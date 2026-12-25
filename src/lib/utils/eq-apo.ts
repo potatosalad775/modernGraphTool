@@ -191,11 +191,6 @@ export function parseApoConfig(text: string): { filters: EQFilter[]; skipped: nu
 	return { filters, skipped };
 }
 
-/** {@link parseApoConfig} without the skip count. */
-export function parseApoFilters(text: string): EQFilter[] {
-	return parseApoConfig(text).filters;
-}
-
 /**
  * Emit an Equalizer APO parametric config.
  *
@@ -207,7 +202,7 @@ export function parseApoFilters(text: string): EQFilter[] {
  * The one deliberate difference from the old exporter: a disabled band is now
  * written `OFF` instead of `ON`. Exporting a band the user had switched off as
  * an active filter was a bug — the file did not describe the EQ on screen — and
- * it is what lets a config round-trip through `parseApoFilters` intact.
+ * it is what lets a config round-trip through `parseApoConfig` intact.
  *
  * `Filter N:` is numbered sequentially across the whole file. APO scopes a
  * filter's index to its channel, so restarting per section would be legal, but

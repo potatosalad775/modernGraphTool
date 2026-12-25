@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import type { EQFilter } from './equalizer.js';
-import { formatApoFilters, parseApoConfig, parseApoFilters } from './eq-apo.js';
+import { formatApoFilters, parseApoConfig } from './eq-apo.js';
+
+const parseApoFilters = (text: string) => parseApoConfig(text).filters;
 
 function band(over: Partial<EQFilter> = {}): EQFilter {
 	return { enabled: true, type: 'PK', freq: 100, q: 1, gain: 3, ...over };

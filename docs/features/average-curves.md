@@ -27,7 +27,7 @@ Only **measurements that are currently drawn**:
 - **Uploaded measurements count.** A file you dragged in participates exactly like one from the database, which is the main reason the feature exists.
 - **Only the channels you are showing.** A device displayed as its left/right pair contributes to the L and R averages; one displayed as an average contributes to the AVG average. Each channel is averaged over its own set of contributors.
 
-The button stays disabled until at least two measurements are visible.
+The button stays disabled until at least two visible measurements show the same channel (L, R or AVG).
 
 ## Working with the result
 

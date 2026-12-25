@@ -24,14 +24,15 @@
 
 {#snippet filterGainEditor(filterObj: Record<string, number>, scope: string)}
 	<div class="ceCardGrid">
-		{#each filters as f (f.id)}
+		<!-- Keyed by index: an id is free text, blank in a new filter, so two can match. -->
+		{#each filters as f, i (i)}
 			{const limits = $derived(resolveFilterRange(f).range)}
 			<div style="display: flex; align-items: center; gap: 0.375rem;">
-				<label style="font-size: 0.75rem; min-width: 40px;" for="{scope}-gain-{f.id}">
+				<label style="font-size: 0.75rem; min-width: 40px;" for="{scope}-gain-{i}">
 					{f.name || f.id}
 				</label>
 				<input
-					id="{scope}-gain-{f.id}"
+					id="{scope}-gain-{i}"
 					type="number"
 					class="ceInput ceInputSmall"
 					value={filterObj[f.id] ?? ''}
@@ -45,7 +46,7 @@
 			</div>
 		{/each}
 	</div>
-	{#each filters as f (f.id)}
+	{#each filters as f, i (i)}
 		{#if isGainOutsideRange(f, filterObj[f.id])}
 			{const limits = $derived(resolveFilterRange(f).range)}
 			<p class="ceWarnings">

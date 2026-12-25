@@ -4191,7 +4191,7 @@ The script follows the static imports of the built files, so a new lazy chunk ne
 
 A Vite plugin serves `defaults/` as a fallback during development and copies its contents into `dist/` at build time — **without** overwriting files that already exist under `static/`. That is how an operator’s local customizations survive an upgrade.
 
-Files an operator is expected to edit in `dist/`: `config.js`, `theme.css`, `data/`, `assets/strings/`.
+Files an operator is expected to edit in `dist/`: `config.js`, `theme.css`, `data/`.
 
 Caution
 
@@ -4428,7 +4428,7 @@ A count needs more than `{count} band(s)`: `en` splits 1 band from 2 bands, and 
 * **Whole-sentence object** — one key per plural form. It counts `{count}`; add `"plural": "total"` to count another input.
 * **Inline fragment** — ICU syntax inside the string, with `#` standing for the number. Use it when only a word or two changes, or when a message has two counters: the script writes out every combination, so the translator doesn’t have to.
 
-The forms are the locale’s [CLDR plural categories](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html) (`zero`, `one`, `two`, `few`, `many`, `other`). `other` is required; in the object form `*`, Paraglide’s own spelling of it, is read as `other`. Each staging file’s `@@info` lists the forms that locale uses, and `i18n:apply` drops any form the locale never selects, with a warning. An exact number such as `"=0": "No bands"` takes precedence over the categories, but needs Paraglide 2.27.0 or later. Below that, `i18n:apply` skips the key.
+The forms are the locale’s [CLDR plural categories](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html) (`zero`, `one`, `two`, `few`, `many`, `other`). `other` is required; in the object form `*`, Paraglide’s own spelling of it, is read as `other`. Each staging file’s `@@info` lists the forms that locale uses, and `i18n:apply` drops any form the locale never selects, with a warning. An exact number such as `"=0": "No bands"` takes precedence over the categories.
 
 A plural already in `en.json` appears in the staging file as the object form. Anything the short forms can’t express, such as ordinals or gender, can be written in Paraglide’s full array form, which passes through unchanged. The parsing lives in [scripts/i18n-plural.js](https://github.com/potatosalad775/modernGraphTool/blob/main/scripts/i18n-plural.js).
 

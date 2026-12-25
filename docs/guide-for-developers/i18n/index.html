@@ -229,8 +229,7 @@ combination, so the translator doesn’t have to.</li>
 (<code dir="auto">zero</code>, <code dir="auto">one</code>, <code dir="auto">two</code>, <code dir="auto">few</code>, <code dir="auto">many</code>, <code dir="auto">other</code>). <code dir="auto">other</code> is required; in the object form <code dir="auto">*</code>, Paraglide’s own spelling of it, is read as
 <code dir="auto">other</code>. Each staging file’s <code dir="auto">@@info</code>
 lists the forms that locale uses, and <code dir="auto">i18n:apply</code> drops any form the locale never selects, with a
-warning. An exact number such as <code dir="auto">"=0": "No bands"</code> takes precedence over the categories, but
-needs Paraglide 2.27.0 or later. Below that, <code dir="auto">i18n:apply</code> skips the key.</p>
+warning. An exact number such as <code dir="auto">"=0": "No bands"</code> takes precedence over the categories.</p>
 <p>A plural already in <code dir="auto">en.json</code> appears in the staging file as the object form. Anything the short
 forms can’t express, such as ordinals or gender, can be written in Paraglide’s full array form,
 which passes through unchanged. The parsing lives in

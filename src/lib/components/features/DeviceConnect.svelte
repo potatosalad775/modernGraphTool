@@ -59,7 +59,6 @@
 	}
 
 	async function confirmChoice() {
-		if (!chosenId) return;
 		settle(await devicePeqService.pick(chosenId));
 	}
 
@@ -75,7 +74,6 @@
 	 */
 	async function connectNetwork(e: SubmitEvent) {
 		e.preventDefault();
-		if (devicePeqStore.isConnecting) return;
 		const parsed = parseNetworkHost(networkIP);
 		if (!parsed.ok) {
 			networkError = describeNetworkHostProblem(parsed.problem);

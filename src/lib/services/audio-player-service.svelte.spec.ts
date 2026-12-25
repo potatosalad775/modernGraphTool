@@ -868,8 +868,11 @@ describe('AudioPlayerService', () => {
 			settle();
 
 			expect(biquadsOfType('highpass')[0].frequency.value).toBe(200);
-			expect(biquadsOfType('highpass')[0].Q.value).toBe(RANGE_FILTER_Q);
 			expect(biquadsOfType('lowpass')[0].frequency.value).toBe(4000);
+			// Web Audio reads a highpass or lowpass Q in dB.
+			for (const type of ['highpass', 'lowpass']) {
+				expect(biquadsOfType(type)[0].Q.value).toBeCloseTo(20 * Math.log10(RANGE_FILTER_Q), 5);
+			}
 
 			const makeup = downstreamOfMatch().find(
 				(n) => n.kind === 'gain' && n.gain.value === rangeMakeupGain(200, 4000)

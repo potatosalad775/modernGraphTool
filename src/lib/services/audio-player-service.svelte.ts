@@ -389,14 +389,16 @@ class AudioPlayerService {
 			fromHz: audioRangeStore.fromHz,
 			toHz: audioRangeStore.toHz
 		}));
+		// Web Audio reads a highpass or lowpass Q in dB.
+		const qDb = 20 * Math.log10(RANGE_FILTER_Q);
 		const hp = ctx.createBiquadFilter();
 		hp.type = 'highpass';
 		hp.frequency.value = fromHz;
-		hp.Q.value = RANGE_FILTER_Q;
+		hp.Q.value = qDb;
 		const lp = ctx.createBiquadFilter();
 		lp.type = 'lowpass';
 		lp.frequency.value = toHz;
-		lp.Q.value = RANGE_FILTER_Q;
+		lp.Q.value = qDb;
 		const makeup = ctx.createGain();
 		makeup.gain.value = rangeMakeupGain(fromHz, toHz);
 		this.#rangeHighpass = hp;

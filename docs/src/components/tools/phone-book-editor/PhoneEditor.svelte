@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { Collapsible } from 'bits-ui';
-	import type { BrandState, PhoneKind, PhoneState } from '../../../utils/phoneBookConverter';
+	import {
+		extractName,
+		type BrandState,
+		type PhoneKind,
+		type PhoneState
+	} from '../../../utils/phoneBookConverter';
 	import { phoneBook, moveBy } from './phone-book-store.svelte';
 	import Icon from '../shared/Icon.svelte';
 	import SharedMetaFields from './shared/SharedMetaFields.svelte';
@@ -73,26 +78,10 @@
 	let passthroughKeys = $derived(phone.passthrough ? Object.keys(phone.passthrough) : []);
 
 	let summary = $derived.by(() => {
-		switch (phone.kind) {
-			case 'simple':
-				return phone.simple?.value || '(unnamed)';
-			case 'detailed':
-				return phone.detailed?.name || '(unnamed)';
-			case 'variations':
-				return phone.variations?.name
-					? `${phone.variations.name} — ${phone.variations.rows.length} variants`
-					: '(unnamed)';
-			case 'prefix':
-				return phone.prefix?.name
-					? `${phone.prefix.name} — ${phone.prefix.files.length} variants`
-					: '(unnamed)';
-			case 'sampleSet': {
-				const set = phone.sampleSet;
-				if (!set?.name) return '(unnamed)';
-				const n = set.variants.length;
-				return `${set.name} — ${n} variant${n === 1 ? '' : 's'}`;
-			}
-		}
+		const name = extractName(phone);
+		const n = (phone.variations?.rows ?? phone.prefix?.files ?? phone.sampleSet?.variants)?.length;
+		if (!name || n === undefined) return name || '(unnamed)';
+		return `${name} — ${n} variant${n === 1 ? '' : 's'}`;
 	});
 </script>
 

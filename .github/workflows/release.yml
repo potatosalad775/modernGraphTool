@@ -52,10 +52,8 @@ jobs:
           else
             VERSION=$(node -p "require('./package.json').version")
           fi
-          MAJOR=$(echo "$VERSION" | cut -d. -f1)
           echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "major=$MAJOR" >> $GITHUB_OUTPUT
-          echo "Version: $VERSION (major: $MAJOR)"
+          echo "Version: $VERSION"
 
       # Assembles the whole release body into a file, which the release step reads
       # via body_path. Nothing here may block the release: a missing or malformed

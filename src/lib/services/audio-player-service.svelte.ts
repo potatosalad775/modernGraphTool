@@ -165,15 +165,6 @@ class AudioPlayerService {
 	});
 
 	// --- Reactive view-bound state ---
-	// `isPlaying` lives in `audioPlaybackStore`, the single source of truth, so the boot bundle
-	// can read it without importing this engine. These private accessors keep every `#isPlaying`
-	// read and write below working unchanged.
-	get #isPlaying(): boolean {
-		return audioPlaybackStore.isPlaying;
-	}
-	set #isPlaying(value: boolean) {
-		audioPlaybackStore.isPlaying = value;
-	}
 	#audioSource = $state<AudioSource>('');
 	#filtersEnabled = $state(true);
 	#volume = $state(0.1);
@@ -206,8 +197,10 @@ class AudioPlayerService {
 	#sweepCurrentHz = $state(20);
 
 	// --- Public reactive getters ---
+	// `isPlaying` lives in `audioPlaybackStore`, the single source of truth, so the boot bundle
+	// can read it without importing this engine.
 	get isPlaying(): boolean {
-		return this.#isPlaying;
+		return audioPlaybackStore.isPlaying;
 	}
 	get audioSource(): AudioSource {
 		return this.#audioSource;
@@ -293,7 +286,7 @@ class AudioPlayerService {
 
 	// --- Setters / commands ---
 	setAudioSource(src: AudioSource): void {
-		if (this.#isPlaying) this.stop();
+		if (this.isPlaying) this.stop();
 		this.#audioSource = src;
 		this.#syncMediaPosition();
 	}
@@ -334,7 +327,7 @@ class AudioPlayerService {
 			// iOS interrupts the context for a call or Siri and does not resume it on its own.
 			// Pause rather than keep claiming to play into a dead context.
 			ctx.onstatechange = () => {
-				if (ctx.state !== 'running' && this.#isPlaying) this.pause();
+				if (ctx.state !== 'running' && this.isPlaying) this.pause();
 			};
 			this.#audioContext = ctx;
 		}
@@ -595,7 +588,7 @@ class AudioPlayerService {
 		const from = this.#toneFreq;
 		this.#toneFreq = hz;
 		const ctx = this.#audioContext;
-		if (!ctx || !this.#oscillatorNode || !this.#isPlaying || this.#audioSource !== 'tone') return;
+		if (!ctx || !this.#oscillatorNode || !this.isPlaying || this.#audioSource !== 'tone') return;
 		const f = this.#oscillatorNode.frequency;
 		f.cancelScheduledValues(ctx.currentTime);
 		// The glide eases in Hz, not in pitch: more than an octave down it trails for a third of a
@@ -636,10 +629,7 @@ class AudioPlayerService {
 	/** Smooth a `GainNode.gain` ramp to avoid clicks on EQ on/off transitions. */
 	#rampGain(param: AudioParam, target: number): void {
 		const ctx = this.#audioContext;
-		if (!ctx) {
-			param.value = target;
-			return;
-		}
+		if (!ctx) return;
 		const now = ctx.currentTime;
 		param.cancelScheduledValues(now);
 		// Hold current value as the ramp anchor, then linear-ramp over 20 ms.
@@ -698,7 +688,7 @@ class AudioPlayerService {
 		this.#sweepTimer = setTimeout(
 			() => {
 				this.#sweepTimer = null;
-				if (!this.#isPlaying) return;
+				if (!this.isPlaying) return;
 				if (this.#sweepLoop) this.#scheduleSweepCycle();
 				else this.stop();
 			},
@@ -707,7 +697,7 @@ class AudioPlayerService {
 	}
 
 	#tickSweepDisplay = (): void => {
-		if (!this.#isPlaying || this.#audioSource !== 'sweep' || !this.#oscillatorNode) {
+		if (!this.isPlaying || this.#audioSource !== 'sweep' || !this.#oscillatorNode) {
 			this.#sweepRafId = null;
 			return;
 		}
@@ -725,11 +715,7 @@ class AudioPlayerService {
 			this.#sweepRafId = null;
 		}
 		if (this.#sweepFadeNode) {
-			try {
-				this.#sweepFadeNode.disconnect();
-			} catch {
-				/* already disconnected */
-			}
+			this.#sweepFadeNode.disconnect();
 			this.#sweepFadeNode = null;
 		}
 	}
@@ -770,7 +756,7 @@ class AudioPlayerService {
 	}
 
 	#tickTimeDisplay = (): void => {
-		if (!this.#isPlaying || !this.#audioContext || !this.#audioBuffer) return;
+		if (!this.isPlaying || !this.#audioContext || !this.#audioBuffer) return;
 		this.#currentTime = Math.min(
 			this.#audioContext.currentTime - this.#startTime + this.#pausedAt,
 			this.#audioBuffer.duration
@@ -920,17 +906,17 @@ class AudioPlayerService {
 		} else return;
 
 		this.#startTime = ctx.currentTime;
-		this.#isPlaying = true;
+		audioPlaybackStore.isPlaying = true;
 		this.#media.playing();
 		this.#syncMediaPosition();
 
-		// Both display loops bail out on `!#isPlaying`, so they can only start once it is set.
+		// Both display loops bail out on `!isPlaying`, so they can only start once it is set.
 		if (this.#audioSource === 'file') this.#tickTimeDisplay();
 		else if (this.#audioSource === 'sweep') this.#tickSweepDisplay();
 	}
 
 	pause(): void {
-		if (!this.#isPlaying) return;
+		if (!this.isPlaying) return;
 		// Only file playback resumes via #pausedAt, from the time it played: noise or a tone would
 		// pollute the next resume position, and so would a track still decoding.
 		if (this.#audioSource === 'file' && this.#sourceNode && this.#audioContext) {
@@ -945,7 +931,7 @@ class AudioPlayerService {
 		this.#oscillatorNode?.stop();
 		this.#oscillatorNode?.disconnect();
 		this.#oscillatorNode = null;
-		this.#isPlaying = false;
+		audioPlaybackStore.isPlaying = false;
 		if (this.#rafId) {
 			cancelAnimationFrame(this.#rafId);
 			this.#rafId = null;
@@ -963,13 +949,13 @@ class AudioPlayerService {
 
 	togglePlay(): void {
 		if (!this.#audioSource) return;
-		if (this.#isPlaying) this.pause();
+		if (this.isPlaying) this.pause();
 		else this.play();
 	}
 
 	seekTo(targetTime: number): void {
 		if (!this.#audioBuffer) return;
-		const wasPlaying = this.#isPlaying;
+		const wasPlaying = this.isPlaying;
 		// A source started at the end would end at once and hand over to the next track, with the
 		// slider's thumb still held.
 		if (wasPlaying && targetTime > this.#audioBuffer.duration - SEEK_STEP_SEC) {
@@ -1045,7 +1031,7 @@ class AudioPlayerService {
 		if (this.#audioSource !== 'file') return;
 		// From the audio clock, not `#currentTime`: the display clock stands still in a hidden tab.
 		const elapsed =
-			this.#isPlaying && this.#sourceNode && this.#audioContext
+			this.isPlaying && this.#sourceNode && this.#audioContext
 				? this.#audioContext.currentTime - this.#startTime
 				: 0;
 		if (this.#pausedAt + elapsed > RESTART_AFTER_SEC || this.#trackIndex === 0) this.seekTo(0);
@@ -1108,7 +1094,7 @@ class AudioPlayerService {
 		this.#audioBuffer = buffer;
 		this.#duration = buffer.duration;
 		this.#fileLoaded = true;
-		if (this.#isPlaying && this.#audioSource === 'file') {
+		if (this.isPlaying && this.#audioSource === 'file') {
 			this.#startFile(this.#getAudioContext(), buffer);
 			this.#tickTimeDisplay();
 		}
@@ -1182,7 +1168,7 @@ class AudioPlayerService {
 			return;
 		}
 		const elapsed =
-			this.#isPlaying && this.#audioContext ? this.#audioContext.currentTime - this.#startTime : 0;
+			this.isPlaying && this.#audioContext ? this.#audioContext.currentTime - this.#startTime : 0;
 		this.#media.setPosition({ duration: buffer.duration, position: this.#pausedAt + elapsed });
 	}
 }

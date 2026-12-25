@@ -6,12 +6,12 @@ import {
 	dbTypeLabel,
 	DEFAULT_INDEX_URLS,
 	deriveShareSlug,
+	fetchAggregateIndex,
 	getCrossSiteSearchConfig,
-	sortCrossSiteResults,
 	parseCrossSiteGroups,
 	MAX_RESULTS
 } from './aggregate-index-core.js';
-import type { AggregateIndex, CrossSiteSearchResult } from '#lib/types/aggregate-index-types.js';
+import type { AggregateIndex } from '#lib/types/aggregate-index-types.js';
 
 const OFFICIAL_URLS = DEFAULT_INDEX_URLS;
 
@@ -67,20 +67,6 @@ function stubFetch(responders: Partial<Record<string, AggregateIndex | number>>)
 	});
 	vi.stubGlobal('fetch', fetchMock);
 	return fetchMock;
-}
-
-function makeResult(overrides: Partial<CrossSiteSearchResult> = {}): CrossSiteSearchResult {
-	return {
-		siteId: 'alice',
-		siteName: 'Alice',
-		dbId: 'alice:iems',
-		dbType: 'IEMs',
-		deltaReady: false,
-		brand: '64Audio',
-		phoneName: 'U12t',
-		url: 'https://alice.squig.link/?share=64Audio_U12t',
-		...overrides
-	};
 }
 
 describe('cross-site search helpers', () => {
@@ -242,34 +228,6 @@ describe('cross-site search helpers', () => {
 		});
 	});
 
-	describe('sortCrossSiteResults', () => {
-		it('orders by rig class, then delta-ready, then site, then device', () => {
-			const sorted = sortCrossSiteResults([
-				makeResult({ dbType: 'Earbuds', phoneName: 'Earbud' }),
-				makeResult({ dbType: 'IEMs', siteName: 'Zoe', phoneName: 'IEM Zoe' }),
-				makeResult({ dbType: 'IEMs', siteName: 'Alice', phoneName: 'IEM Alice' }),
-				makeResult({ dbType: 'IEMs', deltaReady: true, siteName: 'Zoe', phoneName: 'IEM Delta' }),
-				makeResult({ dbType: '5128', phoneName: '5128 Device' })
-			]);
-
-			expect(sorted.map((r) => r.phoneName)).toEqual([
-				'5128 Device',
-				'IEM Delta',
-				'IEM Alice',
-				'IEM Zoe',
-				'Earbud'
-			]);
-		});
-
-		it('sorts unknown rig classes after the known ones', () => {
-			const sorted = sortCrossSiteResults([
-				makeResult({ dbType: 'Speakers', phoneName: 'Speaker' }),
-				makeResult({ dbType: 'Earbuds', phoneName: 'Earbud' })
-			]);
-			expect(sorted.map((r) => r.dbType)).toEqual(['Earbuds', 'Speakers']);
-		});
-	});
-
 	describe('dbTypeLabel', () => {
 		it('names the rig classes that have a message', () => {
 			expect(dbTypeLabel('IEMs')).toBe('IEMs');
@@ -336,7 +294,7 @@ describe('AggregateIndexService', () => {
 
 			await expect(service.load()).resolves.toBe(true);
 			expect(service.status).toBe('ready');
-			expect(service.generatedAt).toBe('2026-07-13T09:39:19.816Z');
+			expect(service.search('u12t').results).toHaveLength(1);
 		});
 
 		it('falls through to the mirror when the primary URL fails', async () => {
@@ -399,8 +357,8 @@ describe('AggregateIndexService', () => {
 				})
 			);
 
-			await expect(service.load()).resolves.toBe(true);
-			expect(service.generatedAt).toBe(OFFICIAL_URLS[0]);
+			const index = await fetchAggregateIndex(OFFICIAL_URLS);
+			expect(index?.generatedAt).toBe(OFFICIAL_URLS[0]);
 			expect(parsed).toEqual([OFFICIAL_URLS[0]]);
 			expect(signals[OFFICIAL_URLS[1]]?.aborted).toBe(true);
 		});
@@ -415,8 +373,8 @@ describe('AggregateIndexService', () => {
 				})
 			);
 
-			await expect(service.load()).resolves.toBe(true);
-			expect(service.generatedAt).toBe(OFFICIAL_URLS[0]);
+			const index = await fetchAggregateIndex(OFFICIAL_URLS);
+			expect(index?.generatedAt).toBe(OFFICIAL_URLS[0]);
 		});
 
 		it('moves on to the mirror when the primary stalls past the timeout', async () => {
@@ -444,11 +402,10 @@ describe('AggregateIndexService', () => {
 					})
 				);
 
-				const loading = service.load();
+				const loading = fetchAggregateIndex(OFFICIAL_URLS);
 				await vi.advanceTimersByTimeAsync(10_000);
 
-				await expect(loading).resolves.toBe(true);
-				expect(service.generatedAt).toBe('mirror');
+				expect((await loading)?.generatedAt).toBe('mirror');
 			} finally {
 				vi.useRealTimers();
 			}

@@ -86,7 +86,6 @@ function sortTagIds(configured: unknown): { containers: string[]; measurementIds
 }
 
 class AnalyticsService {
-	#initialized = false;
 	#loaded = false;
 	/** Tag Manager containers: squig.link's, then any of the operator's. */
 	#containers: string[] = [];
@@ -102,7 +101,7 @@ class AnalyticsService {
 	consent = $state<Consent>('granted');
 
 	init(): void {
-		if (this.#initialized || !squiglinkStore.isEnabled) return;
+		if (this.available || !squiglinkStore.isEnabled) return;
 
 		const enableAnalytics = getConfigValue('SQUIGLINK.ENABLE_ANALYTICS') as boolean | undefined;
 		if (enableAnalytics === false) return;
@@ -118,7 +117,6 @@ class AnalyticsService {
 		this.#measurementIds = measurementIds;
 		this.#siteName = (getConfigValue('SQUIGLINK.ANALYTICS_SITE') as string | undefined) ?? '';
 		this.#logEvents = getConfigValue('SQUIGLINK.LOG_ANALYTICS') !== false;
-		this.#initialized = true;
 		this.available = true;
 
 		const stored = storedConsent();

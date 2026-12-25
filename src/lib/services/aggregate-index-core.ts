@@ -148,15 +148,6 @@ function compareResults(a: CrossSiteSearchResult, b: CrossSiteSearchResult): num
 	return collator.compare(a.phoneName, b.phoneName);
 }
 
-/**
- * Orders hits by rig class, then delta-ready databases, then site and device
- * name. `buildSearchRows` applies the same order once per index load; this
- * stays for callers that hold loose results.
- */
-export function sortCrossSiteResults(results: CrossSiteSearchResult[]): CrossSiteSearchResult[] {
-	return results.sort(compareResults);
-}
-
 function isAggregateIndex(data: unknown): data is AggregateIndex {
 	const doc = data as Partial<AggregateIndex> | null | undefined;
 	return (

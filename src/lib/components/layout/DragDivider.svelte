@@ -79,11 +79,6 @@
 		moveTo(e.clientX - mainEl.getBoundingClientRect().x);
 	}
 
-	function stopDrag(e: PointerEvent) {
-		isDragging = false;
-		if (dividerEl?.hasPointerCapture(e.pointerId)) dividerEl.releasePointerCapture(e.pointerId);
-	}
-
 	function handleKeydown(e: KeyboardEvent) {
 		if (e.altKey || e.ctrlKey || e.metaKey || !mainEl || !dividerEl) return;
 		// Re-read the live size: the parent may have changed the columns since our last measure.
@@ -131,8 +126,6 @@
 		: 'bg-line-strong hover:bg-line-control'}"
 	onpointerdown={startDrag}
 	onpointermove={handlePointerMove}
-	onpointerup={stopDrag}
-	onpointercancel={stopDrag}
 	onlostpointercapture={() => (isDragging = false)}
 	onkeydown={handleKeydown}
 ></div>

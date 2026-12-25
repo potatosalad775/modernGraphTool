@@ -161,7 +161,7 @@ describe('planPush with the device’s layout', () => {
 			q: 0.7,
 			gain: 4
 		}));
-		const plan = planPush([pk(1000, 3)], -3, FIVE_BAND, WRITES_PREAMP, held);
+		const plan = planPush([pk(1000, 3)], -3, FIVE_BAND, WRITES_PREAMP, { filters: held });
 		expect(plan.filters.map((f) => [f.freq, f.q, f.gain])).toEqual([
 			[1000, 1, 3],
 			[62, 0.7, 0],
@@ -405,17 +405,6 @@ describe('planPush on a device that drives its channels apart', () => {
 
 		it('fills the right ear from the left’s when only the left was read', () => {
 			const plan = planPush([pk(1000, 3)], -3, TWO_EARS, APART, { filters: LEFT });
-			expect(shape(plan.filters).slice(1)).toEqual([
-				[62, 0.7, 0],
-				[125, 0.7, 0],
-				[250, 0.7, 0],
-				[500, 0.7, 0]
-			]);
-			expect(plan.right).toEqual(plan.filters);
-		});
-
-		it('takes a plain list as the left’s, and gives the right ear the same', () => {
-			const plan = planPush([pk(1000, 3)], -3, TWO_EARS, APART, LEFT);
 			expect(shape(plan.filters).slice(1)).toEqual([
 				[62, 0.7, 0],
 				[125, 0.7, 0],

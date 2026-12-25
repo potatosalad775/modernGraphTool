@@ -34,14 +34,9 @@
 
 	// `class` is merged over the shell, so a caller's `max-h-*` wins over its viewport cap.
 	const contentClasses = $derived(twMerge(dialogCardClass, 'gap-3', className));
-
-	function handleOpenChange(value: boolean) {
-		open = value;
-		onOpenChange?.(value);
-	}
 </script>
 
-<DialogPrimitive.Root {open} onOpenChange={handleOpenChange}>
+<DialogPrimitive.Root bind:open {onOpenChange}>
 	<DialogPrimitive.Portal>
 		<DialogPrimitive.Overlay class={dialogOverlayClass} />
 		<DialogPrimitive.Content

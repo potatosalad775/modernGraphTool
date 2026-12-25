@@ -436,7 +436,6 @@ class AudioPlayerService {
 				hasEqToApply && !onDevice ? computeBypassMatchLinear(eqStore.filters, preampDb) : 1;
 			this.#rampGain(match.gain, this.#pathTrimLinear * this.#abTrimLinear);
 			this.#wireBypass(match, chainTail);
-			this.#reconnectSource();
 			return;
 		}
 
@@ -464,8 +463,6 @@ class AudioPlayerService {
 			tail = this.#buildPerChannelStage(ctx, tail, filters);
 		}
 		tail.connect(chainTail);
-
-		this.#reconnectSource();
 	}
 
 	#createBiquad(ctx: AudioContext, f: CompleteBand): BiquadFilterNode {
@@ -610,20 +607,6 @@ class AudioPlayerService {
 		param.linearRampToValueAtTime(target, now + 0.02);
 	}
 
-	#reconnectSource(): void {
-		const source: AudioNode | null = this.#sourceNode ?? this.#oscillatorNode ?? null;
-		if (!source || !this.#bypassMatchNode) return;
-		source.disconnect();
-		// During a sweep the oscillator is routed via sweepFadeNode (which
-		// masks the from→to wraparound click); for all other sources the
-		// signal goes straight into the bypass-match stage.
-		if (this.#audioSource === 'sweep' && this.#sweepFadeNode) {
-			source.connect(this.#sweepFadeNode);
-		} else {
-			source.connect(this.#bypassMatchNode);
-		}
-	}
-
 	// --- Sweep cycle ---
 	/**
 	 * Schedule one cycle of the exponential frequency sweep on the live
@@ -638,11 +621,9 @@ class AudioPlayerService {
 		if (!ctx || !osc || !fade) return;
 
 		const now = ctx.currentTime;
-		// exponentialRampToValueAtTime requires positive non-zero endpoints
-		const from = Math.max(1, Math.min(20000, this.#sweepFromHz));
-		const to = Math.max(1, Math.min(20000, this.#sweepToHz));
-		// Floor at 0.5 s so the ramp is meaningful; cap at 60 s.
-		const dur = Math.max(0.5, Math.min(60, this.#sweepDurationSec));
+		const from = this.#sweepFromHz;
+		const to = this.#sweepToHz;
+		const dur = this.#sweepDurationSec;
 		const fadeMs = 0.005;
 
 		const f = osc.frequency;
@@ -654,19 +635,16 @@ class AudioPlayerService {
 		g.cancelScheduledValues(now);
 		g.setValueAtTime(0, now);
 		g.linearRampToValueAtTime(1, now + fadeMs);
-		g.setValueAtTime(1, now + Math.max(fadeMs, dur - fadeMs));
+		g.setValueAtTime(1, now + dur - fadeMs);
 		g.linearRampToValueAtTime(0, now + dur);
 
 		if (this.#sweepTimer) clearTimeout(this.#sweepTimer);
-		this.#sweepTimer = setTimeout(
-			() => {
-				this.#sweepTimer = null;
-				if (!this.isPlaying) return;
-				if (this.#sweepLoop) this.#scheduleSweepCycle();
-				else this.stop();
-			},
-			Math.max(50, dur * 1000)
-		);
+		this.#sweepTimer = setTimeout(() => {
+			this.#sweepTimer = null;
+			if (!this.isPlaying) return;
+			if (this.#sweepLoop) this.#scheduleSweepCycle();
+			else this.stop();
+		}, dur * 1000);
 	}
 
 	#tickSweepDisplay = (): void => {
@@ -816,12 +794,6 @@ class AudioPlayerService {
 		// click, so the AudioContext still starts from a user gesture.
 		if (volumeWarning.ask(() => this.play())) return;
 		this.#installFilterEffectRoot();
-		// The effects above flush asynchronously, so a band drawn before the very
-		// first play has not reached the tone/sweep fields yet — and the oscillator
-		// below reads them synchronously. Applying them here means the first cycle
-		// starts on the band rather than a cycle late.
-		this.#clampToneToRange();
-		this.#syncSweepToRange();
 
 		const ctx = this.#getAudioContext();
 		// `interrupted` is WebKit's, outside the standard AudioContextState union.
@@ -860,7 +832,7 @@ class AudioPlayerService {
 		} else if (this.#audioSource === 'sweep') {
 			this.#oscillatorNode = ctx.createOscillator();
 			this.#oscillatorNode.type = 'sine';
-			this.#oscillatorNode.frequency.value = Math.max(1, this.#sweepFromHz);
+			this.#oscillatorNode.frequency.value = this.#sweepFromHz;
 			// Insert a fade gain stage between oscillator and the rest of the
 			// chain so the sweep can fade in/out at cycle boundaries.
 			this.#sweepFadeNode = ctx.createGain();

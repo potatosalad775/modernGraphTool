@@ -31,7 +31,6 @@ vi.mock('#lib/device-peq/connect.js', () => connectModule);
 const CAPS: PeqCapabilities = {
 	canRead: true,
 	canWrite: true,
-	readsPreamp: false,
 	readsSlot: false,
 	writesPreamp: true,
 	writesSlot: true,
@@ -85,7 +84,6 @@ function fakeConnection(
 		profile: PROFILE,
 		profileSource: 'device',
 		profileId: 'dongle',
-		identity: {},
 		...extra
 	};
 }
@@ -742,12 +740,6 @@ describe('devicePeqService on a device that drives its channels apart', () => {
 			expect(plan.skippedChannel).toBe(0);
 			expect(warning).not.toHaveBeenCalled();
 			expect(devicePeqStore.inSync).toBe(true);
-		});
-
-		it('still sends the right channel, equal to the left, for a list of shared bands', async () => {
-			const { request } = await writeList(fakeDevice({ perChannel: true }), FOUR);
-			expect(request.right).toBeDefined();
-			expect(request.right?.filters).toEqual(request.filters);
 		});
 
 		it('reads the preset once for both ears and keeps what it held in the right ear’s empty slots', async () => {

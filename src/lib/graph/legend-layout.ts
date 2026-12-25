@@ -265,32 +265,19 @@ export function pillColors(tint: string | null): { fill: string; stroke: string 
 	};
 }
 
-/** What ends a text at a weight of its own, drawn in the same `<text>`: a name's variant, with the gap before it. */
-export interface TextTail {
-	text: string;
-	weight: string;
-}
-
 /** One text the legend needs measured: as drawn, and cut at `cap` when it is wider (null: never cut). */
 export interface TextProbe {
 	text: string;
 	size: number;
 	weight: string;
 	cap: number | null;
-	/** Measured with `text`, as one line. */
-	tail?: TextTail;
+	/** A name's variant and the gap before it, at `REGULAR_WEIGHT`: measured with `text`, as one line. */
+	tail?: string;
 }
 
 /** What a probe's measurement is kept under: everything its width depends on. */
 export const probeKey = (probe: TextProbe) =>
-	[
-		probe.size,
-		probe.weight,
-		probe.cap ?? '',
-		probe.text,
-		probe.tail?.weight,
-		probe.tail?.text
-	].join('␟');
+	[probe.size, probe.weight, probe.cap ?? '', probe.text, probe.tail].join('␟');
 
 export interface PillOptions {
 	/** The text size, in graph units. */
@@ -317,8 +304,7 @@ export interface PillProbes {
 }
 
 /** A name's variant as its text draws it. */
-const variantTail = (variant: string | null): TextTail | undefined =>
-	variant ? { text: VARIANT_GAP + variant, weight: REGULAR_WEIGHT } : undefined;
+const variantTail = (variant: string | null) => (variant ? VARIANT_GAP + variant : undefined);
 
 export function pillProbes(pill: LegendPill, opts: PillOptions): PillProbes {
 	const m = pillMetrics(opts.size);
@@ -390,7 +376,7 @@ export interface PillText {
 	/** As drawn: cut with an ellipsis where it was measured too wide. */
 	text: string;
 	/** After `text` in the same `<text>`, in its colour. */
-	tail?: TextTail;
+	tail?: string;
 	size: number;
 	weight: string;
 	muted: boolean;

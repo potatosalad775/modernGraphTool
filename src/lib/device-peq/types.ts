@@ -10,7 +10,6 @@ import type { Profile } from '@potatosalad775/eqcaps-core';
 import type {
 	ControlWriteResult,
 	DeviceCapabilities,
-	DeviceIdentity,
 	PullRequest,
 	PullResult,
 	PushRequest,
@@ -18,7 +17,7 @@ import type {
 	Slot
 } from '@potatosalad775/eqcaps-device-bridge';
 
-export type { PullResult, PushRequest, PushResult, DeviceIdentity, Slot };
+export type { PullResult, PushRequest, PushResult, Slot };
 
 export type ConnectionType = 'hid' | 'serial' | 'ble' | 'network' | 'link';
 
@@ -27,7 +26,6 @@ export type PeqCapabilities = Pick<
 	DeviceCapabilities,
 	| 'canRead'
 	| 'canWrite'
-	| 'readsPreamp'
 	| 'readsSlot'
 	| 'writesPreamp'
 	| 'writesSlot'
@@ -115,8 +113,6 @@ export interface DeviceConnection {
 	profileSource: ProfileSource;
 	/** The eqcaps id of `profile`, when it came from the database. */
 	profileId: string | null;
-	/** What the device reported about itself, for an issue report. */
-	identity: DeviceIdentity;
 	/**
 	 * Re-open the same device without the browser's chooser, after it dropped (HID only). With
 	 * `wait`, for a device restarting to save: the handle it had is skipped, and it gets until the

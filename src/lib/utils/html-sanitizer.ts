@@ -132,18 +132,13 @@ function escapeAttr(input: string): string {
  * Relative URLs, fragments and protocol-relative URLs pass through — they
  * resolve against the deployment's own origin or inherit its scheme.
  *
- * Pass `entities: false` for a URL that never was HTML (a JSON value): nothing
- * decodes it on the way to the attribute, and decoding here would eat part of
- * a query string (`?a=1&tab=2`, `&lt=`, `&amp=`).
+ * Takes a plain URL: one read from HTML must already be entity-decoded by the
+ * caller. Nothing is decoded here, so `?a=1&tab=2` comes back untouched.
  */
-export function sanitizeUrl(
-	raw: string | null | undefined,
-	{ entities = true }: { entities?: boolean } = {}
-): string | null {
-	if (!raw) return null;
+export function sanitizeUrl(raw: string): string | null {
 	// Control characters are ignored by URL parsers, so they have to go before the
 	// scheme is read — `java\nscript:` is a working URL.
-	const cleaned = (entities ? decodeEntities(raw) : raw)
+	const cleaned = raw
 		// eslint-disable-next-line no-control-regex
 		.replace(/[\u0000-\u001f\u007f]/g, '')
 		.trim();
@@ -159,10 +154,8 @@ export function sanitizeUrl(
  * trimmed URL only when it is an absolute `http(s)` URL, otherwise `null`.
  *
  * Use it for values taken from a remote document (aggregate / site index) where
- * a relative URL has no meaning and `mailto:` / `tel:` are out of place. Unlike
- * `sanitizeUrl` it does not decode entities — the input is a plain URL, not
- * HTML, so `?a=1&tab=2` must come back untouched. Anything with whitespace or
- * control characters inside is rejected rather than repaired.
+ * a relative URL has no meaning and `mailto:` / `tel:` are out of place. Anything
+ * with whitespace or control characters inside is rejected rather than repaired.
  */
 export function sanitizeHttpUrl(raw: unknown): string | null {
 	if (typeof raw !== 'string') return null;
@@ -234,7 +227,7 @@ function buildAttrs(name: string, rawAttrs: string, allowed: readonly string[]):
 		const value = decodeEntities(unquote(match[2]), { attribute: true });
 		if (attr === 'href') {
 			// Already decoded above: a second decode would eat `&tab=` out of a query.
-			href = sanitizeUrl(value, { entities: false });
+			href = sanitizeUrl(value);
 			continue;
 		}
 		if (!value) continue;

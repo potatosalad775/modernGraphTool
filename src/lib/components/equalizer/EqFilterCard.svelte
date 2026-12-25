@@ -204,6 +204,11 @@
 	} as const;
 	const FIELDS = ['freq', 'gain', 'q'] as const;
 	const NOTE_UNITS = { freq: 'Hz', gain: 'dB', q: '' } as const;
+	const FIELD_NAMES = {
+		freq: m.equalizer_filter_card_freq_field,
+		gain: m.equalizer_filter_card_gain_field,
+		q: m.equalizer_filter_card_q_field
+	} as const;
 
 	// ── Number input handling ────────────────────────────────────────────────
 
@@ -294,6 +299,27 @@
 	</span>
 {/snippet}
 
+{#snippet numberBox(field: 'freq' | 'gain' | 'q', className: string)}
+	{const range = $derived(domainBounds(slot[field]))}
+	<NumberField
+		size="xs"
+		spinner={false}
+		value={shown(field, filter[field])}
+		min={range.min}
+		max={range.max}
+		step={stepOf(field)}
+		title={fieldTitle(field, NOTE_UNITS[field])}
+		aria-label={FIELD_NAMES[field]({ index: bandNumber })}
+		aria-invalid={violation[field] ? 'true' : undefined}
+		aria-describedby={violation[field] ? noteIds[field] : undefined}
+		onfocus={() => handleInputFocus(field)}
+		onblur={handleInputBlur}
+		onchange={(e) => commitNumberInput(e, field)}
+		onkeydown={(e) => handleInputKeydown(e, field)}
+		class={className}
+	/>
+{/snippet}
+
 {#snippet typeBadge()}
 	<Button
 		label={typeShortLabels[filter.type]}
@@ -320,23 +346,7 @@
 		{#if freqLocked}
 			{@render lockedChip(String(filter.freq ?? '—'), true)}
 		{:else}
-			<NumberField
-				size="xs"
-				spinner={false}
-				value={filter.freq}
-				min={freqRange.min}
-				max={freqRange.max}
-				step={stepOf('freq')}
-				onfocus={() => handleInputFocus('freq')}
-				onblur={handleInputBlur}
-				onchange={(e) => commitNumberInput(e, 'freq')}
-				onkeydown={(e) => handleInputKeydown(e, 'freq')}
-				class="w-full text-right"
-				title={fieldTitle('freq', 'Hz')}
-				aria-label={m.equalizer_filter_card_freq_field({ index: bandNumber })}
-				aria-invalid={violation.freq ? 'true' : undefined}
-				aria-describedby={violation.freq ? noteIds.freq : undefined}
-			/>
+			{@render numberBox('freq', 'w-full text-right')}
 		{/if}
 	</span>
 {/snippet}
@@ -348,23 +358,7 @@
 		{:else if gainLocked}
 			{@render lockedChip(shown('gain', filter.gain) || '—', true)}
 		{:else}
-			<NumberField
-				size="xs"
-				spinner={false}
-				value={shown('gain', filter.gain)}
-				min={gainRange.min}
-				max={gainRange.max}
-				step={stepOf('gain')}
-				onfocus={() => handleInputFocus('gain')}
-				onblur={handleInputBlur}
-				onchange={(e) => commitNumberInput(e, 'gain')}
-				onkeydown={(e) => handleInputKeydown(e, 'gain')}
-				class="w-full text-right"
-				title={fieldTitle('gain', 'dB')}
-				aria-label={m.equalizer_filter_card_gain_field({ index: bandNumber })}
-				aria-invalid={violation.gain ? 'true' : undefined}
-				aria-describedby={violation.gain ? noteIds.gain : undefined}
-			/>
+			{@render numberBox('gain', 'w-full text-right')}
 		{/if}
 	</span>
 {/snippet}
@@ -374,23 +368,7 @@
 		{#if qLocked}
 			{@render lockedChip(shown('q', filter.q) || '—', true)}
 		{:else}
-			<NumberField
-				size="xs"
-				spinner={false}
-				value={shown('q', filter.q)}
-				min={qRange.min}
-				max={qRange.max}
-				step={stepOf('q')}
-				onfocus={() => handleInputFocus('q')}
-				onblur={handleInputBlur}
-				onchange={(e) => commitNumberInput(e, 'q')}
-				onkeydown={(e) => handleInputKeydown(e, 'q')}
-				class="w-full text-right"
-				title={fieldTitle('q', '')}
-				aria-label={m.equalizer_filter_card_q_field({ index: bandNumber })}
-				aria-invalid={violation.q ? 'true' : undefined}
-				aria-describedby={violation.q ? noteIds.q : undefined}
-			/>
+			{@render numberBox('q', 'w-full text-right')}
 		{/if}
 	</span>
 {/snippet}
@@ -532,23 +510,7 @@
 							{m.equalizer_filter_list_freq()}
 						</span>
 						<label class="inline-flex items-baseline gap-1">
-							<NumberField
-								size="xs"
-								spinner={false}
-								value={filter.freq}
-								min={freqRange.min}
-								max={freqRange.max}
-								step={stepOf('freq')}
-								title={fieldTitle('freq', 'Hz')}
-								aria-label={m.equalizer_filter_card_freq_field({ index: bandNumber })}
-								aria-invalid={violation.freq ? 'true' : undefined}
-								aria-describedby={violation.freq ? noteIds.freq : undefined}
-								onfocus={() => handleInputFocus('freq')}
-								onblur={handleInputBlur}
-								onchange={(e) => commitNumberInput(e, 'freq')}
-								onkeydown={(e) => handleInputKeydown(e, 'freq')}
-								class="w-16 text-right"
-							/>
+							{@render numberBox('freq', 'w-16 text-right')}
 							<span class="text-2xs text-muted select-none">Hz</span>
 						</label>
 					</div>
@@ -579,23 +541,7 @@
 							{m.equalizer_filter_list_gain()}
 						</span>
 						<label class="inline-flex items-baseline gap-1">
-							<NumberField
-								size="xs"
-								spinner={false}
-								value={shown('gain', filter.gain)}
-								min={gainRange.min}
-								max={gainRange.max}
-								step={stepOf('gain')}
-								title={fieldTitle('gain', 'dB')}
-								aria-label={m.equalizer_filter_card_gain_field({ index: bandNumber })}
-								aria-invalid={violation.gain ? 'true' : undefined}
-								aria-describedby={violation.gain ? noteIds.gain : undefined}
-								onfocus={() => handleInputFocus('gain')}
-								onblur={handleInputBlur}
-								onchange={(e) => commitNumberInput(e, 'gain')}
-								onkeydown={(e) => handleInputKeydown(e, 'gain')}
-								class="w-14 text-right"
-							/>
+							{@render numberBox('gain', 'w-14 text-right')}
 							<span class="text-2xs text-muted select-none">dB</span>
 						</label>
 					</div>
@@ -622,23 +568,7 @@
 						</span>
 						<label class="inline-flex items-baseline gap-1">
 							<span class="text-2xs text-muted select-none">Q</span>
-							<NumberField
-								size="xs"
-								spinner={false}
-								value={shown('q', filter.q)}
-								min={qRange.min}
-								max={qRange.max}
-								step={stepOf('q')}
-								title={fieldTitle('q', '')}
-								aria-label={m.equalizer_filter_card_q_field({ index: bandNumber })}
-								aria-invalid={violation.q ? 'true' : undefined}
-								aria-describedby={violation.q ? noteIds.q : undefined}
-								onfocus={() => handleInputFocus('q')}
-								onblur={handleInputBlur}
-								onchange={(e) => commitNumberInput(e, 'q')}
-								onkeydown={(e) => handleInputKeydown(e, 'q')}
-								class="w-14 text-right"
-							/>
+							{@render numberBox('q', 'w-14 text-right')}
 						</label>
 					</div>
 					<Slider

@@ -48,7 +48,6 @@ vi.mock('#lib/device-peq/network.js', () => network);
 const CAPS: PeqCapabilities = {
 	canRead: true,
 	canWrite: true,
-	readsPreamp: false,
 	readsSlot: true,
 	writesPreamp: true,
 	writesSlot: true,
@@ -95,7 +94,6 @@ function makeConnection(
 		profile: PROFILE,
 		profileSource: 'device',
 		profileId: 'moondrop-dawn-pro',
-		identity: {},
 		...overrides
 	};
 	return { connection, device };

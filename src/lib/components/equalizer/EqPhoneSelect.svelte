@@ -23,10 +23,6 @@
 	});
 
 	function select(next: string) {
-		if (!next) {
-			eqStore.sourcePhoneUUID = null;
-			return;
-		}
 		const { uuid, run } = parseSourceValue(next);
 		// Setting the device first: a new device drops the previous run pick.
 		eqStore.sourcePhoneUUID = uuid;

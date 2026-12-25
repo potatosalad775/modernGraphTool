@@ -7,7 +7,7 @@
  * so the limits, Device EQ, Read and Write are that EQ's without any of them knowing there are
  * others. The same shape as uniPEQ's.
  */
-import { eqProfile, profileEqs } from '@potatosalad775/eqcaps-core';
+import { eqProfile, profileEqs, type Profile } from '@potatosalad775/eqcaps-core';
 import type { DeviceConnection, PeqDevice } from './types.js';
 
 /** One of a device's EQs, as the EQ row offers it. */
@@ -86,7 +86,7 @@ export function eqView(conn: DeviceConnection, eq: EqTarget): DeviceConnection {
 }
 
 /** A profile's device and EQ label, as `connect.ts` names a connection for it. */
-function labelOf({ device, engine }: DeviceConnection['profile']): string {
+export function labelOf({ device, engine }: Pick<Profile, 'device' | 'engine'>): string {
 	const name = `${device.brand} ${device.model}`;
 	return engine ? `${name} · ${engine}` : name;
 }

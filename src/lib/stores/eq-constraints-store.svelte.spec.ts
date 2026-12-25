@@ -72,14 +72,6 @@ describe('eqConstraintsStore device preset', () => {
 		expect(eqConstraintsStore.activeId).toBe('default');
 	});
 
-	it('falls back to first preset if the prior id is gone', () => {
-		eqConstraintsStore.setDeviceConstraint(deviceProfile());
-		// Simulate the prior preset disappearing while the device was connected
-		eqConstraintsStore.presets = eqConstraintsStore.presets.filter((p) => p.id !== 'alt');
-		eqConstraintsStore.clearDeviceConstraint();
-		expect(eqConstraintsStore.activeId).toBe('default');
-	});
-
 	it('does not persist the device preset — it is session-scoped, not a user pick', () => {
 		localStorage.removeItem('gt-eq-constraint-active-id');
 		eqConstraintsStore.setDeviceConstraint(deviceProfile());

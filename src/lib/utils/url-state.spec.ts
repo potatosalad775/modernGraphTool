@@ -88,7 +88,6 @@ describe('parseStateParam', () => {
 		expect(parseStateParam('')).toBeNull();
 		expect(parseStateParam('not-a-valid-payload!!')).toBeNull();
 	});
-
 });
 
 describe('parseStateParam shape validation', () => {

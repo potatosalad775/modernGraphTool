@@ -68,6 +68,10 @@ const FRParser = {
 		return parsedChannels;
 	},
 
+	/**
+	 * The variant with `suffix`, or the first one when none is asked for. `''` falls back to the
+	 * first one too: it is also what an item without a suffix, such as a target, carries.
+	 */
 	_findVariant(files: PhoneFileVariant[], suffix: string | undefined): PhoneFileVariant {
 		const variant =
 			files.find((file) => file.suffix === suffix) ?? (suffix ? undefined : files.at(0));
@@ -81,38 +85,38 @@ const FRParser = {
 		metaData: PhoneMetadata | TargetMetadata | undefined,
 		suffix?: string
 	): Promise<FRParseResult> {
-			const variant = this._findVariant((metaData as PhoneMetadata).files, suffix);
+		const variant = this._findVariant((metaData as PhoneMetadata).files, suffix);
 
-			// Sample-set path: fetch every run, and use their mean as the main channels
-			if (variant.sampleFiles?.length) {
-				const { samples, averaged } = await FRParser.getFRSampleData(
-					variant.sampleFiles,
-					variant.sampleLabels
-				);
-				// A run that 404s is tolerated — the average is taken over whatever
-				// loaded. Every run failing is not: `addFRData` relies on the throw to
-				// avoid inserting an item with no curve at all.
-				if (!averaged.L && !averaged.R && !averaged.AVG) {
-					throw new Error(`No sample data could be loaded for: ${variant.fullName}`);
-				}
-				return {
-					...averaged,
-					_samples: samples,
-					...(variant.sampleLabels && { _sampleLabels: variant.sampleLabels }),
-					...(variant.sampleDisplay && { _sampleDisplay: variant.sampleDisplay }),
-					...(variant.sampleDescription && { _sampleDescription: variant.sampleDescription })
-				};
+		// Sample-set path: fetch every run, and use their mean as the main channels
+		if (variant.sampleFiles?.length) {
+			const { samples, averaged } = await FRParser.getFRSampleData(
+				variant.sampleFiles,
+				variant.sampleLabels
+			);
+			// A run that 404s is tolerated — the average is taken over whatever
+			// loaded. Every run failing is not: `addFRData` relies on the throw to
+			// avoid inserting an item with no curve at all.
+			if (!averaged.L && !averaged.R && !averaged.AVG) {
+				throw new Error(`No sample data could be loaded for: ${variant.fullName}`);
 			}
+			return {
+				...averaged,
+				_samples: samples,
+				...(variant.sampleLabels && { _sampleLabels: variant.sampleLabels }),
+				...(variant.sampleDisplay && { _sampleDisplay: variant.sampleDisplay }),
+				...(variant.sampleDescription && { _sampleDescription: variant.sampleDescription })
+			};
+		}
 
-			// Standard path: single L/R pair
-			if (!variant.files) {
-				throw new Error(`Variant has neither sample files nor an L/R pair: ${variant.fullName}`);
-			}
-			const channels = await FRParser.getFRDataFromFile(sourceType, variant.files);
-			if (Object.keys(channels).length === 0) {
-				throw new Error(`No data could be loaded from ${JSON.stringify(variant.files)}`);
-			}
-			return channels;
+		// Standard path: single L/R pair
+		if (!variant.files) {
+			throw new Error(`Variant has neither sample files nor an L/R pair: ${variant.fullName}`);
+		}
+		const channels = await FRParser.getFRDataFromFile(sourceType, variant.files);
+		if (Object.keys(channels).length === 0) {
+			throw new Error(`No data could be loaded from ${JSON.stringify(variant.files)}`);
+		}
+		return channels;
 	},
 
 	/**

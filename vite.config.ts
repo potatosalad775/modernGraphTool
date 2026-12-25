@@ -172,7 +172,7 @@ export default defineConfig({
 					// locale the developer's machine uses and every English-string query
 					// fails on a timeout. See the file for the full story.
 					setupFiles: ['./src/test-setup.client.ts'],
-					include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
+					include: ['src/**/*.svelte.{test,spec}.{js,ts}']
 				}
 			},
 

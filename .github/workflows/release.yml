@@ -18,11 +18,6 @@ on:
         required: false
         type: string
   workflow_call:
-    inputs:
-      version_override:
-        description: 'Version override (defaults to package.json version)'
-        required: false
-        type: string
 
 permissions:
   contents: write

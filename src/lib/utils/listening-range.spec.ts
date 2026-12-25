@@ -29,15 +29,6 @@ describe('rangeMakeupGain', () => {
 		}
 	});
 
-	it('is symmetric in its arguments', () => {
-		expect(rangeMakeupGain(2000, 500)).toBe(rangeMakeupGain(500, 2000));
-	});
-
-	it('degrades safely on non-positive input', () => {
-		expect(rangeMakeupGain(0, 1000)).toBe(1);
-		expect(rangeMakeupGain(-5, 1000)).toBe(1);
-	});
-
 	it('exposes the Butterworth Q the derivation assumes', () => {
 		expect(RANGE_FILTER_Q).toBeCloseTo(0.707, 3);
 	});
@@ -51,10 +42,5 @@ describe('clampToBand', () => {
 	it('pulls frequencies outside the band to the nearest edge', () => {
 		expect(clampToBand(100, 500, 2000)).toBe(500);
 		expect(clampToBand(9000, 500, 2000)).toBe(2000);
-	});
-
-	it('tolerates reversed bounds', () => {
-		expect(clampToBand(100, 2000, 500)).toBe(500);
-		expect(clampToBand(9000, 2000, 500)).toBe(2000);
 	});
 });

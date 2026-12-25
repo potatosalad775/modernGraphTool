@@ -98,6 +98,12 @@ function connect(caps: Partial<PeqCapabilities> = {}) {
 	return device;
 }
 
+/** Connects through the service, as the connect button does. */
+async function connectVia(connection: DeviceConnection) {
+	connectModule.connectHid.mockResolvedValue({ kind: 'connected', connection });
+	await devicePeqService.connect('hid');
+}
+
 /** An edit, then the debounce. */
 async function edit(filters: EQFilter[]) {
 	eqStore.filters = filters;
@@ -106,7 +112,13 @@ async function edit(filters: EQFilter[]) {
 }
 
 // The volume warning has its own specs (volume-warning.svelte.spec.ts); here nothing waits on it.
-beforeEach(() => settingsStore.setVolumeWarning(false));
+beforeEach(() => {
+	settingsStore.setVolumeWarning(false);
+	devicePeqStore.setDisconnected();
+	eqStore.filters = FOUR;
+	eqStore.preamp = -1;
+	flushSync();
+});
 afterEach(() => {
 	settingsStore.setVolumeWarning(true);
 	volumeWarning.reset();
@@ -116,10 +128,6 @@ describe('devicePeqService auto-write', () => {
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 		devicePeqService.setAutoWrite(false);
-		devicePeqStore.setDisconnected();
-		eqStore.filters = FOUR;
-		eqStore.preamp = -1;
-		flushSync();
 	});
 
 	afterEach(() => {
@@ -293,24 +301,12 @@ describe('devicePeqService on a device that can be on no preset', () => {
 		const device = fakeDevice(caps);
 		device.currentSlot.mockResolvedValue(slot);
 		device.eqEnabled.mockResolvedValue(enabled);
-		connectModule.connectHid.mockResolvedValue({
-			kind: 'connected',
-			connection: fakeConnection(device)
-		});
-		await devicePeqService.connect('hid');
+		await connectVia(fakeConnection(device));
 		return device;
 	}
 
-	beforeEach(() => {
-		devicePeqStore.setDisconnected();
-		eqStore.filters = FOUR;
-		eqStore.preamp = -1;
-		flushSync();
-	});
-
 	afterEach(async () => {
 		await devicePeqService.disconnect();
-		devicePeqStore.setDisconnected();
 	});
 
 	it('shows Unsaved EQ, and writes the EQ it plays rather than save over a preset', async () => {
@@ -405,22 +401,8 @@ describe('devicePeqService on a device that can be on no preset', () => {
 });
 
 describe('devicePeqService connecting', () => {
-	/** Connects through the service, as the connect button does. */
-	async function connectVia(connection: DeviceConnection) {
-		connectModule.connectHid.mockResolvedValue({ kind: 'connected', connection });
-		await devicePeqService.connect('hid');
-	}
-
-	beforeEach(() => {
-		devicePeqStore.setDisconnected();
-		eqStore.filters = FOUR;
-		eqStore.preamp = -1;
-		flushSync();
-	});
-
 	afterEach(async () => {
 		await devicePeqService.disconnect();
-		devicePeqStore.setDisconnected();
 	});
 
 	it('asks a device with its own EQ switch whether it is on', async () => {
@@ -601,12 +583,7 @@ describe('devicePeqService connecting', () => {
 });
 
 describe('devicePeqService volume warning', () => {
-	beforeEach(() => {
-		settingsStore.setVolumeWarning(true);
-		devicePeqStore.setDisconnected();
-		eqStore.filters = FOUR;
-		flushSync();
-	});
+	beforeEach(() => settingsStore.setVolumeWarning(true));
 
 	afterEach(() => {
 		devicePeqService.setAutoWrite(false);
@@ -652,12 +629,6 @@ describe('devicePeqService on a device that drives its channels apart', () => {
 	const sounding = (filters: readonly Filter[] | undefined) =>
 		(filters ?? []).filter((x) => x.gain !== 0).map((x) => x.freq);
 
-	/** Connects through the service, as the connect button does. */
-	async function connectVia(connection: DeviceConnection) {
-		connectModule.connectHid.mockResolvedValue({ kind: 'connected', connection });
-		await devicePeqService.connect('hid');
-	}
-
 	/** A device whose EQ has a set per channel and whose bridge can send the right one. */
 	const apartConnection = (device: PeqDevice) => fakeConnection(device, { profile: APART_PROFILE });
 
@@ -665,9 +636,6 @@ describe('devicePeqService on a device that drives its channels apart', () => {
 
 	beforeEach(() => {
 		warning = vi.spyOn(toast, 'warning').mockImplementation(() => '' as never);
-		devicePeqStore.setDisconnected();
-		eqStore.filters = FOUR;
-		eqStore.preamp = -1;
 		eqStore.channelScope = 'L';
 		flushSync();
 	});
@@ -675,7 +643,6 @@ describe('devicePeqService on a device that drives its channels apart', () => {
 	afterEach(async () => {
 		vi.restoreAllMocks();
 		await devicePeqService.disconnect();
-		devicePeqStore.setDisconnected();
 		eqStore.channelScope = 'BOTH';
 	});
 
@@ -876,10 +843,6 @@ describe('devicePeqService auto-write on a device that drives its channels apart
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 		devicePeqService.setAutoWrite(false);
-		devicePeqStore.setDisconnected();
-		eqStore.filters = FOUR;
-		eqStore.preamp = -1;
-		flushSync();
 	});
 
 	afterEach(() => {
@@ -1002,23 +965,9 @@ describe('devicePeqService device settings', () => {
 		};
 	}
 
-	/** Connects through the service, as the connect button does. */
-	async function connectVia(connection: DeviceConnection) {
-		connectModule.connectHid.mockResolvedValue({ kind: 'connected', connection });
-		await devicePeqService.connect('hid');
-	}
-
-	beforeEach(() => {
-		devicePeqStore.setDisconnected();
-		eqStore.filters = FOUR;
-		eqStore.preamp = -1;
-		flushSync();
-	});
-
 	afterEach(async () => {
 		vi.restoreAllMocks();
 		await devicePeqService.disconnect();
-		devicePeqStore.setDisconnected();
 	});
 
 	describe('reading', () => {
@@ -1623,8 +1572,7 @@ describe('devicePeqService with more than one EQ', () => {
 	/** Connects through the service, as the connect button does. */
 	async function connectTwo({ base }: TwoEq, extra: Partial<DeviceConnection> = {}) {
 		const connection = twoConnection(base, extra);
-		connectModule.connectHid.mockResolvedValue({ kind: 'connected', connection });
-		await devicePeqService.connect('hid');
+		await connectVia(connection);
 		return connection;
 	}
 
@@ -1639,16 +1587,11 @@ describe('devicePeqService with more than one EQ', () => {
 	beforeEach(() => {
 		vi.spyOn(console, 'error').mockImplementation(() => {});
 		vi.spyOn(console, 'warn').mockImplementation(() => {});
-		devicePeqStore.setDisconnected();
-		eqStore.filters = FOUR;
-		eqStore.preamp = -1;
-		flushSync();
 	});
 
 	afterEach(async () => {
 		vi.restoreAllMocks();
 		await devicePeqService.disconnect();
-		devicePeqStore.setDisconnected();
 	});
 
 	describe('on connect', () => {
@@ -2169,12 +2112,6 @@ describe('devicePeqService on a device that keeps its presets as a list', () => 
 
 	type Listing = ReturnType<typeof listingDevice>;
 
-	/** Connects through the service, as the connect button does. */
-	async function connectVia(connection: DeviceConnection) {
-		connectModule.connectHid.mockResolvedValue({ kind: 'connected', connection });
-		await devicePeqService.connect('hid');
-	}
-
 	async function connectListing(options: ListingOptions = {}) {
 		const listing = listingDevice(options);
 		await connectVia(fakeConnection(listing.device));
@@ -2190,16 +2127,11 @@ describe('devicePeqService on a device that keeps its presets as a list', () => 
 	beforeEach(() => {
 		error = vi.spyOn(toast, 'error').mockImplementation(() => '' as never);
 		log = vi.spyOn(console, 'error').mockImplementation(() => {});
-		devicePeqStore.setDisconnected();
-		eqStore.filters = FOUR;
-		eqStore.preamp = -1;
-		flushSync();
 	});
 
 	afterEach(async () => {
 		vi.restoreAllMocks();
 		await devicePeqService.disconnect();
-		devicePeqStore.setDisconnected();
 	});
 
 	describe('on connect', () => {
@@ -2745,12 +2677,6 @@ describe('devicePeqService on a device that keeps its presets as a list', () => 
 });
 
 describe('devicePeqService while another operation runs', () => {
-	beforeEach(() => {
-		devicePeqStore.setDisconnected();
-		eqStore.filters = FOUR;
-		eqStore.preamp = -1;
-		flushSync();
-	});
 	afterEach(() => devicePeqStore.setDisconnected());
 
 	it('reads nothing', async () => {

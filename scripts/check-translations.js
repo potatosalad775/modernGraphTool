@@ -22,7 +22,7 @@ import {
 	messageKeys,
 	listLocales
 } from './i18n-shared.js';
-import { pluralCategories, toShorthand, exactMatchSupported } from './i18n-plural.js';
+import { pluralCategories, toShorthand } from './i18n-plural.js';
 
 const write = process.argv.includes('--write');
 
@@ -57,9 +57,7 @@ const pluralHelp = (locale) => {
 		`Whole sentence: "key": { "one": "{count} band", "few": "{count} bands", "other": "..." }`,
 		`  (add "plural": "total" to count another input instead of {count}).`,
 		`Inside a sentence, # is the number: "Read {count, plural, one {# band} other {# bands}}"`,
-		...(exactMatchSupported()
-			? [`An exact number like "=0": "No bands" beats the forms above.`]
-			: []),
+		`An exact number like "=0": "No bands" beats the forms above.`,
 		`Guide: https://potatosalad775.github.io/modernGraphTool/docs/guide-for-developers/i18n/`
 	];
 };

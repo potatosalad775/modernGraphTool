@@ -21,9 +21,6 @@
  * passed through unchanged — it is the escape hatch for ordinals, gender and the like.
  */
 
-import { readFileSync } from 'fs';
-import { join } from 'path';
-
 export const PLURAL_CATEGORIES = ['zero', 'one', 'two', 'few', 'many', 'other'];
 const PLURAL_INPUT_KEY = 'plural';
 const DEFAULT_PLURAL_INPUT = 'count';
@@ -33,9 +30,6 @@ const IDENTIFIER = /^[A-Za-z_]\w*$/;
 const PLACEHOLDER = /\{\s*([A-Za-z_]\w*)\s*\}/g;
 const FRAGMENT_START = /\{\s*([A-Za-z_]\w*)\s*,\s*plural\s*,/g;
 const NESTED_FRAGMENT = /\{\s*[A-Za-z_]\w*\s*,\s*plural\s*,/;
-
-/** Exact-number keys compile to a strict `=== "0"` before Paraglide 2.27.0 and never match. */
-export const EXACT_MATCH_MIN_PARAGLIDE = '2.27.0';
 
 /** Categories Intl.PluralRules can return for `locale` — e.g. uk → one, few, many, other. */
 export const pluralCategories = (locale) =>
@@ -49,28 +43,6 @@ export const isVariant = (value) =>
 	Array.isArray(value) &&
 	value.length > 0 &&
 	value.every((v) => v !== null && typeof v === 'object' && v.match);
-
-const installedParaglideVersion = () => {
-	try {
-		const pkg = join(import.meta.dirname, '..', 'node_modules', '@inlang', 'paraglide-js');
-		return JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf-8')).version;
-	} catch {
-		return undefined;
-	}
-};
-
-const versionAtLeast = (version, min) => {
-	if (!version) return false;
-	const a = version.split('.').map(Number);
-	const b = min.split('.').map(Number);
-	for (let i = 0; i < 3; i++) {
-		if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
-	}
-	return true;
-};
-
-export const exactMatchSupported = () =>
-	versionAtLeast(installedParaglideVersion(), EXACT_MATCH_MIN_PARAGLIDE);
 
 /**
  * Splits a string into literal text and `{name, plural, ...}` fragments. Each fragment is
@@ -209,12 +181,6 @@ export const toVariant = (raw, locale) => {
 		let c = counters.find((x) => x.input === f.input);
 		if (!c) counters.push((c = { input: f.input, exact: new Set(), cats: new Set() }));
 		for (const key of Object.keys(f.options)) (EXACT_KEY.test(key) ? c.exact : c.cats).add(key);
-	}
-	if (counters.some((c) => c.exact.size > 0) && !exactMatchSupported()) {
-		errors.push(
-			`exact numbers (=N) need Paraglide >= ${EXACT_MATCH_MIN_PARAGLIDE} (installed: ${installedParaglideVersion() ?? 'none'})`
-		);
-		return { value: undefined, errors, warnings };
 	}
 
 	// A fragment that lacks the chosen key falls back to the category that number would get,

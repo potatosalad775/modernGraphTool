@@ -73,7 +73,6 @@
 	optional
 	bind:enabled={config.TARGET_CUSTOMIZER_ENABLED}
 >
-	<!-- Customizable Targets -->
 	<div class="ceFieldGroup">
 		<span class="ceLabel">Customizable Targets</span>
 		<StringArrayEditor
@@ -83,13 +82,11 @@
 		/>
 	</div>
 
-	<!-- Filters -->
 	<div class="ceSubSection">
 		<div class="ceSubSectionTitle">Filters</div>
 		<FilterListEditor bind:filters={tc.FILTERS} types={FILTER_TYPES} />
 	</div>
 
-	<!-- Filter Presets -->
 	<div class="ceSubSection">
 		<div class="ceSubSectionTitle">Filter Presets</div>
 		{#each tc.FILTER_PRESET as p, i (i)}
@@ -130,7 +127,6 @@
 		</button>
 	</div>
 
-	<!-- Initial Target Filters -->
 	<div class="ceSubSection">
 		<div class="ceSubSectionTitle">Initial Target Filters</div>
 		{#each tc.INITIAL_TARGET_FILTERS as entry, i (i)}

@@ -69,10 +69,6 @@ export function sampleFillOpacity(): number {
 /**
  * Display set for a legacy `hptfs[]` entry, derived from `HPTF.DEFAULT_DISPLAY`
  * and the entry's own `fillOnly` flag.
- *
- * The old fields map one-to-one: `hptfAvgVisible` was `DEFAULT_DISPLAY !== 'none'`,
- * `hptfFillVisible` was `'fill' | 'fill+curves'`, and per-sample curves were only
- * offered when `fillOnly` was false.
  */
 export function legacyHptfDisplay(fillOnly: boolean): SampleDisplayMode[] {
 	const mode = (getConfigValue('HPTF.DEFAULT_DISPLAY') as string | undefined) ?? 'fill+curves';

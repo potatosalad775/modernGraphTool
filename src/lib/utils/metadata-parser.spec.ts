@@ -137,8 +137,6 @@ describe('MetadataParser', () => {
 		});
 
 		it('returns empty string when suffix array entry is explicitly empty', () => {
-			// Explicit "" is a valid "no suffix" intent — must not fall back to
-			// String(index), which would stringify to "0" and show up as a label.
 			const phone: RawPhoneData = {
 				name: 'Test',
 				file: ['File A', 'File B'],

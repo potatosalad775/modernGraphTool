@@ -1,6 +1,5 @@
 /**
  * Equalizer utility — biquad filter math + AutoEQ algorithm.
- * Ported from legacy src/features/equalizer/util/equalizer.ts
  */
 
 /**

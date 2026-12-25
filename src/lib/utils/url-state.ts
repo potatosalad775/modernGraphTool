@@ -281,8 +281,6 @@ export function hasNonDefaultState(state: URLState, defaultYScale: number): bool
 	if (state.yScale != null && state.yScale !== defaultYScale) return true;
 	if (state.baseline) return true;
 	if (state.yOffsets && Object.keys(state.yOffsets).length > 0) return true;
-	// A sample set that is drawn exactly as the phone book declares carries no
-	// information — only a state the user changed is worth a longer URL.
 	if (state.sampleDisplay && Object.keys(state.sampleDisplay).length > 0) return true;
 	if (state.eq && state.eq.filters.length > 0) return true;
 	return false;

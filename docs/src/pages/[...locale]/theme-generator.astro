@@ -4,13 +4,6 @@ import ThemeGenerator from '../../components/tools/theme-generator/ThemeGenerato
 import { createTranslator, toToolLang } from '../../i18n/tools';
 import '../../styles/tools.css';
 
-/**
- * Both locales are built from this one file. Starlight only localises sidebar
- * entries that point at content-collection slugs, and these tools are Astro
- * pages rather than content — but the Korean landing page links to them
- * relatively (`href="theme-generator/"` from `/ko/`), so `/ko/theme-generator`
- * has to exist. Docusaurus generated it implicitly; here it is explicit.
- */
 export function getStaticPaths() {
 	return [{ params: { locale: undefined } }, { params: { locale: 'ko' } }];
 }

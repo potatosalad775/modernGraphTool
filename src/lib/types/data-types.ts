@@ -14,7 +14,6 @@ export type Channel = 'L' | 'R' | 'AVG';
 /** Every main channel in canonical order: left, right, average. */
 export const CHANNELS = ['L', 'R', 'AVG'] as const satisfies readonly Channel[];
 
-/** Channel data containing frequency response measurements */
 export interface ChannelData {
 	data: FRDataPoint[];
 	metadata: {
@@ -26,7 +25,6 @@ export interface ChannelData {
 	};
 }
 
-/** Raw frequency response data structure from parser */
 export interface ParsedFRData {
 	L?: ChannelData;
 	R?: ChannelData;
@@ -76,14 +74,12 @@ export type SampleDisplayMode = 'avg' | 'curves' | 'fill';
  *  Zero-based to match the keys already present in legacy `?state=` URLs. */
 export type SampleDisplayKey = `sample${number}_${Channel}`;
 
-/** Color scheme for frequency response traces */
 export interface FRColors {
 	L?: string;
 	R?: string;
 	AVG: string;
 }
 
-/** FR data type discriminant */
 export type FRDataType =
 	'phone' | 'target' | 'eq' | 'inserted-phone' | 'inserted-target' | 'inserted-eq';
 
@@ -128,7 +124,6 @@ export interface FRDataObject {
 	_rawData?: RawFRCache;
 }
 
-/** Input metadata for adding FR data */
 export interface FRInputMetadata {
 	dispSuffix?: string;
 	dispChannel?: Channel[];
@@ -312,7 +307,6 @@ export interface PhoneMetadata {
 	extensionData?: unknown;
 }
 
-/** Target metadata structure */
 export interface TargetMetadata {
 	identifier: string;
 	files: { files: string }[];

@@ -26,9 +26,6 @@
 	}
 
 	let { lang }: Props = $props();
-	// `$derived`, not a plain const: the const would capture only the initial
-	// `lang`. Each route passes a fixed locale today, so this never actually
-	// recomputes — but the reactive form is the one that stays correct.
 	let t = $derived(createTranslator(lang));
 
 	// ── State ──────────────────────────────────────────────────────────────────
@@ -289,11 +286,6 @@
 </div>
 
 <style>
-	/*
-	 * Scoped: every class here is used by this component alone. The chrome —
-	 * panels, buttons, inputs — comes from `styles/tools.css` via the shared
-	 * class names, so what is left is only the layout and the hue slider.
-	 */
 	.tgContainer {
 		display: flex;
 		flex-wrap: wrap;

@@ -15,16 +15,6 @@
 
 	const id = $props.id();
 
-	/*
-	 * Which phones are open.
-	 *
-	 * The React version needed a `Set`, two refs and an effect that diffed phone
-	 * ids across renders — one to detect a brand switch and clear the set, one to
-	 * spot newly-added phones and auto-expand them. Neither is needed here:
-	 * adding a phone is a local action, so it expands the one it just created,
-	 * and the parent keys this component on the brand id, so switching brands
-	 * gets a fresh set for free.
-	 */
 	const expandedPhoneIds = new SvelteSet<string>();
 
 	function togglePhone(phoneId: string) {
@@ -50,10 +40,6 @@
 	}
 </script>
 
-<!--
-	Right-column workspace for the currently selected brand. Shows brand fields
-	at the top and a list of collapsible phone accordions below.
--->
 <section class="pbWorkspace">
 	{#if !brand}
 		<p class="pbWorkspaceEmpty">

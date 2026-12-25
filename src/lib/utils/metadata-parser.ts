@@ -25,15 +25,10 @@ import {
 	normalizeDisplayModes
 } from './sample-config.js';
 
-/**
- * Metadata Parser for phone and target data
- * Handles parsing and management of device metadata from phone_book.json and config files
- */
 const MetadataParser = {
 	phoneMetadata: null as BrandMetadata[] | null,
 	targetMetadata: null as TargetManifestEntry[] | null,
 
-	/** Initialize metadata parser and load data */
 	async init(): Promise<void> {
 		this.phoneMetadata ??= await this._fetchBookObject();
 		this.targetMetadata ??= this._fetchTargetObject();
@@ -83,14 +78,12 @@ const MetadataParser = {
 				throw new Error('Phone metadata not loaded');
 			}
 
-			// Find matching phone in transformed metadata
 			for (const brand of this.phoneMetadata) {
 				const phone = brand.phones.find((p) => p.identifier === identifier);
 				if (phone) {
 					return phone;
 				}
 			}
-			// If it fails, try searching fullName
 			return this.searchFRInfoWithFullName(identifier);
 		} else if (sourceType === 'target') {
 			return {
@@ -116,10 +109,8 @@ const MetadataParser = {
 			throw new Error('Phone metadata not loaded');
 		}
 
-		// Search through all brands and phones
 		for (const brand of this.phoneMetadata) {
 			for (const phone of brand.phones) {
-				// Check all file variations
 				for (const file of phone.files) {
 					if (
 						file.fullName.toLowerCase() === inputStr.toLowerCase() ||
@@ -132,7 +123,6 @@ const MetadataParser = {
 						};
 					}
 				}
-				// Check identifier if fullName does not match
 				if (phone.identifier.toLowerCase() === inputStr.toLowerCase()) {
 					return {
 						...phone,
@@ -167,7 +157,6 @@ const MetadataParser = {
 		throw new Error(`No such target data found: ${inputStr}`);
 	},
 
-	/** Fetch phone_book metadata from (phone_book.json). */
 	async _fetchBookObject(): Promise<BrandMetadata[]> {
 		// The three HTML shells preload this same URL (path and fallback) from an inline script,
 		// and this plain fetch() picks that response up. Change the path there too, and keep the
@@ -184,7 +173,6 @@ const MetadataParser = {
 		const out: BrandMetadata[] = [];
 
 		rawData.forEach((brand, brandIdx) => {
-			// Skip entries that aren't plain objects (e.g. null, arrays, primitives).
 			if (typeof brand !== 'object' || brand === null || Array.isArray(brand)) {
 				console.warn(
 					`[modernGraphTool] phone_book.json: brand #${brandIdx} is not an object — skipping.`
@@ -235,7 +223,6 @@ const MetadataParser = {
 		phone: RawBrandData['phones'][number],
 		phoneIdx: number
 	): PhoneMetadata | null {
-		// If phone is a string, it's a single phone
 		if (typeof phone === 'string') {
 			return {
 				brand: brandName,
@@ -252,7 +239,6 @@ const MetadataParser = {
 			};
 		}
 
-		// Skip phone entries that aren't a string or plain object.
 		if (typeof phone !== 'object' || phone === null || Array.isArray(phone)) {
 			console.warn(
 				`[modernGraphTool] phone_book.json: brand "${brandName}" phone #${phoneIdx} is not a string or object — skipping.`
@@ -262,15 +248,9 @@ const MetadataParser = {
 
 		const rowFields = this._phoneRowFields(brandName, phone, phoneIdx);
 
-		// If phone is an object, it has multiple phones
 		const baseName = Array.isArray(phone.name) ? phone.name[0] : phone.name;
 		const identifier = brandName + ' ' + baseName;
 
-		// `variants[]` composes with the terse phone-level form rather than
-		// replacing it, so one phone can declare its plain measurements the way
-		// every CrinGraph-derived tool reads them and still carry sample sets
-		// here. Both paths emit the same PhoneFileVariant[], so nothing
-		// downstream can tell which form was authored.
 		const explicit = Array.isArray(phone.variants) ? phone.variants : null;
 		this._warnMissingFile(brandName, baseName, phone);
 		this._warnInvalidPrefix(brandName, baseName, phone);
@@ -430,7 +410,6 @@ const MetadataParser = {
 		return out.length ? out : undefined;
 	},
 
-	/** Fetch target_manifest metadata from (config.js). */
 	_fetchTargetObject(): TargetManifestEntry[] {
 		return foldTargetManifest(getConfigValue('TARGET_MANIFEST')).map((obj) => {
 			return {
@@ -668,10 +647,6 @@ const MetadataParser = {
 	 * `phone_book.json` and most existing databases only speak this dialect.
 	 * (Cross-site search isn't the reason: the squig.link crawl reads names out of
 	 * a foreign book directly and never comes through here.)
-	 *
-	 * `allowNameFallback` is off when `variants[]` is also present: the name-derived
-	 * variant below exists so a phone with no `file` still has something to load,
-	 * and a phone declaring `variants[]` already does.
 	 */
 	_parseLegacyVariants(
 		brandName: string,
@@ -740,7 +715,6 @@ const MetadataParser = {
 		return [...fileVariants, ...hptfVariants];
 	},
 
-	/** Sample file references from explicit base filenames */
 	_generateExplicitSampleFiles(fileNames: string[]): PhoneFileReference[] {
 		return fileNames.map((f) => ({
 			L: `${f} L.txt`,
@@ -748,7 +722,6 @@ const MetadataParser = {
 		}));
 	},
 
-	/** Generate sample file references for multi-sample measurements */
 	_generateSampleFiles(fileName: string, sampleCount: number): PhoneFileReference[] {
 		return Array.from({ length: sampleCount }, (_, i) => ({
 			L: `${fileName} L${i + 1}.txt`,
@@ -759,7 +732,6 @@ const MetadataParser = {
 		}));
 	},
 
-	/** Get suffix for phone variants */
 	_getSuffix(phone: RawPhoneData | string, index: number | null = null): string {
 		if (typeof phone === 'string') {
 			return '';

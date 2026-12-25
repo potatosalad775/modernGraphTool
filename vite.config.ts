@@ -117,7 +117,6 @@ export default defineConfig({
 				// ~3800 machine-written statements, a third of the total, and dragged the
 				// reported figure well below what the hand-written source actually is.
 				'src/lib/paraglide/**',
-				'src/lib/types/**', // type-only, no runtime statements
 				'src/**/*.{spec,test}.ts',
 				'src/**/*.d.ts',
 				'src/routes/**', // +layout/+page shells; exercised by the AppShell boot tests

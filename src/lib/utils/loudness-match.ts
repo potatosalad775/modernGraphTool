@@ -19,10 +19,6 @@ import { filtersMatch, type EqState } from './eq-snapshot.js';
  * reasonable proxy for music. Because we sample on a log-spaced frequency
  * grid, that 1/f weighting is implicit — sampling uniformly in log f is
  * equivalent to weighting linear-f integration by 1/f.
- *
- * No tunable blend constant. The bypass match is the full computed delta;
- * caller can choose to apply or skip it but we do not artificially under-
- * correct based on curve magnitude.
  */
 
 const N_SAMPLES = 200;

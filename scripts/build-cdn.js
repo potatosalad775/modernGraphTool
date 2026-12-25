@@ -23,7 +23,6 @@ import { fileURLToPath } from 'url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
 
-// Read version from package.json
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf-8'));
 const version = pkg.version;
 
@@ -43,7 +42,6 @@ console.log(`Version:  ${version}`);
 console.log(`CDN Base: ${cdnBase}`);
 console.log(`Output:   ${cdnOutDir}\n`);
 
-// Step 1: Back up existing dist/ if it exists
 const hadDist = existsSync(distDir);
 if (hadDist) {
 	console.log('Backing up existing dist/...');
@@ -52,7 +50,6 @@ if (hadDist) {
 }
 
 try {
-	// Step 2: Run vite build with CDN base URL (outputs to dist/ per SvelteKit config)
 	console.log('Building with CDN asset paths...');
 	execSync(`npx vite build`, {
 		cwd: root,
@@ -60,21 +57,18 @@ try {
 		env: { ...process.env, MGT_CDN_BASE: cdnBase }
 	});
 
-	// Step 3: Move dist/ to dist-cdn/
 	if (existsSync(cdnOutDir)) rmSync(cdnOutDir, { recursive: true });
 	renameSync(distDir, cdnOutDir);
 
 	// boot.json takes its preloads from index.html, so complete that list first.
 	completePreloadsIn(cdnOutDir);
 
-	// Step 4: Generate boot.json
 	console.log('\nGenerating boot.json...');
 	execSync(`node scripts/generate-boot-manifest.js dist-cdn ${version}`, {
 		cwd: root,
 		stdio: 'inherit'
 	});
 
-	// Step 5: Copy cdn-index.html if it exists
 	const cdnIndexSrc = join(root, 'cdn', 'cdn-index.html');
 	if (existsSync(cdnIndexSrc)) {
 		copyFileSync(cdnIndexSrc, join(cdnOutDir, 'cdn-index.html'));
@@ -92,7 +86,6 @@ try {
 	console.log(`\nFor deployment, push dist-cdn/_app/ and dist-cdn/boot.json`);
 	console.log(`to the cdn branch under v${version}/`);
 } finally {
-	// Step 6: Restore original dist/
 	if (hadDist && existsSync(distBackup)) {
 		console.log('\nRestoring original dist/...');
 		if (existsSync(distDir)) rmSync(distDir, { recursive: true });

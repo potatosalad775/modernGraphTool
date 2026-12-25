@@ -55,7 +55,6 @@ export function createTranslator(lang: ToolLang): (source: string) => string {
 	return (source) => dict?.[source] ?? source;
 }
 
-/** Narrows Astro's `currentLocale`, which is `string | undefined`. */
 export function toToolLang(locale: string | undefined): ToolLang {
 	return locale === 'ko' ? 'ko' : 'en';
 }

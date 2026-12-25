@@ -65,8 +65,6 @@ export function normalizeChannels(
 	return result;
 }
 
-// ── Private helpers ────────────────────────────────────────────────────────────
-
 /** Compute the dB offset that normalization would apply, without mutating. */
 function _computeDelta(data: ChannelData, type: string, hzValue: number): number {
 	return type === 'Hz' ? _hzDelta(data, hzValue) : _avgDelta(data);

@@ -379,8 +379,6 @@ describe('FRParser', () => {
 		});
 
 		it('falls back to the unnumbered pair for run 1 when the numbered one 404s', async () => {
-			// The `count` form only: run 1 is the one that can also be named
-			// "Foo L.txt" on a database that started out single-sample.
 			serve({ 'Foo L.txt': 80, 'Foo R.txt': 78 });
 			const result = await FRParser.getFRSampleData([
 				{

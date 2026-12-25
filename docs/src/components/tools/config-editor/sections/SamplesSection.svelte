@@ -33,11 +33,6 @@
 	}
 </script>
 
-<!--
-	`SAMPLES` replaced the old `MULTI_SAMPLE` and `HPTF` sections. `display` is a
-	set rather than an enum, so the control is checkboxes: "averaged curve plus a
-	variance band" was one of the combinations neither old section could express.
--->
 <AccordionSection
 	id="section-samples"
 	title="Sample Sets"

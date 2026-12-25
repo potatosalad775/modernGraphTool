@@ -86,10 +86,6 @@ export function parseV1Extensions(source: string): any[] {
  */
 export function parseCrinGraphConfig(source: string): Record<string, any> {
 	try {
-		// Strip function definitions and DOM-dependent code to avoid ReferenceErrors.
-		// Remove: function watermark(...){...}, function tsvParse(...){...},
-		//         function setLayout(...){...}, setLayout(); calls,
-		//         and everything after "Functions to support config options"
 		let cleaned = source;
 
 		// Remove everything after the "Functions to support" comment (helper code, DOM stuff)
@@ -691,9 +687,6 @@ export function formatKey(key: string): string {
 	return /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(key) ? key : `"${key}"`;
 }
 
-/**
- * Generate a complete v2 config.js string with section comments.
- */
 export function generateV2ConfigString(config: Record<string, any>): string {
 	const sections: string[] = [];
 
@@ -785,7 +778,6 @@ function toAltText(val: any): string {
 	return '';
 }
 
-/** Convert a raw config i18n-capable field to I18nArrayFormState */
 function toI18nArrayState<T>(val: any): I18nArrayFormState<T> {
 	if (isI18nWrapped(val)) {
 		return {
@@ -1202,9 +1194,6 @@ function isOpacity(value: unknown): boolean {
 	return Number.isFinite(n) && n >= 0 && n <= 1;
 }
 
-/**
- * Convert ConfigFormState back to a v2 config.js string.
- */
 export function formStateToConfigString(state: ConfigFormState): string {
 	return generateV2ConfigString(dropOmitted(buildConfig(state), state.OMITTED ?? []));
 }

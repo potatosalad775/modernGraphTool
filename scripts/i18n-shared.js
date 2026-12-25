@@ -1,7 +1,3 @@
-/**
- * Shared helpers for the i18n scripts (check-, apply- and tidy-translations.js).
- */
-
 import { readFileSync, writeFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { format, resolveConfig } from 'prettier';

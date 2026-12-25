@@ -64,8 +64,6 @@ export function parametricExport(
  * ON/OFF and no channel syntax — Wavelet applies it to both ears — so disabled bands and
  * left/right-only bands are left out rather than baked in. So is a band not filled in yet: the
  * curve maths skips it, but a list of only such bands would still export a flat file.
- *
- * Playable and shared. This is {@link isPlayableBand}; the parametric export deliberately is not.
  */
 export function graphicEqBands(filters: EQFilter[]): EQFilter[] {
 	return filters.filter((f) => isPlayableBand(f) && f.channel == null);

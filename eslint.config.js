@@ -447,10 +447,6 @@ export default defineConfig(
 		languageOptions: {
 			parserOptions: {
 				projectService: true,
-				// Anchors `projectService` at the repo root. It belongs under
-				// `parserOptions` — ESLint 10 rejects an unknown key directly on
-				// `languageOptions` and refuses to run at all.
-				tsconfigRootDir: import.meta.dirname,
 				extraFileExtensions: ['.svelte'],
 				parser: ts.parser,
 				svelteConfig

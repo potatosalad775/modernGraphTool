@@ -21,10 +21,6 @@ export interface FRParseResult extends ParsedFRData {
 	_sampleDescription?: string;
 }
 
-/**
- * Frequency Response Parser
- * Handles parsing and processing of frequency response measurement files
- */
 const FRParser = {
 	standardFrequencies: (function () {
 		const frequencies = [20];
@@ -37,9 +33,6 @@ const FRParser = {
 		return frequencies;
 	})(),
 
-	/**
-	 * Get frequency response data in structured array format
-	 */
 	async getFRDataFromFile(
 		sourceType: FRDataType,
 		files: PhoneFileReference | string
@@ -49,7 +42,6 @@ const FRParser = {
 
 		const parsedChannels: ParsedFRData = {};
 
-		// Process each channel
 		await Promise.all(
 			channels.map(async (channel) => {
 				let filename: string;
@@ -69,19 +61,13 @@ const FRParser = {
 			})
 		);
 
-		// Add AVG channel for phone data if both L/R are available
 		if (isPhoneData && parsedChannels.L && parsedChannels.R) {
 			parsedChannels.AVG = this.computeAvgChannel(parsedChannels.L, parsedChannels.R);
 		}
 
-		// Return structure matching input type
 		return parsedChannels;
 	},
 
-	/**
-	 * The variant with `suffix`, or the first one when none is asked for. `''` falls back to the
-	 * first one too: it is also what an item without a suffix, such as a target, carries.
-	 */
 	_findVariant(files: PhoneFileVariant[], suffix: string | undefined): PhoneFileVariant {
 		const variant =
 			files.find((file) => file.suffix === suffix) ?? (suffix ? undefined : files.at(0));
@@ -148,7 +134,6 @@ const FRParser = {
 		sampleFiles: PhoneFileReference[],
 		labels?: string[]
 	): Promise<{ samples: SampleData[]; averaged: ParsedFRData }> {
-		// Fetch all sample files in parallel
 		const samples: SampleData[] = await Promise.all(
 			sampleFiles.map(async (fileRef, index) => {
 				const sample: SampleData = {};
@@ -157,8 +142,6 @@ const FRParser = {
 					this._fetchChannel('phone', fileRef.L),
 					this._fetchChannel('phone', fileRef.R)
 				]);
-				// If the primary pair is missing, try the unnumbered fallback (e.g. "Foo L.txt"
-				// when "Foo L1.txt" doesn't exist). Only sample index 0 carries a fallback.
 				if (!left && !right && fileRef.fallback) {
 					[left, right] = await Promise.all([
 						this._fetchChannel('phone', fileRef.fallback.L),
@@ -171,22 +154,18 @@ const FRParser = {
 			})
 		);
 
-		// Compute averaged channels from samples
 		const averaged: ParsedFRData = {};
 
-		// Average L channels across samples
 		const lSamples = samples.flatMap((s) => (s.L ? [s.L] : []));
 		if (lSamples.length > 0) {
 			averaged.L = this._averageChannelData(lSamples);
 		}
 
-		// Average R channels across samples
 		const rSamples = samples.flatMap((s) => (s.R ? [s.R] : []));
 		if (rSamples.length > 0) {
 			averaged.R = this._averageChannelData(rSamples);
 		}
 
-		// Compute AVG from averaged L and R
 		if (averaged.L && averaged.R) {
 			averaged.AVG = this.computeAvgChannel(averaged.L, averaged.R);
 		}
@@ -218,16 +197,12 @@ const FRParser = {
 		};
 	},
 
-	/**
-	 * Convert raw frequency response text data to structured format
-	 */
 	async parseFRData(rawData: string): Promise<ChannelData> {
 		const lines = rawData
 			.split('\n')
 			.map((line) => line.trim())
 			.filter((line) => line && !line.startsWith('#'));
 
-		// Improved data extraction with header detection
 		const parsed = lines.reduce(
 			(acc, line) => {
 				const parts = line.split(/[\s,]+/).filter((p) => p !== '');
@@ -258,10 +233,8 @@ const FRParser = {
 		);
 
 		if (parsed.data.length !== 0) {
-			// Sort data by frequency
 			parsed.data.sort((a, b) => a[0] - b[0]);
 
-			// Resample to standard frequencies (1/48oct)
 			parsed.data = this._resampleToStandard(parsed.data);
 
 			// Update metadata with standard frequency range
@@ -283,9 +256,6 @@ const FRParser = {
 		return channel.data.length > 0 ? channel : null;
 	},
 
-	/**
-	 * Fetch raw frequency response text data from a file
-	 */
 	async _fetchFRTextData(sourceType: string, fileName: string): Promise<string | null> {
 		const phonePath = getConfigValue('PATH.PHONE_MEASUREMENT') as string;
 		const targetPath = getConfigValue('PATH.TARGET_MEASUREMENT') as string;
@@ -339,15 +309,12 @@ const FRParser = {
 			const index = cursor === rawData.length ? -1 : cursor;
 
 			if (index === -1) {
-				// If beyond last point, return last value
 				const lastPoint = rawData[rawData.length - 1];
 				return [targetFreq, lastPoint[1]] as FRDataPoint;
 			} else if (index === 0) {
-				// If before first point, return first value
 				const firstPoint = rawData[0];
 				return [targetFreq, firstPoint[1]] as FRDataPoint;
 			} else {
-				// Interpolate between points
 				const [freq1, db1] = rawData[index - 1];
 				const [freq2, db2] = rawData[index];
 				const ratio = (targetFreq - freq1) / (freq2 - freq1);
@@ -357,7 +324,6 @@ const FRParser = {
 		});
 	},
 
-	/** Enhanced validation with frequency range checks */
 	_isValidDataPoint(freq: number, db: number): boolean {
 		return (
 			Number.isFinite(freq) &&

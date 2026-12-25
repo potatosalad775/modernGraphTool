@@ -127,12 +127,6 @@ describe('SquiglinkStore', () => {
 	});
 });
 
-// ─────────────────────────────────────────────────────────────────────────
-// Everything below runs against a store instance that believes it is hosted
-// on squig.link, which is the only configuration where the fetch paths do
-// anything at all.
-// ─────────────────────────────────────────────────────────────────────────
-
 /** Fresh instance with the domain guard satisfied via `SQUIGLINK.DEBUG`. */
 function enabledStore(config: Record<string, unknown> = { DEBUG: true }): SquiglinkStore {
 	window.GRAPHTOOL_CONFIG = { SQUIGLINK: config } as never;

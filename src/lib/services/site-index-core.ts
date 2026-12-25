@@ -13,11 +13,6 @@ import type {
 /**
  * Pure half of the site selector: config resolution, index fetching, flattening
  * and grouping. No reactive state — that lives in `site-index.svelte.ts`.
- *
- * The document is the GAA site index: every known graph site and database, with
- * URLs already resolved. It deliberately excludes the device corpus that makes
- * the GraphAggregator index large, so it costs a few KB rather than a few
- * hundred and can be fetched on load.
  */
 
 /** Official GAA index. Used when the operator leaves `SITE_SELECTOR.INDEX_URLS` empty. */
@@ -113,8 +108,6 @@ export async function fetchSiteIndex(urls: string[]): Promise<SiteIndex | null> 
 
 /** Flattens the index into one entry per database, joined to its owning site. */
 export function buildSiteEntries(index: SiteIndex, currentDbId: string | null): SiteIndexEntry[] {
-	// A throwaway lookup, rebuilt whenever the index reloads and never read
-	// outside this function — nothing to make reactive.
 	// The document is someone else's, so each row's fields are type-checked and a
 	// bad row is skipped rather than allowed to throw.
 	const sitesById = new Map<string, { id: string; name: string }>();

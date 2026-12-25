@@ -29,13 +29,9 @@ export interface TargetAdjustment {
 }
 
 /**
- * Filters offered when the operator doesn't specify `TARGET_CUSTOMIZER.FILTERS`.
- *
- * Kept to the four general-purpose controls. More specialized sets — the Harman
- * 2025 MoA filters, say — are a deployment choice rather than a default, and
- * ship in `defaults/config.js`. Setting `FILTERS`
- * replaces this list outright, so an operator adding one filter has to restate
- * the ones they want to keep.
+ * Filters offered without a `TARGET_CUSTOMIZER.FILTERS`, which replaces this list rather than
+ * extending it. Specialized sets (the Harman 2025 MoA filters) ship in `defaults/config.js`
+ * instead.
  */
 const DEFAULT_FILTERS: FilterDef[] = [
 	{ id: 'tilt', name: 'Tilt (dB/oct)', type: 'TILT', freq: 0, q: 0 },
@@ -63,12 +59,10 @@ export function normalizeTargetName(name: string): string {
 }
 
 /**
- * TargetAdjustmentStore — Tilt / Bass / Treble / … slider state for customizable
- * targets, keyed by FR-data UUID.
- *
- * The state lives here, not in `TargetCustomizer.svelte`, because `AppShell` unmounts that panel
- * subtree on every panel switch, and so `DataProvider` can re-apply adjustments after
- * `reSmoothAll()` / `renormalizeAll()` rebuild a target from its raw source.
+ * Tilt / Bass / Treble / … slider state for customizable targets, keyed by FR-data UUID. It lives
+ * here rather than in `TargetCustomizer.svelte` because `AppShell` unmounts a panel on every
+ * switch, and because `DataProvider.reSmoothAll()` rebuilds a target from its raw source and has
+ * to re-apply the adjustment with no customizer mounted.
  */
 class TargetAdjustmentStore {
 	readonly #byUuid = new SvelteMap<string, TargetAdjustment>();

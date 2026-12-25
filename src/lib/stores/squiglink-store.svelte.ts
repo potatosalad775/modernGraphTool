@@ -151,8 +151,6 @@ const OPT_OUT_SITES = new Set([
  * deployment actually being hosted there.
  *
  * Exported for tests only — the app uses the `squiglinkStore` singleton below.
- * The domain guard runs in the constructor, so covering the enabled paths means
- * building an instance after `SQUIGLINK.DEBUG` is in place.
  */
 export class SquiglinkStore {
 	// ── Domain guard ─────────────────────────────────────────────────────────

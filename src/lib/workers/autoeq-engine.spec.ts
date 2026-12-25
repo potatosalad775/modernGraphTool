@@ -1,11 +1,8 @@
 /**
  * The AutoEQ engine, driven against the real wasm module.
  *
- * The module is loaded with `TurboEQ.load()` here rather than through
- * `loadTurboEq`, which fetches a Vite-emitted URL that only exists in a browser. That keeps the
- * mapping — row budget to bands, preset ranges to bounds, a slider grid to a
- * pinned bank — checkable in the fast node project, and leaves
- * `autoeq-client.svelte.spec.ts` to prove the browser path resolves.
+ * The mapping — row budget to bands, preset ranges to bounds, a slider grid to a pinned bank — is
+ * checkable in the fast node project, and `autoeq-client.svelte.spec.ts` proves the browser path.
  *
  * What is asserted is what a wrong mapping would break *silently*: a fit still
  * comes back, it is just fitted to something other than what was asked for.
@@ -110,8 +107,6 @@ describe('buildBanks', () => {
 	});
 
 	it('keeps treble-safe bands at or below 10 kHz and lets exact-match ones past it', () => {
-		// AutoEq's loss sees only the level above 10 kHz, so bands up there
-		// would cancel each other. Exact match scores the shape to the top.
 		const limits = { minFc: 20, maxFc: 16000 };
 		const [safe] = buildBanks(engine, {
 			kind: 'parametric',
@@ -349,8 +344,6 @@ describe('runAutoEq', () => {
 	});
 
 	it('fits the same way in either fit mode once it has fallen back', async () => {
-		// The old engine has one mode, and it is the one exact match reproduces.
-		// Treble-safe is turboEQ's, so without it the request gets what it always got.
 		const unavailable = () => Promise.reject(new Error('no wasm here'));
 		const request = { kind: 'parametric', peaking: 4, shelves: false } as const;
 
@@ -396,9 +389,6 @@ describe('runAutoEq', () => {
 	});
 
 	it('fits no graphic EQ without turboEQ', async () => {
-		// The old engine places bands freely, so its answer would sit off the
-		// preset's sliders. AutoEQ was unavailable in graphic mode before turboEQ,
-		// and without it that is still the answer.
 		const outcome = await runAutoEq(
 			BUMPED,
 			FLAT,

@@ -1,9 +1,8 @@
 /**
  * The AutoEQ worker is a message shim: it unwraps a `run-autoeq` request, hands
  * it to `runAutoEq` and posts one of two replies back. The mapping is covered by
- * `autoeq-engine.spec.ts` and the optimization by `utils/equalizer.spec.ts` —
- * what is asserted here is the protocol, because it is the half
- * `autoeq-client.spec.ts` has to fake.
+ * `autoeq-engine.spec.ts` and the optimization by `utils/equalizer.spec.ts`; what is asserted here
+ * is the protocol.
  *
  * turboEQ is stubbed to fail loading, so every reply here comes from the
  * fallback. That is itself worth pinning — the worker must answer either way —

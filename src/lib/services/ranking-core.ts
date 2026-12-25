@@ -3,17 +3,7 @@
  *
  * Pure logic only; the fetching singleton is `ranking-service.svelte.ts`.
  *
- * Two features share this file, and only the first one is common:
- *
- * 1. **A link out.** `RANKING.URL` (or the deprecated flat `RANKING_URL`) turns
- *    the rank already in `phone_book.json` into a link to wherever the operator
- *    keeps their rankings. No sheet, no fetch, no squigRanking.
- * 2. **Ranks read from a published CSV**, opt-in via `RANKING.CONFIG_URL` (a
- *    squigRanking config) or `RANKING.SOURCE` (any CSV). Only then does
- *    anything here touch the network.
- *
- * With neither configured every function below no-ops and the device list
- * renders exactly what it rendered before ranking existed.
+ * See `RankingConfig` in `data-types.ts`; with neither half configured everything here no-ops.
  */
 
 import { getConfigValue } from '#lib/utils/config.js';
@@ -69,12 +59,8 @@ export interface ResolvedRank {
 	brand: string;
 	model: string;
 	/**
-	 * Anchor the ranking page gives this row.
-	 *
-	 * Built from the sheet's own cells, because the whole point of matching is
-	 * that the two files spell devices differently — an anchor built from the
-	 * phone book's spelling would deep-link to a card that does not exist and
-	 * land the visitor on an unscrolled list.
+	 * Anchor the ranking page gives this row, built from the sheet's own cells: the phone book's
+	 * spelling may name a card that does not exist.
 	 */
 	slug: string;
 }
@@ -272,11 +258,6 @@ function push(map: Map<string, RankIndexEntry[]>, key: string, entry: RankIndexE
 /**
  * Bucket the sheet by brand once, so a lookup scans one brand's models rather
  * than the whole sheet.
- *
- * squigRanking resolves one row at a time and can afford a flat scan; this
- * resolves every device the visitor opens against the same sheet, so the brand
- * bucket is what keeps a 300-row sheet against an 800-device phone book down to
- * a handful of comparisons per lookup.
  */
 export function buildRankIndex(
 	rows: CsvRow[],
@@ -446,10 +427,8 @@ export function readableTextColor(color: string | undefined): string | undefined
 /**
  * How much of the five-star row a score fills, 0-1.
  *
- * A fraction rather than a string of glyphs: no font has a half star, and the
- * emoji star that used to stand in for one is drawn in the emoji font's own
- * size and color. The row is drawn as five outlines with five filled stars
- * clipped to this width, so 4.3 and 4.5 are both exact.
+ * A fraction, not glyphs (no font has a half star): the row is five outlines with five filled
+ * stars clipped to this width.
  */
 export function starFill(score: number): number {
 	return Math.max(0, Math.min(5, score)) / 5;
@@ -458,9 +437,8 @@ export function starFill(score: number): number {
 /**
  * Decide how one rank is drawn.
  *
- * `'auto'` is what keeps every pre-ranking deploy looking identical: with no
- * scale configured a 0-5 number still renders as the star row it always did,
- * and anything else still renders as its own text.
+ * `'auto'`: a badge when the scale lists the value, stars for a bare 0-5 number, its own text
+ * otherwise.
  */
 export function resolveRankDisplay(
 	value: number | string | undefined | null,
@@ -491,7 +469,6 @@ export function resolveRankDisplay(
 	if (mode === 'badge') return asBadge();
 
 	if (entry) return asBadge();
-	// Nothing in the scale describes this value: legacy behavior, unchanged.
 	return isStarScore(numeric) ? asStars() : asText();
 }
 

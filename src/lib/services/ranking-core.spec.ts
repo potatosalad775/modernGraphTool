@@ -216,9 +216,6 @@ describe('readableTextColor', () => {
 		expect(readableTextColor('#ffc107')).toBe('#111');
 	});
 
-	// Pinned because it is where a "better" contrast rule would diverge: this is
-	// the letter preset's top grade, and squigRanking draws it with white text.
-	// The device list has to agree with the ranking page about the same badge.
 	it('matches squigRanking on a mid-tone scale color', () => {
 		expect(readableTextColor('#6c63ff')).toBe('#fff');
 	});

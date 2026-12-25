@@ -50,15 +50,7 @@ export function prewarmAutoEQ(): void {
 /**
  * Fit `source` to `target` off the main thread.
  *
- * `request` is in turboEQ's terms — peaking bands with the shelves outside the
- * count, per-band bounds the fit lands inside, and a graphic EQ as a pinned
- * bank rather than a free fit snapped onto the grid. See `autoeq-engine.ts`.
- *
- * The result says which optimizer produced it. `engine: 'typescript'` means
- * turboEQ failed and the fallback answered, which is a working EQ fitted by a
- * worse algorithm rather than an error. `engine: 'none'` means nothing could
- * fit it — a graphic EQ without turboEQ — and its empty `filters` are not a
- * result to write. `fallback` says whether turboEQ failed to load or refused.
+ * See `AutoEqRequest` and `AutoEqOutcome` in `autoeq-request.ts`.
  */
 export function runAutoEQInWorker(
 	source: [number, number][],

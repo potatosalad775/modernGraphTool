@@ -107,11 +107,7 @@ class PreferenceBoundStore {
 
 	// ── Lifecycle ─────────────────────────────────────────────────────────────
 
-	/**
-	 * Read operator config. Called once from `AppShell.onMount`, alongside the other
-	 * store hydrations — `config.js` is a plain script tag, so config is only
-	 * guaranteed present after mount.
-	 */
+	/** Read the operator's config. Called once from `AppShell.onMount`, with the other stores. */
 	hydrate(): void {
 		if (this.#hydrated) return;
 		this.#hydrated = true;

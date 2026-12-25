@@ -1,7 +1,7 @@
 class AudioSpectrumStore {
 	/** Whether the user wants the spectrum overlay visible */
 	isEnabled = $state(false);
-	/** AnalyserNode reference — set by EqAudioPlayer, read by GraphSpectrumOverlay */
+	/** Set by `audio-player-service`, read by `GraphContainer`, which hands it to the overlay. */
 	analyserNode = $state<AnalyserNode | null>(null);
 }
 

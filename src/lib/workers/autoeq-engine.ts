@@ -21,13 +21,7 @@
  * inside*, not a clamp applied to the answer afterwards, and a graphic EQ is a
  * bank with fc and Q pinned rather than a free fit snapped onto the grid.
  *
- * **Exact match is the default.** AutoEq reads the treble cautiously — smoothed
- * over two octaves, slope-limited, scored on its mean level only above 10 kHz —
- * and its objective also penalizes steep bands, smooths the target a fifth of
- * an octave and pins the level before fitting. That is right for a rig nobody
- * trusts up there and wrong for a user lining the EQ'd curve up against the
- * target on the graph. turboEQ's `fit: 'exact'` turns all of it off; see
- * `FitMode`.
+ * **Exact match is the default**; see `FitMode`.
  *
  * **The fallback fires on any failure, not just a missing module.** The
  * TypeScript engine tolerates input turboEQ rejects outright — a null source
@@ -70,14 +64,10 @@ const TYPE_OF = { peaking: 'PK', low_shelf: 'LSQ', high_shelf: 'HSQ' } as const;
  * means next to the frequency and Q ranges, in CrinGraph and in the fallback.
  * turboEQ's `maxGain` is a different limit: it clips the correction curve the
  * fit aims at, not the result, so the bands together land near that boost and
- * can go a decibel or two past it. It used to be the gain range's maximum,
- * which made one field both a per-band bound and a cap on the preamp.
+ * can go a decibel or two past it.
  *
- * Exact match has no whole-EQ limit, like CrinGraph. Treble-safe keeps AutoEq's
- * own 6 dB aim, part of the caution it exists for. Both hold for a graphic
- * bank too, whose gain range is each slider's travel. The boost either one
- * leaves is headroom the preamp gives back, and `eqCurve` derives that from
- * whatever filters are in the store.
+ * Exact match has no whole-EQ limit. The boost left is headroom the preamp gives back, and
+ * `eqCurve` derives that from whatever filters are in the store.
  */
 function runOptions(request: AutoEqRequest): TurboEQRunOptions {
 	const fit = fitMode(request);

@@ -9,23 +9,16 @@ import {
 } from './eq-bookmark-store.svelte.js';
 
 /**
- * One frozen EQ state at a point in time. The list is independent of the
- * fine-grained command-history undo/redo stack — it's a coarser log meant
- * for the user-visible "History & Compare" UI (commit 11) where two
- * snapshots get nominated as A/B for ghost-trace + live-audio comparison.
- *
- * Snapshots are session-scoped: not persisted to localStorage, cleared
- * when the source phone changes. The 1:1 fineness vs the command stack is
- * intentional — Cmd-Z handles "undo this gain tick", the snapshot list
- * handles "rewind 5 minutes". Bookmarks (`eq-bookmark-store`) are the
- * persistent, named counterpart.
+ * One frozen EQ state for the History & Compare UI: a coarser log than the undo stack (Cmd-Z
+ * undoes one gain tick, this list rewinds minutes). Session-scoped and cleared when the source
+ * phone changes; bookmarks (`eq-bookmark-store`) are the persistent counterpart.
  */
 export interface EqSnapshot {
 	id: string;
 	timestamp: number;
 	filters: EQFilter[];
 	preamp: number;
-	/** Brief human-readable line shown in the list (e.g. "5 PK bands, preamp -2.4 dB"). */
+	/** Brief human-readable line shown in the list (e.g. "PK 3.2k Hz -4.0 dB +4, preamp -2.4 dB"). */
 	summary: string;
 }
 

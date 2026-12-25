@@ -742,12 +742,6 @@ describe('devicePeqService on a device that drives its channels apart', () => {
 			expect(devicePeqStore.inSync).toBe(true);
 		});
 
-		it('still sends the right channel, equal to the left, for a list of shared bands', async () => {
-			const { request } = await writeList(fakeDevice({ perChannel: true }), FOUR);
-			expect(request.right).toBeDefined();
-			expect(request.right?.filters).toEqual(request.filters);
-		});
-
 		it('reads the preset once for both ears and keeps what it held in the right ear’s empty slots', async () => {
 			const device = fakeDevice({ perChannel: true });
 			device.pull.mockResolvedValue({

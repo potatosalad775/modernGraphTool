@@ -388,6 +388,27 @@ describe('EqHistoryAndCompare', () => {
 			await expect.element(button(m.eq_history_menu_title({ name: 'Treble tame' }))).toHaveFocus();
 		});
 
+		it('renames inline: leaving the field saves and leaves the focus where it went', async () => {
+			eqBookmarkStore.items = [makeBookmark()];
+			await render(EqHistoryAndCompare);
+			await openBookmarks();
+			const elsewhere = document.createElement('input');
+			document.body.append(elsewhere);
+
+			try {
+				const field = await startRename('Bass-light v2');
+				await field.fill('Treble tame');
+				elsewhere.focus();
+
+				await expect
+					.element(button(m.eq_history_menu_title({ name: 'Treble tame' })))
+					.toBeInTheDocument();
+				expect(document.activeElement).toBe(elsewhere);
+			} finally {
+				elsewhere.remove();
+			}
+		});
+
 		it('renames inline: the field opts out of text correction', async () => {
 			eqBookmarkStore.items = [makeBookmark()];
 			await render(EqHistoryAndCompare);

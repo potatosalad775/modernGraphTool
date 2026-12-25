@@ -126,12 +126,17 @@
 		renamingId = bookmark.id;
 	}
 
-	/** Save (or, with `save` false, drop) the edit and hand focus back to the row's menu. */
-	async function endRename(save: boolean) {
-		const id = renamingId;
-		if (id === null) return;
-		if (save) eqBookmarkStore.rename(id, renameValue);
+	/** Save (or, with `save` false, drop) the edit. */
+	function endRename(save: boolean) {
+		if (renamingId === null) return;
+		if (save) eqBookmarkStore.rename(renamingId, renameValue);
 		renamingId = null;
+	}
+
+	/** End the edit from the field itself, which then goes: hand focus back to the row's menu. */
+	async function endRenameByKey(save: boolean) {
+		const id = renamingId;
+		endRename(save);
 		await tick();
 		document.querySelector<HTMLElement>(`[data-entry-menu="${id}"]`)?.focus();
 	}
@@ -140,12 +145,12 @@
 		if (isImeComposing(e)) return;
 		if (e.key === 'Enter') {
 			e.preventDefault();
-			void endRename(true);
+			void endRenameByKey(true);
 		} else if (e.key === 'Escape') {
 			// Escape restores the previous name, like the number fields in EqFilterCard.
 			e.preventDefault();
 			e.stopPropagation();
-			void endRename(false);
+			void endRenameByKey(false);
 		}
 	}
 

@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { hexToOklch, oklchToHex } from '../../../utils/oklch';
+	import { hexToOklch, oklchToHex, type OklchColor } from '../../../utils/oklch';
+	import { numberField } from './number-field';
 
 	interface Props {
 		label: string;
@@ -17,18 +18,18 @@
 	 * express at all, which is the one that matters for a tool whose whole
 	 * output is an OKLCH palette.
 	 *
-	 * L/C/H are derived from the hex rather than held alongside it, so there is
-	 * a single source of truth and no way for the two to disagree. The round
-	 * trip through 8-bit hex costs well under a step of either field, and each
-	 * edit re-derives, so it cannot accumulate.
+	 * The hex is the colour. L/C/H are read back from it, except after an edit to
+	 * one of them: a hex cannot carry the hue of black, nor the chroma that gamut
+	 * mapping cut, and typing `0.65` passes through `0`. So the edited triple is
+	 * kept for as long as the hex is still the one it produced.
 	 */
-	let lch = $derived(hexToOklch(value));
+	let edited = $state.raw<{ hex: string; lch: OklchColor } | null>(null);
+	let lch = $derived(edited?.hex === value ? edited.lch : hexToOklch(value));
 
-	function setChannel(channel: 'l' | 'c' | 'h', raw: number) {
-		if (Number.isNaN(raw)) return;
-		const limits = { l: [0, 1], c: [0, 0.4], h: [0, 360] } as const;
-		const [min, max] = limits[channel];
-		value = oklchToHex({ ...lch, [channel]: Math.max(min, Math.min(max, raw)) });
+	function setChannel(channel: keyof OklchColor, next: number) {
+		const triple = { ...lch, [channel]: next };
+		edited = { hex: oklchToHex(triple), lch: triple };
+		value = edited.hex;
 	}
 
 	/** `<input type="color">` rejects anything but `#rrggbb`, so guard the text field. */
@@ -67,11 +68,13 @@
 			<input
 				id="{id}-l"
 				type="number"
-				min="0"
-				max="1"
 				step="0.01"
-				value={lch.l.toFixed(3)}
-				oninput={(e) => setChannel('l', e.currentTarget.valueAsNumber)}
+				{...numberField(
+					() => lch.l.toFixed(3),
+					0,
+					1,
+					(v) => setChannel('l', v)
+				)}
 			/>
 		</span>
 		<span class="tgLchField">
@@ -79,11 +82,13 @@
 			<input
 				id="{id}-c"
 				type="number"
-				min="0"
-				max="0.4"
 				step="0.005"
-				value={lch.c.toFixed(3)}
-				oninput={(e) => setChannel('c', e.currentTarget.valueAsNumber)}
+				{...numberField(
+					() => lch.c.toFixed(3),
+					0,
+					0.4,
+					(v) => setChannel('c', v)
+				)}
 			/>
 		</span>
 		<span class="tgLchField">
@@ -91,11 +96,13 @@
 			<input
 				id="{id}-h"
 				type="number"
-				min="0"
-				max="360"
 				step="1"
-				value={lch.h.toFixed(1)}
-				oninput={(e) => setChannel('h', e.currentTarget.valueAsNumber)}
+				{...numberField(
+					() => lch.h.toFixed(1),
+					0,
+					360,
+					(v) => setChannel('h', v)
+				)}
 			/>
 		</span>
 	</div>

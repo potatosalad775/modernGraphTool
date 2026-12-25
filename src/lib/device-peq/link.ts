@@ -10,13 +10,7 @@
  *
  * Only types come from `peq-link`, so nothing here pulls the client into the boot bundle.
  */
-import {
-	resolveSlot,
-	validateProfile,
-	type Control,
-	type Filter,
-	type Profile
-} from '@potatosalad775/eqcaps-core';
+import { type Control, type Filter, type Profile } from '@potatosalad775/eqcaps-core';
 import type {
 	Channel,
 	CommandArgs,
@@ -30,7 +24,7 @@ import type {
 	PlanChange as LinkPlanChange
 } from 'peq-link/client';
 import type { EqChannel } from '#lib/utils/eq-channel.js';
-import { fromCapsFilter, toCapsFilter } from '#lib/utils/eq-constraint.js';
+import { acceptProfile, fromCapsFilter, toCapsFilter } from '#lib/utils/eq-constraint.js';
 import { usesGain, type EQFilter } from '#lib/utils/equalizer.js';
 import { isRecord } from '#lib/utils/type-guards.js';
 import type { ListedEq } from './device-eqs.js';
@@ -346,27 +340,6 @@ export class LinkPeqDevice implements PeqDevice {
 }
 
 // ── What uniPEQ says about its device ───────────────────────────────────────
-
-/** Codes that mean the profile can't be used to fit or check a band at all. */
-const BROKEN = /^(schema|domain-|bands-|band-index-|slot-incomplete|dependency-cycle|variant-)/;
-
-/**
- * The profile, or null when it isn't one eqcaps can use. It arrives over the wire, and a profile
- * that throws in `resolveSlot` would break every band card while the link lasts.
- */
-export function acceptProfile(value: unknown): Profile | null {
-	if (!isRecord(value) || !isRecord(value.band)) return null;
-	const count = value.bandCount;
-	if (count !== null && !(Number.isInteger(count) && (count as number) >= 0)) return null;
-	const profile = value as unknown as Profile;
-	try {
-		if (validateProfile(profile).some((issue) => BROKEN.test(issue.code))) return null;
-		resolveSlot(profile, 0);
-	} catch {
-		return null;
-	}
-	return profile;
-}
 
 /** `items` with only the first of each `key`: the rows that show them are keyed by it. */
 function firstOfEach<T>(items: T[], key: (item: T) => unknown): T[] {

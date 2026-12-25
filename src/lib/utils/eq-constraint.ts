@@ -6,6 +6,7 @@ import {
 	project,
 	resolveSlot,
 	validateList,
+	validateProfile,
 	type Domain,
 	type EffectiveSlot,
 	type Filter,
@@ -19,6 +20,7 @@ import {
 	indexedEffectiveFilters,
 	trimToBandsPerOutput
 } from './eq-channel.js';
+import { isRecord } from './type-guards.js';
 
 /**
  * Pure helpers between the app's `EQFilter` list and an eqcaps `Profile`.
@@ -432,4 +434,27 @@ function foldOntoGraphicBands(filters: EQFilter[], profile: Profile): EQFilter[]
 			slot
 		);
 	});
+}
+
+/** `validateProfile` codes that mean a profile can't be used to fit or check a band at all. */
+const BROKEN_PROFILE =
+	/^(schema|domain-|bands-|band-index-|slot-incomplete|dependency-cycle|variant-)/;
+
+/**
+ * The profile, or null when it isn't one eqcaps can use. It arrives over the wire, or back from
+ * localStorage, which every app on the origin shares and which can hold anything. A profile that
+ * throws in `resolveSlot` would break every band card.
+ */
+export function acceptProfile(value: unknown): Profile | null {
+	if (!isRecord(value) || !isRecord(value.band)) return null;
+	const count = value.bandCount;
+	if (count !== null && !(Number.isInteger(count) && (count as number) >= 0)) return null;
+	const profile = value as unknown as Profile;
+	try {
+		if (validateProfile(profile).some((issue) => BROKEN_PROFILE.test(issue.code))) return null;
+		resolveSlot(profile, 0);
+	} catch {
+		return null;
+	}
+	return profile;
 }

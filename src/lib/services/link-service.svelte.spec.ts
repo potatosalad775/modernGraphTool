@@ -993,13 +993,19 @@ describe('linkService', () => {
 			expect(host.command).toHaveBeenLastCalledWith('preset-delete', { slot: 2 });
 		});
 
-		it('a preset create: uniPEQ names it after a busy: null', async () => {
+		it.each([
+			// uniPEQ names a new preset itself, and its status says `busy: null` while it does.
+			['a preset create', 'preset', 'isSwitching', () => devicePeqService.createPreset()],
+			['a setting', 'control', 'isSettingControl', () => devicePeqService.setControl('feed', 1)],
+			// The panel disables the Device EQ picker while busy.
+			['a Device EQ pick', 'switch', 'isSwitching', () => devicePeqService.choose('p2')]
+		] as const)('stays busy until uniPEQ answers %s', async (_, busy, flag, press) => {
 			await withPresets();
 			const answer = host.hold();
-			const first = devicePeqService.createPreset();
-			busyThenIdle('preset');
-			expect(devicePeqStore.isSwitching).toBe(true);
-			await devicePeqService.createPreset();
+			const first = press();
+			busyThenIdle(busy);
+			expect(devicePeqStore[flag]).toBe(true);
+			await press();
 			expect(host.command).toHaveBeenCalledOnce();
 
 			answer();
@@ -1023,34 +1029,6 @@ describe('linkService', () => {
 			expect(devicePeqStore.isSwitching).toBe(true);
 			await devicePeqService.selectEq('spk');
 			expect(host.command).toHaveBeenCalledOnce();
-
-			answer();
-			await first;
-			expect(devicePeqStore.isBusy).toBe(false);
-		});
-
-		it('a setting', async () => {
-			await withPresets();
-			const answer = host.hold();
-			const first = devicePeqService.setControl('feed', 1);
-			busyThenIdle('control');
-			expect(devicePeqStore.isSettingControl).toBe(true);
-			await devicePeqService.setControl('feed', 1);
-			expect(host.command).toHaveBeenCalledOnce();
-
-			answer();
-			await first;
-			expect(devicePeqStore.isBusy).toBe(false);
-		});
-
-		it('a Device EQ pick, which the panel disables while busy', async () => {
-			await withPresets();
-			const answer = host.hold();
-			const first = devicePeqService.choose('p2');
-			busyThenIdle('switch');
-			expect(host.command).toHaveBeenCalledExactlyOnceWith('switch', { value: 'p2' });
-			expect(devicePeqStore.isSwitching).toBe(true);
-			expect(devicePeqStore.isBusy).toBe(true);
 
 			answer();
 			await first;

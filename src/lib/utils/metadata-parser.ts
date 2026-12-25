@@ -93,11 +93,10 @@ const MetadataParser = {
 
 		for (const obj of this.targetMetadata) {
 			for (const file of obj.files) {
-				const normalizedFile = file.includes(' Target') ? file : `${file} Target`;
-				if (normalizedInput === normalizedFile) {
+				if (normalizedInput === file) {
 					return {
-						identifier: normalizedFile,
-						files: [{ files: `${normalizedFile}.txt` }]
+						identifier: file,
+						files: [{ files: `${file}.txt` }]
 					};
 				}
 			}

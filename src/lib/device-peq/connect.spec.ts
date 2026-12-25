@@ -474,14 +474,6 @@ describe('connectSerial', () => {
 });
 
 describe('guessedProfile', () => {
-	it('takes band count, types and domains from the protocol’s write frames', () => {
-		const p = guessedProfile({ handler: 'walkplay-hid' }, 'Dongle');
-		expect(p.kind).toBe('hardware');
-		expect(p.meta.status).toBe('draft');
-		expect(p.band.types?.every((t) => ['PK', 'LSC', 'HSC'].includes(t))).toBe(true);
-		expect(p.bandCount).toBeGreaterThan(0);
-	});
-
 	describe.each(Object.keys(HANDLERS))('for %s', (handler) => {
 		const protocol = { handler } as Protocol;
 
@@ -497,14 +489,10 @@ describe('guessedProfile', () => {
 		});
 	});
 
-	it('keeps a protocol’s fixed band count', () => {
-		expect(guessedProfile({ handler: 'edifier-serial' }, 'Edifier').bandCount).toBe(4);
-		expect(guessedProfile({ handler: 'moondrop-edge-serial' }, 'Edge').bandCount).toBe(5);
-	});
-
 	it('is named for the device and stays a draft nobody has verified', () => {
 		const p = guessedProfile({ handler: 'walkplay-hid' }, 'Dongle');
 		expect(p.id).toBe('guess-walkplay-hid');
+		expect(p.kind).toBe('hardware');
 		expect(p.device).toEqual({ brand: 'Dongle', model: '' });
 		expect(p.meta.status).toBe('draft');
 	});

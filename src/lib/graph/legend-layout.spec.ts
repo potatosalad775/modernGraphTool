@@ -270,21 +270,6 @@ describe('layoutPill', () => {
 		expect(laid(pill('Sennheiser HD 600')).texts[0].tail).toBeUndefined();
 	});
 
-	it('measures a name with its variant, and apart from the same words in one weight', () => {
-		const split = pillProbes(pill('Demo Sample Sets', { variant: 'Pad Positions' }), options());
-		const whole = pillProbes(pill('Demo Sample Sets Pad Positions'), options());
-		expect(split.name).toMatchObject({
-			text: 'Demo Sample Sets',
-			weight: '650',
-			tail: { text: `${VARIANT_GAP}Pad Positions`, weight: '400' }
-		});
-		expect(split.name.cap).toBe(whole.name.cap);
-		expect(probeKey(split.name)).not.toBe(probeKey(whole.name));
-		expect(probeKey(split.name)).not.toBe(
-			probeKey(pillProbes(pill('Demo Sample Sets', { variant: 'Pad' }), options()).name)
-		);
-	});
-
 	it('cuts the variant before the name, and drops it when the name itself is cut', () => {
 		const cutAt =
 			(kept: number) =>
@@ -605,9 +590,12 @@ describe('layoutPill', () => {
 			probe,
 			{ ...probe, size: 12 },
 			{ ...probe, weight: '650' },
-			{ ...probe, cap: null }
+			{ ...probe, cap: null },
+			{ ...probe, text: 'Left Pad' },
+			{ ...probe, tail: { text: ' Pad', weight: '400' } },
+			{ ...probe, tail: { text: ' Stock', weight: '400' } }
 		];
-		expect(new Set(keys.map(probeKey)).size).toBe(4);
+		expect(new Set(keys.map(probeKey)).size).toBe(keys.length);
 	});
 });
 

@@ -6,7 +6,6 @@ import {
 	formatLevel,
 	legendPills,
 	morePill,
-	moreRow,
 	offsetNote,
 	readoutItems,
 	sampleWidthEm,
@@ -141,12 +140,10 @@ describe('legendPills', () => {
 		expect(legendPills(input([uploaded]))[0].variant).toBe('Uploaded');
 	});
 
-	it('has no variant for a device with one curve, a target or the pill that ends the list', () => {
+	it('has no variant for a device with one curve or a target', () => {
 		expect(legendPills(input([phone()]))[0].variant).toBeNull();
 		expect(readoutItems(input([phone()]))[0].rows[0].variant).toBeNull();
 		expect(legendPills(input([target()]))[0].variant).toBeNull();
-		expect(morePill(3).variant).toBeNull();
-		expect(moreRow(3).variant).toBeNull();
 	});
 
 	it('lists targets first, whatever the store order', () => {

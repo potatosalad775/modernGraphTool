@@ -142,8 +142,8 @@ describe('planPush', () => {
 	});
 
 	it('does not count a band that was flat to begin with as dropped', () => {
-		const plan = planPush([pk(1000, 0), pk(2000, 3)], -3, FIVE_BAND, WRITES_PREAMP);
-		expect(plan.changes.filter((c) => c.kind === 'dropped')).toEqual([]);
+		const filters = [0, 1, 2, 3, 4, 5].map((g, i) => pk(100 * 2 ** i, g));
+		expect(planPush(filters, -5, FIVE_BAND, WRITES_PREAMP).changes).toEqual([]);
 	});
 });
 
@@ -444,12 +444,6 @@ describe('planPush where one filter set drives both ears', () => {
 		expect(plan.right).toBeUndefined();
 		expect(plan.skippedChannel).toBe(2);
 		expect(written(plan.filters)).toEqual([1000]);
-	});
-
-	it('takes a bridge that does not say as unable', () => {
-		const plan = planPush(mixed, -3, TWO_EARS, WRITES_PREAMP);
-		expect(plan.right).toBeUndefined();
-		expect(plan.skippedChannel).toBe(2);
 	});
 
 	it('uses a Layout’s left bands as the hints, and ignores its right', () => {

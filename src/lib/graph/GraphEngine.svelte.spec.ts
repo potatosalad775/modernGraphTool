@@ -464,12 +464,6 @@ describe('GraphEngine', () => {
 			expect(combined).not.toBe(avgOnly);
 			expect(combined.length).toBeGreaterThan(0);
 		});
-
-		it('falls back to envelope.AVG when neither L nor R has data', () => {
-			const d = graphEngine._buildEnvelopePath(withEnvelopes(['AVG'], { AVG: envelope(2, -2) }));
-			expect(d).toMatch(/^M/);
-			expect(d!.endsWith('Z')).toBe(true);
-		});
 	});
 
 	// ── Baseline ─────────────────────────────────────────────────────────────

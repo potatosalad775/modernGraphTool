@@ -140,9 +140,8 @@ export function isTransparentColor(value: string): boolean {
 }
 
 /**
- * Fills painted behind the exported graph, bottom first. Always pure white, as before, so a
- * theme without a `--color-graph-bg` exports exactly what it did; a light theme that sets one
- * paints it on top of the white, so a translucent value cannot leave holes in the PNG.
+ * Fills painted behind the exported graph, bottom first: white, then the theme's own
+ * `--color-graph-bg`, so a translucent one leaves no holes in the PNG.
  */
 export function exportBackgroundFills(vars: Record<string, string>): string[] {
 	const bg = vars['--color-graph-bg'];

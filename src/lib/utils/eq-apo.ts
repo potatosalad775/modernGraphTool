@@ -18,10 +18,6 @@ import { hasPerChannelFilters } from './eq-channel.js';
  * We only model the three cases a headphone EQ needs — both ears, left, right —
  * and treat anything else as both, since a config written for a surround layout
  * still describes filters a user meant to hear.
- *
- * Lives here rather than inside `EqFilterList.svelte` so it is testable: this is
- * the one place in the EQ path where a user's file meets our data model, and it
- * had no coverage at all while it sat in the component.
  */
 
 /** Internal names differ from APO's shelf spelling. */
@@ -194,20 +190,10 @@ export function parseApoConfig(text: string): { filters: EQFilter[]; skipped: nu
 /**
  * Emit an Equalizer APO parametric config.
  *
- * Bands are grouped into shared / left / right sections. **With no per-channel
- * bands, no `Channel:` line is written at all** — an ordinary EQ exports exactly
- * as it did before per-channel EQ existed, so operators diffing exports or
- * feeding them to other software see no change.
- *
- * The one deliberate difference from the old exporter: a disabled band is now
- * written `OFF` instead of `ON`. Exporting a band the user had switched off as
- * an active filter was a bug — the file did not describe the EQ on screen — and
- * it is what lets a config round-trip through `parseApoConfig` intact.
- *
- * `Filter N:` is numbered sequentially across the whole file. APO scopes a
- * filter's index to its channel, so restarting per section would be legal, but
- * one global sequence can never collide and reads the way hand-written configs
- * do.
+ * Bands go in shared / left / right sections. With no per-channel bands no `Channel:` line is
+ * written, so other software reads a plain config. A disabled band is written `OFF`, so a config
+ * round-trips through `parseApoConfig`. `Filter N:` runs on across sections, so numbers never
+ * collide.
  */
 export function formatApoFilters(filters: EQFilter[], preamp: number): string {
 	const valid = filters.filter(

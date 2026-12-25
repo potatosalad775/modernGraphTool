@@ -219,10 +219,6 @@ describe('FRParser', () => {
 	});
 
 	// ── Sample sets ─────────────────────────────────────────────────────────
-	//
-	// One fetch path now serves both filename conventions. The numbered form's
-	// unnumbered fallback and the explicit form's labels are both parameters of
-	// the same function rather than two near-identical copies of it.
 
 	describe('getFRSampleData', () => {
 		const realFetch = globalThis.fetch;

@@ -1,12 +1,4 @@
-/**
- * Type definitions for squig.link integration data structures.
- *
- * The site registry (`squigsites.json`) and per-site phone-book types that used
- * to live here are gone: the site selector reads the GAA site index instead
- * (`site-index-types.ts`), and cross-site search reads the GraphAggregator index
- * (`aggregate-index-types.ts`). What remains is the squig.link-only commercial
- * integration.
- */
+/** squig.link commercial integration: shop links and sponsors. */
 
 // ── Shop Links (from shoplinks.json) ─────────────────────────────────────────
 

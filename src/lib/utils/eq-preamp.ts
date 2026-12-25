@@ -19,16 +19,12 @@ const PREAMP_GRID = Array.from({ length: 480 }, (_, i) => 20 * Math.pow(1000, i 
 export function derivePreamp(filters: EQFilter[], ear?: EqChannel): number {
 	const enabled = filters.filter(isPlayableBand);
 	if (!enabled.length) return 0;
-	// Every band's own centre is sampled too: a narrow boost peaks there, and
-	// a grid that straddles it under-reads the peak — by up to 0.9 dB at Q 6
-	// on the 100-point grid this used to be, which clipped by exactly that.
+	// Every band's own centre is sampled too: a narrow boost peaks there, and a grid that straddles
+	// it under-reads the peak.
 	const freqs = [...PREAMP_GRID, ...enabled.map((f) => f.freq)];
 	const baseFR: [number, number][] = freqs.map((f) => [f, 0]);
 	const eq = new Equalizer();
-	// One global preamp, sized for the ear that needs the most headroom.
-	// Taking the worst case is what keeps the louder channel from clipping;
-	// with no per-channel bands both sides compute the same number, so this
-	// is the old value exactly.
+	// One global preamp, sized for the ear that needs the most headroom, so the louder one cannot clip.
 	const perEar = (ear ? [ear] : (['L', 'R'] as const)).map((ch) =>
 		eq.calculatePreamp(baseFR, effectiveFilters(enabled, ch))
 	);

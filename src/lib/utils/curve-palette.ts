@@ -1,14 +1,7 @@
 /**
- * Curve color palette utilities.
- *
- * Picks the next color for a graph curve in two tiers:
- *  1. A curated palette (operator-configured or Okabe-Ito default).
- *  2. OKLCH golden-angle generation with farthest-point sampling against
- *     all already-used colors.
- *
- * All public output is an `oklch(L C H)` string. Inputs may be hex, oklch, hsl,
- * or rgb — anything that resolves through the browser is normalized to OKLCH
- * via a sRGB → OKLab pipeline (Björn Ottosson's reference math).
+ * Curve colors: conversion between notations, run shades, the "Random" pick and the color a new
+ * curve gets. Colors are read in any notation the browser resolves (hex, oklch, hsl, rgb) and
+ * converted with Björn Ottosson's sRGB ↔ OKLab math.
  */
 
 const OKABE_ITO_HEX = [
@@ -349,9 +342,8 @@ const CURVE_GEN_STEPS: [number, number][] = [
 const TARGET_SHADE_C = 0.07;
 
 /**
- * The shades targets take in order. The first is the neutral grey every target used to share,
- * so a graph with one target looks as it did. Lightness stays readable on both themes, and
- * every pair is further apart than {@link TARGET_DEDUP_THRESHOLD}.
+ * The shades targets take in order, the neutral grey first. Lightness stays readable on both
+ * themes, and every pair is further apart than {@link TARGET_DEDUP_THRESHOLD}.
  */
 const TARGET_SHADES: Oklch[] = [
 	[0.65, 0, 0],

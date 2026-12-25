@@ -302,8 +302,7 @@ const MetadataParser = {
 	/**
 	 * A display scalar (`reviewScore`, `price`): a non-empty string or a finite,
 	 * non-zero number survives, anything else (object, array, boolean, NaN, null)
-	 * is dropped. Empty / zero stay dropped, as they were when this was a plain
-	 * truthiness check.
+	 * is dropped.
 	 */
 	_parseScalar(raw: unknown): string | number | null {
 		if (typeof raw === 'string') return raw.trim() ? raw : null;
@@ -525,9 +524,7 @@ const MetadataParser = {
 	 * The suffix is how a variant is addressed — `fr-parser` looks it up by suffix and
 	 * the variant picker keys its rows on it — and a repeat is easy to author: `file[]`
 	 * with no `suffix` or `prefix` leaves every entry at `""`, as does a `variants[]`
-	 * list without suffixes. A repeat used to crash the picker and was unloadable
-	 * anyway, so renaming it breaks nothing that worked: the first keeps its suffix,
-	 * later ones get a counter (`"2"`, `"Foam 2"`).
+	 * list without suffixes. The first keeps its suffix, later ones get a counter (`"2"`, `"Foam 2"`).
 	 *
 	 * The counter is the address, not always what the UI shows. A repeat whose note
 	 * (`variantNote`) tells it apart keeps its suffix as `label`, and reads as
@@ -593,8 +590,6 @@ const MetadataParser = {
 	 *
 	 * Read permanently, not just for migration — operators hand-author
 	 * `phone_book.json` and most existing databases only speak this dialect.
-	 * (Cross-site search isn't the reason: the squig.link crawl reads names out of
-	 * a foreign book directly and never comes through here.)
 	 */
 	_parseLegacyVariants(
 		brandName: string,

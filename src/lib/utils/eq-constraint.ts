@@ -295,8 +295,8 @@ export function filterViolations(filters: EQFilter[], profile: Profile): FilterV
 	return out;
 }
 
-/** A violation-free band list. */
-export function hasViolations(violations: FilterViolation[]): boolean {
+/** Whether any band breaks the profile. */
+function hasViolations(violations: FilterViolation[]): boolean {
 	return violations.some((v) => v.type || v.freq || v.q || v.gain);
 }
 

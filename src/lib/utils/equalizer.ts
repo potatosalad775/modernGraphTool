@@ -1,6 +1,4 @@
-/**
- * Equalizer utility — biquad filter math + AutoEQ algorithm.
- */
+/** Equalizer utility: biquad filter math and the AutoEQ algorithm. */
 
 /**
  * eqcaps' filter types, with the app's own shelf spelling (`LSQ`/`HSQ` for eqcaps' `LSC`/`HSC`;

@@ -1,8 +1,3 @@
-/**
- * Type definitions for modernGraphTool data structures.
- * Converted from JSDoc typedefs (data-types.js).
- */
-
 // ── Core FR data ──────────────────────────────────────────────────────────────
 
 /** Frequency response data point [frequency_hz, amplitude_db] */

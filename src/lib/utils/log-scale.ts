@@ -6,26 +6,14 @@
 
 const STEPS = 1000;
 
-/**
- * Convert a value in a logarithmic range to a linear slider position.
- * @param value - The actual value (e.g. 1000 Hz)
- * @param min - Range minimum (e.g. 20 Hz)
- * @param max - Range maximum (e.g. 20000 Hz)
- * @returns Integer slider position from 0 to 1000
- */
+/** The slider position (a whole number, 0 to 1000) of `value` on a log scale from `min` to `max`. */
 export function logToLinear(value: number, min: number, max: number): number {
 	const logMin = Math.log10(min);
 	const logMax = Math.log10(max);
 	return Math.round(((Math.log10(value) - logMin) / (logMax - logMin)) * STEPS);
 }
 
-/**
- * Convert a linear slider position back to a value in a logarithmic range.
- * @param position - Slider position (0 to 1000)
- * @param min - Range minimum (e.g. 20 Hz)
- * @param max - Range maximum (e.g. 20000 Hz)
- * @returns The actual value in the log range
- */
+/** The value at a slider position: the inverse of `logToLinear`. */
 export function linearToLog(position: number, min: number, max: number): number {
 	const logMin = Math.log10(min);
 	const logMax = Math.log10(max);

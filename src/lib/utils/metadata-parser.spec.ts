@@ -78,7 +78,7 @@ describe('MetadataParser', () => {
 		warnSpy.mockRestore();
 	});
 
-	// ── _generateSampleFiles (existing tests) ─────────────────────────────
+	// ── _generateSampleFiles ──────────────────────────────────────────────
 
 	describe('_generateSampleFiles', () => {
 		it('generates correct file references for 3 samples', () => {
@@ -482,9 +482,8 @@ describe('MetadataParser', () => {
 		});
 
 		it('appends a variants[] entry that names no already-declared file', async () => {
-			// Reported case: three eartip variants in the CrinGraph dialect — which is
-			// what keeps the entry readable by CrinGraph — plus one insertion-depth
-			// sample set added through variants[]. All four belong in the selector.
+			// Three eartip variants in the CrinGraph dialect plus one sample set added through
+			// variants[]: all four belong in the selector.
 			const result = await parse([
 				{
 					name: 'Letshuoer',
@@ -859,11 +858,6 @@ describe('MetadataParser', () => {
 	});
 
 	// ── _fetchBookObject — invalid entry tolerance ────────────────────────
-	//
-	// A single malformed brand or phone in phone_book.json must NOT crash the
-	// whole fetch. The fetcher should skip the bad entry, warn, and continue
-	// returning the rest. Reported case: `{ "name": "brand", "phones": null }`
-	// caused mGT to show 0 devices because the parser ran `null.map(...)`.
 
 	describe('_fetchBookObject — invalid entry tolerance', () => {
 		it('skips a brand whose "phones" is null and keeps remaining brands', async () => {

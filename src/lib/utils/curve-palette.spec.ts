@@ -57,9 +57,7 @@ describe('randomCurveColor', () => {
 	const norm = (c: string) => formatOklch(...parseOklch(c));
 
 	it('never returns the current color, whatever notation the palette uses', () => {
-		// Regression: the current color is stored normalized (oklch) while
-		// palette entries are hex, so a string comparison never excluded it and
-		// roughly one click in N left the curve unchanged.
+		// A stored color is oklch while palette entries are hex.
 		for (let i = 0; i < 200; i++) {
 			expect(randomCurveColor(palette, { current: norm(palette[0]) })).not.toBe(norm(palette[0]));
 		}

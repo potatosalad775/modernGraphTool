@@ -5,10 +5,7 @@ import type { ChannelData, FRDataPoint, SampleData } from '#lib/types/data-types
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
 
-/**
- * A dense log-spaced grid so every octave band the smoother creates has points
- * in it — otherwise empty bands are dropped and channels land on different grids.
- */
+/** Evenly log-spaced, as the smoother requires of every curve the parser hands it. */
 const GRID: number[] = Array.from({ length: 400 }, (_, i) => 20 * Math.pow(1000, i / 399));
 
 function channel(shape: (hz: number) => number): ChannelData {
@@ -82,9 +79,7 @@ describe('DataProcessor.processSamples', () => {
 	});
 
 	it('anchors every run against one pooled mean, preserving the spread', () => {
-		// The reconciled behavior. The old multi-sample path normalized each run
-		// on its own, which pulled two runs 4 dB apart onto the same midrange mean
-		// and erased exactly the difference a fill or a per-run curve shows.
+		// Normalizing each run on its own would pull runs 4 dB apart onto the same midrange mean.
 		const out = DataProcessor.processSamples([sample(0), sample(-4)], PARAMS_AVG);
 		const mid = (s: SampleData) => {
 			const pts = s.L!.data.filter(([hz]) => hz >= 300 && hz <= 3000);
@@ -120,7 +115,6 @@ describe('DataProcessor.processSamples', () => {
 		expect(out[0].L).toBeDefined();
 		expect(out[0].R).toBeUndefined();
 	});
-
 });
 
 // ── anchorAndNormalizeSamples ────────────────────────────────────────────────

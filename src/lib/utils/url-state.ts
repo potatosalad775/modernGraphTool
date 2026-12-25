@@ -1,11 +1,4 @@
-/**
- * Pure share-URL encoding/decoding.
- *
- * Split out of `url-provider.ts` so it can be tested without a DOM, a router or
- * the stores. `URLProvider` keeps everything that touches `window`, `document`,
- * `goto` and the FR/graph/EQ stores; everything below is a function of
- * its arguments only.
- */
+/** Pure share-URL encoding and decoding: no DOM, router or stores. */
 import Base62 from './base62.js';
 import type { EQFilter } from './equalizer.js';
 import type {

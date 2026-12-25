@@ -42,7 +42,6 @@ describe.each([
 		['null', null],
 		['absent', undefined]
 	])('returns the bare identifier when the suffix is %s', (_label, dispSuffix) => {
-		// Interpolating unconditionally used to leave "Phone A " / "Phone A null".
 		expect(compose(obj({ dispSuffix }))).toBe('Phone A');
 	});
 

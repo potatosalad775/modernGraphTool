@@ -76,12 +76,6 @@ describe('CommandHistory', () => {
 			expect(store.data.get('a')!.identifier).toBe('Phone A');
 		});
 
-		it('returns the executed command', () => {
-			const cmd = createTestCommand('a', 'Phone A');
-			const result = history.execute(cmd, store);
-			expect(result).toBe(cmd);
-		});
-
 		it('enables undo after execution', () => {
 			expect(history.canUndo).toBe(false);
 			history.execute(createTestCommand('a', 'Phone A'), store);
@@ -90,16 +84,8 @@ describe('CommandHistory', () => {
 	});
 
 	describe('undo', () => {
-		it('returns null when nothing to undo', () => {
-			const result = history.undo(store);
-			expect(result).toBeNull();
-		});
-
-		it('returns the undone command', () => {
-			const cmd = createTestCommand('a', 'Phone A');
-			history.execute(cmd, store);
-			const undone = history.undo(store);
-			expect(undone).toBe(cmd);
+		it('does nothing when there is nothing to undo', () => {
+			expect(() => history.undo(store)).not.toThrow();
 		});
 
 		it('enables redo after undo', () => {
@@ -112,16 +98,8 @@ describe('CommandHistory', () => {
 	});
 
 	describe('redo', () => {
-		it('returns null when nothing to redo', () => {
-			expect(history.redo(store)).toBeNull();
-		});
-
-		it('returns the redone command', () => {
-			const cmd = createTestCommand('a', 'Phone A');
-			history.execute(cmd, store);
-			history.undo(store);
-			const redone = history.redo(store);
-			expect(redone).toBe(cmd);
+		it('does nothing when there is nothing to redo', () => {
+			expect(() => history.redo(store)).not.toThrow();
 		});
 	});
 

@@ -13,7 +13,6 @@ import { curveDataFromRaw } from './curve-data.js';
 import type {
 	FRDataObject,
 	FRDataPoint,
-	ParsedFRData,
 	PhoneMetadata,
 	PhoneFileVariant,
 	SampleData
@@ -251,7 +250,7 @@ describe('DataProvider', () => {
 			expect(frStore.get('a')!.yOffset).toBe(0);
 
 			commandHistory.undo(frStore); // undo visibility
-			expect(frStore.get('a')!.hidden).toBe(false);
+			expect(frStore.get('a')!.hidden).toBeUndefined();
 		});
 	});
 
@@ -337,62 +336,12 @@ describe('DataProvider', () => {
 			expect(updated.dispSamples).toEqual(['sample0_AVG']);
 		});
 
-		it('rebuilds the envelope from the renormalized runs', () => {
-			// A stale envelope would no longer bound the runs it is drawn around.
-			frStore.set(
-				'p',
-				makeFRDataObject('p', { channels: makeFullChannelData(), ...makeSampleSet() })
-			);
-			graphStore.normType = 'Hz';
-			graphStore.normHzValue = 1000;
-			dataProvider.renormalizeAll();
-
-			const { samples, envelope } = frStore.get('p')!;
-			const n = samples![0].L!.data.length;
-			for (let k = 0; k < n; k++) {
-				const values = samples!.map((s) => s.L!.data[k][1]);
-				expect(envelope!.L.upper[k][1]).toBeCloseTo(Math.max(...values), 6);
-				expect(envelope!.L.lower[k][1]).toBeCloseTo(Math.min(...values), 6);
-			}
-		});
-
 		it('clears command history after renormalization', () => {
 			frStore.set('a', makeFRDataObject('a', { channels: makeFullChannelData() }));
 			dataProvider.updateYOffset('a', 5);
 			expect(commandHistory.canUndo).toBe(true);
 			dataProvider.renormalizeAll();
 			expect(commandHistory.canUndo).toBe(false);
-		});
-
-		// 'withoutAdjustment' baselines read the target's unadjustedChannels, which must
-		// also track the current normalization — otherwise the baseline and the curves
-		// would sit at different reference points, producing a constant-dB drift after
-		// any normalization change.
-		it('keeps unadjustedChannels aligned with the current normalization', () => {
-			const originalAvg = makeFRPoints(75);
-			frStore.set(
-				't',
-				makeTargetObject('t', {
-					channels: { AVG: { data: originalAvg, metadata: { minFreq: 20, maxFreq: 20000 } } },
-					unadjustedChannels: {
-						AVG: {
-							data: originalAvg.map(([f, d]) => [f, d]),
-							metadata: { minFreq: 20, maxFreq: 20000 }
-						}
-					}
-				})
-			);
-
-			graphStore.normType = 'Hz';
-			graphStore.normHzValue = 1000;
-			dataProvider.renormalizeAll();
-
-			const normalizedFr = frStore.get('t')!.channels.AVG!.data;
-			const normalizedOriginal = frStore.get('t')!.unadjustedChannels!.AVG!.data;
-			for (let i = 0; i < normalizedFr.length; i++) {
-				expect(normalizedOriginal[i][0]).toBe(normalizedFr[i][0]);
-				expect(normalizedOriginal[i][1]).toBeCloseTo(normalizedFr[i][1], 10);
-			}
 		});
 
 		// Under Hz normalization, the pooled L+R run mean — not each channel
@@ -810,19 +759,11 @@ describe('DataProvider', () => {
 		});
 	});
 
-	// ── reSmoothAll: sample sets and the network fallback ────────────────────
-	// The cached branch and the fallback branch each rebuild channels, runs and envelope
-	// from raw. These pin what both leave behind so the shared builder can replace them.
+	// ── reSmoothAll: sample sets ─────────────────────────────────────────────
 
 	describe('reSmoothAll rebuilds from raw', () => {
 		const SMOOTH = '1/3';
 		const PARAMS = { smoothValue: SMOOTH, normType: 'Hz', normHz: 1000 };
-		const META: PhoneMetadata = {
-			brand: 'Brand',
-			name: 'Phone',
-			identifier: 'Brand Phone',
-			files: [phoneFile('Brand Phone', '')]
-		};
 
 		function rawRuns(): SampleData[] {
 			return [0, 1, 2].map((i) => ({
@@ -852,7 +793,6 @@ describe('DataProvider', () => {
 
 		afterEach(() => {
 			graphStore.smoothValue = '1/48';
-			vi.restoreAllMocks();
 		});
 
 		/** Every run's L sits inside the envelope, index for index. */
@@ -890,54 +830,6 @@ describe('DataProvider', () => {
 			expectEnvelopeBounds(item);
 			// The cache itself is untouched: re-smoothing must always start from raw.
 			expect(item._rawData!.samples).toBe(raw);
-		});
-
-		it('fetches an item with no raw cache and rebuilds channels, runs, envelope and cache', async () => {
-			const raw = rawRuns();
-			const rawChannels = makeFullChannelData(90);
-			const spy = vi
-				.spyOn(FRParser, 'getFRDataFromMetadata')
-				.mockResolvedValue({ ...rawChannels, _samples: raw } as FRParseResult);
-			frStore.set('p', makeFRDataObject('p', { ...STALE, meta: META, dispSuffix: 'v2' }));
-
-			await dataProvider.reSmoothAll();
-
-			expect(spy).toHaveBeenCalledWith('phone', META, 'v2');
-			const item = frStore.get('p')!;
-			expect(item.channels).toEqual(DataProcessor.processChannels(rawChannels, PARAMS));
-			expect(item.samples).toEqual(DataProcessor.processSamples(raw, PARAMS));
-			expectEnvelopeBounds(item);
-			expect(item._rawData!.channels).toEqual(rawChannels);
-			expect(item._rawData!.samples).toBe(raw);
-		});
-
-		it('refreshes a target unadjustedChannels when it fetches an item with no raw cache', async () => {
-			const rawChannels = makeFullChannelData(90);
-			vi.spyOn(FRParser, 'getFRDataFromMetadata').mockResolvedValue(rawChannels as FRParseResult);
-			const stale: ParsedFRData = {
-				AVG: { data: [[1000, 1]], metadata: { minFreq: 20, maxFreq: 20000 } }
-			};
-			frStore.set(
-				't',
-				makeTargetObject('t', { meta: META, dispSuffix: 'v2', unadjustedChannels: stale })
-			);
-
-			await dataProvider.reSmoothAll();
-
-			const item = frStore.get('t')!;
-			const processed = DataProcessor.processChannels(rawChannels, PARAMS);
-			expect(item.unadjustedChannels).toEqual(processed);
-			expect(item.unadjustedChannels).toEqual(item.channels);
-		});
-
-		it('keeps the item as it was when the fallback fetch fails', async () => {
-			vi.spyOn(FRParser, 'getFRDataFromMetadata').mockRejectedValue(new Error('404'));
-			const original = makeFRDataObject('p', { ...STALE, meta: META });
-			frStore.set('p', original);
-
-			await expect(dataProvider.reSmoothAll()).resolves.toBeUndefined();
-
-			expect(frStore.get('p')).toBe(original);
 		});
 	});
 

@@ -11,11 +11,9 @@ import { snapshotMatches } from '#lib/utils/eq-snapshot.js';
 /**
  * The device a bookmark was made on. Saved by name: a UUID is minted per load
  * and means nothing after a reload, so `identifier` + `variant` are what match
- * a bookmark back to the current source device. `uuid` is only a same-session
- * shortcut.
+ * a bookmark back to the current source device.
  */
 export interface EqBookmarkDevice {
-	uuid?: string;
 	identifier: string;
 	variant?: string;
 }
@@ -141,7 +139,6 @@ export function currentEqDevice(): EqBookmarkDevice | null {
 	const data = frStore.get(uuid);
 	if (!data) return null;
 	return {
-		uuid,
 		identifier: data.identifier,
 		...(data.dispSuffix ? { variant: data.dispSuffix } : {})
 	};
@@ -220,7 +217,6 @@ function parseBookmark(v: unknown): EqBookmark | null {
 
 function parseDevice(v: unknown): EqBookmarkDevice | null {
 	if (!isRecord(v) || typeof v.identifier !== 'string') return null;
-	// The UUID is dropped on purpose: it was minted by a previous page load.
 	return {
 		identifier: v.identifier,
 		...(typeof v.variant === 'string' && v.variant ? { variant: v.variant } : {})

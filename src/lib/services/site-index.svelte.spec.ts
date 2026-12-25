@@ -131,7 +131,7 @@ describe('findCurrentDbId', () => {
 
 describe('buildSiteEntries', () => {
 	it('joins each database to its owning site', () => {
-		const entries = buildSiteEntries(makeIndex(), null);
+		const entries = buildSiteEntries(makeIndex());
 
 		expect(entries).toHaveLength(4);
 		expect(entries[0]).toMatchObject({
@@ -139,21 +139,12 @@ describe('buildSiteEntries', () => {
 			siteName: 'Alice',
 			type: 'IEMs',
 			url: 'https://alice.squig.link/',
-			verified: true,
-			isCurrent: false
+			verified: true
 		});
 	});
 
-	it('marks the current database', () => {
-		const entries = buildSiteEntries(makeIndex(), 'bob:5128');
-
-		expect(entries.filter((entry) => entry.isCurrent).map((entry) => entry.dbId)).toEqual([
-			'bob:5128'
-		]);
-	});
-
 	it('carries the unverified flag through', () => {
-		const entries = buildSiteEntries(makeIndex(), null);
+		const entries = buildSiteEntries(makeIndex());
 
 		expect(entries.find((entry) => entry.dbId === 'alice:hp')!.verified).toBe(false);
 	});
@@ -181,7 +172,7 @@ describe('buildSiteEntries', () => {
 			]
 		});
 
-		const entries = buildSiteEntries(index, null);
+		const entries = buildSiteEntries(index);
 
 		expect(entries.map((entry) => entry.dbId)).toEqual(['bob:5128']);
 		expect(entries[0].url).toBe('https://bob.squig.link/');
@@ -209,7 +200,7 @@ describe('untrusted rows', () => {
 			]
 		});
 
-		expect(buildSiteEntries(index, null).map((entry) => entry.dbId)).toEqual(['bob:5128']);
+		expect(buildSiteEntries(index).map((entry) => entry.dbId)).toEqual(['bob:5128']);
 	});
 
 	it('findCurrentDbId ignores malformed databases', () => {
@@ -227,7 +218,7 @@ describe('untrusted rows', () => {
 
 describe('groupSiteEntries', () => {
 	it('orders rig classes by measurement quality, not alphabetically', () => {
-		const groups = groupSiteEntries(buildSiteEntries(makeIndex(), null));
+		const groups = groupSiteEntries(buildSiteEntries(makeIndex()));
 
 		expect(groups.map((group) => group.type)).toEqual(['5128', 'IEMs', 'Headphones']);
 	});
@@ -240,7 +231,7 @@ describe('groupSiteEntries', () => {
 			]
 		});
 
-		const iems = groupSiteEntries(buildSiteEntries(index, null))[0];
+		const iems = groupSiteEntries(buildSiteEntries(index))[0];
 		expect(iems.entries.map((entry) => entry.siteName)).toEqual(['Alice', 'Carol']);
 	});
 
@@ -257,7 +248,7 @@ describe('groupSiteEntries', () => {
 			]
 		});
 
-		expect(groupSiteEntries(buildSiteEntries(index, null)).map((g) => g.type)).toEqual([
+		expect(groupSiteEntries(buildSiteEntries(index)).map((g) => g.type)).toEqual([
 			'IEMs',
 			'Bone Conduction'
 		]);
@@ -297,7 +288,6 @@ describe('SiteIndexService', () => {
 		const service = new SiteIndexService();
 
 		expect(await service.load()).toBe(true);
-		expect(service.status).toBe('ready');
 		expect(service.entries).toHaveLength(4);
 		expect(service.groups.map((group) => group.type)).toEqual(['5128', 'IEMs', 'Headphones']);
 	});
@@ -319,7 +309,6 @@ describe('SiteIndexService', () => {
 		const service = new SiteIndexService();
 
 		expect(await service.load()).toBe(false);
-		expect(service.status).toBe('failed');
 		expect(service.entries).toEqual([]);
 
 		// Page-lifetime singleton: a later interaction must be able to try again.

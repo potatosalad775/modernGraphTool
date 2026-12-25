@@ -1,4 +1,3 @@
-import { browser } from '$app/env';
 import { csvToRows } from '#lib/utils/csv.js';
 import { trustedScriptUrl } from '#lib/utils/trusted-types.js';
 import {
@@ -48,8 +47,6 @@ export class RankingService {
 	 * is what picks up an edited grade once `CACHE_TTL` has passed.
 	 */
 	load(): Promise<boolean> {
-		if (!browser) return Promise.resolve(false);
-
 		const settings = getRankingSettings();
 		if (!settings.configUrl && !settings.source) return Promise.resolve(false);
 

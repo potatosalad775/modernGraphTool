@@ -5,9 +5,7 @@ import { eqStore } from '#lib/stores/eq-store.svelte.js';
 import { getConfigValue } from '#lib/utils/config.js';
 import { resolveSiteFilters, siteFilterDefs } from './eq-site-filter.js';
 import { curveName } from '#lib/utils/curve-name.js';
-import { sanitizeChannel } from '#lib/utils/eq-channel.js';
 import { baseline } from '#lib/graph/baseline.js';
-import { MAX_BANDS } from '#lib/workers/autoeq-request.js';
 import {
 	buildQueryString,
 	normalizeSampleDisplay,
@@ -162,9 +160,7 @@ class URLProvider {
 	#applyState(state: URLState): void {
 		const { yScale, baseline: savedBaseline, yOffsets, eq } = state;
 
-		// `parseStateParam` already narrowed the shape; these guards keep a state
-		// that arrived any other way (a spec, a future caller) from throwing.
-		if (yScale !== undefined && Number.isFinite(yScale)) graphStore.yScale = yScale;
+		if (yScale !== undefined) graphStore.yScale = yScale;
 
 		// `mode` is hand-editable, so the baseline module validates it.
 		if (savedBaseline) baseline.restoreFromURL(savedBaseline);
@@ -187,7 +183,7 @@ class URLProvider {
 		for (const [uuid, data] of frStore.entries) {
 			const key = shareKey(data);
 			// `hasOwn`, not `in`: a device named `constructor` is not an offset.
-			if (Object.hasOwn(yOffsets, key) && Number.isFinite(yOffsets[key])) {
+			if (Object.hasOwn(yOffsets, key)) {
 				frStore.set(uuid, { ...data, yOffset: yOffsets[key] });
 			}
 		}
@@ -209,17 +205,10 @@ class URLProvider {
 	}
 
 	#restoreEq(eq: NonNullable<URLState['eq']>): void {
-		if (!Array.isArray(eq.filters) || eq.filters.length === 0) return;
-		// `parseStateParam` has already read each band with `parseFilter` and
-		// narrowed `channel` (an unknown value would make a band belong to no ear
-		// and quietly vanish from every scoped view); only the cap is repeated.
-		const filters = eq.filters.slice(0, MAX_BANDS).map((f) => {
-			const channel = sanitizeChannel(f.channel);
-			return channel ? { ...f, channel } : { ...f, channel: undefined };
-		});
+		if (eq.filters.length === 0) return;
 		// A site filter this site doesn't have opens as an ordinary band.
-		eqStore.filters = resolveSiteFilters(filters, siteFilterDefs());
-		eqStore.preamp = Number.isFinite(eq.preamp) ? eq.preamp : 0;
+		eqStore.filters = resolveSiteFilters(eq.filters, siteFilterDefs());
+		eqStore.preamp = eq.preamp;
 		eqStore.setEnabled(true);
 	}
 

@@ -36,13 +36,8 @@ import {
 	AddFRDataCommand,
 	ApplyTargetAdjustmentCommand,
 	RemoveFRDataCommand,
-	UpdateDisplayChannelCommand,
-	UpdateColorsCommand,
-	UpdateDashPatternCommand,
-	UpdateVisibilityCommand,
-	UpdateVariantCommand,
-	UpdateYOffsetCommand,
-	UpdateSampleDisplayCommand
+	UpdateFieldsCommand,
+	UpdateYOffsetCommand
 } from './commands.js';
 import FRParser from '#lib/utils/fr-parser.js';
 import { randomUuid } from '#lib/utils/uuid.js';
@@ -362,7 +357,7 @@ class DataProvider {
 			: [channels[0]];
 
 		// Bundle every field the new variant touches into one command so undo/redo
-		// stays atomic — see UpdateVariantCommand doc comment.
+		// stays atomic — see UpdateFieldsCommand.
 		const newFields: Partial<FRDataObject> = {
 			channels: curve.channels,
 			unadjustedChannels: curve.unadjustedChannels,
@@ -377,7 +372,7 @@ class DataProvider {
 		// user's per-run curve picks survive, and only where they still resolve.
 		Object.assign(newFields, this.#buildSampleFields(rawData, curve, data.dispSamples));
 
-		commandHistory.execute(new UpdateVariantCommand(uuid, newFields), frStore);
+		commandHistory.execute(new UpdateFieldsCommand(uuid, newFields), frStore);
 	}
 
 	// ─── Update sample display ────────────────────────────────────────────────
@@ -394,12 +389,11 @@ class DataProvider {
 		const data = frStore.get(uuid);
 		if (!data) return;
 		commandHistory.execute(
-			new UpdateSampleDisplayCommand(
-				uuid,
-				dispSamples,
-				showFill ?? data.showFill ?? false,
-				showAvg ?? data.showAvg ?? true
-			),
+			new UpdateFieldsCommand(uuid, {
+				dispSamples: [...dispSamples],
+				showFill: showFill ?? data.showFill ?? false,
+				showAvg: showAvg ?? data.showAvg ?? true
+			}),
 			frStore
 		);
 	}
@@ -443,31 +437,7 @@ class DataProvider {
 			if (uuid === eqUUID) continue;
 
 			const rawCache = data._rawData;
-
-			if (rawCache) {
-				// Re-smooth from cached raw data (no network fetch)
-				frStore.set(uuid, { ...data, ...curveDataFromRaw(rawCache, data.type) });
-			} else if (data.meta && (data.type === 'phone' || data.type === 'target')) {
-				// Fallback: no cache, fetch from network
-				try {
-					const rawData = await FRParser.getFRDataFromMetadata(
-						data.type,
-						data.meta,
-						data.dispSuffix ?? ''
-					);
-					// Same builder as the cached branch: the runs and their envelope are
-					// rebuilt at the new smoothing too, or a set fetched down this path
-					// keeps run curves smoothed differently from its own average.
-					const fallbackCache = this.#buildRawCache(rawData);
-					frStore.set(uuid, {
-						...data,
-						...curveDataFromRaw(fallbackCache, data.type),
-						_rawData: fallbackCache
-					});
-				} catch {
-					// Keep existing data on failure
-				}
-			}
+			if (rawCache) frStore.set(uuid, { ...data, ...curveDataFromRaw(rawCache, data.type) });
 		}
 		// Targets were rebuilt from raw (pre-adjustment) data above, so their customizer stacks go
 		// back on top.
@@ -483,22 +453,24 @@ class DataProvider {
 
 	updateDisplayChannel(uuid: string, channel: Channel[]): void {
 		if (!frStore.has(uuid)) return;
-		commandHistory.execute(new UpdateDisplayChannelCommand(uuid, channel), frStore);
+		commandHistory.execute(new UpdateFieldsCommand(uuid, { dispChannel: [...channel] }), frStore);
 	}
 
 	updateColors(uuid: string, colors: FRColors): void {
-		if (!frStore.has(uuid)) return;
-		commandHistory.execute(new UpdateColorsCommand(uuid, colors), frStore);
+		const data = frStore.get(uuid);
+		if (!data) return;
+		const merged = { ...data.colors, ...colors };
+		commandHistory.execute(new UpdateFieldsCommand(uuid, { colors: merged }), frStore);
 	}
 
 	updateDashPattern(uuid: string, dash: string): void {
 		if (!frStore.has(uuid)) return;
-		commandHistory.execute(new UpdateDashPatternCommand(uuid, dash), frStore);
+		commandHistory.execute(new UpdateFieldsCommand(uuid, { dash }), frStore);
 	}
 
 	updateVisibility(uuid: string, hidden: boolean): void {
 		if (!frStore.has(uuid)) return;
-		commandHistory.execute(new UpdateVisibilityCommand(uuid, hidden), frStore);
+		commandHistory.execute(new UpdateFieldsCommand(uuid, { hidden }), frStore);
 	}
 
 	updateYOffset(uuid: string, yOffset: number): void {
@@ -572,7 +544,7 @@ class DataProvider {
 	 * Every sample-set field an FRDataObject carries, derived in one place.
 	 *
 	 * Fields are always returned, `undefined` when the item has no set, so
-	 * `UpdateVariantCommand` clears them rather than leaving the previous
+	 * `UpdateFieldsCommand` clears them rather than leaving the previous
 	 * variant's set attached.
 	 *
 	 * Display decisions only: `curve` is the already-processed runs and envelope

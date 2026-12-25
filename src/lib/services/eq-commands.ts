@@ -495,19 +495,11 @@ export const eqCommands = {
 		}
 		const merged: EQFilter = { ...cur, ...partial };
 		const clamped = projectInPlace(eqStore.filters, index, merged);
-		// Translate the clamped result back into a partial diff so the coalescer
-		// only commits what actually changed.
+		// What the edit or the projection changed (a type change onto a slot whose Q is locked).
 		const diff: Partial<EQFilter> = {};
-		(Object.keys(partial) as (keyof EQFilter)[]).forEach((k) => {
+		for (const k of Object.keys(clamped) as (keyof EQFilter)[]) {
 			if (clamped[k] !== cur[k]) (diff[k] as unknown) = clamped[k];
-		});
-		// Also include any field that projection moved beyond the original partial
-		// (e.g. a type change onto a slot whose Q is locked).
-		(['type', 'freq', 'q', 'gain'] as (keyof EQFilter)[]).forEach((k) => {
-			if (clamped[k] !== cur[k] && diff[k] === undefined) {
-				(diff[k] as unknown) = clamped[k];
-			}
-		});
+		}
 		if (Object.keys(diff).length === 0) return;
 		const wasFlat = eqStore.filters.every(isFlat);
 		coalescer.updateBand(index, diff);

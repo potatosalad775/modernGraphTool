@@ -140,6 +140,9 @@ export default defineConfig({
 				optimizeDeps: { exclude: ['bits-ui'] },
 				test: {
 					name: 'client',
+					// Vitest finds a spec file's iframe by name and can get the previous file's, so a
+					// first click or key press fails (vitest-dev/vitest#11876). Drop this once fixed.
+					retry: { count: 1, condition: /Frame was detached|Cannot find "vitest-iframe"/ },
 					browser: {
 						enabled: true,
 						provider: playwright(),

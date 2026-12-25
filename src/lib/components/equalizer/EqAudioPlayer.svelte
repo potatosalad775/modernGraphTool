@@ -123,6 +123,25 @@
 	}
 </script>
 
+{#snippet hzField(label: string, hz: number, set: (hz: number) => void)}
+	<label class="flex items-baseline gap-1">
+		{label}
+		<NumberField
+			size="xs"
+			min="20"
+			max="20000"
+			step="1"
+			value={hz}
+			onchange={(e) => {
+				const v = parseInt((e.target as HTMLInputElement).value);
+				if (!isNaN(v)) set(v);
+			}}
+			class="w-16 text-right"
+		/>
+		<span class="text-2xs">Hz</span>
+	</label>
+{/snippet}
+
 <!--
 	Two blocks, stacked: the track list, then every control, down to the source select. The select
 	is last so it stays put just above the dock's bar while the sheet grows and shrinks over it.
@@ -218,38 +237,16 @@
 					<div class="flex flex-col gap-2">
 						<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
 							{#if !audioRangeStore.isFrequencySelectionMode}
-								<label class="flex items-baseline gap-1">
-									{m.equalizer_player_sweep_from_label()}
-									<NumberField
-										size="xs"
-										min="20"
-										max="20000"
-										step="1"
-										value={audioPlayerService.sweepFromHz}
-										onchange={(e) => {
-											const v = parseInt((e.target as HTMLInputElement).value);
-											if (!isNaN(v)) audioPlayerService.setSweepFromHz(v);
-										}}
-										class="w-16 text-right"
-									/>
-									<span class="text-2xs">Hz</span>
-								</label>
-								<label class="flex items-baseline gap-1">
-									{m.equalizer_player_sweep_to_label()}
-									<NumberField
-										size="xs"
-										min="20"
-										max="20000"
-										step="1"
-										value={audioPlayerService.sweepToHz}
-										onchange={(e) => {
-											const v = parseInt((e.target as HTMLInputElement).value);
-											if (!isNaN(v)) audioPlayerService.setSweepToHz(v);
-										}}
-										class="w-16 text-right"
-									/>
-									<span class="text-2xs">Hz</span>
-								</label>
+								{@render hzField(
+									m.equalizer_player_sweep_from_label(),
+									audioPlayerService.sweepFromHz,
+									(v) => audioPlayerService.setSweepFromHz(v)
+								)}
+								{@render hzField(
+									m.equalizer_player_sweep_to_label(),
+									audioPlayerService.sweepToHz,
+									(v) => audioPlayerService.setSweepToHz(v)
+								)}
 							{/if}
 							<label class="flex items-baseline gap-1">
 								{m.equalizer_player_sweep_duration_label()}
@@ -310,38 +307,12 @@
 				<!-- The bounds sit in the sheet because the tone and the sweep are held to them. -->
 				{#if audioRangeStore.isFrequencySelectionMode}
 					<div class="flex min-h-7 items-center gap-2 text-xs text-muted">
-						<label class="flex items-baseline gap-1">
-							{m.equalizer_player_sweep_from_label()}
-							<NumberField
-								size="xs"
-								min="20"
-								max="20000"
-								step="1"
-								value={audioRangeStore.fromHz}
-								onchange={(e) => {
-									const v = parseInt((e.target as HTMLInputElement).value);
-									if (!isNaN(v)) audioRangeStore.setRange(v, audioRangeStore.toHz);
-								}}
-								class="w-16 text-right"
-							/>
-							<span class="text-2xs">Hz</span>
-						</label>
-						<label class="flex items-baseline gap-1">
-							{m.equalizer_player_sweep_to_label()}
-							<NumberField
-								size="xs"
-								min="20"
-								max="20000"
-								step="1"
-								value={audioRangeStore.toHz}
-								onchange={(e) => {
-									const v = parseInt((e.target as HTMLInputElement).value);
-									if (!isNaN(v)) audioRangeStore.setRange(audioRangeStore.fromHz, v);
-								}}
-								class="w-16 text-right"
-							/>
-							<span class="text-2xs">Hz</span>
-						</label>
+						{@render hzField(m.equalizer_player_sweep_from_label(), audioRangeStore.fromHz, (v) =>
+							audioRangeStore.setRange(v, audioRangeStore.toHz)
+						)}
+						{@render hzField(m.equalizer_player_sweep_to_label(), audioRangeStore.toHz, (v) =>
+							audioRangeStore.setRange(audioRangeStore.fromHz, v)
+						)}
 						<Button
 							label={m.target_customizer_btn_reset()}
 							hint={m.equalizer_player_freq_select_reset()}

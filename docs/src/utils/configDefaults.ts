@@ -537,7 +537,7 @@ export function createAppFallbackConfig(): ConfigFormState {
 		LANGUAGE: {
 			LANGUAGE_LIST: [],
 			ENABLE_I18N: false,
-			ENABLE_SYSTEM_LANG_DETECTION: false
+			ENABLE_SYSTEM_LANG_DETECTION: true
 		},
 		WATERMARK: [],
 		TARGET_MANIFEST: { useI18n: false, items: [], i18n: {} },

@@ -182,7 +182,6 @@
 	 * what `phone_book.json` parses into.
 	 */
 	type PhoneRow = PhoneMetadata & {
-		brand: string;
 		/** `identifier`, lowercased: what a query is matched against. */
 		searchKey: string;
 		/** The sanitised description markup and its flattened text (the tooltip). */
@@ -198,7 +197,6 @@
 			brand: b.brand,
 			rows: b.phones.map((p) => ({
 				...p,
-				brand: b.brand,
 				searchKey: p.identifier.toLowerCase(),
 				descHtml: p.description ? sanitizeHtml(p.description) : '',
 				descText: p.description ? stripHtml(p.description) : ''

@@ -71,7 +71,6 @@
 	$effect(() => {
 		track(adjustment);
 		untrack(() => {
-			if (!frStore.get(uuid)?.unadjustedChannels) return;
 			if (applied) {
 				dataProvider.applyTargetAdjustment(uuid);
 			} else {

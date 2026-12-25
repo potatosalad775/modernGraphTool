@@ -148,7 +148,6 @@ describe('legendCorner', () => {
 });
 
 describe('legendRoom', () => {
-	const PLOT = { yTop: 15, yBottom: 435 };
 	const room = (corner: keyof typeof CORNERS, offsets: LegendOffsets = {}) =>
 		legendRoom(legendCorner(CORNERS[corner], offsets), PLOT);
 

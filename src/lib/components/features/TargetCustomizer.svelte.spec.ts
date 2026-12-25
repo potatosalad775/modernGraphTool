@@ -138,16 +138,6 @@ describe('TargetCustomizer', () => {
 			await expect.element(slider('Bass')).toHaveValue('2');
 		});
 
-		it('does not apply an adjustment to an item without unadjusted channels', async () => {
-			const item = makeTarget({ unadjustedChannels: undefined });
-			frStore.set(UUID, item);
-			await render(TargetCustomizer, { uuid: UUID, item });
-			// Registration lands in the same flush as the apply effect's first run.
-			await vi.waitFor(() => expect(targetAdjustmentStore.has(UUID)).toBe(true));
-
-			expect(applyTargetAdjustment).not.toHaveBeenCalled();
-		});
-
 		it('keeps the adjustments when the component unmounts but the curve stays', async () => {
 			const { unmount } = await open();
 			await slider('Bass').fill('5');

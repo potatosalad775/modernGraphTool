@@ -15,7 +15,6 @@
 	import { AUTOEQ_RANGE_FIELDS, type AutoEqRangeKey } from '#lib/utils/autoeq-ranges.js';
 
 	const uid = $props.id();
-	const opts = $derived(settingsStore.autoEqOptions);
 	const graphicBands = $derived(activeGraphicBands());
 	const isGraphicMode = $derived(graphicBands.length > 0);
 

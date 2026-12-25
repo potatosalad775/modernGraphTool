@@ -2,7 +2,6 @@
 	import { page } from '$app/state';
 	import { locales, localizeHref } from '#lib/paraglide/runtime.js';
 	import './layout.css';
-	import { settingsStore } from '#lib/stores/settings-store.svelte.js';
 	// Imported for its side effect on the build, not used here. A static import from the
 	// layout makes the app chunk a dependency of a node `index.html` modulepreloads, so it
 	// downloads in parallel with the router. Imported only from +page.svelte, it was fetched
@@ -11,12 +10,6 @@
 	import '#lib/components/layout/AppShell.svelte';
 
 	let { children } = $props();
-
-	// The shell's inline script and the store set `.dark` themselves; this keeps the class right
-	// for a `theme` assigned any other way. The cross-fade belongs to the toggle (`crossFade`).
-	$effect(() => {
-		document.documentElement.classList.toggle('dark', settingsStore.theme === 'dark');
-	});
 </script>
 
 {@render children()}

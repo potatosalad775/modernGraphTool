@@ -257,8 +257,7 @@
 	button,
 	a,
 	input,
-	select,
-	[role='button'] {
+	select {
 		transition:
 			background-color var(--motion-fast) ease,
 			border-color var(--motion-fast) ease,
@@ -373,8 +372,7 @@
 /* Instant touch feedback — override transition on press */
 @media (pointer: coarse) {
 	button:active,
-	a:active,
-	[role='button']:active {
+	a:active {
 		transition-duration: 0s !important;
 	}
 }
@@ -464,15 +462,11 @@ html [data-sonner-toaster][data-sonner-theme] {
 	--warning-text: color-mix(in oklch, var(--color-warning) 55%, var(--color-base-content));
 }
 
-/* Action / cancel buttons: derive from base palette so they remain legible
+/* Action buttons: derive from base palette so they remain legible
    across both default and rich-color toasts. */
 html [data-sonner-toaster] [data-sonner-toast] [data-button] {
 	background: var(--color-base-content);
 	color: var(--color-base-100);
-}
-html [data-sonner-toaster] [data-sonner-toast] [data-cancel] {
-	background: color-mix(in oklch, var(--color-base-content) 10%, transparent);
-	color: var(--color-base-content);
 }
 
 /* ─── Theme toggle transition ────────────────────────────────────────────── */

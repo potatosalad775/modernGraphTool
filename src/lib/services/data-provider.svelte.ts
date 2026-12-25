@@ -135,9 +135,9 @@ class DataProvider {
 		Object.assign(frObject, this.#buildSampleFields(rawData, curve));
 
 		commandHistory.execute(new AddFRDataCommand(frObject), frStore);
-		this.syncPhoneChannels();
 
 		if (sourceType === 'phone') {
+			this.syncPhoneChannels();
 			const phoneMeta = metaData as PhoneMetadata;
 			analyticsService.trackPhoneEvent('phone_added', {
 				brand: phoneMeta.brand,
@@ -552,11 +552,9 @@ class DataProvider {
 	/**
 	 * Sync channel display across all loaded phones so it matches the current phone
 	 * count (single phone shows L+R when available; multiple phones collapse to AVG).
-	 * Called after adding a phone, and after undo/redo (from `undo()` / `redo()` in
-	 * `keyboard-shortcuts.ts`) since undoing/redoing an Add or Remove changes the phone count these
-	 * writes depend on but isn't itself tracked through command history — the writes
-	 * here are a derived display convention, not user-editable state, so they're
-	 * idempotently re-applied rather than snapshotted/undone.
+	 * Called after adding a phone, and after an undo/redo that changed the phone count
+	 * (`stepHistory` in `keyboard-shortcuts.ts`). Only then: it overwrites the channels
+	 * the user picked, and isn't itself tracked through command history.
 	 */
 	syncPhoneChannels(): void {
 		const phones = [...frStore.entries.values()].filter((e) => e.type === 'phone');

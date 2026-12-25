@@ -87,22 +87,24 @@ function isShortcutChord(e: Pick<ShortcutKeyEvent, 'metaKey' | 'ctrlKey' | 'altK
 	return e.metaKey || (e.ctrlKey && !e.altKey);
 }
 
-/** Undo the last command. Flushes pending EQ edits first, then re-syncs the phones' channels. */
-export function undo(): void {
-	// Flush any pending EQ-edit burst so undo doesn't land between
-	// a coalescer's capture and its deferred commit.
+/**
+ * Flush any pending EQ-edit burst, so the step doesn't land between a coalescer's capture and its
+ * deferred commit, then take the step. If it added or removed a phone, re-sync the channels: they
+ * depend on the phone count and are not command-tracked.
+ */
+function stepHistory(step: () => void): void {
 	eqCommands.flushAll();
-	commandHistory.undo(frStore);
-	// Add/Remove change the phone count that channel display depends on —
-	// re-sync since that derived display state isn't itself command-tracked.
-	dataProvider.syncPhoneChannels();
+	const before = dataProvider.phoneCount;
+	step();
+	if (dataProvider.phoneCount !== before) dataProvider.syncPhoneChannels();
 }
 
-/** Redo the next command, the same way `undo` goes about it. */
+export function undo(): void {
+	stepHistory(() => commandHistory.undo(frStore));
+}
+
 export function redo(): void {
-	eqCommands.flushAll();
-	commandHistory.redo(frStore);
-	dataProvider.syncPhoneChannels();
+	stepHistory(() => commandHistory.redo(frStore));
 }
 
 export function onKeydown(e: ShortcutKeyEvent): void {

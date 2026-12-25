@@ -664,27 +664,17 @@ describe('keyboard shortcuts', () => {
 			expect(frStore.get('b')!.dispChannel).toEqual(['AVG']);
 		});
 
-		it('calls syncPhoneChannels after the history step', () => {
-			const order: string[] = [];
-			const flush = vi
-				.spyOn(eqCommands, 'flushAll')
-				.mockImplementation(() => void order.push('flush'));
-			const step = vi.spyOn(commandHistory, 'undo').mockImplementation(() => {
-				order.push('undo');
-				return null;
-			});
-			const sync = vi
-				.spyOn(dataProvider, 'syncPhoneChannels')
-				.mockImplementation(() => void order.push('sync'));
-			try {
-				press('z', { ctrlKey: true });
-			} finally {
-				flush.mockRestore();
-				step.mockRestore();
-				sync.mockRestore();
-			}
+		it('keeps a picked channel when the phone count stays the same', () => {
+			frStore.set('a', makePhone('a', ['L', 'R']));
+			dataProvider.updateDisplayChannel('a', ['L']);
+			dataProvider.updateYOffset('a', 3);
 
-			expect(order).toEqual(['flush', 'undo', 'sync']);
+			press('z', { ctrlKey: true });
+			expect(frStore.get('a')!.dispChannel).toEqual(['L']);
+
+			press('z', { ctrlKey: true });
+			press('y', { ctrlKey: true });
+			expect(frStore.get('a')!.dispChannel).toEqual(['L']);
 		});
 	});
 

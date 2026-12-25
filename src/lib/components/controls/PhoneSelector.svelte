@@ -238,7 +238,11 @@
 			.map((b) => b.brand);
 	});
 
-	const loadedIds = $derived(new Set([...frStore.entries.values()].map((e) => e.identifier)));
+	const loadedIds = $derived(
+		new Set(
+			[...frStore.entries.values()].filter((e) => e.type === 'phone').map((e) => e.identifier)
+		)
+	);
 
 	// ── Pinned devices ──────────────────────────────────────────────────────────
 	// The panel unmounts on every panel switch, so the list is rebuilt scrolled to

@@ -41,7 +41,11 @@
 		return file;
 	}
 
-	const loadedIds = $derived(new Set([...frStore.entries.values()].map((e) => e.identifier)));
+	const loadedIds = $derived(
+		new Set(
+			[...frStore.entries.values()].filter((e) => e.type === 'target').map((e) => e.identifier)
+		)
+	);
 
 	let loading = $state(new Set<string>());
 

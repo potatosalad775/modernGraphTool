@@ -80,7 +80,7 @@ class DataProvider {
 		identifier: string,
 		inputMetadata: FRInputMetadata = {}
 	): Promise<void> {
-		if (this.isFRDataLoaded(identifier, inputMetadata.dispSuffix)) return;
+		if (this.isFRDataLoaded(sourceType, identifier, inputMetadata.dispSuffix)) return;
 
 		try {
 			await this.#loadFR(sourceType, identifier, inputMetadata);
@@ -106,7 +106,7 @@ class DataProvider {
 		const rawData = await FRParser.getFRDataFromMetadata(
 			sourceType,
 			metaData,
-			inputMetadata.dispSuffix ?? ''
+			inputMetadata.dispSuffix
 		);
 		const rawCache = this.#buildRawCache(rawData);
 		const curve = curveDataFromRaw(rawCache, sourceType);
@@ -152,6 +152,7 @@ class DataProvider {
 	removeFRData(sourceType: FRDataType, identifier: string, dispSuffix?: string): void {
 		for (const [uuid, data] of frStore.entries) {
 			if (
+				data.type === sourceType &&
 				data.identifier === identifier &&
 				(dispSuffix === undefined || (data.dispSuffix ?? '') === dispSuffix)
 			) {
@@ -533,13 +534,19 @@ class DataProvider {
 
 	// ─── Reads ────────────────────────────────────────────────────────────────
 
-	isFRDataLoaded(identifier: string, suffix?: string): boolean {
-		for (const data of frStore.entries.values()) {
-			if (data.identifier === identifier) {
-				if (!suffix || data.dispSuffix === suffix) return true;
-			}
-		}
-		return false;
+	/** Whether the item is loaded: with `suffix` that variant, `''` included, else any. */
+	isFRDataLoaded(sourceType: FRDataType, identifier: string, suffix?: string): boolean {
+		return [...frStore.entries.values()].some(
+			(data) =>
+				data.type === sourceType &&
+				data.identifier === identifier &&
+				(suffix === undefined || (data.dispSuffix ?? '') === suffix)
+		);
+	}
+
+	/** The loaded phones, uploads and frozen curves not counted. */
+	get phoneCount(): number {
+		return [...frStore.entries.values()].filter((e) => e.type === 'phone').length;
 	}
 
 	/**

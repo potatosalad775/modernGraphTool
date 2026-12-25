@@ -270,7 +270,7 @@
 								{#each variantFiles as variant (variant.suffix)}
 									{const isSelected = $derived(item.dispSuffix === variant.suffix)}
 									{const isLoaded = $derived(
-										dataProvider.isFRDataLoaded(item.identifier, variant.suffix)
+										dataProvider.isFRDataLoaded('phone', item.identifier, variant.suffix)
 									)}
 									<!-- Keyed and loaded by `suffix`, the address; shown as authored. -->
 									{const text = $derived(variantText(variant))}

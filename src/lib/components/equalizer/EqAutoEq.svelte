@@ -62,11 +62,6 @@
 			: m.equalizer_autoeq_graphic_rejected_notice();
 	}
 
-	type RangeKey = AutoEqRangeKey;
-
-	/** Each bound's field limits and pair partner, shared with the store's hydrate clamp. */
-	const RANGE_FIELDS = AUTOEQ_RANGE_FIELDS;
-
 	/**
 	 * Commits on `change`, not per keystroke: typing `5` on the way to `500` must not set a
 	 * frequency of 5. Text that isn't a number is dropped, a number is clamped to the field and to

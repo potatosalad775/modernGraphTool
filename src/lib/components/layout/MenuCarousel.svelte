@@ -60,8 +60,6 @@
 		pressedPointerId = e.pointerId;
 		startX = e.clientX;
 		dragStartIndex = currentIndex;
-		liveOffset = 0;
-		isDragging = false;
 	}
 
 	function handlePointerMove(e: PointerEvent) {

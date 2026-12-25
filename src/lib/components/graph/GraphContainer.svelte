@@ -340,16 +340,11 @@
 
 	onDestroy(() => {
 		overlay?.destroy();
-		overlay = null;
 		spectrumOverlay?.destroy();
-		spectrumOverlay = null;
 		prefBoundOverlay?.destroy();
-		prefBoundOverlay = null;
 		graphEngine.preferenceBoundOverlay = null;
 		soundRangeOverlay?.destroy();
-		soundRangeOverlay = null;
 		compareOverlay?.destroy();
-		compareOverlay = null;
 		graphEngine.compareOverlay = null;
 	});
 
@@ -422,7 +417,6 @@
 	});
 
 	$effect(() => {
-		const _isMobile = appStore.isMobile;
 		if (graphEngine.isInitialized) {
 			graphEngine.graphHandle.setMobile(appStore.isMobile);
 			// The tilt's grips keep clear of the handle, whose size just changed.
@@ -449,8 +443,6 @@
 	});
 
 	$effect(() => {
-		const _currentPanel = menuStore.currentPanel;
-		const _sourceUUID = eqStore.sourcePhoneUUID;
 		const inRangeMode = audioRangeStore.isFrequencySelectionMode;
 		// While the frequency-selection mode is active, EQ-node interaction
 		// is suppressed even though the EQ panel may still be open.

@@ -39,7 +39,6 @@ describe('GraphHandle', () => {
 	let handle: GraphHandle;
 	let circle: SVGCircleElement;
 	let frames: { id: number; cb: FrameRequestCallback }[];
-	let cancelled: number[];
 	let nextId: number;
 
 	function runFrames() {
@@ -69,7 +68,6 @@ describe('GraphHandle', () => {
 
 	beforeEach(() => {
 		frames = [];
-		cancelled = [];
 		nextId = 1;
 		vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
 			const id = nextId++;
@@ -77,7 +75,6 @@ describe('GraphHandle', () => {
 			return id;
 		});
 		vi.stubGlobal('cancelAnimationFrame', (id: number) => {
-			cancelled.push(id);
 			frames = frames.filter((f) => f.id !== id);
 		});
 		engine = makeEngine();

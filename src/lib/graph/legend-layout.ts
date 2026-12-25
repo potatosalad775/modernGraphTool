@@ -89,7 +89,6 @@ export function readoutMaxRows(plotHeight: number, size: number, narrow: boolean
 export function rowMetrics(size: number) {
 	const k = size / 12;
 	return {
-		size,
 		sampleGap: 6 * k,
 		indent: 0.9 * size,
 		/** Readout rows are further apart than legend rows: values need the air. */

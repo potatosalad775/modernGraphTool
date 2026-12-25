@@ -44,7 +44,6 @@
 		{#snippet children({ labelId })}
 			<Switch
 				aria-labelledby={labelId}
-				labelClass="text-xs font-normal"
 				checked={settingsStore.linkEqNormalization}
 				onCheckedChange={handleLinkToggle}
 			/>

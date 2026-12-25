@@ -808,14 +808,12 @@
 			display: none;
 		}
 		.ps-brand-pane {
-			display: flex !important;
 			width: 40%;
 			min-width: 10rem;
 			max-width: 15rem;
 			flex-shrink: 0;
 		}
 		.ps-phone-pane {
-			display: flex !important;
 			flex: 1;
 		}
 	}

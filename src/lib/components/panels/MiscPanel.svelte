@@ -106,7 +106,6 @@
 				{#snippet children({ labelId })}
 					<Switch
 						aria-labelledby={labelId}
-						labelClass="text-xs font-normal"
 						size="sm"
 						bind:checked={
 							() => settingsStore.singleKeyShortcuts,
@@ -127,7 +126,6 @@
 					{#snippet children({ labelId })}
 						<Switch
 							aria-labelledby={labelId}
-							labelClass="text-xs font-normal"
 							size="sm"
 							bind:checked={
 								() => analyticsService.consent === 'granted',

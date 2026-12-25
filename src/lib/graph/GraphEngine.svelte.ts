@@ -309,10 +309,6 @@ class GraphEngine {
 		this.compareOverlay?.render();
 	}
 
-	getYScale(): number {
-		return this.yScaleValue;
-	}
-
 	/** Apply a dB y-offset to all SVG paths for a given UUID */
 	applyYOffset(uuid: string, yOffset: number): void {
 		const pixelOffset = yOffset ? this.yScale(0) - this.yScale(yOffset) : 0;
@@ -599,14 +595,6 @@ class GraphEngine {
 			.attr('height', this.viewBoxHeight - 2 * iy)
 			.attr('fill', 'white')
 			.attr('filter', 'blur(5px)');
-	}
-
-	/** Handle channel update for frequency response curves */
-	channelUpdateRunner(uuid: string, type: string): void {
-		this.curveGroup.selectAll(`.fr-graph-${type}-curve[uuid="${uuid}"]`).remove();
-		const frData = frStore.get(uuid);
-		if (!frData) return;
-		this._drawTraces(frData);
 	}
 }
 

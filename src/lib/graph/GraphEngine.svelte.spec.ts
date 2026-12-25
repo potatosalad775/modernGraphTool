@@ -614,31 +614,6 @@ describe('GraphEngine', () => {
 		});
 	});
 
-	describe('channelUpdateRunner', () => {
-		it('redraws a phone with its new displayed channels', () => {
-			frStore.set('p', makePhone('p', { dispChannel: ['AVG'] }));
-			graphEngine.drawFRCurve('p');
-			expect(paths('.fr-graph-phone-curve')).toHaveLength(1);
-
-			frStore.set('p', makePhone('p', { dispChannel: ['L', 'R'] }));
-			graphEngine.channelUpdateRunner('p', 'phone');
-
-			expect(paths('.fr-graph-phone-curve').map((p) => p.getAttribute('channel'))).toEqual([
-				'L',
-				'R'
-			]);
-		});
-
-		it('leaves the graph empty when the entry is gone', () => {
-			frStore.set('p', makePhone('p'));
-			graphEngine.drawFRCurve('p');
-			frStore.delete('p');
-
-			graphEngine.channelUpdateRunner('p', 'phone');
-			expect(paths('.fr-graph-phone-curve')).toHaveLength(0);
-		});
-	});
-
 	describe('updateYScale', () => {
 		it('rescales the domain around the new span', () => {
 			graphEngine.updateYScale('30');

@@ -61,8 +61,6 @@ interface WriteTarget {
 export interface WriteBudget {
 	/** Total instrumented writes so far. */
 	get count(): number;
-	/** Per-key totals, e.g. `{ 'frStore.set': 5, 'graphStore.yScale': 1 }`. */
-	get breakdown(): Record<string, number>;
 	restore: () => void;
 }
 
@@ -138,9 +136,6 @@ export function installWriteBudget(limit: number): WriteBudget {
 	return {
 		get count() {
 			return total;
-		},
-		get breakdown() {
-			return { ...counts };
 		},
 		restore: () => {
 			if (tripped) return;

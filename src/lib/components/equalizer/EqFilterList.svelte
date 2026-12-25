@@ -507,7 +507,6 @@
 						<Button
 							{...props}
 							title={m.equalizer_filter_list_add_menu()}
-							aria-label={m.equalizer_filter_list_add_menu()}
 							hint={addHint}
 							variant="outline"
 							size="icon-sm"

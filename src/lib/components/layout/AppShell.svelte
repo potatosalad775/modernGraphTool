@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { track } from '#lib/utils/track.js';
 	import { onMount, untrack } from 'svelte';
 	import { toast } from '#lib/services/toast.js';
 	import { flyOrFade, MOTION_FAST, MOTION_SLOW } from '#lib/utils/motion.svelte.js';
@@ -248,9 +247,6 @@
 	// Persist AutoEQ options to the currently-selected storage whenever they change.
 	$effect(() => {
 		if (!appStore.isReady) return;
-		const o = settingsStore.autoEqOptions;
-		// Touch each field so the effect re-runs on any nested mutation.
-		track(o.freqMin, o.freqMax, o.qMin, o.qMax, o.gainMin, o.gainMax, o.useShelfFilter);
 		settingsStore.persistAutoEqOptions();
 	});
 </script>

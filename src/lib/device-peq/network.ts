@@ -19,8 +19,6 @@ import {
 	requireNetworkHost
 } from './network-host.js';
 
-export { NETWORK_DEVICE_TYPES, type NetworkDeviceType } from './network-types.js';
-
 /** A network request failed before any response: the browser refused it, or nothing answered. */
 export class NetworkAccessError extends Error {
 	constructor(cause: unknown) {

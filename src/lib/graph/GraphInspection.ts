@@ -81,7 +81,6 @@ class GraphInspection {
 	/** A hidden ellipsis in the readout's font: what a cut name adds. */
 	ellipsisProbe!: Selection<SVGTextElement>;
 	rowGroup!: Selection<SVGGElement>;
-	bisector: (array: ArrayLike<FRDataPoint>, x: number, lo?: number, hi?: number) => number;
 	mouseTracker: Selection<SVGRectElement> | null;
 	/** The readout rows, kept between renders and reused rather than rebuilt. */
 	private _rows: ReadoutRowNodes[] = [];
@@ -101,8 +100,6 @@ class GraphInspection {
 		this.isEnabled = false;
 		this.mouseTracker = null;
 		this._config = readLegendConfig();
-		const byFrequency = d3.bisector<FRDataPoint, number>((d) => d[0]);
-		this.bisector = (array, x, lo, hi) => byFrequency.left(array, x, lo, hi);
 
 		this._setupInspectionElements();
 		document.fonts.addEventListener('loadingdone', this._onFontsLoaded);

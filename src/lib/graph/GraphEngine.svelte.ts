@@ -90,9 +90,8 @@ class GraphEngine {
 
 	/** Initialize GraphEngine with bound SVG element */
 	init(svgEl: SVGSVGElement, isMobile = false): void {
-		this.yScaleValue =
-			parseInt((getConfigValue('VISUALIZATION.DEFAULT_Y_SCALE') as string) || '50') || 50;
-		graphStore.yScale = this.yScaleValue;
+		// `initial-load.ts` starts it at the configured default; a remount keeps the current one.
+		this.yScaleValue = graphStore.yScale;
 
 		this.svg = d3
 			.select(svgEl)

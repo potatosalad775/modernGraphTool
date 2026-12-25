@@ -71,8 +71,8 @@ function applyConfigDefaults(): void {
 	if (normHz != null) graphStore.normHzValue = normHz;
 
 	// Default Y scale
-	const yScale = getConfigValue('VISUALIZATION.DEFAULT_Y_SCALE') as number | undefined;
-	if (yScale != null) graphStore.yScale = yScale;
+	const yScale = parseInt(String(getConfigValue('VISUALIZATION.DEFAULT_Y_SCALE')));
+	if (yScale > 0) graphStore.yScale = yScale;
 }
 
 /** Load initial phones/targets from URL params or config defaults */

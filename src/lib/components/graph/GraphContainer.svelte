@@ -406,7 +406,7 @@
 			if (!graphEngine.isInitialized) return;
 			graphEngine.updateYScale(String(yScale));
 			spectrumOverlay?.updateScales();
-		}
+		});
 	});
 
 	$effect(() => {

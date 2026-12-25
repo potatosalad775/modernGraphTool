@@ -13,7 +13,6 @@ import { curveDataFromRaw } from './curve-data.js';
 import type {
 	FRDataObject,
 	FRDataPoint,
-	ParsedFRData,
 	PhoneMetadata,
 	PhoneFileVariant,
 	SampleData
@@ -760,19 +759,11 @@ describe('DataProvider', () => {
 		});
 	});
 
-	// ── reSmoothAll: sample sets and the network fallback ────────────────────
-	// The cached branch and the fallback branch each rebuild channels, runs and envelope
-	// from raw. These pin what both leave behind so the shared builder can replace them.
+	// ── reSmoothAll: sample sets ─────────────────────────────────────────────
 
 	describe('reSmoothAll rebuilds from raw', () => {
 		const SMOOTH = '1/3';
 		const PARAMS = { smoothValue: SMOOTH, normType: 'Hz', normHz: 1000 };
-		const META: PhoneMetadata = {
-			brand: 'Brand',
-			name: 'Phone',
-			identifier: 'Brand Phone',
-			files: [phoneFile('Brand Phone', '')]
-		};
 
 		function rawRuns(): SampleData[] {
 			return [0, 1, 2].map((i) => ({
@@ -802,7 +793,6 @@ describe('DataProvider', () => {
 
 		afterEach(() => {
 			graphStore.smoothValue = '1/48';
-			vi.restoreAllMocks();
 		});
 
 		/** Every run's L sits inside the envelope, index for index. */
@@ -840,54 +830,6 @@ describe('DataProvider', () => {
 			expectEnvelopeBounds(item);
 			// The cache itself is untouched: re-smoothing must always start from raw.
 			expect(item._rawData!.samples).toBe(raw);
-		});
-
-		it('fetches an item with no raw cache and rebuilds channels, runs, envelope and cache', async () => {
-			const raw = rawRuns();
-			const rawChannels = makeFullChannelData(90);
-			const spy = vi
-				.spyOn(FRParser, 'getFRDataFromMetadata')
-				.mockResolvedValue({ ...rawChannels, _samples: raw } as FRParseResult);
-			frStore.set('p', makeFRDataObject('p', { ...STALE, meta: META, dispSuffix: 'v2' }));
-
-			await dataProvider.reSmoothAll();
-
-			expect(spy).toHaveBeenCalledWith('phone', META, 'v2');
-			const item = frStore.get('p')!;
-			expect(item.channels).toEqual(DataProcessor.processChannels(rawChannels, PARAMS));
-			expect(item.samples).toEqual(DataProcessor.processSamples(raw, PARAMS));
-			expectEnvelopeBounds(item);
-			expect(item._rawData!.channels).toEqual(rawChannels);
-			expect(item._rawData!.samples).toBe(raw);
-		});
-
-		it('refreshes a target unadjustedChannels when it fetches an item with no raw cache', async () => {
-			const rawChannels = makeFullChannelData(90);
-			vi.spyOn(FRParser, 'getFRDataFromMetadata').mockResolvedValue(rawChannels as FRParseResult);
-			const stale: ParsedFRData = {
-				AVG: { data: [[1000, 1]], metadata: { minFreq: 20, maxFreq: 20000 } }
-			};
-			frStore.set(
-				't',
-				makeTargetObject('t', { meta: META, dispSuffix: 'v2', unadjustedChannels: stale })
-			);
-
-			await dataProvider.reSmoothAll();
-
-			const item = frStore.get('t')!;
-			const processed = DataProcessor.processChannels(rawChannels, PARAMS);
-			expect(item.unadjustedChannels).toEqual(processed);
-			expect(item.unadjustedChannels).toEqual(item.channels);
-		});
-
-		it('keeps the item as it was when the fallback fetch fails', async () => {
-			vi.spyOn(FRParser, 'getFRDataFromMetadata').mockRejectedValue(new Error('404'));
-			const original = makeFRDataObject('p', { ...STALE, meta: META });
-			frStore.set('p', original);
-
-			await expect(dataProvider.reSmoothAll()).resolves.toBeUndefined();
-
-			expect(frStore.get('p')).toBe(original);
 		});
 	});
 

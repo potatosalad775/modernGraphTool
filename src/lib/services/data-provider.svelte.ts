@@ -437,31 +437,7 @@ class DataProvider {
 			if (uuid === eqUUID) continue;
 
 			const rawCache = data._rawData;
-
-			if (rawCache) {
-				// Re-smooth from cached raw data (no network fetch)
-				frStore.set(uuid, { ...data, ...curveDataFromRaw(rawCache, data.type) });
-			} else if (data.meta && (data.type === 'phone' || data.type === 'target')) {
-				// Fallback: no cache, fetch from network
-				try {
-					const rawData = await FRParser.getFRDataFromMetadata(
-						data.type,
-						data.meta,
-						data.dispSuffix ?? ''
-					);
-					// Same builder as the cached branch: the runs and their envelope are
-					// rebuilt at the new smoothing too, or a set fetched down this path
-					// keeps run curves smoothed differently from its own average.
-					const fallbackCache = this.#buildRawCache(rawData);
-					frStore.set(uuid, {
-						...data,
-						...curveDataFromRaw(fallbackCache, data.type),
-						_rawData: fallbackCache
-					});
-				} catch {
-					// Keep existing data on failure
-				}
-			}
+			if (rawCache) frStore.set(uuid, { ...data, ...curveDataFromRaw(rawCache, data.type) });
 		}
 		// Targets were rebuilt from raw (pre-adjustment) data above, so their customizer stacks go
 		// back on top.

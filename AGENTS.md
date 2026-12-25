@@ -3,7 +3,8 @@
 Web-based frequency response (FR) visualization tool for headphones and other audio devices: a fully
 static SPA (SvelteKit, Svelte 5 runes, TypeScript, Tailwind 4, D3).
 
-`npm run lint`, `npm run check` and `npm run test` are what CI runs. `npm run format` fixes Prettier.
+`npm run lint`, `npm run check` and `npm run test` (with coverage) are what CI runs. `npm run format`
+fixes Prettier.
 The root lint needs `docs/`'s dependencies (`cd docs && npm ci`); without them every `.js` file under
 `docs/` fails to parse. The docs site's own specs, its content rules included, run with
 `cd docs && npm test`.

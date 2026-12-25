@@ -79,9 +79,11 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: npx playwright install --with-deps chromium-headless-shell
 
-      - name: Test
+      # The whole suite. The thresholds in vite.config.ts are a ratchet: a PR that drops below them
+      # has removed coverage that used to exist.
+      - name: Test with coverage
         if: matrix.os == 'ubuntu-latest'
-        run: npm run test
+        run: npm run test:coverage
 
       - name: Translation status (informational)
         if: matrix.os == 'ubuntu-latest'
@@ -102,12 +104,6 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         continue-on-error: true
         run: npm run i18n:tidy -- --check
-
-      # Coverage runs the whole suite a second time. Blocking: the thresholds in vite.config.ts are a ratchet, and a PR
-      # that drops below them has removed coverage that used to exist.
-      - name: Coverage
-        if: matrix.os == 'ubuntu-latest'
-        run: npm run test:coverage
 
       # The line-ending guard, and the reason for the Windows leg: after a clean
       # checkout, an install and a lint (plus the tests on Linux), nothing tracked may
@@ -194,6 +190,7 @@ jobs:
       - name: Smoke test the built output
         run: npm run test:smoke
 
+  # The CDN and docs builds. The smoke job builds the app itself.
   build:
     name: Build
     runs-on: ubuntu-latest
@@ -213,9 +210,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
-
-      - name: Build app
-        run: npm run build
 
       - name: Build CDN distribution
         run: npm run build:cdn

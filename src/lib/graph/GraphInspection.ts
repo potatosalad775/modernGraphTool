@@ -219,7 +219,7 @@ class GraphInspection {
 		const [rawX] = d3.pointer(event, this.mouseTracker?.node() ?? undefined);
 		const g = this.graphEngine.graphGeometry;
 		// Clamp the overhang back onto the plot so the readout stays inside the
-		// 20 Hz–20 kHz domain and `_interpolateSPL` never extrapolates.
+		// 20 Hz–20 kHz domain and `lookupFRValueAtFreq` never extrapolates.
 		const mouseX = Math.min(Math.max(rawX, g.xStart), g.xEnd);
 		const frequency = this.graphEngine.xScale.invert(mouseX);
 
@@ -395,16 +395,8 @@ class GraphInspection {
 
 	/** The level `data` reads at `frequency`, against the baseline in effect; null outside its data. */
 	private _levelAt(data: FRDataPoint[], frequency: number): number | null {
-		const spl = this._interpolateSPL(data, frequency);
-		return spl === null ? null : this._applyBaselineCompensation(spl, frequency);
-	}
-
-	_interpolateSPL(channelData: [number, number][], frequency: number): number | null {
-		return lookupFRValueAtFreq(channelData, frequency);
-	}
-
-	_applyBaselineCompensation(splValue: number, frequency: number): number {
-		return compensateAt(splValue, frequency, baseline.channelData);
+		const spl = lookupFRValueAtFreq(data, frequency);
+		return spl === null ? null : compensateAt(spl, frequency, baseline.channelData);
 	}
 
 	/**

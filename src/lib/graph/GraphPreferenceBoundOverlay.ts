@@ -17,7 +17,6 @@ export interface PreferenceBoundState {
 export interface PreferenceBoundOverlayApi {
 	update(state: PreferenceBoundState): void;
 	render(): void;
-	clear(): void;
 }
 
 /**
@@ -63,18 +62,12 @@ export class GraphPreferenceBoundOverlay implements PreferenceBoundOverlayApi {
 
 	/** Redraw using stored state against the engine's current scales. */
 	render(): void {
-		const { visible, rawBoundU, rawBoundD, dfNormalized } = this.state;
-		if (!visible || !rawBoundU || !rawBoundD || !dfNormalized) {
+		const pathStr = this.state.visible ? this._buildPathString() : null;
+		if (!pathStr) {
 			this._removeBounds();
 			return;
 		}
-		this._drawBounds();
-	}
-
-	/** Hide and remove the bound path (component unmount / teardown). */
-	clear(): void {
-		this.state.visible = false;
-		this._removeBounds();
+		this._drawBounds(pathStr);
 	}
 
 	destroy(): void {
@@ -110,13 +103,7 @@ export class GraphPreferenceBoundOverlay implements PreferenceBoundOverlayApi {
 
 	// ── D3 draw/remove ─────────────────────────────────────────────────────────
 
-	private _drawBounds(): void {
-		const pathStr = this._buildPathString();
-		if (!pathStr) {
-			this._removeBounds();
-			return;
-		}
-
+	private _drawBounds(pathStr: string): void {
 		const existing = this.graphEngine.curveGroup.select<SVGPathElement>('.preference-bound-area');
 
 		if (existing.empty()) {
@@ -132,15 +119,11 @@ export class GraphPreferenceBoundOverlay implements PreferenceBoundOverlayApi {
 			// Direct update — instant follow during handle drag (render() is called per
 			// drag event by GraphEngine.repositionCurves). No transition: the bounds track
 			// curves frame-for-frame.
-			existing.interrupt().attr('d', pathStr);
+			existing.attr('d', pathStr);
 		}
 	}
 
 	private _removeBounds(): void {
-		const el = this.graphEngine.curveGroup.select('.preference-bound-area');
-		if (!el.empty()) {
-			el.interrupt();
-			el.remove();
-		}
+		this.graphEngine.curveGroup.select('.preference-bound-area').remove();
 	}
 }

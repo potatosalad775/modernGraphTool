@@ -140,11 +140,7 @@ describe('GraphPreferenceBoundOverlay', () => {
 		expect(pathCount(engine)).toBe(0);
 	});
 
-	it('clear() and destroy() remove the path', () => {
-		overlay.update({ ...VISIBLE_STATE });
-		overlay.clear();
-		expect(pathCount(engine)).toBe(0);
-
+	it('destroy() removes the path', () => {
 		overlay.update({ ...VISIBLE_STATE });
 		overlay.destroy();
 		expect(pathCount(engine)).toBe(0);

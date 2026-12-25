@@ -873,29 +873,6 @@ describe('GraphInspection', () => {
 		});
 	});
 
-	describe('_interpolateSPL', () => {
-		it('interpolates linearly between the bracketing points', () => {
-			const data: FRDataPoint[] = [
-				[100, 10],
-				[200, 20]
-			];
-			expect(inspection._interpolateSPL(data, 150)).toBeCloseTo(15, 6);
-		});
-
-		it('clamps to the first and last point outside the measured range', () => {
-			const data: FRDataPoint[] = [
-				[100, 10],
-				[200, 20]
-			];
-			expect(inspection._interpolateSPL(data, 50)).toBe(10);
-			expect(inspection._interpolateSPL(data, 500)).toBe(20);
-		});
-
-		it('returns null for empty data', () => {
-			expect(inspection._interpolateSPL([], 1000)).toBeNull();
-		});
-	});
-
 	describe('onLabelsUpdated', () => {
 		it('re-hides the legend only while inspection is on', () => {
 			const label = engine.svg.append('g').attr('class', 'fr-graph-label');

@@ -59,7 +59,7 @@ class GraphHandle {
 
 	_setupDragBehavior() {
 		const drag = d3
-			.drag()
+			.drag<SVGCircleElement, unknown>()
 			.on('start', () => {
 				this.handle.attr('opacity', '1');
 			})
@@ -82,11 +82,7 @@ class GraphHandle {
 				this._flushRedraw();
 			});
 
-		this.handle.call(
-			drag as unknown as (
-				selection: d3.Selection<SVGCircleElement, unknown, null, undefined>
-			) => void
-		);
+		this.handle.call(drag);
 	}
 
 	_updateGraphPosition() {

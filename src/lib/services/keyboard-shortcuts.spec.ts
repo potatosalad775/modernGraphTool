@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { toast } from '#lib/services/toast.js';
 import * as m from '#lib/paraglide/messages.js';
 import type { DeviceConnection } from '#lib/device-peq/types.js';
-import { hardwareProfile } from '#lib/utils/__fixtures__/eq-profiles.js';
+import { hardwareConnection } from '#lib/utils/__fixtures__/device-connections.js';
 import { audioPlaybackStore } from '#lib/stores/audio-playback-store.svelte.js';
 import { devicePeqStore } from '#lib/stores/device-peq-store.svelte.js';
 import { eqStore, type EQFilter } from '#lib/stores/eq-store.svelte.js';
@@ -72,42 +72,7 @@ function makeFilter(overrides: Partial<EQFilter> = {}): EQFilter {
 
 /** A hardware device the store reads as connected, on `slot` (240 is its bypass preset). */
 function connectDevice(slot = 160, connectionType: DeviceConnection['connectionType'] = 'hid') {
-	devicePeqStore.setConnected(
-		{
-			device: {
-				capabilities: {
-					canRead: true,
-					canWrite: true,
-					readsPreamp: false,
-					readsSlot: false,
-					writesPreamp: true,
-					writesSlot: false,
-					readsCurrentSlot: true,
-					readsEnabled: false,
-					canEnable: true,
-					slots: [
-						{ id: 160, name: 'USER1' },
-						{ id: 240, name: 'BYPASS', bypass: true }
-					],
-					disconnectOnSave: false,
-					experimental: false
-				},
-				pull: vi.fn(),
-				push: vi.fn(),
-				currentSlot: vi.fn(),
-				eqEnabled: vi.fn(),
-				setEnabled: vi.fn(),
-				close: vi.fn()
-			},
-			connectionType,
-			name: 'FiiO KA17',
-			profile: hardwareProfile('fiio-ka17', { bandCount: 10 }),
-			profileSource: 'device',
-			profileId: 'fiio-ka17',
-			identity: {}
-		},
-		slot
-	);
+	devicePeqStore.setConnected(hardwareConnection({ connectionType }), slot);
 }
 
 function makePhone(uuid: string, dispChannel: FRDataObject['dispChannel']): FRDataObject {

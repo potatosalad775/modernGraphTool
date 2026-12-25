@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { devicePeqStore } from './device-peq-store.svelte.js';
 import { linkStore } from './link-store.svelte.js';
 import {
@@ -8,47 +8,7 @@ import {
 	eqConstraintsStore
 } from './eq-constraints-store.svelte.js';
 import type { DeviceConnection, PeqCapabilities, Slot } from '#lib/device-peq/types.js';
-import { hardwareProfile } from '#lib/utils/__fixtures__/eq-profiles.js';
-
-const CAPS: PeqCapabilities = {
-	canRead: true,
-	canWrite: true,
-	readsPreamp: false,
-	readsSlot: false,
-	writesPreamp: true,
-	writesSlot: false,
-	readsCurrentSlot: true,
-	readsEnabled: false,
-	canEnable: true,
-	slots: [
-		{ id: 0, name: 'Jazz' },
-		{ id: 160, name: 'USER1' },
-		{ id: 240, name: 'BYPASS', bypass: true }
-	],
-	disconnectOnSave: false,
-	experimental: false
-};
-
-function makeConnection(overrides: Partial<DeviceConnection> = {}): DeviceConnection {
-	return {
-		device: {
-			capabilities: CAPS,
-			pull: vi.fn(),
-			push: vi.fn(),
-			currentSlot: vi.fn(),
-			eqEnabled: vi.fn(),
-			setEnabled: vi.fn(),
-			close: vi.fn()
-		},
-		connectionType: 'hid',
-		name: 'FiiO KA17',
-		profile: hardwareProfile('fiio-ka17', { bandCount: 10 }),
-		profileSource: 'device',
-		profileId: 'fiio-ka17',
-		identity: {},
-		...overrides
-	};
-}
+import { HARDWARE_CAPS, hardwareConnection } from '#lib/utils/__fixtures__/device-connections.js';
 
 describe('devicePeqStore', () => {
 	beforeEach(() => {
@@ -64,7 +24,7 @@ describe('devicePeqStore', () => {
 	});
 
 	it('connecting makes the device’s profile the active constraint', () => {
-		devicePeqStore.setConnected(makeConnection(), 160);
+		devicePeqStore.setConnected(hardwareConnection(), 160);
 		expect(devicePeqStore.isConnected).toBe(true);
 		expect(devicePeqStore.deviceName).toBe('FiiO KA17');
 		expect(eqConstraintsStore.activeId).toBe(DEVICE_CONSTRAINT_ID);
@@ -73,43 +33,43 @@ describe('devicePeqStore', () => {
 	});
 
 	it('lists the EQ memories without the bypass preset', () => {
-		devicePeqStore.setConnected(makeConnection(), 160);
+		devicePeqStore.setConnected(hardwareConnection(), 160);
 		expect(devicePeqStore.slots.map((s) => s.name)).toEqual(['Jazz', 'USER1']);
 		expect(devicePeqStore.activeSlot).toBe(160);
 		expect(devicePeqStore.eqEnabled).toBe(true);
 	});
 
 	it('reads a device sitting on its bypass preset as EQ off, targeting the first memory', () => {
-		devicePeqStore.setConnected(makeConnection(), 240);
+		devicePeqStore.setConnected(hardwareConnection(), 240);
 		expect(devicePeqStore.eqEnabled).toBe(false);
 		expect(devicePeqStore.activeSlot).toBe(0);
 	});
 
 	it('does not know whether EQ is on when the device can’t say', () => {
-		devicePeqStore.setConnected(makeConnection(), null);
+		devicePeqStore.setConnected(hardwareConnection(), null);
 		expect(devicePeqStore.eqEnabled).toBeNull();
 		expect(devicePeqStore.activeSlot).toBe(0);
 	});
 
 	it('shows a device on a preset it doesn’t list as on a built-in one, targeting the first memory', () => {
-		devicePeqStore.setConnected(makeConnection(), 5);
+		devicePeqStore.setConnected(hardwareConnection(), 5);
 		expect(devicePeqStore.selection).toBe('other');
 		expect(devicePeqStore.deviceSlot).toBe(5);
 		expect(devicePeqStore.activeSlot).toBe(0);
 	});
 
 	it('shows what the device plays: a memory, off, or unknown', () => {
-		devicePeqStore.setConnected(makeConnection(), 160);
+		devicePeqStore.setConnected(hardwareConnection(), 160);
 		expect(devicePeqStore.selection).toBe(160);
-		devicePeqStore.setConnected(makeConnection(), 240);
+		devicePeqStore.setConnected(hardwareConnection(), 240);
 		expect(devicePeqStore.selection).toBe('off');
-		devicePeqStore.setConnected(makeConnection(), null);
+		devicePeqStore.setConnected(hardwareConnection(), null);
 		expect(devicePeqStore.selection).toBeNull();
 	});
 
 	describe('an EQ switch of its own', () => {
 		it('shows Off on the preset the device stays on, and Read still reaches it', () => {
-			devicePeqStore.setConnected(makeConnection(), 160, false);
+			devicePeqStore.setConnected(hardwareConnection(), 160, false);
 			expect(devicePeqStore.selection).toBe('off');
 			expect(devicePeqStore.eqEnabled).toBe(false);
 			expect(devicePeqStore.deviceSlot).toBe(160);
@@ -118,7 +78,7 @@ describe('devicePeqStore', () => {
 		});
 
 		it('takes the switch over what the preset would say', () => {
-			devicePeqStore.setConnected(makeConnection(), 240, true);
+			devicePeqStore.setConnected(hardwareConnection(), 240, true);
 			expect(devicePeqStore.eqEnabled).toBe(true);
 		});
 	});
@@ -126,9 +86,9 @@ describe('devicePeqStore', () => {
 	describe('a device on no preset', () => {
 		/** A Qudelix: Flat, then its user presets. After any edit it is on none, and says so. */
 		const qudelix = () => {
-			const connection = makeConnection();
+			const connection = hardwareConnection();
 			const capabilities: PeqCapabilities = {
-				...CAPS,
+				...HARDWARE_CAPS,
 				readsSlot: false,
 				writesSlot: true,
 				readsEnabled: true,
@@ -174,13 +134,13 @@ describe('devicePeqStore', () => {
 
 	describe('built-in presets', () => {
 		const marked = (): DeviceConnection => {
-			const connection = makeConnection();
+			const connection = hardwareConnection();
 			return {
 				...connection,
 				device: {
 					...connection.device,
 					capabilities: {
-						...CAPS,
+						...HARDWARE_CAPS,
 						writesSlot: true,
 						slots: [
 							{ id: 0, name: 'Jazz' },
@@ -214,7 +174,7 @@ describe('devicePeqStore', () => {
 		});
 
 		it('treats every preset but the bypass as writable when the profile marks none', () => {
-			devicePeqStore.setConnected(makeConnection(), 0);
+			devicePeqStore.setConnected(hardwareConnection(), 0);
 			expect(devicePeqStore.writableSlots.map((s) => s.id)).toEqual([0, 160]);
 			expect(devicePeqStore.targetWritable).toBe(true);
 			expect(devicePeqStore.writeTarget).toEqual({});
@@ -222,7 +182,7 @@ describe('devicePeqStore', () => {
 	});
 
 	it('follows a switch, and forgets what it knew of the old preset', () => {
-		devicePeqStore.setConnected(makeConnection(), 0);
+		devicePeqStore.setConnected(hardwareConnection(), 0);
 		devicePeqStore.synced = { filters: [], preamp: 0 };
 		devicePeqStore.played('off');
 		expect(devicePeqStore.selection).toBe('off');
@@ -235,7 +195,7 @@ describe('devicePeqStore', () => {
 	});
 
 	it('drops the last message when Read and Write move to another preset', () => {
-		devicePeqStore.setConnected(makeConnection(), 0);
+		devicePeqStore.setConnected(hardwareConnection(), 0);
 		devicePeqStore.setStatus('Wrote 6 band(s) to the device');
 		devicePeqStore.target(0);
 		expect(devicePeqStore.statusMessage).not.toBeNull();
@@ -245,7 +205,7 @@ describe('devicePeqStore', () => {
 
 	it('disconnecting clears everything and restores the user’s constraint', () => {
 		eqConstraintsStore.activeId = 'generic-10-band';
-		devicePeqStore.setConnected(makeConnection(), 0);
+		devicePeqStore.setConnected(hardwareConnection(), 0);
 		devicePeqStore.isReading = true;
 		devicePeqStore.needsReconnect = true;
 		devicePeqStore.setStatus('busy');
@@ -259,9 +219,9 @@ describe('devicePeqStore', () => {
 	});
 
 	it('a fresh connection clears a pending reconnect', () => {
-		devicePeqStore.setConnected(makeConnection(), 0);
+		devicePeqStore.setConnected(hardwareConnection(), 0);
 		devicePeqStore.needsReconnect = true;
-		devicePeqStore.setConnected(makeConnection(), 0);
+		devicePeqStore.setConnected(hardwareConnection(), 0);
 		expect(devicePeqStore.needsReconnect).toBe(false);
 	});
 
@@ -290,12 +250,18 @@ describe('devicePeqStore', () => {
 		const names = (slots: readonly Slot[]) => slots.map((s) => s.name);
 
 		const listing = (caps: Partial<PeqCapabilities> = {}): DeviceConnection => {
-			const connection = makeConnection();
+			const connection = hardwareConnection();
 			return {
 				...connection,
 				device: {
 					...connection.device,
-					capabilities: { ...CAPS, slots: PLACES, listsSlots: true, editsSlots: true, ...caps }
+					capabilities: {
+						...HARDWARE_CAPS,
+						slots: PLACES,
+						listsSlots: true,
+						editsSlots: true,
+						...caps
+					}
 				}
 			};
 		};
@@ -361,7 +327,7 @@ describe('devicePeqStore', () => {
 				expect(devicePeqStore.slotRoom).toBeNull();
 				devicePeqStore.setConnected(listing(), 1);
 				expect(devicePeqStore.slotRoom).toBeNull();
-				devicePeqStore.setConnected(makeConnection(), 160);
+				devicePeqStore.setConnected(hardwareConnection(), 160);
 				expect(devicePeqStore.slotRoom).toBeNull();
 			});
 		});
@@ -448,7 +414,7 @@ describe('devicePeqStore', () => {
 	});
 
 	describe('whether this page’s sound plays the device’s EQ', () => {
-		const link = () => makeConnection({ connectionType: 'link', name: 'Moondrop Dawn Pro' });
+		const link = () => hardwareConnection({ connectionType: 'link', name: 'Moondrop Dawn Pro' });
 
 		beforeEach(() => {
 			devicePeqStore.audioPathChoice = null;
@@ -470,7 +436,7 @@ describe('devicePeqStore', () => {
 		it.each(['hid', 'serial', 'ble', 'network'] as const)(
 			'guesses yes for a device connected in this browser (%s)',
 			(connectionType) => {
-				devicePeqStore.setConnected(makeConnection({ connectionType }), 160);
+				devicePeqStore.setConnected(hardwareConnection({ connectionType }), 160);
 				expect(devicePeqStore.audioThroughDevice).toBe(true);
 				expect(devicePeqStore.playsEq).toBe(true);
 			}
@@ -494,7 +460,7 @@ describe('devicePeqStore', () => {
 		});
 
 		it('keeps the answer on another of the device’s EQs, whose view has another name', () => {
-			const opened = makeConnection({ name: 'Qudelix 5K · USR EQ' });
+			const opened = hardwareConnection({ name: 'Qudelix 5K · USR EQ' });
 			devicePeqStore.setConnected(opened, 160);
 			devicePeqStore.setAudioThroughDevice(false);
 
@@ -509,13 +475,13 @@ describe('devicePeqStore', () => {
 		});
 
 		it('counts an EQ switch the device can’t report as on', () => {
-			devicePeqStore.setConnected(makeConnection(), null);
+			devicePeqStore.setConnected(hardwareConnection(), null);
 			expect(devicePeqStore.eqEnabled).toBeNull();
 			expect(devicePeqStore.playsEq).toBe(true);
 		});
 
 		it('follows the device’s EQ switch as it flips', () => {
-			devicePeqStore.setConnected(makeConnection(), 160);
+			devicePeqStore.setConnected(hardwareConnection(), 160);
 			expect(devicePeqStore.playsEq).toBe(true);
 			devicePeqStore.played('off');
 			expect(devicePeqStore.playsEq).toBe(false);
@@ -531,14 +497,14 @@ describe('devicePeqStore', () => {
 		});
 
 		it('keeps the answer across a disconnect, for the same device coming back', () => {
-			devicePeqStore.setConnected(makeConnection(), 160);
+			devicePeqStore.setConnected(hardwareConnection(), 160);
 			devicePeqStore.setAudioThroughDevice(false);
 
 			devicePeqStore.setDisconnected();
 			expect(devicePeqStore.audioPathChoice).toEqual({ device: 'FiiO KA17', through: false });
 			expect(devicePeqStore.audioThroughDevice).toBe(false);
 
-			devicePeqStore.setConnected(makeConnection(), 160);
+			devicePeqStore.setConnected(hardwareConnection(), 160);
 			expect(devicePeqStore.audioThroughDevice).toBe(false);
 			expect(devicePeqStore.playsEq).toBe(false);
 		});
@@ -554,16 +520,16 @@ describe('devicePeqStore', () => {
 		});
 
 		it('ignores an answer given for another device', () => {
-			devicePeqStore.setConnected(makeConnection(), 160);
+			devicePeqStore.setConnected(hardwareConnection(), 160);
 			devicePeqStore.setAudioThroughDevice(false);
 			devicePeqStore.setDisconnected();
 
-			devicePeqStore.setConnected(makeConnection({ name: 'Moondrop Dawn Pro' }), 160);
+			devicePeqStore.setConnected(hardwareConnection({ name: 'Moondrop Dawn Pro' }), 160);
 			expect(devicePeqStore.audioThroughDevice).toBe(true);
 
 			devicePeqStore.setDisconnected();
 			devicePeqStore.setConnected(
-				makeConnection({ name: 'Moondrop Dawn Pro', connectionType: 'link' }),
+				hardwareConnection({ name: 'Moondrop Dawn Pro', connectionType: 'link' }),
 				160
 			);
 			expect(devicePeqStore.audioThroughDevice).toBe(false);

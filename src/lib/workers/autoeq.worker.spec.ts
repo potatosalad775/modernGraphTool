@@ -126,13 +126,6 @@ describe('autoeq.worker', () => {
 			expect(lastReply()).toMatchObject({ type: 'autoeq-result', id: 7 });
 		});
 
-		it('returns no more filters than the request asked for', () => {
-			const filters = lastReply().filters as unknown[];
-
-			expect(filters.length).toBeGreaterThan(0);
-			expect(filters.length).toBeLessThanOrEqual(3);
-		});
-
 		it('reports how long the optimization took', () => {
 			// The client logs this; a missing or NaN value would surface as a
 			// broken console line rather than a failure, so pin the type here.

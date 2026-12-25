@@ -112,11 +112,9 @@
 	const staleFits = new Map<string, TextFit>();
 	let fontEpoch = $state(0);
 	/**
-	 * The last legend whose every pill was measured. It stays up for the frame a
-	 * new text size is measured in: under 600px the size follows the graph's
-	 * width, so every probe key changes on each step of a resize, and the legend
-	 * blinked out for a frame each time. Written where `legend` is derived, so
-	 * it need not be reactive.
+	 * The last legend whose every pill was measured. It stays up for the frame new texts are
+	 * measured in (an item added, a font loaded, a resize with `ENLARGE_ON_PHONE`). Written
+	 * where `legend` is derived, so it need not be reactive.
 	 */
 	let measuredLegend: { size: number; layouts: PillLayout[] } | null = null;
 	let legendEl = $state<SVGGElement | undefined>(undefined);
@@ -349,9 +347,7 @@
 	});
 
 	$effect(() => {
-		// Iterate entries to subscribe to all SvelteMap mutations,
-		// including same-key value updates (visibility, channel, normalize, smooth, y-offset).
-		// A bare reference `frStore.entries` only tracks size changes, not value mutations.
+		// Iterating reads every entry, so same-key updates (visibility, channel, y-offset) redraw.
 		for (const _ of frStore.entries) {
 			/* reactive subscription */
 		}
@@ -495,10 +491,7 @@
 		return { side, curves, yOffset: liveCurve?.yOffset ?? 0 };
 	}
 
-	// History & Compare ghost: while A and B are both picked and the live EQ is one
-	// of them, the other is drawn faintly — built by the same math as the live EQ
-	// curve, in the channels that curve shows, offset and baseline-compensated
-	// like it. Driven from here, not from the History panel, which unmounts.
+	// Driven from here, not from the History panel, which unmounts.
 	$effect(() => {
 		if (!graphEngine.isInitialized || !compareOverlay) return;
 		track(graphStore.yScale);

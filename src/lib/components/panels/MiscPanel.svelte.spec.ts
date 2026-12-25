@@ -2,9 +2,6 @@
  * `MiscPanel` is the settings/about tab: theme toggle, language picker, the
  * operator-authored description blocks and the footer links.
  *
- * Almost everything it renders is driven by `window.GRAPHTOOL_CONFIG`, so each
- * test sets the config it needs before rendering.
- *
  * `setLocale` is stubbed — the real one reloads the page, which would tear the
  * test runner's iframe down mid-run.
  */

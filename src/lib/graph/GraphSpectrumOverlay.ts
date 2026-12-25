@@ -25,8 +25,8 @@ export class GraphSpectrumOverlay {
 	/** Preallocated per-frame points, resized only when the bin count changes. */
 	private points: [number, number][] = [];
 
-	// Monotone interpolation for smooth curves. Built once; `y0` is a function so it
-	// follows `graphGeometry` the way the per-frame generator used to.
+	// Monotone interpolation for smooth curves. Built once: `y0` reads `graphGeometry` per call,
+	// so it survives a resize.
 	private areaGenerator = d3
 		.area()
 		.x((d) => d[0])
@@ -164,7 +164,6 @@ export class GraphSpectrumOverlay {
 			point[1] = yBottom - magnitude * yRange;
 		}
 
-		// `y0` reads the geometry per call, so the generator can outlive a resize.
 		this.spectrumPath.attr('d', this.areaGenerator(points));
 	};
 

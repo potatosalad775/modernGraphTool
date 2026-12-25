@@ -54,7 +54,6 @@ class GraphEngine {
 	renderedWidth = $state(0);
 
 	constructor() {
-		// Compute viewBox dimensions from configured aspect ratio
 		const aspectRatio = (getConfigValue('VISUALIZATION.ASPECT_RATIO') as string) || '16:9';
 		this.viewBoxWidth = 800;
 		this.viewBoxHeight = aspectRatio === 'CrinGraph' ? 346 : 450;
@@ -82,7 +81,6 @@ class GraphEngine {
 		this.transitionDuration = 300;
 	}
 
-	/** Initialize GraphEngine with bound SVG element */
 	init(svgEl: SVGSVGElement, isMobile = false): void {
 		// `initial-load.ts` starts it at the configured default; a remount keeps the current one.
 		this.yScaleValue = graphStore.yScale;
@@ -129,7 +127,6 @@ class GraphEngine {
 		});
 	}
 
-	/** Update Y Scale of Graph */
 	updateYScale(scale: string): void {
 		this.yScaleValue = parseInt(scale);
 		graphStore.yScale = this.yScaleValue;
@@ -192,7 +189,6 @@ class GraphEngine {
 		return motionDuration(this.transitionDuration);
 	}
 
-	/** Update visibility of curves */
 	updateVisibility(uuid: string, visible: boolean): void {
 		this.svg
 			.selectAll(`.fr-graph-curve-container *[uuid="${uuid}"]`)
@@ -208,7 +204,6 @@ class GraphEngine {
 		return untrack(() => baseline.channelData);
 	}
 
-	/** Get compensated path for frequency response data */
 	_getCompensatedPath(originalData: FRDataPoint[]): string | null {
 		const baselineData = this._baselineData();
 		const lineGenerator = d3
@@ -306,7 +301,6 @@ class GraphEngine {
 			.attr('transform', pixelOffset !== 0 ? `translate(0, ${-pixelOffset})` : null);
 	}
 
-	/** Order overlay layers in the SVG */
 	orderOverlayLayers(): void {
 		this.svg.selectAll('.fr-graph-x-axis, .fr-graph-y-axis').lower();
 		this.svg.selectAll('.fr-graph-spectrum-overlay').raise();
@@ -318,7 +312,6 @@ class GraphEngine {
 		this.svg.selectAll('.y-scaler-handle').raise();
 	}
 
-	/** Setup scales for the graph */
 	_setupScales(): void {
 		this.xScale = d3
 			.scaleLog()
@@ -347,7 +340,6 @@ class GraphEngine {
 		this.updateYAxis();
 	}
 
-	/** Create curve group for frequency response curves */
 	_createCurveGroup(): void {
 		if (this.svg.select('.fr-graph-curve-container').empty()) {
 			this.curveGroup = this.svg
@@ -359,7 +351,6 @@ class GraphEngine {
 		}
 	}
 
-	/** Draw FR Curve */
 	drawFRCurve(uuid: string): void {
 		this.eraseFRCurve(uuid);
 
@@ -393,11 +384,8 @@ class GraphEngine {
 			if (trace.kind === 'fill') {
 				const fillPath = this._envelopePath(trace.envelope);
 				if (!fillPath) continue;
-				// Transparency goes through `fill-opacity` / `stroke-opacity` rather than
-				// being folded into the color string. Rewriting the color only worked for
-				// the `oklch()` and `hsl()` notations — a hex from CURVE_COLOR_PALETTE fell
-				// through unchanged and the band drew fully opaque, hiding the curves it
-				// is supposed to sit behind.
+				// Transparency goes through `fill-opacity` / `stroke-opacity`, never the color string, so
+				// any color notation (a CURVE_COLOR_PALETTE hex included) stays translucent.
 				this.curveGroup
 					.insert('path', ':first-child')
 					.attr('class', `${itemClass} fr-graph-sample-fill`)
@@ -448,12 +436,10 @@ class GraphEngine {
 		};
 	}
 
-	/** Erase FR Curve */
 	eraseFRCurve(uuid: string): void {
 		this.curveGroup.selectAll(`*[uuid="${uuid}"]`).remove();
 	}
 
-	/** Update Y Axis of the graph */
 	updateYAxis(transition = true): void {
 		const yScale = this.yScale;
 		const tickValues =
@@ -525,7 +511,6 @@ class GraphEngine {
 		this.orderOverlayLayers();
 	}
 
-	/** Create Y Axis elements (lines and text) */
 	_createYAxisElements(
 		selection: d3.Selection<SVGGElement, number, SVGGElement, unknown>,
 		scale: d3.ScaleLinear<number, number>
@@ -568,7 +553,6 @@ class GraphEngine {
 		});
 	}
 
-	/** Draw fade gradient mask for the graph */
 	_drawFadeGradient(): void {
 		const defs = this.svg.append('defs');
 		const ix = 20;

@@ -130,7 +130,6 @@
 		<div class="mt-1 h-px w-full bg-line-strong"></div>
 	</Accordion>
 
-	<!-- Description (conditional) -->
 	{#if description && description.length > 0}
 		<div class="flex flex-col gap-2 p-4 text-sm">
 			<!-- By index: the list never reorders, and a repeated block may be deliberate -->
@@ -155,7 +154,6 @@
 		<h3 class="text-base font-bold text-base-content">modernGraphTool v2</h3>
 		<p class="-mt-1 text-xs text-muted">v{appVersion}</p>
 		<div class="flex gap-2 pt-0.5">
-			<!-- GitHub button -->
 			<Button
 				href="https://github.com/potatosalad775/modernGraphTool"
 				target="_blank"
@@ -182,7 +180,6 @@
 				</svg>
 			</Button>
 
-			<!-- Docs button -->
 			<Button
 				href="https://potatosalad775.github.io/modernGraphTool/docs"
 				target="_blank"
@@ -208,7 +205,6 @@
 				<ScrollText class="h-4 w-4" aria-hidden="true" />
 			</Button>
 
-			<!-- Tutorial button -->
 			<Button
 				title={m.tutorial_modal_replay_btn()}
 				variant="ghost"
@@ -219,7 +215,6 @@
 				<GraduationCap class="h-4.5 w-4.5" aria-hidden="true" />
 			</Button>
 
-			<!-- Donate button (conditional) -->
 			{#if !hideDonate}
 				<Button
 					href="https://ko-fi.com/potatosalad775"

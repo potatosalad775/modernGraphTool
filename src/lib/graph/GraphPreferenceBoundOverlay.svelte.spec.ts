@@ -5,7 +5,7 @@ import type { GraphEngine } from './GraphEngine.svelte.js';
 import type { ChannelData, FRDataPoint } from '#lib/types/data-types.js';
 
 // ── Minimal fake GraphEngine ──────────────────────────────────────────────────
-// The overlay only reads curveGroup + xScale + yScale + transitionDuration.
+// The overlay only reads curveGroup + xScale + yScale.
 
 function meta(): ChannelData['metadata'] {
 	return { minFreq: 20, maxFreq: 20000 };
@@ -39,7 +39,6 @@ interface FakeEngine {
 	curveGroup: d3.Selection<SVGGElement, unknown, null, undefined>;
 	xScale: d3.ScaleLogarithmic<number, number>;
 	yScale: d3.ScaleLinear<number, number>;
-	transitionDuration: number;
 }
 
 function makeEngine(): FakeEngine {
@@ -48,8 +47,7 @@ function makeEngine(): FakeEngine {
 	return {
 		curveGroup,
 		xScale: d3.scaleLog().domain([20, 20000]).range([0, 800]),
-		yScale: d3.scaleLinear().domain([-25, 25]).range([400, 0]),
-		transitionDuration: 0
+		yScale: d3.scaleLinear().domain([-25, 25]).range([400, 0])
 	};
 }
 

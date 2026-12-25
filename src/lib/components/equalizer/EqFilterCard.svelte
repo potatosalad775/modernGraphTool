@@ -42,13 +42,12 @@
 	/** One id root per card: the expanded panel and the hidden violation notes hang off it. */
 	const uid = $props.id();
 	const panelId = `${uid}-panel`;
-	/** The band's number as the list shows it (1-based), for every accessible name below. */
+	/** 1-based band number, for the accessible names below. */
 	const bandNumber = $derived(index + 1);
 
-	// Constraint-driven UI state, all from the active eqcaps profile. `violation`
-	// flags fields the profile doesn't accept with a red ring; `inactive` greys
-	// the whole row when it sits past the band cap; `slot` is the domains of the
-	// slot this band occupies, which bound every input and slider below.
+	// All from the active eqcaps profile: `violation` marks what it doesn't accept, `inactive`
+	// greys a row past the band cap, `slot` is the domains that bound every input and slider
+	// below.
 	const PASS: FilterViolation = { type: false, freq: false, q: false, gain: false };
 	const violation: FilterViolation = $derived(eqConstraintsStore.violations[index] ?? PASS);
 	const inactive = $derived(
@@ -267,8 +266,6 @@
 
 	/** Escape: put back the value captured on focus, and leave the field. */
 	function revertInput(input: HTMLInputElement, field: 'freq' | 'gain' | 'q') {
-		// Revert to the value captured on focus — arrow-key edits call onUpdate
-		// immediately, so filter[field] may already be the incremented value.
 		const revertTo = focusSnapshot ?? filter[field] ?? null;
 		if (revertTo !== null && revertTo !== filter[field]) {
 			onUpdate({ [field]: revertTo });
@@ -484,7 +481,7 @@
 		{/if}
 	</span>
 
-	<!-- What a rejected field says to a screen reader; the ring and `title` are visual-only. -->
+	<!-- What a rejected field says to a screen reader; the border and `title` are visual-only. -->
 	{#each FIELDS as field (field)}
 		{#if violation[field]}
 			<span id={noteIds[field]} class="sr-only">{fieldTitle(field, NOTE_UNITS[field])}</span>
@@ -515,12 +512,7 @@
 				/>
 			{/if}
 			{#if !isGraphic && (!linked || !eqStore.channelScopeLocked)}
-				<!--
-					Channel target — moves the band between the shared / L / R buckets.
-					Hidden in graphic mode, where the preset fixes one row per band on a
-					single output and there is no per-ear structure to express, and while
-					linked, unless uniPEQ's device takes one-ear bands.
-				-->
+				<!-- Not in graphic mode: the preset fixes one row per band, with no per-ear structure. -->
 				<div class="flex flex-col gap-1">
 					<span class="text-xs text-muted">{m.eq_channel_applies_to()}</span>
 					<SegmentedControl

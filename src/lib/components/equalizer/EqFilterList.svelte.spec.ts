@@ -1,15 +1,6 @@
 /**
- * `EqFilterList` is the band editor: the preamp readout, Add and the More menu
- * (sort, constraint, delete all), the band list, and import/export.
- *
- * Covered here is the master-toggle rule the component owns, which the store
- * and command layer cannot express on their own: **the first** band added to an
- * empty stack switches EQ on, later ones do not. Adding a band to a stack the
- * user has deliberately bypassed is an edit, and re-enabling under them would
- * fight the `\` momentary-compare workflow.
- *
- * `eqCommands.ensureEnabled` itself — including its momentary-hold redirect —
- * is unit-tested in `services/eq-commands.spec.ts`.
+ * `EqFilterList` is the band editor: the preamp readout, Add and the More menu (sort,
+ * constraint, delete all), the band list with its site filters, and import/export.
  */
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';

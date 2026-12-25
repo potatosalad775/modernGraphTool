@@ -328,8 +328,8 @@ describe('TutorialModal', () => {
 		}
 
 		it('pins the dialog to the bottom when it fits beside a tall target on neither side', async () => {
-			// Centred a little below the middle, so the old "opposite half" rule put the
-			// dialog on top — over the target's heading.
+			// Centred a little below the middle, so there is more room above. It fits on neither side:
+			// the bottom, so the target's heading stays in view.
 			await page.viewport(400, 700);
 			appStore.isMobile = true;
 			plantBox('menu', 90, 560);

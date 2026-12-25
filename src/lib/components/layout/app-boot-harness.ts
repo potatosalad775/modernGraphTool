@@ -1,10 +1,8 @@
 /**
  * Test-only helpers for booting the whole app in a browser-mode test.
  *
- * These smoke tests exist because the rest of the suite never renders anything:
- * every other spec drives stores and services directly. A freeze on the default
- * config — no `?share=` parameter, operator defaults only — was therefore
- * invisible to a green suite, even though it made the app unusable.
+ * A freeze or a broken default on the shipped config is invisible to specs that mount one
+ * component or drive one store.
  *
  * Not imported by any production module.
  */

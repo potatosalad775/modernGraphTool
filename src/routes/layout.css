@@ -11,9 +11,8 @@
 		'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', sans-serif;
 
 	/*
-	 * The step below `text-xs` (12px) that components used to spell `text-[10px]`.
-	 * The line-heights are the unitless 1.5 that `html` inherits from Tailwind's preflight, so
-	 * swapping the arbitrary size for it leaves the row height as it was.
+	 * The step below `text-xs` (12px), with the 1.5 line height that `html` inherits from
+	 * preflight.
 	 */
 	--text-2xs: 0.625rem;
 	--text-2xs--line-height: 1.5;
@@ -124,11 +123,9 @@
  */
 @layer base {
 	/*
-	 * Colour fallbacks for operator themes. Operators edit defaults/theme.css, which is unlayered
-	 * and so always wins over these; a token the operator deletes falls back here instead of
-	 * going invalid. Keep the values identical to what defaults/theme.css ships (last synced to
-	 * it when this block was written). A key that exists only here is a bug: theme.css documents
-	 * every token.
+	 * Colour fallbacks for operator themes: operators edit the unlayered defaults/theme.css,
+	 * which always wins, and a token they delete falls back here. Keep the values identical to
+	 * theme.css, and add any new colour there too.
 	 */
 	:root {
 		/* Graph */

@@ -181,13 +181,10 @@ export class GraphEqOverlay {
 		// Transparent hit area (larger than visible dot for easier grabbing)
 		entered.append('circle').attr('class', 'eq-hit-area').attr('r', 16).attr('fill', 'transparent');
 
-		// Q ring
 		entered.append('circle').attr('class', 'eq-q-ring').attr('fill', 'none');
 
-		// Center dot
 		entered.append('circle').attr('class', 'eq-center-dot');
 
-		// Freq label
 		entered
 			.append('text')
 			.attr('class', 'eq-freq-label')
@@ -211,7 +208,6 @@ export class GraphEqOverlay {
 				node.select('.eq-q-ring').attr('opacity', 0.5);
 			});
 
-		// Double-click to remove
 		entered.on('dblclick', (_event: MouseEvent, d: BandDatum) => {
 			eqCommands.removeBand(d.index);
 		});
@@ -488,7 +484,7 @@ export class GraphEqOverlay {
 			// Node follows the cursor directly (it's on the curve)
 			visualY = event.y;
 		} else {
-			// LSQ/HSQ: absolute gain positioning (unchanged)
+			// LSQ/HSQ: absolute gain positioning
 			gain = Math.max(-40, Math.min(40, ys.invert(event.y)));
 			visualY = ys(gain);
 		}

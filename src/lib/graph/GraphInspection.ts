@@ -393,7 +393,7 @@ class GraphInspection {
 		return this._rows;
 	}
 
-	/** The level `data` reads at `frequency`, against the baseline in effect; null outside its data. */
+	/** The level `data` reads at `frequency`, against the baseline in effect; null for an empty curve. */
 	private _levelAt(data: FRDataPoint[], frequency: number): number | null {
 		const spl = lookupFRValueAtFreq(data, frequency);
 		return spl === null ? null : compensateAt(spl, frequency, baseline.channelData);

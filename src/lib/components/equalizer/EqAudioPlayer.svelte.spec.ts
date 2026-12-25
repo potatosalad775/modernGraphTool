@@ -1,12 +1,6 @@
 /**
- * `EqAudioPlayer` is the view over `audioPlayerService` — every control is a
- * thin call into the singleton, so the spec drives the real service (its setters
- * touch no Web Audio node until `play()`) and spies only on the transport
- * methods that would open an `AudioContext`.
- *
- * The parts worth pinning here are the ones with maths or conditional layout:
- * the log-mapped tone slider, the band that frequency-selection mode imposes on
- * the single-frequency sources, and which controls appear per source.
+ * `EqAudioPlayer` is the view over `audioPlayerService`, driven through the real singleton.
+ * Playback never starts here; only a picked file opens an `AudioContext`, to decode it.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';

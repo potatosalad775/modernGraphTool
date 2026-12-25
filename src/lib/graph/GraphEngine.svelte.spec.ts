@@ -331,8 +331,7 @@ describe('GraphEngine', () => {
 	// ── Sample sets ──────────────────────────────────────────────────────────
 	//
 	// One draw path, three independent layers: envelope fill, per-run curves,
-	// averaged main channels. Before unification these were three code paths
-	// gated on which of two mutually-exclusive schemas the item came from.
+	// averaged main channels.
 
 	describe('sample set rendering', () => {
 		function samplePhone(overrides: Partial<FRDataObject> = {}): FRDataObject {
@@ -405,8 +404,7 @@ describe('GraphEngine', () => {
 		});
 
 		it('draws both the averaged line and the fill for display ["avg","fill"]', () => {
-			// The configuration that was inexpressible before: a mean curve with a
-			// variance band around it.
+			// A mean curve with a variance band around it.
 			frStore.set('p', samplePhone({ showAvg: true, showFill: true }));
 			graphEngine.drawFRCurve('p');
 

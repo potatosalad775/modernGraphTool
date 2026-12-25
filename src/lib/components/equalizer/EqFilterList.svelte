@@ -160,7 +160,7 @@
 		return overCap(undefined, siteFilterParts(def).length);
 	}
 
-	/** Graphic mode: the band list is fixed, so add/remove/sort/import are no-ops. */
+	/** Graphic mode: the band list is fixed, so Add, Sort and Delete all are disabled. */
 	const isGraphic = $derived(eqConstraintsStore.isGraphic);
 
 	const addDisabled = $derived(atMaxBands || isGraphic || linkStore.readOnly);
@@ -341,10 +341,7 @@
 			: 'grid-cols-[auto_auto_minmax(0,3fr)_minmax(0,2fr)_minmax(0,2fr)_auto]'
 	);
 
-	/**
-	 * Every band in every bucket, not just the one in view: the request this
-	 * answers is clearing what a dropped constraint left behind. One undo entry.
-	 */
+	/** Every band in every bucket, not just the one in view, as one undo entry. */
 	function deleteAllBands() {
 		deleteAllOpen = false;
 		expandedIndex = null;
@@ -403,8 +400,8 @@
 				toast.success(m.equalizer_filter_list_import(), {
 					description: m.equalizer_filter_list_import_count({ count: filters.length })
 				});
-				// A filter type we can't model (band-pass, notch, …) is left out;
-				// say so, or the EQ silently differs from the file.
+				// A filter line no band can be built from is left out; say so, or the EQ silently differs
+				// from the file.
 				if (skipped > 0) {
 					toast.warning(m.equalizer_filter_list_import_skipped({ count: skipped }));
 				}

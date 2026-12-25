@@ -193,8 +193,6 @@ describe('EqFilterCard', () => {
 		});
 
 		it('clamps to the active preset, not just the widest range', async () => {
-			// The box has to show what lands in the store — `eqCommands.updateBand`
-			// clamps again on the way in, so a laxer box would snap back visibly.
 			eqConstraintsStore.activeId = TIGHT.id;
 			await mount();
 
@@ -250,10 +248,8 @@ describe('EqFilterCard', () => {
 		});
 
 		it('reverts an arrow-key edit on Escape', async () => {
-			// Arrow keys commit as they go, so Escape has to push the focus-time value
-			// back rather than merely stop editing. `render` is async, so `rerender`
-			// only exists on the awaited result — the parent re-feeding the committed
-			// filter is what makes the snapshot differ from the current value.
+			// Arrow keys commit as they go. The parent re-feeding the committed filter (`rerender`) is
+			// what makes the focus snapshot differ from the current value.
 			const { rerender } = await mount(pk({ freq: 1000 }));
 			freqBox().focus();
 			key(freqBox(), { key: 'ArrowUp' });

@@ -158,8 +158,7 @@ describe('EqAutoEqSelect', () => {
 		});
 
 		it('drops a uuid that is no longer in the store', async () => {
-			// Removing the selected curve otherwise leaves a dangling id that
-			// `EqAutoEq` only discovers at run time, as an alert.
+			// Otherwise removing the curve leaves a dangling id that AutoEQ only reports once it runs.
 			add('t1', 'target', 'Harman');
 			add('t2', 'target', 'Diffuse Field');
 			eqStore.autoEqTargetUUID = 'gone';

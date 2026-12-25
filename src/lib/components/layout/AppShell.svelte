@@ -154,9 +154,7 @@
 
 		settingsStore.hydrate();
 
-		// Read PREFERENCE_BOUND config — the initial-selection default has to be
-		// applied here, not in the selector row, which unmounts with the target list
-		// (collapsed accordion, panel switch).
+		// Here, not in the selector row, which may never mount.
 		preferenceBoundStore.hydrate();
 
 		// Notify the user when the app version has changed since their last visit.
@@ -169,9 +167,7 @@
 			pendingUpdate = update;
 		}
 
-		// Keep the on-graph EQ curve in step with eqStore for the lifetime of the
-		// page. EqualizerPanel unmounts on every panel switch, but the `\` A/B key
-		// below is global — so this can't live in the panel.
+		// Here, not in EqualizerPanel, which unmounts on every panel switch.
 		eqCurve.installSync();
 		// History & Compare: the session log, and the saved bookmarks A/B can pick.
 		eqBookmarkStore.hydrate();

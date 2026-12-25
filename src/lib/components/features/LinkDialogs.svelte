@@ -15,7 +15,7 @@
 	import VolumeWarningDialog from './VolumeWarningDialog.svelte';
 
 	/**
-	 * The uniPEQ link's two questions. Mounted from AppShell rather than a panel: uniPEQ may
+	 * The uniPEQ link's questions. Mounted from AppShell rather than a panel: uniPEQ may
 	 * approve, or ask for a review, while the Equalizer panel is closed.
 	 *
 	 * - Which list wins when the session's first one differs from this page's. It can't be

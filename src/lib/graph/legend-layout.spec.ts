@@ -30,12 +30,7 @@ import {
 } from './legend-layout.js';
 import { cutLine, VARIANT_GAP, type TextFit } from './svg-text-fit.js';
 
-/**
- * The legend and readout geometry against the GraphLegend card's preview: a
- * 16:9 graph (plot 15..785 by 15..435), the legend at text size 11. Its numbers
- * are rounded to a tenth, hence `toBeCloseTo(…, 0)` where the preview is the
- * reference.
- */
+/** On a 16:9 graph, against design measurements rounded to a tenth: hence `toBeCloseTo(…, 0)`. */
 
 const PLOT = { xStart: 15, xEnd: 785, yTop: 15, yBottom: 435 };
 const CORNERS = {
@@ -152,7 +147,7 @@ describe('legendRoom', () => {
 
 // ── Pills ──────────────────────────────────────────────────────────────────
 
-/** Text widths at size 11, as the preview measured them. */
+/** Text widths at size 11. */
 const WIDTHS: Record<string, number> = {
 	'Sennheiser HD 600': 105.5,
 	'Demo Sample Sets Pad Positions': 176,
@@ -290,7 +285,7 @@ describe('layoutPill', () => {
 	});
 
 	it('moves a caption that does not fit to a smaller line under the name', () => {
-		// The preview's phone: a 390px graph, text at 18.46 units.
+		// A 390px phone: text at 18.46 units.
 		const opts = options({ size: 18.46 });
 		const layout = laid(
 			pill('Demo Sample Sets Pad Positions', { caption: 'Positional Variance', keys: channels() }),
@@ -635,7 +630,7 @@ describe('foldPills', () => {
 	});
 
 	it('counts every line, and leaves whole pills out from the end with a line for +N more', () => {
-		// The card's "past 8 rows" figure: 2 + 1 + 1 + 2, then +3 more.
+		// 2 + 1 + 1 + 2, then +3 more.
 		expect(foldPills([2, 1, 1, 2, 2, 2, 3], 8)).toEqual({ kept: 4, more: 3 });
 		// A pill that would fit alone still goes when +N more needs its line.
 		expect(foldPills([2, 2, 2, 2, 1], 8)).toEqual({ kept: 3, more: 2 });
@@ -748,7 +743,7 @@ describe('layoutReadout', () => {
 			height: 174
 		});
 		expect(frequency).toEqual({ x: 7, baseline: 18 });
-		// Relative to the card: add (125.9, 25) for the preview's numbers.
+		// Relative to the card.
 		expect(placed.map((p) => p.baseline + card.y)).toEqual([61, 79, 97, 115, 133, 151, 169, 187]);
 		expect(placed[0].nameX + card.x).toBeCloseTo(177.9);
 		expect(placed[0].valueX + card.x).toBeCloseTo(461.3);

@@ -1,5 +1,5 @@
 /**
- * `EqAutoEq` is the AutoEQ control surface: four range fieldsets bound to
+ * `EqAutoEq` is the AutoEQ control surface: three range fieldsets bound to
  * `settingsStore.autoEqOptions`, a Run button and an auto-apply switch over
  * `autoEqService`, and the notices that explain what the service did.
  *
@@ -45,7 +45,7 @@ function runButton() {
 	return page.getByRole('button', { name: m.equalizer_autoeq_run_button() });
 }
 
-/** The number inputs are unlabelled, so index them in document order. */
+/** The number inputs in document order, which `FIELD_ORDER` names. */
 function numberInputs(): HTMLInputElement[] {
 	return Array.from(document.querySelectorAll<HTMLInputElement>('input[type="number"]'));
 }

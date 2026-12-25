@@ -15,12 +15,10 @@ only eqcaps package there.
 - **Hardware EQ holds one connection at a time**, a local device or uniPEQ's, and the services
   enforce it. Nothing downstream arbitrates between a local device and a linked one: don't
   reintroduce a precedence rule.
-- **No silent rewrite anywhere on the write path.** The eqcaps `plan` and its review replaced
-  `normalizeFiltersForDevice`, which moved out-of-range frequencies to 100 Hz and turned shelves
-  into flat peaks behind a `console.warn`.
-- **Device EQ is what the device plays.** It replaced a Preset dropdown that only retargeted
-  Read/Write, beside an on/off switch that also, invisibly, switched to that preset: you could write
-  a preset the device wasn't playing and hear nothing.
+- **No silent rewrite anywhere on the write path:** changes go through the eqcaps `plan` and its
+  review.
+- **Device EQ is what the device plays.** Never offer a picker that only retargets Read/Write: you
+  could write a preset the device isn't playing and hear nothing.
 - **"Is this still the same device" compares against `devicePeqStore.opened`, not `connection`**,
   which is the device viewed as one of its EQs. `reopen` and `onLost` belong to `opened`. For a
   one-EQ device the two are the same object.

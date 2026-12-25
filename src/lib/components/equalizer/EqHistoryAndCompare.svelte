@@ -159,8 +159,7 @@
 	}
 </script>
 
-<!-- `aria-disabled`, not `disabled`: the button stays focusable and points at the
-     reason. Unsetting a pick that stopped fitting is still allowed. -->
+<!-- Unsetting a pick that stopped fitting is still allowed. -->
 {#snippet abButtons(id: string, fit: boolean)}
 	{const isA = $derived(eqHistoryStore.aSnapshotId === id)}
 	{const isB = $derived(eqHistoryStore.bSnapshotId === id)}

@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { flushSync } from 'svelte';
 import type { EQFilter } from '#lib/utils/equalizer.js';
-import { eqHistoryStore, summarize, snapshotMatches } from './eq-history-store.svelte.js';
+import { eqHistoryStore, summarize } from './eq-history-store.svelte.js';
+import { snapshotMatches } from '#lib/utils/eq-snapshot.js';
 import { eqBookmarkStore } from './eq-bookmark-store.svelte.js';
 import { eqStore } from './eq-store.svelte.js';
 
@@ -89,11 +90,12 @@ describe('eqHistoryStore.record', () => {
 	it('coalesces a burst into one snapshot via the debounce window', () => {
 		eqHistoryStore.record([pk({ gain: 1 })], 0);
 		eqHistoryStore.record([pk({ gain: 2 })], 0);
-		eqHistoryStore.record([pk({ gain: 3 })], 0);
+		eqHistoryStore.record([pk({ gain: 3 })], -1.5);
 		expect(eqHistoryStore.snapshots).toHaveLength(0); // debounce hasn’t fired yet
 		vi.advanceTimersByTime(600);
 		expect(eqHistoryStore.snapshots).toHaveLength(1);
 		expect(eqHistoryStore.snapshots[0].filters[0].gain).toBe(3);
+		expect(eqHistoryStore.snapshots[0].preamp).toBe(-1.5);
 	});
 
 	it('keeps separate entries when commits are spaced beyond the min gap', () => {

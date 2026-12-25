@@ -35,10 +35,7 @@ import {
  * the FR `Command` interface but ignores the injected `FRStoreWriteAPI`
  * argument and mutates `eqStore` directly.
  *
- * Most user-visible filter edits should go through `eqCommands.*`. The
- * direct-mutation API on `eqStore` (addBand / removeBandAt / updateBandAt)
- * remains for boot-time restoration (url-provider) and tests, where the
- * change is not user-initiated and shouldn't enter undo history.
+ * Filter edits the user makes go through `eqCommands.*`, so that undo sees them.
  */
 /** The band at `index`, or nothing when it is out of range. Not `.at()`: -1 must miss too. */
 function filterAt(index: number): EQFilter | undefined {

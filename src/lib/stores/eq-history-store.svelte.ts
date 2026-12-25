@@ -8,8 +8,6 @@ import {
 	type EqBookmark
 } from './eq-bookmark-store.svelte.js';
 
-export { snapshotMatches };
-
 /**
  * One frozen EQ state at a point in time. The list is independent of the
  * fine-grained command-history undo/redo stack — it's a coarser log meant

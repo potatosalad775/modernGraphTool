@@ -7,19 +7,7 @@ import {
 	configToFormState
 } from '../../../utils/configConverter';
 
-/**
- * The port's one architectural change is that the editor mutates a `$state`
- * config in place, where the React version rebuilt an immutable tree through a
- * reducer. Everything downstream — `formStateToConfigString` above all — was
- * written against plain objects and now receives Svelte's deep proxies instead.
- *
- * The section components stay uncovered on purpose (a mis-wired field surfaces
- * as a failing round-trip in the converter specs), but that assumption only
- * holds if the converters cannot tell a proxy from a plain object. That is what
- * this file pins.
- */
-
-describe('the config store is transparent to the converters', () => {
+describe('the config editor store', () => {
 	beforeEach(() => configEditor.reset());
 
 	it('round-trips deep in-place mutations of every shape a section performs', () => {

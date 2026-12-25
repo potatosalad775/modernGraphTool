@@ -696,9 +696,6 @@ function toI18nArrayState<T>(val: any): I18nArrayFormState<T> {
 	return { useI18n: false, items: [], i18n: {} };
 }
 
-/**
- * Convert a parsed v2 config object into ConfigFormState for the editor.
- */
 /** As the app's `defaultSampleDisplay` reads it; `HPTF.DEFAULT_DISPLAY` sets no site-wide default. */
 function legacyDisplayModes(raw: Record<string, any>): string[] | null {
 	return raw.MULTI_SAMPLE?.DEFAULT_DISPLAY === 'all' ? ['avg', 'curves'] : null;
@@ -1025,11 +1022,6 @@ function quotedNumber(value: any): any {
 	return typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
 }
 
-/** Convert I18nArrayFormState back to raw config format (plain array or i18n wrapper) */
-/**
- * `PREFERENCE_BOUND` → form rows. `BOUND_LIST` wins; a legacy `BASE_DF_TARGET_FILE` becomes a
- * single row, matching how the app reads it. An i18n-wrapped name keeps only its default.
- */
 /** A single boolean applies to both layouts; the form always edits the per-layout pair. */
 function toCollapseForm(
 	raw: any,
@@ -1042,6 +1034,10 @@ function toCollapseForm(
 	return { ...fallback };
 }
 
+/**
+ * `PREFERENCE_BOUND` → form rows. `BOUND_LIST` wins; a legacy `BASE_DF_TARGET_FILE` becomes a
+ * single row, matching how the app reads it. An i18n-wrapped name keeps only its default.
+ */
 function toBoundListForm(raw: any, fallback: PreferenceBoundForm[]): PreferenceBoundForm[] {
 	let list: any[] = [];
 	if (!raw) list = fallback;
@@ -1071,12 +1067,9 @@ function fromI18nArrayState<T>(state: I18nArrayFormState<T>): any {
 }
 
 /**
- * The legend's `LABEL` as config.js holds it: a `POSITION` key left empty is left
- * out, so it keeps the default inset (45 in, 21 up or down); a key set, `'0'`
- * included, is kept. An empty `TEXT_SIZE` is left out, so the legend and the
- * pointer readout each keep their own default.
- * A cleared `MAX_ROWS` (a blank number field) is left out too: the default applies.
- * So is a `BACKGROUND_OPACITY` that is cleared or not from 0 to 1.
+ * The legend's `LABEL` as config.js holds it. A blank `POSITION` key, `TEXT_SIZE` or `MAX_ROWS`,
+ * or a `BACKGROUND_OPACITY` not from 0 to 1, is left out so the default applies (see
+ * `DEFAULT_LABEL`); a `POSITION` of `'0'` is kept.
  */
 function legendLabelOut(label: LegendLabelFormState): Record<string, unknown> {
 	const { LOCATION, POSITION, TEXT_SIZE, MAX_ROWS, BACKGROUND_OPACITY, ...rest } = label;

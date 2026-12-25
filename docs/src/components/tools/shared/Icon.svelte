@@ -1,15 +1,8 @@
 <script lang="ts" module>
 	/*
-	 * The icon set for the three tools.
-	 *
-	 * Inline SVG rather than the glyphs the Docusaurus port used (`&#9654;`, `↑`,
-	 * `×`, `A↓`). Those pick up whatever the reader's emoji/symbol fallback font
-	 * supplies, so their weight and baseline drifted between platforms and none of
-	 * them optically centred inside a square button.
-	 *
-	 * Starlight's own `<Icon>` is an Astro component and cannot be called from a
-	 * Svelte island, so these are drawn to match it: 24×24 box, `currentColor`,
-	 * 2px round-joined strokes.
+	 * The icon set for the three tools. Inline SVG, because a text glyph takes its weight and
+	 * baseline from the reader's fallback font. Drawn to match Starlight's Astro-only <Icon>:
+	 * 24x24, `currentColor`, 2px round-joined strokes.
 	 */
 	const PATHS = {
 		chevron: 'M9 5l7 7-7 7',

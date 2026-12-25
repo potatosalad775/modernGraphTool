@@ -33,13 +33,6 @@
 
 	let inputs = $state<PaletteInputs>({ ...DEFAULT_INPUTS });
 
-	/*
-	 * The React original debounced this behind a 50ms `setTimeout` because every
-	 * `SketchPicker` drag fired a state update that re-rendered both previews.
-	 * `generateFullPalette` is pure arithmetic over ~20 colours, and Svelte
-	 * updates only the inline styles that actually changed, so the debounce —
-	 * and the visible lag it introduced on every edit — is not needed.
-	 */
 	let theme = $derived(generateFullPalette(inputs));
 	let pairings = $derived(worstLightPairings(inputs));
 
@@ -69,19 +62,11 @@
 		return t(source).replace('{ratio}', (Math.floor(ratio * 10) / 10).toFixed(1));
 	}
 
-	/**
-	 * Every base-tone control is a percentage in the UI and a 0–1 fraction in the
-	 * palette, except the hue. A slider's `set` takes the UI number and converts it.
-	 */
+	/** `raw`, `min` and `max` are in the units shown; `set` converts to the 0-1 fraction. */
 	const pct = (value: number) => Math.round(value * 100);
 
 	// ── Slider track gradients ─────────────────────────────────────────────────
-	/*
-	 * Each track is painted with the colours that slider position would actually
-	 * produce, by asking `generateBaseScale` for the ends of its own range. It
-	 * costs a few gamut bisections per keystroke and removes the guesswork from
-	 * controls whose effect is otherwise invisible until you release them.
-	 */
+	/* Each track shows the colours its positions would produce, from `generateBaseScale`. */
 
 	function gradient(...stops: string[]): string {
 		return `linear-gradient(to right, ${stops.join(', ')})`;
@@ -322,13 +307,8 @@
 	}
 
 	/*
-	 * The randomiser is a section action, not a Primary one — it rerolls the base
-	 * hue and saturation as well as all seven swatches — so it sits on the
-	 * heading rather than beside the first field. That is also the only place it
-	 * fits: sharing Primary's row squeezed the three L/C/H boxes until their
-	 * values truncated, and on a phone it left the button nowhere to go but off
-	 * the edge of the panel. It wraps under the heading if a locale's label is
-	 * long enough to need it.
+	 * The randomiser also rerolls the base hue and saturation, so it sits on the section heading,
+	 * not beside Primary. It wraps under the heading when a locale's label is long.
 	 */
 	.tgSectionHeader {
 		display: flex;
@@ -381,12 +361,8 @@
 	}
 
 	/*
-	 * Each track is painted by its own control with the colours that position
-	 * produces — the one place in the tools where a raw colour is the content
-	 * rather than the chrome, so it is exempt from the "tokens only" rule. The
-	 * thumb still is not: it borrows the surface and border tokens so it reads
-	 * correctly against either theme, and a checkerboard behind the track keeps
-	 * a near-white surface visible on the light page.
+	 * The surface tracks show the colours each position produces, so they are exempt from the
+	 * tokens-only rule.
 	 */
 	.tgSlider {
 		-webkit-appearance: none;

@@ -55,6 +55,7 @@
 		/>
 	</div>
 
+	<!-- `display` is a set, not an enum, so the control is checkboxes. -->
 	<div class="ceFieldGroup">
 		<span class="ceLabel">Default Display</span>
 		{#each MODES as mode (mode.value)}

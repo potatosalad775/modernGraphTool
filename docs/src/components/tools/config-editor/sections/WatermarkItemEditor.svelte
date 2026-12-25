@@ -15,12 +15,8 @@
 	const id = $props.id();
 
 	/*
-	 * `CONTENT` is a string for TEXT watermarks and a string[] for IMAGE ones,
-	 * and the type toggle flips between them. The React version coerced to an
-	 * array at the point of render and wrote the result back through `onChange`;
-	 * mutating in place means the coercion has to happen to the stored value
-	 * instead, or an edit to a watermark switched from TEXT would be applied to
-	 * a temporary array and dropped.
+	 * `CONTENT` is a string for TEXT watermarks and a string[] for IMAGE ones. The stored value is
+	 * coerced, not a copy made at render, because `StringArrayEditor` edits it in place.
 	 */
 	$effect(() => {
 		if (item.TYPE === 'IMAGE' && !Array.isArray(item.CONTENT)) {

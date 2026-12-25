@@ -7,12 +7,6 @@
 	let showPreview = $state(false);
 	let copied = $state(false);
 
-	/*
-	 * `$derived` replaces the React `useMemo`. Because `$state` is deeply
-	 * reactive, this re-runs on any field edit anywhere in the form without the
-	 * dependency array the memo needed — which had to be the whole state object,
-	 * and so recomputed on every keystroke anyway.
-	 */
 	let output = $derived(formStateToConfigString(configEditor.config));
 
 	const handleDownload = () => downloadText(output, 'application/javascript', 'config.js');

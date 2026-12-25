@@ -33,29 +33,14 @@
 	let open = $state(untrack(() => defaultOpen));
 
 	/*
-	 * Resolve doc links against the site base. These are plain <a> tags, not
-	 * Markdown links, so `remark-docs-links` never sees them — a raw relative
-	 * href would resolve against the trailing-slashed page URL and break.
-	 *
-	 * The React original also appended the active locale, taken from
-	 * `useDocusaurusContext()`. That is dropped deliberately: the docs pages
-	 * these point at are only partly translated and Starlight already falls back
-	 * to the English page per slug, so an English href lands on the Korean page
-	 * where one exists and on a working English page where it does not. A
-	 * hand-built `/ko/...` href would 404 on every untranslated page instead.
+	 * These are plain <a> tags that `remark-docs-links` never sees, and a relative href would
+	 * resolve against the trailing-slashed page URL, so the site base goes in here.
 	 */
 	const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 	let resolvedLearnMoreHref = $derived(`${base}/${learnMoreHref.replace(/^\.?\//, '')}`);
 </script>
 
-<!--
-	The header was a <div role="button" tabindex="0"> with a hand-rolled
-	Enter/Space handler, because the enable checkbox lived inside it and a button
-	cannot contain another interactive control. Collapsible.Trigger is a real
-	<button> that fills the row, and the switch is now its *sibling* — same hit
-	area, valid HTML, and the keyboard and ARIA wiring comes from bits-ui rather
-	than from a keydown listener that had to be kept correct by hand.
--->
+<!-- The switch sits beside the trigger, not in it: a button cannot contain another control. -->
 <Collapsible.Root class="ceSection" bind:open {id}>
 	<div class="ceSectionHeader">
 		<Collapsible.Trigger class="ceSectionTrigger">

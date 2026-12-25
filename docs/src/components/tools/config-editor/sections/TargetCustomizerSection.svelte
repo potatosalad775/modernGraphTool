@@ -21,12 +21,6 @@
 	}
 </script>
 
-<!--
-	Shared by the preset and initial-filter cards. The React version declared
-	this as a component inside the section body, which gave it a fresh identity
-	on every render and made each keystroke remount the inputs; a snippet has no
-	such problem.
--->
 {#snippet filterGainEditor(filterObj: Record<string, number>, scope: string)}
 	<div class="ceCardGrid">
 		{#each filters as f (f.id)}

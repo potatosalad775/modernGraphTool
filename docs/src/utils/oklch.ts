@@ -273,15 +273,9 @@ function isInSrgbGamut(l: number, c: number, h: number): boolean {
 /**
  * The largest chroma that still lands inside sRGB at this lightness and hue.
  *
- * OKLCH is not a box. At L=0.98 sRGB holds barely 0.010 chroma at blue hues but
- * 0.058 at yellow-green, and at L=0.20 that flips — 0.131 at violet against
- * 0.035 at cyan. So an absolute chroma means something different at every hue
- * and every lightness, which is why the base scale used to be a table of
- * hand-picked constants pinned to one hue: anything larger clipped to grey.
- *
- * Expressing the tint as a *share* of this value instead makes one "Base
- * Saturation" control mean the same thing everywhere, and puts a genuinely
- * tinted surface within reach rather than only the near-white end of it.
+ * OKLCH is not a box: at L=0.98 sRGB holds 0.010 chroma at blue hues but 0.058 at yellow-green,
+ * and at L=0.20 that flips (0.131 at violet, 0.035 at cyan). So the base tint is a share of this
+ * value, and one saturation setting means the same at every hue.
  *
  * Bisection, not a closed form: the cusp solution is long, and 24 halvings of
  * [0, 0.4] resolve to well under a 24-bit step. The low end of the bracket is

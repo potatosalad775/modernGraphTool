@@ -354,9 +354,6 @@ describe('brand suffix', () => {
 });
 
 describe('the phone-level file beside variants[]', () => {
-	// CrinGraph and squig.link's search read `file` and nothing else, so every
-	// sample-set phone is exported with one. modernGraphTool upgrades a mirrored
-	// variant in place, so the mirror must not reorder or duplicate anything.
 	const emit = (variants: unknown[], extra: Record<string, unknown> = {}) => {
 		const source = JSON.stringify([
 			{ name: 'Moondrop', phones: [{ name: ['Chu 2'], ...extra, variants }] }

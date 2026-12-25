@@ -137,14 +137,7 @@
 </section>
 
 <style>
-	/*
-	 * Carried over from the Docusaurus `styles.module.css`. Svelte's own scoping
-	 * replaces CSS Modules here: this stylesheet was only ever used by this one
-	 * component, so scoping is a straight swap — and Svelte additionally warns
-	 * on any selector that stops matching, which CSS Modules did not.
-	 *
-	 * Everything colour-bearing stays inline, driven by the palette prop.
-	 */
+	/* Everything colour-bearing stays inline, driven by the palette prop. */
 	.dgpContainer {
 		flex: 1;
 		display: flex;

@@ -3,9 +3,6 @@ import { resolveUrl } from './resolve-docs-url.mjs';
 
 /**
  * `resolveUrl` is what keeps every authored link base-correct (see `remark-docs-links`).
- *
- * `asRoute` distinguishes the two callers. Markdown links name a source file
- * (`./foo.mdx`); JSX hrefs and hero actions already name a route (`./foo/`).
  */
 
 const BASE = '/modernGraphTool/docs';

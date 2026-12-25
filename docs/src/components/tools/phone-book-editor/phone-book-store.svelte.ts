@@ -8,15 +8,7 @@ import {
 	type PhoneState
 } from '../../../utils/phoneBookConverter';
 
-/**
- * Replaces the React original's `useReducer` + Context.
- *
- * The 14-case action union is gone: with deep `$state`, editing a field is
- * `phone.detailed.name = x` at the component that owns the field, so only the
- * operations that are genuinely structural — reordering, sorting, kind
- * switching — need to live here at all. Those took `brandId` / `phoneId` and
- * re-found the target on every dispatch; they now take the object.
- */
+/** Only structural operations live here: a field component writes to the `$state` book directly. */
 class PhoneBookStore {
 	book = $state<PhoneBookState>(createDefaultPhoneBook());
 
@@ -38,11 +30,7 @@ class PhoneBookStore {
 		);
 	}
 
-	/**
-	 * `switchPhoneKind` returns a fresh object rather than mutating, so the
-	 * result has to be written back over the array slot. It preserves shared
-	 * metadata and carries what it can across kinds.
-	 */
+	/** `switchPhoneKind` returns a fresh object, so it is written back over the array slot. */
 	switchKind(brand: BrandState, phone: PhoneState, kind: PhoneKind) {
 		const i = brand.phones.indexOf(phone);
 		if (i !== -1) brand.phones[i] = switchPhoneKind(phone, kind);

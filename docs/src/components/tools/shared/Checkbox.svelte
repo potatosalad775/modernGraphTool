@@ -14,11 +14,7 @@
 		 * carry `<code>` in the hint. Replaces both when given.
 		 */
 		children?: Snippet;
-		/**
-		 * For the two "set of modes" groups, where the source of truth is an array
-		 * and `checked` is derived from it rather than owned by the box. Everything
-		 * else uses `bind:checked`.
-		 */
+		/** For a box whose `checked` is computed by the caller. Everything else uses `bind:checked`. */
 		onCheckedChange?: (checked: boolean) => void;
 	}
 
@@ -27,12 +23,7 @@
 	const id = $props.id();
 </script>
 
-<!--
-	bits-ui renders `.ceCheckbox` as a real <button role="checkbox">, so there is
-	no hidden input to keep in sync and the checked state reaches CSS as
-	`data-state`. The ported markup used a native input inside a <label>, which is
-	why several call sites had to stop the click from reaching a clickable parent.
--->
+<!-- bits-ui renders a <button role="checkbox">, so the checked state reaches CSS as `data-state`. -->
 <div class="ceToggleRow">
 	<Checkbox.Root {id} class="ceCheckbox" bind:checked {onCheckedChange}>
 		{#snippet children({ checked: isChecked })}

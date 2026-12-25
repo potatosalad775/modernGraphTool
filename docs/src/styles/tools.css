@@ -1,34 +1,13 @@
 /*
- * The design layer for the three interactive tools (/config-generator,
- * /phone-book-editor, /theme-generator).
+ * The design layer for the three interactive tools (/config-generator, /phone-book-editor,
+ * /theme-generator), built only from Starlight's tokens.
  *
- * This replaces the old `infima-compat.css` + `config-editor.css` +
- * `phone-book-editor.css` trio. Those were a straight port of the Docusaurus
- * stylesheets with a `--ifm-*` → `--sl-*` bridge underneath, which meant every
- * colour was a translation of an Infima decision rather than a Starlight one —
- * and three parallel vocabularies (`ce*`, `pb*`, `tg*`) reinvented the same
- * panel / field / button ideas at different radii and spacing units.
+ * 1. NO RAW COLOURS (tools.spec.ts fails on one). Starlight's greys invert between light and dark,
+ *    so a token keeps its role in both themes and a hex value does not.
  *
- * Everything here is expressed in Starlight's own tokens, so the tools inherit
- * an operator's theme and read as part of the docs site rather than as a
- * transplanted app.
- *
- * ── Two rules for anyone editing this file ────────────────────────────────
- *
- * 1. NO RAW COLOURS. Every colour is a `--sl-*` token or a `--tool-*` alias of
- *    one. Starlight's grey scale inverts between light and dark (`gray-1` is
- *    the near-text end in both), so a token keeps its perceptual role in both
- *    themes automatically and a hex value does not.
- *
- * 2. The markup must sit inside `.tool-root`, which also carries Starlight's
- *    `.not-content` escape hatch. Starlight wraps every page slot — splash
- *    template included — in `.sl-markdown-content`, whose prose rules put
- *    `margin-top: var(--sl-content-gap-y)` on *every element that follows a
- *    sibling*, `button` included. Without `.not-content` that lands 1rem
- *    between every field, every card and every tab after the first, and also
- *    drags in the prose `a` / `li` / `table` / `code` styling. The tokens below
- *    are declared on the same element, so dropping the class breaks the
- *    palette loudly instead of silently.
+ * 2. The markup must sit inside `.tool-root.not-content`: the `.sl-markdown-content` prose rules
+ *    put a 1rem top margin on most elements that follow a sibling and restyle a, li, table and
+ *    code.
  */
 
 .tool-root {
@@ -63,10 +42,7 @@
 	--tool-accent-on-solid: var(--sl-color-text-invert);
 	--tool-accent-tint: var(--sl-color-accent-low);
 
-	/* ── Geometry ──────────────────────────────────────────────────────────
-	 * Two radii and one control height, everywhere. The old sheets carried
-	 * 3px / 4px / 5px / 6px / 8px / 10px across the same kinds of element.
-	 */
+	/* ── Geometry ──────────────────────────────────────────────────────── */
 	--tool-radius: 0.5rem;
 	--tool-radius-sm: 0.25rem;
 	--tool-control-h: 2.125rem;
@@ -83,21 +59,17 @@
 }
 
 /*
- * `[hidden]` is how bits-ui closes a Collapsible.Content in the server-rendered
- * markup, and the UA rule behind it is only `[hidden] { display: none }` — same
- * specificity as a class, and an author sheet always beats the UA sheet at a
- * tie. `.ceSectionBody` and `.pbPhoneBody` set `display: flex`, so without this
- * every collapsed section would render fully expanded until hydration.
+ * bits-ui closes Collapsible and Tabs content with `hidden`. The UA rule behind it loses to any
+ * author `display`, and `.ceSectionBody`, `.pbPhoneBody` and `.ceTabContent` set `display: flex`.
  */
 .tool-root [hidden] {
 	display: none !important;
 }
 
 /*
- * One focus treatment for the whole tool surface, matching Starlight's own.
- * Individual controls do not redefine this — several of the ported rules used
- * `outline: none` plus a bespoke box-shadow, which is invisible in forced-colors
- * mode. `.ceImportFileLabel` stands in for its file input, clipped to 1px.
+ * One focus treatment for the whole tool surface. Keep it an outline: a box-shadow ring is
+ * invisible in forced-colors mode. `.ceImportFileLabel` stands in for its file input, clipped
+ * to 1px.
  */
 .tool-root :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
 .tool-root .ceImportFileLabel:has(:focus-visible) {
@@ -181,11 +153,7 @@
 	gap: 0.5rem;
 }
 
-/* ══ Panels ════════════════════════════════════════════════════════════════
- * `.ceSection` (a collapsible config section), `.ceCard`, `.ceSubSection`,
- * `.pbPhoneCard` and `.pbVariantEntry` were five near-identical bordered
- * boxes. They share one definition now and differ only in nesting depth.
- */
+/* ══ Panels ════════════════════════════════════════════════════════ */
 
 .ceSection,
 .pbPhoneCard {
@@ -357,11 +325,7 @@
 	border-color: var(--tool-text-muted);
 }
 
-/*
- * Starlight styles its own language picker as a native <select> rather than a
- * scripted popup, so these stay native too — same chrome, and no JS on a
- * control the platform already gets right. Only the caret is ours.
- */
+/* Stays a native <select>, like Starlight's own language picker; only the caret is ours. */
 .ceSelect {
 	appearance: none;
 	cursor: pointer;

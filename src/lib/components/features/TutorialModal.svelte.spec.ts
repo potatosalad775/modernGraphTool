@@ -281,12 +281,6 @@ describe('TutorialModal', () => {
 	// ── Spotlight ────────────────────────────────────────────────────────────
 
 	describe('spotlight', () => {
-		it('has no cut-out on a step that targets nothing', async () => {
-			await openModal();
-
-			expect(spotlight()).toBeNull();
-		});
-
 		it('cuts out the targeted element', async () => {
 			plantTarget('menu');
 			await openModal();

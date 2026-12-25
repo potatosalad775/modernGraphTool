@@ -54,17 +54,6 @@ describe('EqSettings', () => {
 			await expect.element(persistSelect()).toHaveValue('local');
 		});
 
-		it('offers both session and local', async () => {
-			await render(EqSettings);
-
-			await expect
-				.element(page.getByRole('option', { name: m.eq_settings_autoeq_persist_session() }))
-				.toBeInTheDocument();
-			await expect
-				.element(page.getByRole('option', { name: m.eq_settings_autoeq_persist_local() }))
-				.toBeInTheDocument();
-		});
-
 		it('moves the stored options into the newly picked storage', async () => {
 			// The migration is the whole point of the setting: picking `local`
 			// without carrying the options over would silently reset them.

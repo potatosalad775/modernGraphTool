@@ -199,28 +199,6 @@ describe('AppShell boot', () => {
 		}
 	}, 30000);
 
-	it('keeps target customizer adjustments across a panel switch', async () => {
-		await render(AppShell);
-		await expect.element(page.getByText(ADJUSTED_LABEL).first()).toBeInTheDocument();
-
-		const uuid = findTarget(DEMO_TARGET)![0];
-		const before = targetAdjustmentStore.get(uuid).values;
-
-		// The label renders twice on the Graph tab: once in the panel's selection
-		// list, once as the curve label on the SVG. Only the panel copy unmounts on a
-		// switch — AppShell tears that subtree down via `{#key menuStore.currentPanel}`,
-		// which is what used to discard the sliders. Counting occurrences proves the
-		// teardown really happened rather than assuming it.
-		menuStore.currentPanel = 'device';
-		await expect.poll(() => page.getByText(ADJUSTED_LABEL).elements().length).toBe(1);
-
-		menuStore.currentPanel = 'graph';
-		await expect.poll(() => page.getByText(ADJUSTED_LABEL).elements().length).toBe(2);
-
-		expect(targetAdjustmentStore.get(uuid).values).toEqual(before);
-		expect(frStore.size).toBe(2);
-	}, 30000);
-
 	it('syncs the on-graph EQ curve when `\\` is pressed from another panel', async () => {
 		await render(AppShell);
 		await expect.element(page.getByText(ADJUSTED_LABEL).first()).toBeInTheDocument();

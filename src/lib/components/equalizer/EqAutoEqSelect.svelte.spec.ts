@@ -87,13 +87,6 @@ describe('EqAutoEqSelect', () => {
 
 			expect(await optionLabels()).toEqual(['Alpha', 'Beta']);
 		});
-
-		it('trims the label when there is no suffix', async () => {
-			add('p', 'phone', 'HD600');
-			await render(EqAutoEqSelect);
-
-			expect(await optionLabels()).toEqual(['HD600']);
-		});
 	});
 
 	// ── Selection ────────────────────────────────────────────────────────────

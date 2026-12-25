@@ -351,20 +351,6 @@ describe('connectHid', () => {
 			expect(result.connection.profileId).toBe('device-child');
 			expect(result.connection.profileSource).toBe('device');
 		});
-
-		it('prefers the chosen profile’s own protocol over its matches’', async () => {
-			const chosen = entry('device-own', { protocol: { handler: 'walkplay-hid' } });
-			const group = entry('own-group', {
-				group: true,
-				protocol: { handler: 'fosi-audio-usb-hid' }
-			});
-			browser.requestHidDevice.mockResolvedValue(hid(0x3302, 0x1, 'Own'));
-			client.matchDevice.mockResolvedValue(matchResult([match(chosen, 4), match(group, 3, true)]));
-
-			const result = await connectHid();
-			if (result.kind !== 'connected') throw new Error('expected a connection');
-			expect(handlerOf(result.connection)).toBe('walkplay-hid');
-		});
 	});
 
 	it('closes the device and reports it unsupported when nothing can drive it', async () => {

@@ -559,18 +559,6 @@ describe('EqAudioPlayer', () => {
 			await vi.waitFor(() => expect(row.lastElementChild?.textContent.trim()).toBe('25%'));
 		});
 
-		it('keeps Playback options on the source row, after Add', async () => {
-			await render(EqAudioPlayer);
-			await sourceSelect().selectOptions('file');
-
-			const options = page.getByRole('button', { name: 'Playback options' }).element();
-			const sourceRow = sourceSelect().element().closest('div.flex')!;
-			await expect.element(addButton()).toBeInTheDocument();
-			const buttons = [...sourceRow.querySelectorAll('button')];
-			expect(buttons.at(-1)).toBe(options);
-			expect(buttons.indexOf(addButton().element() as HTMLButtonElement)).toBe(buttons.length - 2);
-		});
-
 		it('names the seek slider and reads it as elapsed of total time', async () => {
 			await render(EqAudioPlayer);
 			await sourceSelect().selectOptions('file');

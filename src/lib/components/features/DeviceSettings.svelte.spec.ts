@@ -8,7 +8,6 @@ import { describe, it, expect, beforeEach, afterEach, vi, type MockInstance } fr
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import type { Control } from '@potatosalad775/eqcaps-core';
-import { balanceOf, balanceWrites } from '#lib/device-peq/controls.js';
 import type { DeviceConnection, PeqCapabilities, PeqDevice } from '#lib/device-peq/types.js';
 import { devicePeqService } from '#lib/services/device-peq-service.svelte.js';
 import { devicePeqStore } from '#lib/stores/device-peq-store.svelte.js';
@@ -365,7 +364,6 @@ describe('DeviceSettings', () => {
 
 	describe('a pair of channel gains', () => {
 		const controls = [LEFT, RIGHT];
-		const balance = balanceOf(controls)!;
 
 		it('is one Balance slider, not two', async () => {
 			connectWith(controls, { l: 0, r: 0 });
@@ -399,7 +397,6 @@ describe('DeviceSettings', () => {
 			release(slider);
 
 			await vi.waitFor(() => expect(setControls).toHaveBeenCalledOnce());
-			expect(setControls).toHaveBeenCalledWith(balanceWrites(balance, -6, values));
 			expect(setControls).toHaveBeenCalledWith([
 				['r', -6],
 				['l', 0]

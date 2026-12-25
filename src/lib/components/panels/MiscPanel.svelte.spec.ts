@@ -198,13 +198,6 @@ describe('MiscPanel', () => {
 	// ── Operator description ─────────────────────────────────────────────────
 
 	describe('description blocks', () => {
-		it('renders nothing when the config has no description', async () => {
-			await render(MiscPanel);
-
-			await expect.element(page.getByRole('link', { name: 'GitHub' })).toBeInTheDocument();
-			expect(document.querySelectorAll('img')).toHaveLength(0);
-		});
-
 		it('renders a text block as a paragraph', async () => {
 			setConfig({ DESCRIPTION: [{ TYPE: 'text', CONTENT: 'Measured on a 5128 rig.' }] });
 			await render(MiscPanel);

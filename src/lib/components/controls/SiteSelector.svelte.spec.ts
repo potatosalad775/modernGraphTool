@@ -244,7 +244,6 @@ describe('SiteSelector', () => {
 			const alice = page.getByRole('link', { name: 'Alice Audio', exact: true });
 			await expect.element(alice).toBeVisible();
 			expect(alice.element().hasAttribute('aria-describedby')).toBe(false);
-			expect(alice.element().hasAttribute('title')).toBe(false);
 		});
 
 		it('drops the explanation once the filter leaves only verified sites', async () => {

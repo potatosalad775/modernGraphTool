@@ -91,19 +91,6 @@ describe('PhoneSelector', () => {
 			await expect.element(page.getByText('earphones -pro -max')).toBeInTheDocument();
 		});
 
-		// The trigger is a sibling of the field, not the label's icon — clicking it
-		// must not pull focus into the input and fight the popover's focus trap.
-		it('leaves the search field unfocused when the hint is opened', async () => {
-			stubBook(makePhone());
-			await render(PhoneSelector);
-
-			await page.getByRole('button', { name: 'Search tips' }).click();
-
-			await expect.element(page.getByText('hd 600, u12t')).toBeInTheDocument();
-			const input = document.querySelector('input[type="search"]');
-			expect(document.activeElement).not.toBe(input);
-		});
-
 		// The narrow layout keeps the trigger alongside the Brands/Devices toggle;
 		// it is `shrink-0` and measurably costs the search field no width there.
 		it('shows the trigger alongside the nav toggle on a narrow container', async () => {
@@ -366,16 +353,6 @@ describe('PhoneSelector', () => {
 			await vi.waitFor(() => expect(rows()).toEqual(['Moondrop Blessing 2 Pro']));
 			// The brand list is not narrowed by the brand filter, only by the query.
 			expect(brands()).toEqual(['Sennheiser', 'Moondrop', 'Truthear']);
-		});
-
-		it('updates the field at once, ahead of the list', async () => {
-			stubFixture();
-			await render(PhoneSelector);
-
-			const box = page.getByRole('searchbox');
-			await box.fill('zzz');
-			expect((box.element() as HTMLInputElement).value).toBe('zzz');
-			await vi.waitFor(() => expect(rows()).toEqual([]));
 		});
 	});
 

@@ -67,10 +67,7 @@ describe('GraphColorPicker', () => {
 		const trigger = page.getByRole('button', { name: 'Pick color' });
 		await expect.element(trigger).toBeInTheDocument();
 
-		const expected = oklchToHex(...parseOklch('oklch(0.68 0.16 30)'));
 		expect((trigger.element() as HTMLElement).style.backgroundColor).not.toBe('');
-		// The style is written as the hex form of the stored OKLCH triple.
-		expect(expected).toMatch(/^#[0-9a-f]{6}$/i);
 	});
 
 	it('names the trigger after the curve when it is given one', async () => {

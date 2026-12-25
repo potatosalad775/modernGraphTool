@@ -745,6 +745,15 @@ const CONFIG = {`);
   SAMPLES: ${prettyPrint(config.SAMPLES, 1)},`);
 	}
 
+	if (config.MULTI_SAMPLE) {
+		sections.push(`  // Deprecated, still read for legacy phone_book entries
+  MULTI_SAMPLE: ${prettyPrint(config.MULTI_SAMPLE, 1)},`);
+	}
+	if (config.HPTF) {
+		sections.push(`  // Deprecated, still read for legacy phone_book entries
+  HPTF: ${prettyPrint(config.HPTF, 1)},`);
+	}
+
 	// TRACE_STYLING
 	sections.push(`  // Graph Trace Styling
   TRACE_STYLING: ${prettyPrint(config.TRACE_STYLING, 1)},`);
@@ -884,25 +893,9 @@ function toI18nArrayState<T>(val: any): I18nArrayFormState<T> {
 /**
  * Convert a parsed v2 config object into ConfigFormState for the editor.
  */
-/**
- * Map a pre-unification `MULTI_SAMPLE` / `HPTF` section onto the `SAMPLES`
- * display set, so importing an older config.js keeps its intended rendering
- * instead of quietly falling back to the default. Returns null when the config
- * declares neither, which is the caller's cue to use the default.
- */
+/** As the app's `defaultSampleDisplay` reads it; `HPTF.DEFAULT_DISPLAY` sets no site-wide default. */
 function legacyDisplayModes(raw: Record<string, any>): string[] | null {
-	if (raw.HPTF?.DEFAULT_DISPLAY) {
-		const mode = raw.HPTF.DEFAULT_DISPLAY;
-		const modes: string[] = [];
-		if (mode !== 'none') modes.push('avg');
-		if (mode === 'curves' || mode === 'fill+curves') modes.push('curves');
-		if (mode === 'fill' || mode === 'fill+curves') modes.push('fill');
-		return modes;
-	}
-	if (raw.MULTI_SAMPLE?.DEFAULT_DISPLAY) {
-		return raw.MULTI_SAMPLE.DEFAULT_DISPLAY === 'all' ? ['avg', 'curves'] : ['avg'];
-	}
-	return null;
+	return raw.MULTI_SAMPLE?.DEFAULT_DISPLAY === 'all' ? ['avg', 'curves'] : null;
 }
 
 export function configToFormState(raw: Record<string, any>): ConfigFormState {
@@ -1014,14 +1007,13 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 		),
 		SAMPLES: {
 			DEFAULT_COUNT: raw.SAMPLES?.DEFAULT_COUNT ?? defaults.SAMPLES.DEFAULT_COUNT,
-			// `MULTI_SAMPLE` and `HPTF` are the pre-unification sections. They are
-			// read here so importing an older config.js lands on the equivalent
-			// display set rather than silently reverting to the default.
 			DEFAULT_DISPLAY:
 				raw.SAMPLES?.DEFAULT_DISPLAY ?? legacyDisplayModes(raw) ?? defaults.SAMPLES.DEFAULT_DISPLAY,
 			FILL_OPACITY:
 				raw.SAMPLES?.FILL_OPACITY ?? raw.HPTF?.FILL_OPACITY ?? defaults.SAMPLES.FILL_OPACITY
 		},
+		...(raw.MULTI_SAMPLE ? { MULTI_SAMPLE: raw.MULTI_SAMPLE } : {}),
+		...(raw.HPTF ? { HPTF: raw.HPTF } : {}),
 		TRACE_STYLING: {
 			PHONE_TRACE_THICKNESS:
 				raw.TRACE_STYLING?.PHONE_TRACE_THICKNESS ?? defaults.TRACE_STYLING.PHONE_TRACE_THICKNESS,
@@ -1275,6 +1267,8 @@ export function formStateToConfigString(state: ConfigFormState): string {
 	config.WATERMARK = state.WATERMARK;
 	config.TARGET_MANIFEST = fromI18nArrayState(state.TARGET_MANIFEST);
 	config.SAMPLES = state.SAMPLES;
+	if (state.MULTI_SAMPLE) config.MULTI_SAMPLE = state.MULTI_SAMPLE;
+	if (state.HPTF) config.HPTF = state.HPTF;
 	config.TRACE_STYLING = state.TRACE_STYLING;
 	const { ALT: titleAlt, ...titleRest } = state.TOPBAR.TITLE;
 	const altText = (titleAlt ?? '').trim();

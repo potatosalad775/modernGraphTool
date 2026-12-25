@@ -64,6 +64,12 @@ export interface ConfigFormState {
 		DEFAULT_DISPLAY: string[];
 		FILL_OPACITY: number;
 	};
+	/**
+	 * The sections `SAMPLES` replaced. The editor has no fields for them and keeps imported ones:
+	 * the app still reads them for legacy `samples: N` and `hptfs[]` phone_book entries.
+	 */
+	MULTI_SAMPLE?: Record<string, unknown>;
+	HPTF?: Record<string, unknown>;
 	TRACE_STYLING: {
 		PHONE_TRACE_THICKNESS: number;
 		TARGET_TRACE_THICKNESS: number;

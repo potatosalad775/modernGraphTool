@@ -633,3 +633,30 @@ describe('RANKING.SOURCE', () => {
 		expect(reexport({ RANKING: { URL: '/r', SOURCE } }).RANKING.SOURCE).toEqual(SOURCE);
 	});
 });
+
+describe('the legacy MULTI_SAMPLE and HPTF sections', () => {
+	// The app reads each of them for old phone_book entries, which SAMPLES does not cover.
+	const legacy = {
+		MULTI_SAMPLE: { DEFAULT_DISPLAY: 'all' },
+		HPTF: { DEFAULT_DISPLAY: 'avg', FILL_OPACITY: 0.5 }
+	};
+
+	it('are written back as they were', () => {
+		const out = reexport(legacy);
+		expect(out.MULTI_SAMPLE).toEqual(legacy.MULTI_SAMPLE);
+		expect(out.HPTF).toEqual(legacy.HPTF);
+	});
+
+	it('lets HPTF.DEFAULT_DISPLAY set no site-wide default', () => {
+		const display = (raw: Record<string, unknown>) =>
+			configToFormState(raw).SAMPLES.DEFAULT_DISPLAY;
+		expect(display({ HPTF: { DEFAULT_DISPLAY: 'none' } })).toEqual(['avg']);
+		expect(
+			display({
+				HPTF: { DEFAULT_DISPLAY: 'fill+curves' },
+				MULTI_SAMPLE: { DEFAULT_DISPLAY: 'average' }
+			})
+		).toEqual(['avg']);
+		expect(display(legacy)).toEqual(['avg', 'curves']);
+	});
+});

@@ -136,21 +136,6 @@ describe('eqHistoryStore.record', () => {
 		expect(eqHistoryStore.snapshots[0].filters[0].gain).toBe(2);
 	});
 
-	it('flush() commits the pending debounced record immediately', () => {
-		eqHistoryStore.record([pk({ gain: 1 })], 0);
-		eqHistoryStore.record([pk({ gain: 4 })], -1.5);
-		expect(eqHistoryStore.snapshots).toHaveLength(0);
-
-		eqHistoryStore.flush();
-		expect(eqHistoryStore.snapshots).toHaveLength(1);
-		expect(eqHistoryStore.snapshots[0].filters[0].gain).toBe(4);
-		expect(eqHistoryStore.snapshots[0].preamp).toBe(-1.5);
-
-		// The pending timer was consumed — no duplicate lands afterwards.
-		vi.advanceTimersByTime(600);
-		expect(eqHistoryStore.snapshots).toHaveLength(1);
-	});
-
 	it('cancelPending() drops the pending record without committing', () => {
 		eqHistoryStore.record([pk({ gain: 1 })], 0);
 		eqHistoryStore.cancelPending();

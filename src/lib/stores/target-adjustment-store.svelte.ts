@@ -231,14 +231,6 @@ class TargetAdjustmentStore {
 
 	// ── Derived output ────────────────────────────────────────────────────────
 
-	/** True when the target has at least one filter contributing a non-zero gain. */
-	hasActiveAdjustment(uuid: string): boolean {
-		const adj = this.#byUuid.get(uuid);
-		if (!adj) return false;
-		return adj.activeIds.some((id) => (adj.values[id] ?? 0) !== 0);
-	}
-
-	/**
 	 * Apply the target's tilt + shelf/peak stack to a set of pre-adjustment channels.
 	 * Returns a copy of `original` when nothing is active, so callers can use the
 	 * result unconditionally.

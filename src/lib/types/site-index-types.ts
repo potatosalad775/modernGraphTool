@@ -52,11 +52,9 @@ export interface SiteIndex {
 /** One selectable database, flattened with its owning site for rendering. */
 export interface SiteIndexEntry {
 	dbId: string;
-	siteId: string;
 	siteName: string;
 	type: string;
 	url: string;
-	deltaReady: boolean;
 	verified: boolean;
 	/** True when this database is the one the tool is currently served from. */
 	isCurrent: boolean;

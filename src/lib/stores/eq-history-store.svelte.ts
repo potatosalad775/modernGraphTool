@@ -107,16 +107,6 @@ class EqHistoryStore {
 		}, RECORD_DEBOUNCE_MS);
 	}
 
-	/**
-	 * Commit any pending debounced record right now (e.g. before a phone
-	 * change), so the last edit of a burst isn't lost.
-	 */
-	flush(): void {
-		const captured = this.#pending;
-		this.cancelPending();
-		if (captured) this.#commit(captured.filters, captured.preamp);
-	}
-
 	/** Drop any pending debounced record without committing it. */
 	cancelPending(): void {
 		if (this.#pendingTimer) {

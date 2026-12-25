@@ -136,11 +136,9 @@ export function buildSiteEntries(index: SiteIndex, currentDbId: string | null): 
 
 		entries.push({
 			dbId: db.id,
-			siteId: site.id,
 			siteName: site.name,
 			type: db.type,
 			url,
-			deltaReady: db.deltaReady === true,
 			// Absent means verified — only GAA-style documents carry the flag, and a
 			// plain aggregator-shaped one has already been verified by definition.
 			verified: db.verified !== false,

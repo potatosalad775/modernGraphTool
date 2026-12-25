@@ -24,10 +24,6 @@ export class AggregateIndexService {
 	#rows: SearchRow[] = [];
 	#loading: Promise<boolean> | null = null;
 
-	get isReady(): boolean {
-		return this.status === 'ready';
-	}
-
 	/** Fetches and indexes the aggregate document. Resolves `true` once usable. */
 	load(): Promise<boolean> {
 		if (this.status === 'ready') return Promise.resolve(true);

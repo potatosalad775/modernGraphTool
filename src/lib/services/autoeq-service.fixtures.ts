@@ -68,8 +68,6 @@ export function resetAutoEqStores(): void {
 	eqStore.sourcePhoneUUID = null;
 	eqStore.autoEqTargetUUID = null;
 	eqStore.isEnabled = false;
-	eqStore.momentaryOverride = null;
-	eqStore.momentaryRestore = null;
 	settingsStore.autoEqOptions = { ...DEFAULT_OPTS };
 	autoEqService.reset();
 	commandHistory.clear();

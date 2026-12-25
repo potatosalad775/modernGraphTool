@@ -143,11 +143,9 @@ describe('buildSiteEntries', () => {
 		expect(entries).toHaveLength(4);
 		expect(entries[0]).toMatchObject({
 			dbId: 'alice:iems',
-			siteId: 'alice',
 			siteName: 'Alice',
 			type: 'IEMs',
 			url: 'https://alice.squig.link/',
-			deltaReady: false,
 			verified: true,
 			isCurrent: false
 		});
@@ -307,9 +305,7 @@ describe('SiteIndexService', () => {
 
 		expect(await service.load()).toBe(true);
 		expect(service.status).toBe('ready');
-		expect(service.isReady).toBe(true);
 		expect(service.entries).toHaveLength(4);
-		expect(service.generatedAt).toBe('2026-08-13T08:00:00.000Z');
 		expect(service.groups.map((group) => group.type)).toEqual(['5128', 'IEMs', 'Headphones']);
 	});
 

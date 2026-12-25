@@ -1,9 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 const sonner = vi.hoisted(() => ({
-	loading: vi.fn(),
-	custom: vi.fn(),
-	promise: vi.fn(),
 	error: vi.fn(),
 	warning: vi.fn()
 }));

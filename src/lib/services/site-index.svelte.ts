@@ -20,16 +20,10 @@ export class SiteIndexService {
 	status = $state<'idle' | 'loading' | 'ready' | 'failed'>('idle');
 
 	entries = $state<SiteIndexEntry[]>([]);
-	/** Timestamp the loaded index was generated at, for staleness display. */
-	generatedAt = $state<string | null>(null);
 	/** Database the tool is served from, or `null` when the deployment isn't listed. */
 	currentDbId = $state<string | null>(null);
 
 	#loading: Promise<boolean> | null = null;
-
-	get isReady(): boolean {
-		return this.status === 'ready';
-	}
 
 	/** Entries grouped by rig class, in dropdown order. */
 	groups: SiteIndexGroup[] = $derived(groupSiteEntries(this.entries));
@@ -58,7 +52,6 @@ export class SiteIndexService {
 
 		this.currentDbId = findCurrentDbId(index);
 		this.entries = buildSiteEntries(index, this.currentDbId);
-		this.generatedAt = index.generatedAt ?? null;
 		this.status = 'ready';
 		return true;
 	}

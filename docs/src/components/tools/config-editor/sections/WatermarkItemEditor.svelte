@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CardHeader from '../shared/CardHeader.svelte';
 	import StringArrayEditor from '../shared/StringArrayEditor.svelte';
 	import type { WatermarkFormState } from '../../../../utils/configDefaults';
 
@@ -31,10 +32,7 @@
 </script>
 
 <div class="ceCard">
-	<div class="ceCardHeader">
-		<span class="ceCardTitle">Watermark #{index + 1} ({item.TYPE})</span>
-		<button type="button" class="ceBtn ceBtnSmall ceBtnDanger" onclick={onRemove}>Remove</button>
-	</div>
+	<CardHeader title="Watermark #{index + 1} ({item.TYPE})" {onRemove} />
 
 	<div class="ceCardGrid">
 		<div class="ceFieldGroup">

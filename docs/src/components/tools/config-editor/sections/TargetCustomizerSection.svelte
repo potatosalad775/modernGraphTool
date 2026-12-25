@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CardHeader from '../shared/CardHeader.svelte';
 	import AddButton from '../../shared/AddButton.svelte';
 	import { configEditor } from '../config-store.svelte';
 	import AccordionSection from '../shared/AccordionSection.svelte';
@@ -81,16 +82,10 @@
 		<div class="ceSubSectionTitle">Filter Presets</div>
 		{#each tc.FILTER_PRESET as p, i (i)}
 			<div class="ceCard">
-				<div class="ceCardHeader">
-					<span class="ceCardTitle">{p.name || `Preset #${i + 1}`}</span>
-					<button
-						type="button"
-						class="ceBtn ceBtnSmall ceBtnDanger"
-						onclick={() => tc.FILTER_PRESET.splice(i, 1)}
-					>
-						Remove
-					</button>
-				</div>
+				<CardHeader
+					title={p.name || `Preset #${i + 1}`}
+					onRemove={() => tc.FILTER_PRESET.splice(i, 1)}
+				/>
 				<div class="ceFieldGroup">
 					<label class="ceLabel" for="{id}-p{i}-name">Name</label>
 					<input
@@ -114,16 +109,10 @@
 		<div class="ceSubSectionTitle">Initial Target Filters</div>
 		{#each tc.INITIAL_TARGET_FILTERS as entry, i (i)}
 			<div class="ceCard">
-				<div class="ceCardHeader">
-					<span class="ceCardTitle">{entry.name || `Entry #${i + 1}`}</span>
-					<button
-						type="button"
-						class="ceBtn ceBtnSmall ceBtnDanger"
-						onclick={() => tc.INITIAL_TARGET_FILTERS.splice(i, 1)}
-					>
-						Remove
-					</button>
-				</div>
+				<CardHeader
+					title={entry.name || `Entry #${i + 1}`}
+					onRemove={() => tc.INITIAL_TARGET_FILTERS.splice(i, 1)}
+				/>
 				<div class="ceFieldGroup">
 					<label class="ceLabel" for="{id}-i{i}-name">Target Name</label>
 					<input

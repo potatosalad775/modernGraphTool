@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CardHeader from '../shared/CardHeader.svelte';
 	import AddButton from '../../shared/AddButton.svelte';
 	import { configEditor } from '../config-store.svelte';
 	import AccordionSection from '../shared/AccordionSection.svelte';
@@ -13,16 +14,7 @@
 	<div>
 		{#each items as entry, i (i)}
 			<div class="ceCard">
-				<div class="ceCardHeader">
-					<span class="ceCardTitle">Group #{i + 1}</span>
-					<button
-						type="button"
-						class="ceBtn ceBtnSmall ceBtnDanger"
-						onclick={() => items.splice(i, 1)}
-					>
-						Remove
-					</button>
-				</div>
+				<CardHeader title="Group #{i + 1}" onRemove={() => items.splice(i, 1)} />
 				<div class="ceFieldGroup">
 					<label class="ceLabel" for="tm-{lang}-{i}-type">Type Name</label>
 					<input

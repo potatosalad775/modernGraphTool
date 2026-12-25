@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CardHeader from '../shared/CardHeader.svelte';
 	import AddButton from '../../shared/AddButton.svelte';
 	import { configEditor } from '../config-store.svelte';
 	import AccordionSection from '../shared/AccordionSection.svelte';
@@ -26,16 +27,10 @@
 		<div class="ceSubSectionTitle">Bounds</div>
 		{#each bounds as b, i (i)}
 			<div class="ceCard">
-				<div class="ceCardHeader">
-					<span class="ceCardTitle">{b.name || b.target || `Bound #${i + 1}`}</span>
-					<button
-						type="button"
-						class="ceBtn ceBtnSmall ceBtnDanger"
-						onclick={() => bounds.splice(i, 1)}
-					>
-						Remove
-					</button>
-				</div>
+				<CardHeader
+					title={b.name || b.target || `Bound #${i + 1}`}
+					onRemove={() => bounds.splice(i, 1)}
+				/>
 				<div class="ceCardGrid">
 					<div class="ceFieldGroup">
 						<label class="ceLabel" for="{id}-b{i}-target">Base Target</label>

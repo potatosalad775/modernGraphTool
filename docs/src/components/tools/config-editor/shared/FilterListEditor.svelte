@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CardHeader from './CardHeader.svelte';
 	import AddButton from '../../shared/AddButton.svelte';
 	import type { FilterForm } from '../../../../utils/configDefaults';
 	import {
@@ -45,16 +46,7 @@
 
 {#each filters as f, i (i)}
 	<div class="ceCard">
-		<div class="ceCardHeader">
-			<span class="ceCardTitle">{f.name || `Filter #${i + 1}`}</span>
-			<button
-				type="button"
-				class="ceBtn ceBtnSmall ceBtnDanger"
-				onclick={() => filters.splice(i, 1)}
-			>
-				Remove
-			</button>
-		</div>
+		<CardHeader title={f.name || `Filter #${i + 1}`} onRemove={() => filters.splice(i, 1)} />
 		<div class="ceCardGrid">
 			<div class="ceFieldGroup">
 				<label class="ceLabel" for="{id}-f{i}-id">ID</label>

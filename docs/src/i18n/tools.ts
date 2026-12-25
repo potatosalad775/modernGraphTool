@@ -1,13 +1,8 @@
 /**
  * Translations for the three interactive tools.
  *
- * Keyed by the English source string, which is how the Docusaurus original
- * worked (`<Translate>` + `i18n/ko/code.json`) — keeping the keys means the
- * Korean strings carried over verbatim and stay greppable against the old file.
- *
- * A missing key falls back to the English source, so a partial translation is
- * fine. Several strings were already untranslated on the old site and are
- * simply absent here rather than being duplicated as English-to-English.
+ * Keyed by the English source string; a missing key falls back to it, so a partial translation
+ * is fine.
  *
  * This is separate from Starlight's own UI i18n, which covers the site chrome.
  */
@@ -55,7 +50,6 @@ export function createTranslator(lang: ToolLang): (source: string) => string {
 	return (source) => dict?.[source] ?? source;
 }
 
-/** Narrows Astro's `currentLocale`, which is `string | undefined`. */
 export function toToolLang(locale: string | undefined): ToolLang {
 	return locale === 'ko' ? 'ko' : 'en';
 }

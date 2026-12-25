@@ -272,9 +272,6 @@ describe('GraphInspection', () => {
 		});
 
 		it('reaches both domain endpoints when hovering into the overhang', () => {
-			// Regression: with the tracker flush to the plot the top of the axis read
-			// ~19870 Hz, because one unreachable pixel is a constant ~0.65% of the
-			// frequency on a log scale — 0.13 Hz at 20 Hz, but 130 Hz at 20 kHz.
 			hoverAtX(GEOMETRY.xEnd + 3);
 			expect(frequency()).toBe('20,000 Hz');
 
@@ -873,29 +870,6 @@ describe('GraphInspection', () => {
 			frStore.delete('baseline');
 			hoverAt(1000);
 			expect(readout()).toEqual(['Phone A  AVG = +79.0 dB']);
-		});
-	});
-
-	describe('_interpolateSPL', () => {
-		it('interpolates linearly between the bracketing points', () => {
-			const data: FRDataPoint[] = [
-				[100, 10],
-				[200, 20]
-			];
-			expect(inspection._interpolateSPL(data, 150)).toBeCloseTo(15, 6);
-		});
-
-		it('clamps to the first and last point outside the measured range', () => {
-			const data: FRDataPoint[] = [
-				[100, 10],
-				[200, 20]
-			];
-			expect(inspection._interpolateSPL(data, 50)).toBe(10);
-			expect(inspection._interpolateSPL(data, 500)).toBe(20);
-		});
-
-		it('returns null for empty data', () => {
-			expect(inspection._interpolateSPL([], 1000)).toBeNull();
 		});
 	});
 

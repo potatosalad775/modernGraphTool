@@ -22,7 +22,7 @@
 		Number.isFinite(raw) ? Math.min(1, Math.max(0, raw)) : 0.3;
 
 	let config = $derived(configEditor.config);
-	let selected = $derived(config.SAMPLES?.DEFAULT_DISPLAY ?? ['avg']);
+	let selected = $derived(config.SAMPLES.DEFAULT_DISPLAY);
 	const id = $props.id();
 
 	/** Keeps the stored order canonical (avg, curves, fill) regardless of click order. */
@@ -33,11 +33,6 @@
 	}
 </script>
 
-<!--
-	`SAMPLES` replaced the old `MULTI_SAMPLE` and `HPTF` sections. `display` is a
-	set rather than an enum, so the control is checkboxes: "averaged curve plus a
-	variance band" was one of the combinations neither old section could express.
--->
 <AccordionSection
 	id="section-samples"
 	title="Sample Sets"
@@ -53,13 +48,14 @@
 			id="{id}-default-count"
 			type="number"
 			class="ceNumberInline"
-			value={config.SAMPLES?.DEFAULT_COUNT ?? 1}
+			value={config.SAMPLES.DEFAULT_COUNT}
 			oninput={(e) => (config.SAMPLES.DEFAULT_COUNT = clampCount(e.currentTarget.valueAsNumber))}
 			min="1"
 			step="1"
 		/>
 	</div>
 
+	<!-- `display` is a set, not an enum, so the control is checkboxes. -->
 	<div class="ceFieldGroup">
 		<span class="ceLabel">Default Display</span>
 		{#each MODES as mode (mode.value)}
@@ -85,7 +81,7 @@
 				min="0"
 				max="1"
 				step="0.05"
-				value={config.SAMPLES?.FILL_OPACITY ?? 0.3}
+				value={config.SAMPLES.FILL_OPACITY}
 				oninput={(e) => (config.SAMPLES.FILL_OPACITY = clampOpacity(e.currentTarget.valueAsNumber))}
 				aria-label="Fill Opacity"
 			/>
@@ -93,7 +89,7 @@
 				id="{id}-fill-opacity"
 				type="number"
 				class="ceNumberInline"
-				value={config.SAMPLES?.FILL_OPACITY ?? 0.3}
+				value={config.SAMPLES.FILL_OPACITY}
 				oninput={(e) => (config.SAMPLES.FILL_OPACITY = clampOpacity(e.currentTarget.valueAsNumber))}
 				min="0"
 				max="1"

@@ -1,12 +1,4 @@
-/**
- * Type definitions for squig.link integration data structures.
- *
- * The site registry (`squigsites.json`) and per-site phone-book types that used
- * to live here are gone: the site selector reads the GAA site index instead
- * (`site-index-types.ts`), and cross-site search reads the GraphAggregator index
- * (`aggregate-index-types.ts`). What remains is the squig.link-only commercial
- * integration.
- */
+/** squig.link commercial integration: shop links and sponsors. */
 
 // ── Shop Links (from shoplinks.json) ─────────────────────────────────────────
 
@@ -47,19 +39,4 @@ export interface SponsorProductData {
 	currentPrice: string;
 	originalPrice: string | null;
 	onSale: boolean;
-}
-
-// ── Config ───────────────────────────────────────────────────────────────────
-
-export interface SquiglinkConfig {
-	ENABLED: boolean;
-	ANALYTICS_MEASUREMENT_IDS: string[];
-	ANALYTICS_SITE: string;
-	LOG_ANALYTICS: boolean;
-	ENABLE_ANALYTICS: boolean;
-	/** Consent Mode's `analytics_storage` until the visitor answers. Absent means `'granted'`. */
-	ANALYTICS_CONSENT?: 'granted' | 'denied';
-	/** @deprecated Use `CROSS_SITE_SEARCH.ENABLED`. Read as a fallback only. */
-	ENABLE_CROSS_SITE_SEARCH: boolean;
-	ENABLE_SPONSOR: boolean;
 }

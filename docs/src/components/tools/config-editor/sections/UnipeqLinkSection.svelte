@@ -26,8 +26,7 @@
 			type="url"
 			class="ceInput"
 			placeholder="https://link.unipeq.com"
-			value={config.UNIPEQ_LINK?.SERVER ?? ''}
-			oninput={(e) => (config.UNIPEQ_LINK.SERVER = e.currentTarget.value)}
+			bind:value={config.UNIPEQ_LINK.SERVER}
 		/>
 	</div>
 	<div class="ceSectionDescription">

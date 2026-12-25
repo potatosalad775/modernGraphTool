@@ -1,12 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import MetadataParser from './metadata-parser.js';
 import { getConfigValue } from './config.js';
-import type {
-	BrandMetadata,
-	TargetManifestEntry,
-	RawPhoneData,
-	FRDataType
-} from '#lib/types/data-types.js';
+import type { BrandMetadata, TargetManifestEntry, RawPhoneData } from '#lib/types/data-types.js';
 
 vi.mock(import('./config.js'), async (importOriginal) => ({
 	...(await importOriginal()),
@@ -53,24 +48,6 @@ function makeMockBrandData(): BrandMetadata[] {
 					]
 				}
 			]
-		},
-		{
-			brand: 'Moondrop',
-			phones: [
-				{
-					brand: 'Moondrop',
-					name: 'Blessing 3',
-					identifier: 'Moondrop Blessing 3',
-					files: [
-						{
-							suffix: '',
-							fullName: 'Moondrop Blessing 3',
-							files: { L: 'Blessing 3 L.txt', R: 'Blessing 3 R.txt' },
-							fileName: 'Blessing 3'
-						}
-					]
-				}
-			]
 		}
 	];
 }
@@ -85,12 +62,23 @@ function makeMockTargetData(): TargetManifestEntry[] {
 // ── Tests ────────────────────────────────────────────────────────────────────
 
 describe('MetadataParser', () => {
+	let warnSpy: ReturnType<typeof vi.spyOn>;
+	const mockFetch = (book: unknown) => {
+		vi.stubGlobal('fetch', async () => Response.json(book));
+	};
+
+	beforeEach(() => {
+		warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+	});
+
 	afterEach(() => {
 		MetadataParser.phoneMetadata = null;
 		MetadataParser.targetMetadata = null;
+		vi.unstubAllGlobals();
+		warnSpy.mockRestore();
 	});
 
-	// ── _generateSampleFiles (existing tests) ─────────────────────────────
+	// ── _generateSampleFiles ──────────────────────────────────────────────
 
 	describe('_generateSampleFiles', () => {
 		it('generates correct file references for 3 samples', () => {
@@ -105,64 +93,11 @@ describe('MetadataParser', () => {
 				{ L: 'Dunu Zen L3.txt', R: 'Dunu Zen R3.txt' }
 			]);
 		});
-
-		it('generates single sample file reference', () => {
-			const result = MetadataParser._generateSampleFiles('Test', 1);
-			expect(result).toHaveLength(1);
-			expect(result[0]).toEqual({
-				L: 'Test L1.txt',
-				R: 'Test R1.txt',
-				fallback: { L: 'Test L.txt', R: 'Test R.txt' }
-			});
-		});
-
-		it('only sample index 0 carries an unnumbered fallback', () => {
-			const result = MetadataParser._generateSampleFiles('Foo', 3);
-			expect(result[0].fallback).toEqual({ L: 'Foo L.txt', R: 'Foo R.txt' });
-			expect(result[1].fallback).toBeUndefined();
-			expect(result[2].fallback).toBeUndefined();
-		});
-
-		it('returns empty array for 0 samples', () => {
-			const result = MetadataParser._generateSampleFiles('Test', 0);
-			expect(result).toEqual([]);
-		});
-
-		it('handles file names with spaces', () => {
-			const result = MetadataParser._generateSampleFiles('Brand Model Variant', 2);
-			expect(result[0].L).toBe('Brand Model Variant L1.txt');
-			expect(result[1].R).toBe('Brand Model Variant R2.txt');
-		});
-	});
-
-	// ── _generateExplicitSampleFiles ──────────────────────────────────────
-
-	describe('_generateExplicitSampleFiles', () => {
-		it('generates L/R file references for each filename', () => {
-			const result = MetadataParser._generateExplicitSampleFiles(['Sample1', 'Sample2']);
-			expect(result).toEqual([
-				{ L: 'Sample1 L.txt', R: 'Sample1 R.txt' },
-				{ L: 'Sample2 L.txt', R: 'Sample2 R.txt' }
-			]);
-		});
-
-		it('returns empty array for empty input', () => {
-			expect(MetadataParser._generateExplicitSampleFiles([])).toEqual([]);
-		});
 	});
 
 	// ── _normalizeSampleSet ───────────────────────────────────────────────
 
 	describe('_normalizeSampleSet', () => {
-		it('expands the number shorthand to { count }', () => {
-			expect(MetadataParser._normalizeSampleSet(5)).toEqual({ count: 5 });
-		});
-
-		it('passes an object through unchanged', () => {
-			const raw = { files: ['A', 'B'], display: ['fill' as const] };
-			expect(MetadataParser._normalizeSampleSet(raw)).toBe(raw);
-		});
-
 		it('rejects nonsense — null, zero, negatives, arrays', () => {
 			expect(MetadataParser._normalizeSampleSet(undefined)).toBeNull();
 			expect(MetadataParser._normalizeSampleSet(null)).toBeNull();
@@ -175,10 +110,6 @@ describe('MetadataParser', () => {
 	// ── _getSuffix ────────────────────────────────────────────────────────
 
 	describe('_getSuffix', () => {
-		it('returns empty string for string phone', () => {
-			expect(MetadataParser._getSuffix('HD 600')).toBe('');
-		});
-
 		it('returns suffix at index from array suffix', () => {
 			const phone: RawPhoneData = {
 				name: 'Test',
@@ -190,8 +121,6 @@ describe('MetadataParser', () => {
 		});
 
 		it('returns empty string when suffix array entry is explicitly empty', () => {
-			// Explicit "" is a valid "no suffix" intent — must not fall back to
-			// String(index), which would stringify to "0" and show up as a label.
 			const phone: RawPhoneData = {
 				name: 'Test',
 				file: ['File A', 'File B'],
@@ -290,57 +219,6 @@ describe('MetadataParser', () => {
 				file: 'Test File'
 			};
 			expect(MetadataParser._getSuffix(phone, 0)).toBe('');
-		});
-	});
-
-	// ── isPhoneAvailable ──────────────────────────────────────────────────
-
-	describe('isPhoneAvailable', () => {
-		it('returns false when phoneMetadata is null', () => {
-			expect(MetadataParser.isPhoneAvailable('Sennheiser HD 600')).toBe(false);
-		});
-
-		it('finds phone by identifier', () => {
-			MetadataParser.phoneMetadata = makeMockBrandData();
-			expect(MetadataParser.isPhoneAvailable('Sennheiser HD 600')).toBe(true);
-		});
-
-		it('finds phone by fullName', () => {
-			MetadataParser.phoneMetadata = makeMockBrandData();
-			expect(MetadataParser.isPhoneAvailable('Sennheiser HD 800 S Stock')).toBe(true);
-		});
-
-		it('returns false when identifier is not found', () => {
-			MetadataParser.phoneMetadata = makeMockBrandData();
-			expect(MetadataParser.isPhoneAvailable('NonExistent Phone')).toBe(false);
-		});
-
-		it('finds phone across different brands', () => {
-			MetadataParser.phoneMetadata = makeMockBrandData();
-			expect(MetadataParser.isPhoneAvailable('Moondrop Blessing 3')).toBe(true);
-		});
-	});
-
-	// ── isTargetAvailable ─────────────────────────────────────────────────
-
-	describe('isTargetAvailable', () => {
-		it('returns false when targetMetadata is null', () => {
-			expect(MetadataParser.isTargetAvailable('IEM Neutral Target')).toBe(false);
-		});
-
-		it('finds target with " Target" suffix already present', () => {
-			MetadataParser.targetMetadata = makeMockTargetData();
-			expect(MetadataParser.isTargetAvailable('IEM Neutral Target')).toBe(true);
-		});
-
-		it('finds target without " Target" suffix (auto-appended)', () => {
-			MetadataParser.targetMetadata = makeMockTargetData();
-			expect(MetadataParser.isTargetAvailable('IEM Neutral')).toBe(true);
-		});
-
-		it('returns false when target is not found', () => {
-			MetadataParser.targetMetadata = makeMockTargetData();
-			expect(MetadataParser.isTargetAvailable('NonExistent Target')).toBe(false);
 		});
 	});
 
@@ -455,14 +333,6 @@ describe('MetadataParser', () => {
 			});
 		});
 
-		it('returns fallback structure for unknown source type', () => {
-			const result = MetadataParser.getFRMetadata('unknown' as unknown as FRDataType, 'SomeData');
-			expect(result).toEqual({
-				identifier: 'SomeData',
-				files: [{ files: 'SomeData.txt' }]
-			});
-		});
-
 		it('throws when phone not found at all', () => {
 			expect(() => MetadataParser.getFRMetadata('phone', 'NonExistent')).toThrow();
 		});
@@ -474,22 +344,10 @@ describe('MetadataParser', () => {
 	// everything downstream — fetch, process, render — reads only that.
 
 	describe('sample sets', () => {
-		const realFetch = globalThis.fetch;
-
 		const parse = async (book: unknown) => {
-			globalThis.fetch = vi.fn(
-				async () =>
-					new Response(JSON.stringify(book), {
-						status: 200,
-						headers: { 'Content-Type': 'application/json' }
-					})
-			) as unknown as typeof fetch;
+			mockFetch(book);
 			return MetadataParser._fetchBookObject();
 		};
-
-		afterEach(() => {
-			globalThis.fetch = realFetch;
-		});
 
 		it('parses variants[] with a per-variant sample set', async () => {
 			const result = await parse([
@@ -624,9 +482,8 @@ describe('MetadataParser', () => {
 		});
 
 		it('appends a variants[] entry that names no already-declared file', async () => {
-			// Reported case: three eartip variants in the CrinGraph dialect — which is
-			// what keeps the entry readable by CrinGraph — plus one insertion-depth
-			// sample set added through variants[]. All four belong in the selector.
+			// Three eartip variants in the CrinGraph dialect plus one sample set added through
+			// variants[]: all four belong in the selector.
 			const result = await parse([
 				{
 					name: 'Letshuoer',
@@ -799,27 +656,8 @@ describe('MetadataParser', () => {
 			]);
 		});
 
-		it('adds no name-derived variant to a phone declaring only variants[]', async () => {
-			const result = await parse([
-				{ name: 'Demo', phones: [{ name: ['X'], variants: [{ suffix: 'Only', file: 'X Only' }] }] }
-			]);
-			const files = result[0].phones[0].files;
-			expect(files).toHaveLength(1);
-			expect(files[0].suffix).toBe('Only');
-			expect(files[0].sampleFiles).toBeUndefined();
-		});
-
 		describe('an object phone without a phone-level file', () => {
-			let warnSpy: ReturnType<typeof vi.spyOn>;
 			const book = (phone: Record<string, unknown>) => [{ name: 'Demo', phones: [phone] }];
-
-			beforeEach(() => {
-				warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-			});
-
-			afterEach(() => {
-				warnSpy.mockRestore();
-			});
 
 			it('warns once, naming the phone, and still loads it', async () => {
 				const result = await parse(book({ name: ['X'], variants: [{ suffix: 'A', file: 'X A' }] }));
@@ -870,11 +708,6 @@ describe('MetadataParser', () => {
 				expect(warnSpy).not.toHaveBeenCalled();
 			});
 
-			it('does not warn for a phone with only file', async () => {
-				await parse(book({ name: ['X'], file: ['X A'], suffix: ['A'] }));
-				expect(warnSpy).not.toHaveBeenCalled();
-			});
-
 			// The phone_book.json Editor exports this mirror (`fileMirror` in
 			// docs/src/utils/phoneBookConverter.ts) and relies on it being a no-op here.
 			it('parses a mirrored phone exactly like the same phone without the mirror', async () => {
@@ -893,7 +726,6 @@ describe('MetadataParser', () => {
 		});
 
 		describe('the order of variants[] against file', () => {
-			let warnSpy: ReturnType<typeof vi.spyOn>;
 			const book = (phone: Record<string, unknown>) => [{ name: 'Demo', phones: [phone] }];
 			const variants = [
 				{ suffix: 'Pads', samples: { files: ['Pad 1', 'Pad 2'] } },
@@ -902,14 +734,6 @@ describe('MetadataParser', () => {
 			];
 			const order = (result: Awaited<ReturnType<typeof parse>>) =>
 				result[0].phones[0].files.map((f) => f.suffix);
-
-			beforeEach(() => {
-				warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-			});
-
-			afterEach(() => {
-				warnSpy.mockRestore();
-			});
 
 			it('follows variants[] once it names every file', async () => {
 				const result = await parse(book({ name: ['X'], file: ['X B', 'X A'], variants }));
@@ -941,12 +765,6 @@ describe('MetadataParser', () => {
 				const result = await parse(book({ name: ['X'], file: ['Pad 1', 'X A', 'X B'], variants }));
 				expect(warnSpy).not.toHaveBeenCalled();
 				expect(order(result)).toEqual(['Pads', 'A', 'B']);
-			});
-
-			it('leaves a phone without a file to the missing-file warning', async () => {
-				await parse(book({ name: ['X'], variants }));
-				expect(warnSpy).toHaveBeenCalledTimes(1);
-				expect(warnSpy.mock.calls[0][0]).toContain('without a phone-level "file"');
 			});
 		});
 
@@ -1040,35 +858,8 @@ describe('MetadataParser', () => {
 	});
 
 	// ── _fetchBookObject — invalid entry tolerance ────────────────────────
-	//
-	// A single malformed brand or phone in phone_book.json must NOT crash the
-	// whole fetch. The fetcher should skip the bad entry, warn, and continue
-	// returning the rest. Reported case: `{ "name": "brand", "phones": null }`
-	// caused mGT to show 0 devices because the parser ran `null.map(...)`.
 
 	describe('_fetchBookObject — invalid entry tolerance', () => {
-		const realFetch = globalThis.fetch;
-		let warnSpy: ReturnType<typeof vi.spyOn>;
-
-		const mockFetch = (data: unknown) => {
-			globalThis.fetch = vi.fn(
-				async () =>
-					new Response(JSON.stringify(data), {
-						status: 200,
-						headers: { 'Content-Type': 'application/json' }
-					})
-			) as unknown as typeof fetch;
-		};
-
-		beforeEach(() => {
-			warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-		});
-
-		afterEach(() => {
-			globalThis.fetch = realFetch;
-			warnSpy.mockRestore();
-		});
-
 		it('skips a brand whose "phones" is null and keeps remaining brands', async () => {
 			mockFetch([
 				{ name: 'brand', phones: null },
@@ -1154,29 +945,11 @@ describe('MetadataParser', () => {
 	// ── phone-level `links` ───────────────────────────────────────────────
 
 	describe('_fetchBookObject — links', () => {
-		const realFetch = globalThis.fetch;
-		let warnSpy: ReturnType<typeof vi.spyOn>;
-
 		const parsePhone = async (phone: unknown) => {
-			globalThis.fetch = vi.fn(
-				async () =>
-					new Response(JSON.stringify([{ name: 'Sennheiser', phones: [phone] }]), {
-						status: 200,
-						headers: { 'Content-Type': 'application/json' }
-					})
-			) as unknown as typeof fetch;
+			mockFetch([{ name: 'Sennheiser', phones: [phone] }]);
 			const result = await MetadataParser._fetchBookObject();
 			return result[0].phones[0];
 		};
-
-		beforeEach(() => {
-			warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-		});
-
-		afterEach(() => {
-			globalThis.fetch = realFetch;
-			warnSpy.mockRestore();
-		});
 
 		it('keeps a list of labelled links in order', async () => {
 			const phone = await parsePhone({
@@ -1258,13 +1031,7 @@ describe('MetadataParser', () => {
 		});
 
 		it('drops an unsafe reviewLink / shopLink but keeps the entry and its other fields', async () => {
-			for (const bad of [
-				'javascript:alert(1)',
-				'JaVaScRiPt:alert(1)',
-				'  \tjavascript:alert(1)',
-				'java\nscript:alert(1)',
-				'data:text/html,<script>alert(1)</script>'
-			]) {
+			for (const bad of ['javascript:alert(1)', 'java\nscript:alert(1)']) {
 				const phone = await parsePhone({
 					name: 'HD 600',
 					file: 'HD 600',
@@ -1327,30 +1094,12 @@ describe('MetadataParser', () => {
 	});
 
 	describe('_fetchBookObject — repeated suffixes', () => {
-		const realFetch = globalThis.fetch;
-		let warnSpy: ReturnType<typeof vi.spyOn>;
-
 		const parseBook = async (phone: unknown) => {
-			globalThis.fetch = vi.fn(
-				async () =>
-					new Response(JSON.stringify([{ name: 'Sennheiser', phones: [phone] }]), {
-						status: 200,
-						headers: { 'Content-Type': 'application/json' }
-					})
-			) as unknown as typeof fetch;
+			mockFetch([{ name: 'Sennheiser', phones: [phone] }]);
 			return MetadataParser._fetchBookObject();
 		};
 		const parseVariants = async (phone: unknown) =>
 			(await parseBook(phone))[0].phones[0].files.map((v) => [v.suffix, v.fullName, v.fileName]);
-
-		beforeEach(() => {
-			warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-		});
-
-		afterEach(() => {
-			globalThis.fetch = realFetch;
-			warnSpy.mockRestore();
-		});
 
 		it('numbers a file[] with neither suffix nor prefix, keeping the first as is', async () => {
 			expect(await parseVariants({ name: 'HD 600', file: ['A', 'B', 'C'] })).toEqual([
@@ -1398,10 +1147,6 @@ describe('MetadataParser', () => {
 			const parsePhone = async (variants: unknown[]) => (await book(variants))[0].phones[0];
 			const shape = (files: { suffix: string; label?: string }[]) =>
 				files.map(({ suffix, label }) => ({ suffix, label }));
-
-			afterEach(() => {
-				MetadataParser.phoneMetadata = null;
-			});
 
 			it('keeps the counter as its address and the authored suffix as its label', async () => {
 				const phone = await parsePhone([

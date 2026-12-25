@@ -19,10 +19,6 @@ import { filtersMatch, type EqState } from './eq-snapshot.js';
  * reasonable proxy for music. Because we sample on a log-spaced frequency
  * grid, that 1/f weighting is implicit — sampling uniformly in log f is
  * equivalent to weighting linear-f integration by 1/f.
- *
- * No tunable blend constant. The bypass match is the full computed delta;
- * caller can choose to apply or skip it but we do not artificially under-
- * correct based on curve magnitude.
  */
 
 const N_SAMPLES = 200;
@@ -143,10 +139,7 @@ export function computeBypassMatchDb(filters: EQFilter[], preampDb: number): num
  * ordinary EQ.
  */
 export function computeBypassMatchLinear(filters: EQFilter[], preampDb: number): number {
-	const perEar = (['L', 'R'] as const).map((ch) =>
-		computeBypassMatchDb(effectiveFilters(filters, ch), preampDb)
-	);
-	return Math.pow(10, (perEar[0] + perEar[1]) / 2 / 20);
+	return Math.pow(10, stereoLevelDb(filters, preampDb) / 20);
 }
 
 /** K-weighted level of an EQ path in dB relative to flat, averaged over the two ears. */

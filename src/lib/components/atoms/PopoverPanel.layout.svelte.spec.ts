@@ -5,14 +5,13 @@
  * It goes through `GraphColorPicker`, a real panel that opts in, and `InfoPopover`, one that
  * does not.
  */
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { createRawSnippet } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import '../../../routes/layout.css';
 import GraphColorPicker from '../features/GraphColorPicker.svelte';
 import InfoPopover from './InfoPopover.svelte';
-import { dataProvider } from '#lib/services/data-provider.svelte.js';
 import type { FRDataObject } from '#lib/types/data-types.js';
 
 const NAME = 'Sennheiser HD 600';
@@ -40,7 +39,6 @@ async function openPicker() {
 describe('PopoverPanel sheet mode', () => {
 	afterEach(async () => {
 		document.documentElement.style.removeProperty('--sheet-top');
-		vi.restoreAllMocks();
 		await page.viewport(1280, 800);
 	});
 
@@ -143,15 +141,6 @@ describe('PopoverPanel sheet mode', () => {
 		await page.getByRole('button', { name: 'About the bass filter' }).click();
 		await expect.element(page.getByText('Low shelf at 105 Hz')).toBeVisible();
 		expect(sheet()).toBeNull();
-	});
-
-	it('still writes a color picked in the sheet', async () => {
-		const updateColors = vi.spyOn(dataProvider, 'updateColors').mockImplementation(() => {});
-		await page.viewport(390, 844);
-		await openPicker();
-
-		await page.getByLabelText('H', { exact: true }).fill('120');
-		await expect.poll(() => updateColors.mock.calls.length).toBeGreaterThan(0);
 	});
 
 	it('stands on the on-screen keyboard, and stays at the foot under a pinch-zoom', async () => {

@@ -15,10 +15,9 @@ reviews:
     - '!src/lib/utils/__fixtures__/rew-smoothing.json'
     - '!messages/_missing_translations_*.json'
 
-    # Frozen v1 docs snapshot and the retired release workflow
+    # Frozen v1 docs snapshot
     - '!docs/src/content/docs/1.x/**'
     - '!docs/src/content/docs/ko/1.x/**'
-    - '!.github/workflows/release.yml.legacy'
 
     # Lockfiles and binary assets
     - '!**/package-lock.json'

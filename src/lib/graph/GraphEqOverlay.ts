@@ -181,24 +181,10 @@ export class GraphEqOverlay {
 		// Transparent hit area (larger than visible dot for easier grabbing)
 		entered.append('circle').attr('class', 'eq-hit-area').attr('r', 16).attr('fill', 'transparent');
 
-		// Q ring
-		entered
-			.append('circle')
-			.attr('class', 'eq-q-ring')
-			.attr('fill', 'none')
-			.attr('stroke', curveColor)
-			.attr('stroke-width', 1.5)
-			.attr('opacity', 0.5);
+		entered.append('circle').attr('class', 'eq-q-ring').attr('fill', 'none');
 
-		// Center dot
-		entered
-			.append('circle')
-			.attr('class', 'eq-center-dot')
-			.attr('r', 6)
-			.attr('fill', curveColor)
-			.attr('opacity', 0.9);
+		entered.append('circle').attr('class', 'eq-center-dot');
 
-		// Freq label
 		entered
 			.append('text')
 			.attr('class', 'eq-freq-label')
@@ -222,7 +208,6 @@ export class GraphEqOverlay {
 				node.select('.eq-q-ring').attr('opacity', 0.5);
 			});
 
-		// Double-click to remove
 		entered.on('dblclick', (_event: MouseEvent, d: BandDatum) => {
 			eqCommands.removeBand(d.index);
 		});
@@ -397,23 +382,19 @@ export class GraphEqOverlay {
 	 * `BOTH` scope it stays AVG-first, which is where a shared band's effect is
 	 * legible against both curves.
 	 */
-	private _pickChannelData(
-		channels: ParsedFRData,
-		dispChannelOverride?: string[]
-	): FRDataPoint[] | null {
+	private _pickChannelData(channels: ParsedFRData): FRDataPoint[] | null {
 		const scope = eqStore.channelScope;
 		const scoped = scope === 'BOTH' ? undefined : channels[scope];
 		if (scoped?.data.length) return scoped.data;
 
-		const dispChannels = dispChannelOverride ??
-			frStore.get(eqStore.eqCurveUUID ?? '')?.dispChannel ??
+		const dispChannels = frStore.get(eqStore.eqCurveUUID ?? '')?.dispChannel ??
 			frStore.get(eqStore.sourcePhoneUUID ?? '')?.dispChannel ?? ['AVG'];
 
 		let channelKey: Channel;
 		if (channels.AVG) {
 			channelKey = 'AVG';
 		} else {
-			channelKey = (dispChannels[0] ?? 'L') as Channel;
+			channelKey = dispChannels[0] ?? 'L';
 		}
 
 		const ch = channels[channelKey];
@@ -503,7 +484,7 @@ export class GraphEqOverlay {
 			// Node follows the cursor directly (it's on the curve)
 			visualY = event.y;
 		} else {
-			// LSQ/HSQ: absolute gain positioning (unchanged)
+			// LSQ/HSQ: absolute gain positioning
 			gain = Math.max(-40, Math.min(40, ys.invert(event.y)));
 			visualY = ys(gain);
 		}

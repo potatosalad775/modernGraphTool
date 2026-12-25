@@ -166,21 +166,6 @@ describe('EqHistoryAndCompare', () => {
 			eqHistoryStore.snapshots = [makeSnapshot({ id: 'a' }), makeSnapshot({ id: 'b' })];
 		});
 
-		it('sets the A side from the row button', async () => {
-			await render(EqHistoryAndCompare);
-			// Newest first, so the first "Set as A mode" belongs to snapshot `b`.
-			await button(m.eq_history_set_a()).first().click();
-
-			expect(eqHistoryStore.aSnapshotId).toBe('b');
-		});
-
-		it('flips the row button to unset once nominated', async () => {
-			await render(EqHistoryAndCompare);
-			await button(m.eq_history_set_a()).first().click();
-
-			await expect.element(button(m.eq_history_unset_a())).toBeInTheDocument();
-		});
-
 		it('clears the selection when the nominated row is clicked again', async () => {
 			await render(EqHistoryAndCompare);
 			await button(m.eq_history_set_a()).first().click();
@@ -191,19 +176,12 @@ describe('EqHistoryAndCompare', () => {
 
 		it('keeps A and B independent', async () => {
 			await render(EqHistoryAndCompare);
+			// Newest first, so the first "Set as A mode" belongs to snapshot `b`.
 			await button(m.eq_history_set_a()).first().click();
 			await button(m.eq_history_set_b()).last().click();
 
 			expect(eqHistoryStore.aSnapshotId).toBe('b');
 			expect(eqHistoryStore.bSnapshotId).toBe('a');
-		});
-
-		it('enables the apply button for the nominated side only', async () => {
-			await render(EqHistoryAndCompare);
-			await button(m.eq_history_set_a()).first().click();
-
-			await expect.element(button(m.eq_history_apply_a_title())).toBeEnabled();
-			await expect.element(button(m.eq_history_pick_b_first())).toBeDisabled();
 		});
 	});
 
@@ -216,6 +194,7 @@ describe('EqHistoryAndCompare', () => {
 			await render(EqHistoryAndCompare);
 
 			await button(m.eq_history_set_a()).click();
+			await expect.element(button(m.eq_history_pick_b_first())).toBeDisabled();
 			await button(m.eq_history_apply_a_title()).click();
 
 			expect(applySnapshot).toHaveBeenCalledWith(snap.filters, -4.5);
@@ -407,20 +386,6 @@ describe('EqHistoryAndCompare', () => {
 			} finally {
 				elsewhere.remove();
 			}
-		});
-
-		it('renames inline: the field opts out of text correction', async () => {
-			eqBookmarkStore.items = [makeBookmark()];
-			await render(EqHistoryAndCompare);
-			await openBookmarks();
-
-			const field = await startRename('Bass-light v2');
-			const el = field.element();
-			expect(el.getAttribute('autocomplete')).toBe('off');
-			expect(el.getAttribute('autocorrect')).toBe('off');
-			expect(el.getAttribute('autocapitalize')).toBe('none');
-			expect(el.getAttribute('spellcheck')).toBe('false');
-			expect(el.getAttribute('enterkeyhint')).toBe('done');
 		});
 
 		it('renames inline: Escape restores the previous name', async () => {

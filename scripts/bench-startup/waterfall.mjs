@@ -32,7 +32,6 @@ async function record(browser, url) {
 		throttled: true,
 		returning
 	});
-	await cdp.send('Network.enable');
 	const requests = new Map();
 	let origin;
 	cdp.on('Network.requestWillBeSent', (e) => {

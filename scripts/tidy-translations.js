@@ -192,7 +192,7 @@ for (const fileName of fileNames) {
 			: duplicates.length > 0
 				? `${duplicates.length} duplicate key(s) to collapse`
 				: dropped > 0
-					? `${dropped} entry(s) already translated or gone from ${BASE_LOCALE}.json`
+					? `${dropped} entry(s) already translated`
 					: `keys out of ${order} order`;
 
 	if (check) {

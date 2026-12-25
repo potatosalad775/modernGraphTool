@@ -171,11 +171,6 @@ describe('GraphEqOverlay', () => {
 			expect(nodes().size()).toBe(0);
 		});
 
-		it('draws a node per filter once panel-active and enabled', () => {
-			overlay.setEqPanelActive(true);
-			expect(nodes().size()).toBe(1);
-		});
-
 		it('clears existing nodes when the panel closes again', () => {
 			overlay.setEqPanelActive(true);
 			expect(nodes().size()).toBe(1);

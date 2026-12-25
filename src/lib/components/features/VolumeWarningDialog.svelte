@@ -5,8 +5,7 @@
 	import Dialog from '../atoms/Dialog.svelte';
 
 	/**
-	 * The volume warning: a write to a hardware EQ can pop, drop out or jump in level mid-playback,
-	 * and a test signal can start loud, so the user is asked to pause or lower the volume first.
+	 * The dialog for the volume warning (`volume-warning.svelte.ts`).
 	 * Two callers: this page's own (`volumeWarning`, from AppShell) and uniPEQ's for its device
 	 * (`status.consent`, from LinkDialogs), told apart by `device`. Escape or a click outside is
 	 * Not now.

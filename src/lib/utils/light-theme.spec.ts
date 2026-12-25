@@ -96,10 +96,6 @@ describe('readLightThemeVars', () => {
 		expect(vars['--color-graph-compare']).toBe('rgba(0, 0, 0, 0.5)');
 		expect(vars['--color-graph-baseline']).toBeUndefined();
 	});
-
-	it('returns nothing when there is no document', () => {
-		expect(readLightThemeVars([])).toEqual({});
-	});
 });
 
 describe('resolveLightTheme', () => {

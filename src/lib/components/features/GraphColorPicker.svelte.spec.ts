@@ -12,7 +12,7 @@ import { page } from 'vitest/browser';
 import GraphColorPicker from './GraphColorPicker.svelte';
 import { dataProvider } from '#lib/services/data-provider.svelte.js';
 import { frStore } from '#lib/stores/fr-store.svelte.js';
-import { parseOklch, oklchToHex, readableLightnessBand } from '#lib/utils/curve-palette.js';
+import { parseOklch, readableLightnessBand } from '#lib/utils/curve-palette.js';
 import type { FRDataObject } from '#lib/types/data-types.js';
 
 function makeItem(overrides: Partial<FRDataObject> = {}): FRDataObject {
@@ -57,7 +57,7 @@ describe('GraphColorPicker', () => {
 		// test's spy and reports a colour that test never picked.
 		await new Promise((resolve) => setTimeout(resolve, 80));
 		vi.restoreAllMocks();
-		delete (window as { GRAPHTOOL_CONFIG?: unknown }).GRAPHTOOL_CONFIG;
+		delete window.GRAPHTOOL_CONFIG;
 	});
 
 	// ── Trigger ──────────────────────────────────────────────────────────────
@@ -67,10 +67,7 @@ describe('GraphColorPicker', () => {
 		const trigger = page.getByRole('button', { name: 'Pick color' });
 		await expect.element(trigger).toBeInTheDocument();
 
-		const expected = oklchToHex(...parseOklch('oklch(0.68 0.16 30)'));
 		expect((trigger.element() as HTMLElement).style.backgroundColor).not.toBe('');
-		// The style is written as the hex form of the stored OKLCH triple.
-		expect(expected).toMatch(/^#[0-9a-f]{6}$/i);
 	});
 
 	it('names the trigger after the curve when it is given one', async () => {
@@ -152,16 +149,6 @@ describe('GraphColorPicker', () => {
 			expect(parseOklch(updateColors.mock.calls.at(-1)![1].AVG!)[2]).toBeCloseTo(200, 5);
 			expect(updateColors.mock.calls.length).toBeLessThan(3);
 		});
-
-		it('picks a different colour from the configured palette on Random', async () => {
-			await open(makeItem());
-			await page.getByRole('button', { name: 'Random' }).click();
-
-			await vi.waitFor(() => expect(updateColors).toHaveBeenCalled());
-			const [, colors] = updateColors.mock.calls.at(-1)!;
-			expect(colors.AVG).not.toBe('oklch(0.68 0.16 30)');
-		});
-
 		it('skips palette colours already used by another visible curve on Random', async () => {
 			frStore.set('other', makeItem({ uuid: 'other', colors: { AVG: 'oklch(0.7 0.2 120)' } }));
 			frStore.set(

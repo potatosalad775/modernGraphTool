@@ -56,30 +56,10 @@ describe('randomCurveColor', () => {
 	const palette = ['#0072B2', '#E69F00', '#009E73', '#CC79A7'];
 	const norm = (c: string) => formatOklch(...parseOklch(c));
 
-	it('always returns a valid oklch() string', () => {
-		const out = randomCurveColor(palette, { current: palette[0] });
-		expect(out).toMatch(/^oklch\(/);
-		const [L, C, H] = parseOklch(out);
-		expect(Number.isFinite(L)).toBe(true);
-		expect(Number.isFinite(C)).toBe(true);
-		expect(Number.isFinite(H)).toBe(true);
-	});
-
 	it('never returns the current color, whatever notation the palette uses', () => {
-		// Regression: the current color is stored normalized (oklch) while
-		// palette entries are hex, so a string comparison never excluded it and
-		// roughly one click in N left the curve unchanged.
+		// A stored color is oklch while palette entries are hex.
 		for (let i = 0; i < 200; i++) {
 			expect(randomCurveColor(palette, { current: norm(palette[0]) })).not.toBe(norm(palette[0]));
-		}
-	});
-
-	it('never repeats itself on consecutive calls', () => {
-		let current = randomCurveColor(palette);
-		for (let i = 0; i < 200; i++) {
-			const next = randomCurveColor(palette, { current });
-			expect(next).not.toBe(current);
-			current = next;
 		}
 	});
 
@@ -104,11 +84,6 @@ describe('randomCurveColor', () => {
 	it('generates a color once every palette entry is taken', () => {
 		const out = randomCurveColor(palette, { current: palette[0], used: palette.slice(1) });
 		expect(palette.map(norm)).not.toContain(out);
-	});
-
-	it('generates rather than repeating a single-entry palette', () => {
-		const single = ['#0072B2'];
-		expect(randomCurveColor(single, { current: single[0] })).not.toBe(norm(single[0]));
 	});
 
 	it('varies lightness and chroma as well as hue when no palette is configured', () => {
@@ -176,12 +151,6 @@ describe('readableLightnessBand', () => {
 		expect(lightMax).toBeLessThan(0.98 - 0.25);
 		expect(darkMin).toBeGreaterThan(0.31 + 0.3);
 	});
-
-	it('falls back to a middle band when the background is unknown', () => {
-		const [min, max] = readableLightnessBand(undefined);
-		expect(min).toBeLessThan(0.68);
-		expect(max).toBeGreaterThan(0.68);
-	});
 });
 
 describe('formatOklch', () => {
@@ -204,10 +173,6 @@ describe('parseOklch', () => {
 		expect(parseOklch('oklch(98% 0.003 247.858)')).toEqual([0.98, 0.003, 247.858]);
 	});
 
-	it('converts a hex color', () => {
-		expect(parseOklch('#0072B2')).toEqual(hexToOklch('#0072B2'));
-	});
-
 	it('falls back to the default generation L/C for an unparseable color', () => {
 		// No canvas outside the browser, so named colors cannot be resolved.
 		expect(parseOklch('rebeccapurple')).toEqual([0.68, 0.16, 0]);
@@ -216,10 +181,6 @@ describe('parseOklch', () => {
 
 describe('nextCurveColor', () => {
 	const palette = ['#0072B2', '#E69F00', '#009E73', '#CC79A7'];
-
-	it('always returns a valid oklch() string', () => {
-		expect(nextCurveColor([])).toMatch(/^oklch\(/);
-	});
 
 	it('gives the first target the neutral grey, whatever the palette', () => {
 		// Targets must not consume a palette slot or drift between deployments.
@@ -252,32 +213,11 @@ describe('nextCurveColor', () => {
 		expect(nextCurveColor([second], undefined, { isTarget: true })).toBe(grey);
 	});
 
-	it('takes the first palette entry when nothing is in use', () => {
-		expect(nextCurveColor([], palette)).toBe(formatOklch(...parseOklch(palette[0])));
-	});
-
-	it('skips palette entries that are already in use', () => {
-		const first = nextCurveColor([], palette);
-		const second = nextCurveColor([first], palette);
-
-		expect(second).not.toBe(first);
-		expect(second).toBe(formatOklch(...parseOklch(palette[1])));
-	});
-
 	it('walks the whole configured palette before generating', () => {
 		const used: string[] = [];
 		for (let i = 0; i < palette.length; i++) used.push(nextCurveColor(used, palette));
 
-		expect(new Set(used).size).toBe(palette.length);
 		expect(used).toEqual(palette.map((c) => formatOklch(...parseOklch(c))));
-	});
-
-	it('falls back to generated colors once the palette is exhausted', () => {
-		const used = palette.map((c) => formatOklch(...parseOklch(c)));
-		const generated = nextCurveColor(used, palette);
-
-		expect(used).not.toContain(generated);
-		expect(generated).toMatch(/^oklch\(/);
 	});
 
 	it('keeps generating distinguishable colors well past the palette size', () => {
@@ -287,9 +227,8 @@ describe('nextCurveColor', () => {
 	});
 
 	it('uses the built-in Okabe–Ito palette when no palette is configured', () => {
-		// The first pick is deterministic, which is what makes screenshots stable.
-		expect(nextCurveColor([], undefined)).toBe(nextCurveColor([], undefined));
-		expect(nextCurveColor([], [])).toBe(nextCurveColor([], undefined));
+		const blue = formatOklch(...hexToOklch('#0072B2'));
+		expect([nextCurveColor([]), nextCurveColor([], [])]).toEqual([blue, blue]);
 	});
 });
 

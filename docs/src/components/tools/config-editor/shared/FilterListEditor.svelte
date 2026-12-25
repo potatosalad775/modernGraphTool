@@ -1,16 +1,18 @@
 <script lang="ts">
 	import Icon from '../../shared/Icon.svelte';
 	import type { FilterForm } from '../../../../utils/configDefaults';
-	import { filterRangeProblem, filterSkipReason } from '../../../../utils/filterRange';
+	import {
+		FILTER_TYPES,
+		filterRangeProblem,
+		filterSkipReason
+	} from '../../../../utils/filterRange';
 
 	interface Props {
 		/** A filter list of the config, bound and mutated in place. */
 		filters: FilterForm[];
-		/** The types this list takes, in the order the select offers them. */
-		types: readonly string[];
 	}
 
-	let { filters = $bindable(), types }: Props = $props();
+	let { filters = $bindable() }: Props = $props();
 	const id = $props.id();
 
 	/**
@@ -77,7 +79,7 @@
 			<div class="ceFieldGroup">
 				<label class="ceLabel" for="{id}-f{i}-type">Type</label>
 				<select id="{id}-f{i}-type" class="ceSelect" bind:value={f.type}>
-					{#each types as t (t)}
+					{#each FILTER_TYPES as t (t)}
 						<option value={t}>{t}</option>
 					{/each}
 				</select>
@@ -125,8 +127,8 @@
 				</div>
 			{/each}
 		</div>
-		{#if filterSkipReason(f, types)}
-			<p class="ceWarnings">{filterSkipReason(f, types)}</p>
+		{#if filterSkipReason(f, FILTER_TYPES)}
+			<p class="ceWarnings">{filterSkipReason(f, FILTER_TYPES)}</p>
 		{/if}
 		{#if filterRangeProblem(f)}
 			<p class="ceWarnings">

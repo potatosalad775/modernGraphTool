@@ -156,7 +156,6 @@ export function createDefaultPhoneBook(): PhoneBookState {
 /** Switch a phone to a new kind while preserving shared metadata. */
 export function switchPhoneKind(phone: PhoneState, newKind: PhoneKind): PhoneState {
 	const fresh = createEmptyPhone(newKind);
-	// Keep id and shared metadata
 	fresh.id = phone.id;
 	fresh.reviewScore = phone.reviewScore;
 	fresh.reviewLink = phone.reviewLink;
@@ -289,7 +288,6 @@ function parsePhone(
 	phoneIdx: number,
 	warnings: string[]
 ): PhoneState {
-	// Simple string entry
 	if (typeof raw === 'string') {
 		return { id: makeId('phone'), kind: 'simple', simple: { value: raw } };
 	}
@@ -302,7 +300,6 @@ function parsePhone(
 
 	const p = raw as Record<string, unknown>;
 
-	// Collect unknown keys for passthrough
 	const passthrough: Record<string, unknown> = {};
 	for (const key of Object.keys(p)) {
 		if (!KNOWN_PHONE_KEYS.has(key)) {
@@ -411,7 +408,6 @@ function parsePhone(
 		});
 	}
 
-	// file as array → variations
 	if (Array.isArray(p.file)) {
 		const rows = uniqueSuffixes(fileSuffixPairs(p, baseName, true), where, warnings);
 		return withShared({
@@ -421,7 +417,6 @@ function parsePhone(
 		});
 	}
 
-	// Otherwise → detailed
 	return withShared({
 		id: makeId('phone'),
 		kind: 'detailed',
@@ -804,7 +799,6 @@ function serializePhone(phone: PhoneState): unknown {
 		}
 	}
 
-	// Shared metadata — only include non-empty values
 	if (phone.reviewScore) obj.reviewScore = phone.reviewScore;
 	if (phone.reviewLink) obj.reviewLink = phone.reviewLink;
 	if (phone.shopLink) obj.shopLink = phone.shopLink;
@@ -817,7 +811,6 @@ function serializePhone(phone: PhoneState): unknown {
 		}
 	}
 
-	// Preserved unknown keys
 	if (phone.passthrough) {
 		for (const [k, v] of Object.entries(phone.passthrough)) {
 			if (!(k in obj)) obj[k] = v;

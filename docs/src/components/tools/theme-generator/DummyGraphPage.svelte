@@ -25,7 +25,6 @@
 	style="background-color: {t.base100}; color: {t.baseContent};
 	       border: 1px solid {withAlpha(t.baseContent, 0.15)};"
 >
-	<!-- ── Top Nav Bar ─────────────────────────────────────────────────── -->
 	<div
 		class="dgpHeader"
 		style="background-color: {t.base200}; color: {t.baseContent};
@@ -35,9 +34,7 @@
 		<span style="color: {t.primary}; font-size: 14px; font-weight: 600;">&#9788;</span>
 	</div>
 
-	<!-- ── Main content ────────────────────────────────────────────────── -->
 	<div class="dgpContent">
-		<!-- Graph area -->
 		<div class="dgpGraph" style="background-color: {t.base100}; color: {t.baseContent};">
 			<section class="dgpToasts">
 				{#each toasts as { role, text } (role)}
@@ -53,13 +50,10 @@
 			<span style="opacity: 0.5;">Graph area</span>
 		</div>
 
-		<!-- Divider -->
 		<div class="dgpDivider" style="background-color: {withAlpha(t.baseContent, 0.15)};"></div>
 
-		<!-- Controls panel -->
 		<div class="dgpTools" style="background-color: {t.base200}; color: {t.baseContent};">
 			<section class="dgpToolsContent">
-				<!-- ── Target selector ──────────────────────────────────────── -->
 				<section class="dgpTargetSelector">
 					<span
 						style="color: {withAlpha(t.baseContent, 0.4)}; font-size: 9px; font-weight: 500;
@@ -83,7 +77,6 @@
 					{/each}
 				</section>
 
-				<!-- ── Phone selector ───────────────────────────────────────── -->
 				<section
 					class="dgpPhoneSelector"
 					style="background-color: {t.base100};
@@ -106,7 +99,6 @@
 					</div>
 				</section>
 
-				<!-- ── Button row ───────────────────────────────────────────── -->
 				<section class="dgpButtonContainer">
 					<div style="background-color: {t.primary}; color: {t.primaryContent}; font-weight: 500;">
 						Primary
@@ -127,7 +119,6 @@
 				</section>
 			</section>
 
-			<!-- ── Menu Carousel ──────────────────────────────────────────── -->
 			<section
 				class="dgpMenuCarousel"
 				style="background-color: {t.base200};
@@ -146,14 +137,7 @@
 </section>
 
 <style>
-	/*
-	 * Carried over from the Docusaurus `styles.module.css`. Svelte's own scoping
-	 * replaces CSS Modules here: this stylesheet was only ever used by this one
-	 * component, so scoping is a straight swap — and Svelte additionally warns
-	 * on any selector that stops matching, which CSS Modules did not.
-	 *
-	 * Everything colour-bearing stays inline, driven by the palette prop.
-	 */
+	/* Everything colour-bearing stays inline, driven by the palette prop. */
 	.dgpContainer {
 		flex: 1;
 		display: flex;
@@ -174,12 +158,10 @@
 
 	.dgpHeader {
 		display: flex;
-		flex-direction: row;
 		justify-content: space-between;
 		align-items: center;
 		height: 48px;
 		padding: 0 16px;
-		font-size: 12px;
 
 		h3 {
 			margin: 0;
@@ -191,7 +173,6 @@
 	.dgpContent {
 		flex: 1;
 		display: flex;
-		flex-direction: row;
 	}
 
 	.dgpGraph {
@@ -217,7 +198,6 @@
 		padding: 6px 12px;
 		border-radius: 6px;
 		font-size: 11px;
-		font-weight: 500;
 	}
 
 	.dgpDivider {
@@ -264,7 +244,6 @@
 
 	.dgpTargetSelector {
 		display: flex;
-		flex-direction: row;
 		align-items: center;
 		gap: 8px;
 		flex-wrap: wrap;
@@ -283,7 +262,6 @@
 		justify-content: space-between;
 		gap: 8px;
 		padding: 8px 12px;
-		font-size: 12px;
 	}
 
 	.dgpRank {
@@ -298,13 +276,10 @@
 
 	.dgpPhoneSelectorObjectSelected {
 		padding: 8px 12px;
-		font-size: 12px;
-		font-weight: 500;
 	}
 
 	.dgpButtonContainer {
 		display: flex;
-		flex-direction: row;
 		align-items: center;
 		flex-wrap: wrap;
 		gap: 8px;
@@ -318,7 +293,6 @@
 
 	.dgpMenuCarousel {
 		display: flex;
-		flex-direction: row;
 		justify-content: center;
 		align-items: center;
 		gap: 20px;

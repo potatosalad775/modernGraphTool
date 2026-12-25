@@ -11,13 +11,11 @@
 	import { saveImage } from '#lib/utils/save-image.js';
 
 	async function inlineImageHref(image: SVGImageElement): Promise<void> {
-		const href =
-			image.getAttribute('href') ?? image.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
+		const href = image.getAttribute('href');
 		if (!href || href.startsWith('data:')) return;
 		const dataUrl = await fetchAsDataUrl(href);
 		if (!dataUrl) return; // the image will simply be missing from the PNG
 		image.setAttribute('href', dataUrl);
-		image.removeAttributeNS('http://www.w3.org/1999/xlink', 'href');
 	}
 
 	async function drawScreenshot(): Promise<Blob> {
@@ -30,9 +28,7 @@
 
 		await Promise.all(Array.from(clone.querySelectorAll('image')).map((el) => inlineImageHref(el)));
 
-		// Get dimensions from viewBox
-		const viewBox = svgNode.getAttribute('viewBox');
-		const [, , vbWidth, vbHeight] = (viewBox ?? '0 0 800 450').split(' ').map(Number);
+		const { viewBoxWidth: vbWidth, viewBoxHeight: vbHeight } = graphEngine;
 		clone.setAttribute('width', String(vbWidth));
 		clone.setAttribute('height', String(vbHeight));
 

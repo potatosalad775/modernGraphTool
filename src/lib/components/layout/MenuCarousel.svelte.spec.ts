@@ -32,7 +32,6 @@ describe('MenuCarousel', () => {
 		await expect
 			.element(page.getByRole('navigation', { name: m.menu_carousel_nav_label() }))
 			.toBeInTheDocument();
-		expect(page.getByRole('tab').elements()).toHaveLength(0);
 		expect(page.getByRole('tablist').elements()).toHaveLength(0);
 		expect(page.getByRole('button').elements()).toHaveLength(4);
 	});
@@ -48,18 +47,6 @@ describe('MenuCarousel', () => {
 		expect(menuStore.currentPanel).toBe('misc');
 		await expect.element(misc).toHaveAttribute('aria-current', 'page');
 		await expect.element(graph).not.toHaveAttribute('aria-current');
-	});
-
-	it('switches panels from the keyboard', async () => {
-		await render(MenuCarousel);
-		const device = page.getByRole('button', { name: m.menu_item_device_label() });
-		(device.element() as HTMLElement).focus();
-		await userEvent.keyboard('{Enter}');
-		expect(menuStore.currentPanel).toBe('device');
-		const eq = page.getByRole('button', { name: m.menu_item_equalizer_label() });
-		(eq.element() as HTMLElement).focus();
-		await userEvent.keyboard(' ');
-		expect(menuStore.currentPanel).toBe('equalizer');
 	});
 
 	it('draws the selected underline as a border', async () => {

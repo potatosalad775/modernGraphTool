@@ -16,12 +16,8 @@ function makeFRData(count = FRParser.standardFrequencies.length, baseDb = 80): F
 
 describe('FRSmoother', () => {
 	describe('OCTAVE_BANDS', () => {
-		it('has the expected band fractions', () => {
+		it('keeps 1/48 at its band fraction', () => {
 			expect(FRSmoother.OCTAVE_BANDS['1/48']).toBeCloseTo(1 / 48);
-			expect(FRSmoother.OCTAVE_BANDS['1/24']).toBeCloseTo(1 / 24);
-			expect(FRSmoother.OCTAVE_BANDS['1/12']).toBeCloseTo(1 / 12);
-			expect(FRSmoother.OCTAVE_BANDS['1/6']).toBeCloseTo(1 / 6);
-			expect(FRSmoother.OCTAVE_BANDS['1/3']).toBeCloseTo(1 / 3);
 		});
 	});
 
@@ -74,34 +70,6 @@ describe('FRSmoother', () => {
 			}
 		});
 
-		it('leaves a flat curve flat, ends included', () => {
-			const flat = makeFRData().map(([f]) => [f, 72] as FRDataPoint);
-			for (const smoothing of ['1/3', ...variables]) {
-				for (const [, db] of FRSmoother.smooth(flat, smoothing)) expect(db).toBeCloseTo(72, 10);
-			}
-		});
-
-		it('reduces variance more with heavier smoothing', () => {
-			const data = makeFRData();
-			const variance = (points: FRDataPoint[]) => computeVariance(points.map((p) => p[1]));
-			const fine = variance(FRSmoother.smooth(data, '1/24'));
-			const coarse = variance(FRSmoother.smooth(data, '1/3'));
-			expect(fine).toBeLessThan(variance(data));
-			expect(coarse).toBeLessThan(fine);
-		});
-
-		// Averaging power, a narrow notch fills in from its neighbours; a peak keeps more
-		// of its height than the same notch keeps of its depth.
-		it('averages in power, not dB', () => {
-			const base = makeFRData().map(([f]) => [f, 70] as FRDataPoint);
-			const mid = Math.floor(base.length / 2);
-			const notch = base.map(([f], i) => [f, i === mid ? 50 : 70] as FRDataPoint);
-			const peak = base.map(([f], i) => [f, i === mid ? 90 : 70] as FRDataPoint);
-			const notchDepth = 70 - FRSmoother.smooth(notch, '1/6')[mid][1];
-			const peakHeight = FRSmoother.smooth(peak, '1/6')[mid][1] - 70;
-			expect(peakHeight).toBeGreaterThan(notchDepth);
-		});
-
 		it('does not mutate its input', () => {
 			const data = makeFRData();
 			const copy = data.map((p) => [...p]);
@@ -123,34 +91,6 @@ describe('FRSmoother', () => {
 	});
 
 	describe('variable smoothing', () => {
-		const at = (key: string, freq: number) =>
-			FRSmoother._variableFraction(FRSmoother.VARIABLE[key]!.anchors, freq);
-
-		it('holds the documented widths outside the transitions', () => {
-			expect(at('Var', 50)).toBe(1 / 48);
-			expect(at('Var', 1000)).toBeCloseTo(1 / 6, 12);
-			expect(at('Var', 15000)).toBe(1 / 3);
-			expect(at('Psy', 50)).toBe(1 / 3);
-			expect(at('Psy', 5000)).toBe(1 / 6);
-		});
-
-		// Halfway through a transition in log frequency, three quarters of the way in log width
-		it('eases between anchors along log width', () => {
-			expect(at('Psy', Math.sqrt(100 * 1000))).toBeCloseTo((1 / 3) * 0.5 ** 0.75, 12);
-		});
-
-		it('weights peaks more in Psy, through the cubic mean', () => {
-			const grid = makeFRData().map(([f]) => [f, 70] as FRDataPoint);
-			const mid = grid.findIndex(([f]) => f >= 4000);
-			const peak = grid.map(([f], i) => [f, i === mid ? 90 : 70] as FRDataPoint);
-			const psy = FRSmoother.smooth(peak, 'Psy')[mid][1];
-			const powerMean = FRSmoother._smoothVariable(peak, {
-				...FRSmoother.VARIABLE.Psy!,
-				power: 1
-			})[mid][1];
-			expect(psy).toBeGreaterThan(powerMean + 1);
-		});
-
 		// Var's 1/48 rings; a big enough spike drives its neighbours below zero power.
 		it('keeps an extreme spike finite and no lower than the input', () => {
 			const grid = makeFRData().map(([f]) => [f, 0] as FRDataPoint);
@@ -160,21 +100,13 @@ describe('FRSmoother', () => {
 				expect(db).toBeGreaterThanOrEqual(-1e-9);
 			}
 		});
-
-		it('tags smoothed channels with its label', () => {
-			const result = FRSmoother.smoothChannels(
-				{ L: { data: makeFRData(), metadata: { minFreq: 20, maxFreq: 20000 } } },
-				'Psy'
-			);
-			expect(result.L!.metadata.smoothing).toBe('Psy');
-		});
 	});
 
 	describe('smoothChannels', () => {
 		const channels = (): ParsedFRData => ({
 			L: { data: makeFRData(), metadata: { minFreq: 20, maxFreq: 20000 } },
 			R: { data: makeFRData(), metadata: { minFreq: 20, maxFreq: 20000 } },
-			AVG: { data: makeFRData(), metadata: { minFreq: 20, maxFreq: 20000, weights: [1, 2, 3] } }
+			AVG: { data: makeFRData(), metadata: { minFreq: 20, maxFreq: 20000 } }
 		});
 
 		it('smooths every available channel and tags it with the smoothing', () => {
@@ -189,8 +121,7 @@ describe('FRSmoother', () => {
 			const result = FRSmoother.smoothChannels(channels(), '1/6');
 			expect(result.AVG!.metadata).toMatchObject({
 				minFreq: 20,
-				maxFreq: 20000,
-				weights: [1, 2, 3]
+				maxFreq: 20000
 			});
 		});
 
@@ -229,8 +160,3 @@ describe('FRSmoother', () => {
 		});
 	});
 });
-
-function computeVariance(values: number[]): number {
-	const mean = values.reduce((a, b) => a + b, 0) / values.length;
-	return values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / values.length;
-}

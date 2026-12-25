@@ -10,11 +10,8 @@ import {
 } from './site-index-core.js';
 import type { SiteIndex } from '#lib/types/site-index-types.js';
 
-/** Narrow view of the operator config global the tests write to. */
-type ConfigWindow = Window & { GRAPHTOOL_CONFIG?: Record<string, unknown> };
-
 function setConfig(config: Record<string, unknown>) {
-	(window as ConfigWindow).GRAPHTOOL_CONFIG = config;
+	window.GRAPHTOOL_CONFIG = config;
 }
 
 function makeIndex(overrides: Partial<SiteIndex> = {}): SiteIndex {
@@ -63,7 +60,7 @@ function stubFetch(responders: Partial<Record<string, SiteIndex | number>>) {
 
 afterEach(() => {
 	vi.unstubAllGlobals();
-	delete (window as ConfigWindow).GRAPHTOOL_CONFIG;
+	delete window.GRAPHTOOL_CONFIG;
 });
 
 describe('getSiteSelectorConfig', () => {

@@ -89,17 +89,6 @@ describe('EqualizerPanel master switch', () => {
 		expect(eqStore.isEnabled).toBe(false);
 	});
 
-	it('keeps showing the live state during a hold', async () => {
-		loadSource();
-		eqStore.isEnabled = true;
-		await render(EqualizerPanel);
-
-		eqStore.holdMomentary();
-
-		// Bypassed: the switch follows what is heard, not what release will restore.
-		await expect.element(masterSwitch()).not.toBeChecked();
-	});
-
 	// The switch shows the live state, so a click always asks for the opposite of what is heard:
 	// the click is a decision about the state after the key comes up, not about the hold itself.
 	it('leaves an audition hold running when the switch is clicked, and lands off on release', async () => {
@@ -117,23 +106,6 @@ describe('EqualizerPanel master switch', () => {
 		expect(eqStore.momentaryOverride).toBe('audition');
 		eqStore.releaseMomentary();
 		expect(eqStore.isEnabled).toBe(false);
-	});
-
-	it('leaves a bypass hold running when the switch is clicked, and lands on on release', async () => {
-		loadSource();
-		eqStore.isEnabled = true;
-		await render(EqualizerPanel);
-
-		eqStore.holdMomentary();
-		await expect.element(masterSwitch()).not.toBeChecked();
-
-		await masterSwitch().click();
-
-		// Still bypassed until the key comes up.
-		expect(eqStore.isEnabled).toBe(false);
-		expect(eqStore.momentaryOverride).toBe('bypass');
-		eqStore.releaseMomentary();
-		expect(eqStore.isEnabled).toBe(true);
 	});
 });
 

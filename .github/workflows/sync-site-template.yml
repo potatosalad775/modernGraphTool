@@ -10,7 +10,7 @@ name: Sync site template
 # ── Required secret ──────────────────────────────────────────────────────
 # SITE_TEMPLATE_TOKEN — a fine-grained PAT scoped to the template repository
 # with `Contents: read and write`. GITHUB_TOKEN cannot push across repos.
-# Without it this workflow fails at the push step; nothing else is affected.
+# Without the secret this workflow fails at the template checkout; nothing else is affected.
 #
 # The template is a full regeneration, so anything committed directly to the
 # template repo that this script does not produce is overwritten. Edit the
@@ -28,7 +28,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Build and diff only — do not push'
+        description: 'Build only — do not push'
         required: false
         default: false
         type: boolean

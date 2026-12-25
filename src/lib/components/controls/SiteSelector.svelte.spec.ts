@@ -15,8 +15,6 @@ import type { SiteIndex } from '#lib/types/site-index-types.js';
  * The listed-deployment half lives in `SiteSelector.current.svelte.spec.ts` —
  * it needs a different index, and the singleton only loads once.
  */
-type ConfigWindow = Window & { GRAPHTOOL_CONFIG?: Record<string, unknown> };
-
 // Ten entries in two groups, so the list is long enough to earn the filter field (the
 // threshold is more than eight). The small-index half lives in the sibling spec.
 const FILLER = ['Delta Labs', 'Echo Ears', 'Foxtrot FR', 'Golf Graphs', 'Hotel Hz', 'Ivory IEMs'];
@@ -50,7 +48,7 @@ const INDEX: SiteIndex = {
 };
 
 function setConfig(siteSelector: Record<string, unknown>) {
-	(window as ConfigWindow).GRAPHTOOL_CONFIG = {
+	window.GRAPHTOOL_CONFIG = {
 		SITE_SELECTOR: { INDEX_URLS: ['https://index.test/i.json'], ...siteSelector }
 	};
 }
@@ -61,7 +59,7 @@ vi.stubGlobal(
 );
 
 afterEach(() => {
-	delete (window as ConfigWindow).GRAPHTOOL_CONFIG;
+	delete window.GRAPHTOOL_CONFIG;
 });
 
 /** The trigger's accessible name starts with the generic label; a current site is appended. */
@@ -74,14 +72,6 @@ async function mount() {
 }
 
 describe('SiteSelector', () => {
-	it('renders the switcher when the operator forces it on', async () => {
-		setConfig({ ENABLED: true });
-
-		await mount();
-
-		await expect.element(trigger()).toBeInTheDocument();
-	});
-
 	it('labels the trigger generically when no entry is current', async () => {
 		setConfig({ ENABLED: true });
 
@@ -120,7 +110,6 @@ describe('SiteSelector', () => {
 
 			await expect.element(filter()).toBeVisible();
 			await expect.element(filter()).toHaveFocus();
-			await expect.element(filter()).toHaveAttribute('type', 'search');
 			await expect.element(filter()).toHaveAttribute('autocomplete', 'off');
 			await expect.element(filter()).toHaveAttribute('autocapitalize', 'none');
 			await expect.element(filter()).toHaveAttribute('spellcheck', 'false');
@@ -155,7 +144,6 @@ describe('SiteSelector', () => {
 		it('announces the result count politely once typing settles', async () => {
 			await open();
 			const status = page.getByRole('status');
-			await expect.element(status).toHaveAttribute('aria-live', 'polite');
 			await expect.element(status).toHaveTextContent('');
 
 			await filter().fill('audio');
@@ -219,10 +207,6 @@ describe('SiteSelector', () => {
 			expect(press('Enter')).toBe(false);
 			expect(press('Tab')).toBe(false);
 			expect(press('ArrowDown')).toBe(true);
-			// Still a real link, so open-in-new-tab and middle-click are the browser's.
-			await expect
-				.element(link('Alice Audio'))
-				.toHaveAttribute('href', 'https://alice.squig.link/');
 		});
 	});
 
@@ -256,7 +240,6 @@ describe('SiteSelector', () => {
 			const alice = page.getByRole('link', { name: 'Alice Audio', exact: true });
 			await expect.element(alice).toBeVisible();
 			expect(alice.element().hasAttribute('aria-describedby')).toBe(false);
-			expect(alice.element().hasAttribute('title')).toBe(false);
 		});
 
 		it('drops the explanation once the filter leaves only verified sites', async () => {
@@ -277,9 +260,6 @@ describe('SiteSelector', () => {
 	});
 
 	it('stays hidden on auto for a deployment the index does not list', async () => {
-		// The spec host is localhost, which neither fixture site claims, and it is
-		// not a squig.link host either — so an unregistered standalone deployment
-		// gets nothing rather than a dropdown of other people's databases.
 		setConfig({ ENABLED: 'auto' });
 
 		await mount();

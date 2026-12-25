@@ -15,7 +15,6 @@
 	import { AUTOEQ_RANGE_FIELDS, type AutoEqRangeKey } from '#lib/utils/autoeq-ranges.js';
 
 	const uid = $props.id();
-	const opts = $derived(settingsStore.autoEqOptions);
 	const graphicBands = $derived(activeGraphicBands());
 	const isGraphicMode = $derived(graphicBands.length > 0);
 
@@ -62,20 +61,15 @@
 			: m.equalizer_autoeq_graphic_rejected_notice();
 	}
 
-	type RangeKey = AutoEqRangeKey;
-
-	/** Each bound's field limits and pair partner, shared with the store's hydrate clamp. */
-	const RANGE_FIELDS = AUTOEQ_RANGE_FIELDS;
-
 	/**
 	 * Commits on `change`, not per keystroke: typing `5` on the way to `500` must not set a
 	 * frequency of 5. Text that isn't a number is dropped, a number is clamped to the field and to
 	 * its partner (min never above max), and the box is then re-synced with what was stored — the
 	 * `value` attribute alone wouldn't redraw when the stored number is unchanged.
 	 */
-	function commitRange(e: Event, key: RangeKey) {
+	function commitRange(e: Event, key: AutoEqRangeKey) {
 		const input = e.currentTarget as HTMLInputElement;
-		const f = RANGE_FIELDS[key];
+		const f = AUTOEQ_RANGE_FIELDS[key];
 		const partner = settingsStore.autoEqOptions[f.partner];
 		const isMin = key.endsWith('Min');
 		const v = parseBounded(
@@ -95,17 +89,19 @@
 				? stopNotices[autoEqService.stopReason]()
 				: ''
 	);
+
+	const RANGES = [
+		['freq', m.equalizer_autoeq_freq_range],
+		['gain', m.equalizer_autoeq_gain_range],
+		['q', m.equalizer_autoeq_q_range]
+	] as const;
 </script>
 
-{#snippet rangeBound(key: RangeKey)}
+{#snippet rangeBound(key: AutoEqRangeKey)}
 	<span id="{uid}-{key}" class="text-xs text-muted">
 		{key.endsWith('Min') ? m.equalizer_autoeq_min() : m.equalizer_autoeq_max()}
 	</span>
-	{@render rangeInput(key)}
-{/snippet}
-
-{#snippet rangeInput(key: RangeKey)}
-	{const f = $derived(RANGE_FIELDS[key])}
+	{const f = $derived(AUTOEQ_RANGE_FIELDS[key])}
 	<!-- Named by its group's legend plus its own Min / Max label: "Frequency Range Min". -->
 	<NumberField
 		size="xs"
@@ -126,7 +122,6 @@
 		</p>
 	{/if}
 
-	<!-- Filter settings fieldset -->
 	{#if showFitMode || !isGraphicMode}
 		<FieldGroup legend={m.equalizer_autoeq_filter_setting()} class="flex flex-col gap-1.5">
 			{#if showFitMode}
@@ -135,7 +130,7 @@
 						class="flex-1"
 						label={m.equalizer_autoeq_fit_mode()}
 						options={fitOptions}
-						value={opts.exactMatch ? 'exact' : 'autoeq'}
+						value={settingsStore.autoEqOptions.exactMatch ? 'exact' : 'autoeq'}
 						onValueChange={(mode) => (settingsStore.autoEqOptions.exactMatch = mode === 'exact')}
 					/>
 					<InfoPopover label={m.equalizer_autoeq_fit_help()} align="end">
@@ -170,29 +165,14 @@
 	{/if}
 
 	{#if !isGraphicMode}
-		<!-- Frequency Range -->
-		<FieldGroup legend={m.equalizer_autoeq_freq_range()} legendId="{uid}-freq-legend">
-			<div class="flex items-center gap-2">
-				{@render rangeBound('freqMin')}
-				{@render rangeBound('freqMax')}
-			</div>
-		</FieldGroup>
-
-		<!-- Gain Range -->
-		<FieldGroup legend={m.equalizer_autoeq_gain_range()} legendId="{uid}-gain-legend">
-			<div class="flex items-center gap-2">
-				{@render rangeBound('gainMin')}
-				{@render rangeBound('gainMax')}
-			</div>
-		</FieldGroup>
-
-		<!-- Q Range -->
-		<FieldGroup legend={m.equalizer_autoeq_q_range()} legendId="{uid}-q-legend">
-			<div class="flex items-center gap-2">
-				{@render rangeBound('qMin')}
-				{@render rangeBound('qMax')}
-			</div>
-		</FieldGroup>
+		{#each RANGES as [name, legend] (name)}
+			<FieldGroup legend={legend()} legendId="{uid}-{name}-legend">
+				<div class="flex items-center gap-2">
+					{@render rangeBound(`${name}Min`)}
+					{@render rangeBound(`${name}Max`)}
+				</div>
+			</FieldGroup>
+		{/each}
 	{/if}
 
 	<p class="text-xs text-muted">{m.equalizer_autoeq_description()}</p>

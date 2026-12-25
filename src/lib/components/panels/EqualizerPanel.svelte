@@ -19,16 +19,11 @@
 	import Tabs from '../atoms/Tabs.svelte';
 	import PopoverPanel from '../atoms/PopoverPanel.svelte';
 
-	// Load turboEQ while the user is still picking a source and target, so the
-	// first Run doesn't pay for the worker boot and wasm compile. Idempotent, so
-	// remounting on every panel switch costs a message and nothing more.
+	// While the user is still picking a source and target. Cheap to repeat on every mount.
 	onMount(prewarmAutoEQ);
 
-	// Nothing here reacts to the EQ state: this panel unmounts on every panel
-	// switch, so a panel-scoped effect misses whatever happens while another
-	// panel is open. The on-graph EQ curve (`eqCurve.installSync()`)
-	// and the History log (`eqHistoryStore.install()`) are installed once from
-	// AppShell, and the `sourcePhoneUUID` setter resets `channelScope`.
+	// No effect on EQ state belongs here: this panel unmounts on every panel switch. Those are
+	// installed once, from AppShell.
 
 	let width = $state(0);
 	// Measured rather than a container query, so the tab list and its ARIA state follow the layout.
@@ -101,7 +96,6 @@
 		data-tutorial-target="eq_source"
 		inert={headerCovered}
 	>
-		<!-- EQ Enable toggle -->
 		<Switch
 			aria-label={m.menu_item_equalizer_label()}
 			title={m.equalizer_toggle_title()}

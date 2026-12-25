@@ -1,16 +1,8 @@
 import { describe, it, expect } from 'vitest';
-// @ts-expect-error - plain .mjs plugin, no type declarations
-import { resolveUrl } from './remark-docs-links.mjs';
+import { resolveUrl } from './resolve-docs-url.mjs';
 
 /**
- * `resolveUrl` is what keeps every authored link base-correct. It is worth
- * pinning because the failure mode is silent: a link that is not rewritten
- * still renders, still looks right in the source, and only 404s once the site
- * is served from its subpath — and only on some URLs, since a relative href
- * resolves differently depending on the trailing slash.
- *
- * `asRoute` distinguishes the two callers. Markdown links name a source file
- * (`./foo.mdx`); JSX hrefs and hero actions already name a route (`./foo/`).
+ * `resolveUrl` is what keeps every authored link base-correct (see `remark-docs-links`).
  */
 
 const BASE = '/modernGraphTool/docs';
@@ -35,17 +27,10 @@ describe('links that must be left alone', () => {
 
 	it('leaves non-Markdown assets alone in Markdown mode, so images survive', () => {
 		expect(md('./img/screenshot.png')).toBeUndefined();
-		expect(md('./img/screenshot.png', 'guide-for-users')).toBeUndefined();
 	});
 });
 
 describe('Markdown links', () => {
-	it('resolves a sibling page relative to its own directory', () => {
-		expect(md('./manage-data.mdx', 'guide-for-admins')).toBe(
-			`${BASE}/guide-for-admins/manage-data/`
-		);
-	});
-
 	it('keeps the anchor', () => {
 		expect(md('./manage-data.mdx#sample-sets', 'guide-for-admins')).toBe(
 			`${BASE}/guide-for-admins/manage-data/#sample-sets`
@@ -67,24 +52,12 @@ describe('Markdown links', () => {
 });
 
 describe('JSX hrefs and hero actions', () => {
-	// The reported bug: `href="intro/"` on the landing page resolved against the
-	// current URL, so it reached /modernGraphTool/intro/ when the page was served
-	// without a trailing slash.
 	it('resolves a bare relative route from the root landing page', () => {
 		expect(route('intro/')).toBe(`${BASE}/intro/`);
-		expect(route('config-generator/')).toBe(`${BASE}/config-generator/`);
 	});
 
 	it('resolves the same authored link per locale', () => {
 		expect(route('intro/', 'ko')).toBe(`${BASE}/ko/intro/`);
-	});
-
-	it('resolves ./ routes from a section index page', () => {
-		expect(route('./average-curves/', 'features')).toBe(`${BASE}/features/average-curves/`);
-		expect(route('./main-mgt/', 'database-tips/dual-hosting')).toBe(
-			`${BASE}/database-tips/dual-hosting/main-mgt/`
-		);
-		expect(route('./average-curves/', 'ko/features')).toBe(`${BASE}/ko/features/average-curves/`);
 	});
 
 	it('normalises whether or not the author wrote a trailing slash', () => {

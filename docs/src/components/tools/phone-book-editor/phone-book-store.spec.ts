@@ -9,11 +9,8 @@ import {
 } from '../../../utils/phoneBookConverter';
 
 /**
- * Companion to `config-editor/config-store.spec.ts`: the editor now mutates a
- * `$state` book in place rather than rebuilding it through a reducer, so what
- * needs pinning is that `serializePhoneBook` cannot tell the proxy from a plain
- * array, and that the structural operations that stayed in the store behave the
- * way their reducer cases did.
+ * Companion to `config-editor/config-store.spec.ts`: the structural operations that live in the
+ * store edit the `$state` book in place, and `serializePhoneBook` writes the result.
  */
 
 describe('the phone book store is transparent to the serializer', () => {

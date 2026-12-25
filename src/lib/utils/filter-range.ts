@@ -238,8 +238,7 @@ function decimalsOf(value: number): number {
 /**
  * A filter's gain as the readout and the curve label print it: one decimal, or as many as the
  * filter's step or the value itself needs (a preset can sit off the slider's grid), so two
- * neighbouring slider positions never read the same. Not `formatGain` in `utils/log-scale.ts`,
- * which signs the number and takes no filter.
+ * neighbouring slider positions never read the same.
  */
 export function formatFilterGain(def: FilterDef, value: number): string {
 	const { step } = filterGainRange(def);

@@ -36,14 +36,13 @@ export function parametricPreset(id: string, opts: ParametricOptions = {}): EqCo
 
 export function graphicPreset(
 	id: string,
-	bands: { freq: number; q: number }[],
-	gain: Domain = { min: -10, max: 10 }
+	bands: { freq: number; q: number }[]
 ): EqConstraintPreset {
 	return {
 		id,
 		label: id,
 		source: 'builtin',
-		profile: graphicProfile({ id: `spec-${id}`, model: id, bands, gain })
+		profile: graphicProfile({ id: `spec-${id}`, model: id, bands, gain: { min: -10, max: 10 } })
 	};
 }
 

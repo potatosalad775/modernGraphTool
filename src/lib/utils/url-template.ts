@@ -17,7 +17,6 @@ export function buildRankingUrl(
 	ctx: RankingUrlContext
 ): string | null {
 	if (!template) return null;
-	if (!/\{[a-zA-Z]+\}/.test(template)) return template;
 	const { brand, model } = ctx;
 	const slug = ctx.slug ?? (brand + '-' + model).toLowerCase().replace(/\s+/g, '-');
 	const fullName = brand + ' ' + model;
@@ -25,7 +24,7 @@ export function buildRankingUrl(
 		type: encodeURIComponent(ctx.type),
 		brand: encodeURIComponent(brand),
 		model: encodeURIComponent(model),
-		slug: encodeURIComponent(slug).replace(/%2D/gi, '-'),
+		slug: encodeURIComponent(slug),
 		fullName: encodeURIComponent(fullName)
 	};
 	return template.replace(/\{([a-zA-Z]+)\}/g, (_, k: string) => values[k] ?? '');

@@ -76,8 +76,7 @@ A Vite plugin serves `defaults/` as a fallback during development and copies its
 `dist/` at build time — **without** overwriting files that already exist under `static/`. That is how
 an operator's local customizations survive an upgrade.
 
-Files an operator is expected to edit in `dist/`: `config.js`, `theme.css`, `data/`,
-`assets/strings/`.
+Files an operator is expected to edit in `dist/`: `config.js`, `theme.css`, `data/`.
 
 :::caution
 **Never import from `static/` or `defaults/` as modules.** `fetch()` them at runtime. They are

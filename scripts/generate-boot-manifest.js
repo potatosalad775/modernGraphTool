@@ -82,16 +82,6 @@ if (!appVersionMatch) {
 	process.exit(1);
 }
 
-// The fallback page knows no route, so index.html preloads only the root layout node. The
-// router then imports the page and error nodes once the entry chunks have run — one more
-// round trip, and a ~1 s one when jsDelivr's edge has not cached a new release yet. The app
-// has a single route, so preload every node.
-const nodesDir = join(distDir, '_app', 'immutable', 'nodes');
-for (const file of readdirSync(nodesDir).sort()) {
-	const url = `${assetsBase}/_app/immutable/nodes/${file}`;
-	if (file.endsWith('.js') && !preloads.includes(url)) preloads.push(url);
-}
-
 const rebase = (url) =>
 	rebaseTo && assetsBase && url.startsWith(assetsBase)
 		? rebaseTo + url.slice(assetsBase.length)

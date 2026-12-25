@@ -7,10 +7,8 @@
 	/**
 	 * Single-choice picker with grouped options — the styled stand-in for `<select>`.
 	 *
-	 * bits-ui `Select` keeps what the native element gave for free: listbox
-	 * semantics, arrow keys, typeahead and "n of m, selected". A plain list
-	 * of buttons (`EqConstraintPicker`'s shape) has none of that, which is fine for a
-	 * searchable catalog but not for a control that replaces a select.
+	 * bits-ui `Select`, not a list of buttons: a control that replaces a select needs listbox
+	 * semantics, arrow keys and typeahead.
 	 *
 	 * The trigger is named by `label` *and* the current choice, through
 	 * `aria-labelledby` — an `aria-label` alone would replace the shown value as
@@ -28,7 +26,6 @@
 		onValueChange,
 		label,
 		placeholder,
-		disabled = false,
 		class: className = ''
 	}: {
 		/** `''` shows the placeholder. */
@@ -38,7 +35,6 @@
 		/** Accessible name; not drawn. */
 		label: string;
 		placeholder: string;
-		disabled?: boolean;
 		class?: string;
 	} = $props();
 
@@ -51,14 +47,14 @@
 	const selectedDetail = $derived(current?.trigger?.detail ?? current?.detail);
 </script>
 
-<Select.Root type="single" {value} {onValueChange} {items} {disabled}>
+<Select.Root type="single" {value} {onValueChange} {items}>
 	<span id="{uid}-label" class="sr-only">{label}</span>
 	<Select.Trigger
 		aria-labelledby="{uid}-label {uid}-value"
 		title={selectedLabel
 			? [selectedLabel, selectedDetail].filter(Boolean).join(' · ')
 			: placeholder}
-		class="flex h-(--control-md) min-w-16 cursor-pointer items-center justify-between gap-1 rounded-md border border-line-control bg-base-100 px-2 text-left text-sm transition-colors hover:bg-fill-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 {className}"
+		class="flex h-(--control-md) min-w-16 cursor-pointer items-center justify-between gap-1 rounded-md border border-line-control bg-base-100 px-2 text-left text-sm transition-colors hover:bg-fill-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden {className}"
 	>
 		<span id="{uid}-value" class="flex min-w-0 gap-1 {selectedLabel ? '' : 'text-subtle'}">
 			<span class="truncate">{selectedLabel || placeholder}</span>

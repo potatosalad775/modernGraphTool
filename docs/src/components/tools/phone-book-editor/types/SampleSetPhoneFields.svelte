@@ -23,10 +23,6 @@
 		{ value: 'fill', label: 'Deviation fill', hint: 'shaded min/max band' }
 	];
 
-	$effect(() => {
-		phone.sampleSet ??= { name: '', variants: [emptyVariant()] };
-	});
-
 	/** Keeps the stored order canonical (avg, curves, fill) regardless of click order. */
 	function toggleMode(variant: VariantEntry, mode: SampleDisplayMode) {
 		const modes = variant.display ?? [];

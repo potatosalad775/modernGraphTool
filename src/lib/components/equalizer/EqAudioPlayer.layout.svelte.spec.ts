@@ -34,7 +34,6 @@ async function settle() {
 
 describe('EqAudioPlayer now-playing block', () => {
 	beforeEach(async () => {
-		vi.spyOn(audioPlayerService, 'togglePlay').mockResolvedValue(undefined);
 		audioPlayerService.setAudioSource('file');
 		await render(EqAudioPlayer);
 	});
@@ -42,7 +41,6 @@ describe('EqAudioPlayer now-playing block', () => {
 	afterEach(async () => {
 		clearTracks();
 		audioPlayerService.setAudioSource('');
-		vi.restoreAllMocks();
 		await page.viewport(1280, 800);
 	});
 
@@ -77,14 +75,12 @@ describe('EqAudioPlayer track list', () => {
 	const hosts: HTMLElement[] = [];
 
 	beforeEach(() => {
-		vi.spyOn(audioPlayerService, 'togglePlay').mockResolvedValue(undefined);
 		audioPlayerService.setAudioSource('file');
 	});
 
 	afterEach(async () => {
 		clearTracks();
 		audioPlayerService.setAudioSource('');
-		vi.restoreAllMocks();
 		for (const el of hosts.splice(0)) el.remove();
 		await page.viewport(1280, 800);
 	});

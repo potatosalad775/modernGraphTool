@@ -63,9 +63,3 @@ export default defineConfig(
 		}
 	}
 );
-
-/*
- * These three overrides mirror the root eslint.config.js, which lints this
- * directory too when run from the repo root. Keep them in step — otherwise
- * `npm run lint` disagrees depending on which directory you run it from.
- */

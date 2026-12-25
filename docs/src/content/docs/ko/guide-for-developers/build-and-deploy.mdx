@@ -76,8 +76,7 @@ Vite 플러그인이 개발 중에는 `defaults/`를 폴백으로 서빙하고, 
 복사합니다. 이때 `static/` 아래에 이미 존재하는 파일은 **덮어쓰지 않습니다.** 운영자가 직접 수정한
 내용이 업그레이드 후에도 살아남는 이유가 바로 이것입니다.
 
-운영자가 `dist/`에서 수정할 것으로 예상되는 파일은 `config.js`, `theme.css`, `data/`,
-`assets/strings/`입니다.
+운영자가 `dist/`에서 수정할 것으로 예상되는 파일은 `config.js`, `theme.css`, `data/`입니다.
 
 :::caution
 **`static/`이나 `defaults/`에서 모듈을 import하지 마세요.** 런타임에 `fetch()`로 읽어야 합니다.

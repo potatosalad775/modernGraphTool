@@ -5,17 +5,9 @@ yarn.lock
 bun.lock
 bun.lockb
 
-# Build output and generated code. Prettier does not read .gitignore — neither the
-# root one nor the nested ones (docs/.gitignore, project.inlang/.gitignore) — so
-# without these, `npm run lint` fails on generated files as soon as anything has
-# been built or compiled. The inlang entries are rewritten by every Paraglide
-# compile, which `prepare` now runs on install.
-/dist/
-/dist-cdn/
-/.svelte-kit/
+# The Prettier CLI reads the root .gitignore but no nested one.
 /docs/dist/
 /docs/.astro/
-/src/lib/paraglide/
 
 # Docs content, carried over from the Docusaurus sources. Prettier reflows MDX
 # prose and reindents JSX inside it, so unignoring this rewrites ~180 files in one

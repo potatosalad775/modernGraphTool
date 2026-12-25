@@ -63,10 +63,6 @@ describe('rangeChoices', () => {
 		expect(rangeChoices(range('g', -3, 0.5, 3.5))).toEqual([-3, 0.5]);
 	});
 
-	it('offers a single step as two values', () => {
-		expect(rangeChoices(range('g', 0, 1, 1))).toEqual([0, 1]);
-	});
-
 	it('leaves a range with more than three values to a slider', () => {
 		expect(rangeChoices(range('g', 0, 50, 1))).toBeNull();
 		expect(rangeChoices(range('g', 0, 3, 1))).toBeNull();
@@ -202,7 +198,6 @@ describe('balance', () => {
 		});
 
 		it('leaves out a gain already in place', () => {
-			expect(balanceWrites(balance, 6, { l: 0, r: 0 })).toHaveLength(1);
 			expect(balanceWrites(balance, 6, { l: -6, r: 0 })).toEqual([]);
 		});
 

@@ -571,8 +571,9 @@ class DataProvider {
 	/**
 	 * Every sample-set field an FRDataObject carries, derived in one place.
 	 *
-	 * Fields are always returned, `undefined` when the item has no set, so `UpdateVariantCommand`
-	 * clears them rather than leaving the previous variant's set attached.
+	 * Fields are always returned, `undefined` when the item has no set, so
+	 * `UpdateVariantCommand` clears them rather than leaving the previous
+	 * variant's set attached.
 	 *
 	 * Display decisions only: `curve` is the already-processed runs and envelope
 	 * (`curveDataFromRaw`), so this never processes anything itself.

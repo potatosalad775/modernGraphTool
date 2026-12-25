@@ -19,11 +19,7 @@
 		variant?:
 			'primary' | 'secondary' | 'accent' | 'muted' | 'destructive' | 'outline' | 'ghost' | 'link';
 		size?: 'xs' | 'sm' | 'md' | 'lg' | 'toolbar' | 'icon' | 'icon-sm' | 'icon-xs';
-		/**
-		 * Highlight the button while the surface it opens is showing. bits-ui puts
-		 * `data-state="open"` on a trigger, and the four popover triggers in the app
-		 * all want the accent treatment rather than the muted default below.
-		 */
+		/** Take the accent look while the surface it opens is showing (`data-state="open"`). */
 		activeOnOpen?: boolean;
 		/**
 		 * A toggle: on (`true`) or off (`false`). Sets `aria-pressed`, and an on button takes the
@@ -106,11 +102,8 @@
 	const activeOnOpenClasses = 'data-[state=open]:bg-accent data-[state=open]:text-accent-content';
 
 	/**
-	 * Merged rather than concatenated. Two conflicting Tailwind utilities have equal
-	 * CSS specificity, so appending the caller's class did nothing on its own — the
-	 * winner was whichever utility Tailwind happened to emit later in the stylesheet,
-	 * which is why every override used to need a `!` modifier. `twMerge` drops the
-	 * losing class outright, so a plain `px-3` beats the size's `px-4`.
+	 * Merged, not concatenated: conflicting Tailwind utilities tie on specificity, so the winner
+	 * would be whichever comes later in the stylesheet. `twMerge` drops the losing class.
 	 */
 	let className = $derived(
 		twMerge(

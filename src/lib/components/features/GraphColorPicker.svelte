@@ -153,7 +153,6 @@
 	{/snippet}
 
 	{#snippet children({ sheet })}
-		<!-- Hex color input -->
 		<div class="mb-3">
 			<input
 				id="{uuid}-color-hex"
@@ -218,7 +217,6 @@
 
 		<LineStylePicker {uuid} {item} />
 
-		<!-- Action buttons -->
 		<div class="flex items-center justify-between gap-2">
 			<Button
 				label={m.graph_color_picker_btn_random()}

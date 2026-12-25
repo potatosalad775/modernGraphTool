@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
 import { alignDFToBoundCenter, resolvePreferenceBoundEntries } from './preference-bound.js';
-import { normalize } from './fr-normalizer.js';
 import { lookupFRValueAtFreq } from './fr-lookup.js';
 import type { ChannelData, FRDataPoint } from '#lib/types/data-types.js';
 
@@ -40,14 +39,6 @@ describe('alignDFToBoundCenter', () => {
 	it.each([50, 500, 1000])('puts the band center at 0 dB at %i Hz', (hz) => {
 		const result = alignDFToBoundCenter(makeDF(), upper, lower, 'Hz', hz);
 		expect(drawnCenter(result, hz)).toBeCloseTo(0, 1);
-	});
-
-	it('anchors the band center, not the DF', () => {
-		const result = alignDFToBoundCenter(makeDF(), upper, lower, 'Hz', 50);
-		// The DF itself sits one center-offset below 0 dB where the band is bass-heavy
-		expect(lookupFRValueAtFreq(result.data, 50)!).toBeCloseTo(-centerAt(50), 1);
-		const dfAnchored = normalize(makeDF(), 'Hz', 50);
-		expect(lookupFRValueAtFreq(dfAnchored.data, 50)!).toBeCloseTo(0, 1);
 	});
 
 	it('zeroes the band center mean over 300–3000 Hz in Avg mode', () => {

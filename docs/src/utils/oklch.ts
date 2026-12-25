@@ -121,7 +121,6 @@ function linearToSrgb(c: number): number {
 
 function hexToRgb(hex: string): [number, number, number] {
 	hex = hex.replace(/^#/, '');
-	if (hex.length === 3) hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
 	const n = parseInt(hex, 16);
 	return [(n >> 16) / 255, ((n >> 8) & 0xff) / 255, (n & 0xff) / 255];
 }
@@ -212,6 +211,7 @@ function asWritten({ l, c, h }: OklchColor): OklchColor {
 
 export function withAlpha(oklchCss: string, alpha: number): string {
 	// oklch(59% 0.145 163.225) → oklch(59% 0.145 163.225 / 0.12)
+	// Only for oklch() strings: it splices at the first ')'.
 	return oklchCss.replace(')', ` / ${alpha})`);
 }
 
@@ -250,7 +250,7 @@ export function generateContentColor(base: OklchColor, mode: 'light' | 'dark'): 
 		return contrastRatio(light, base) >= contrastRatio(dark, base) ? light : dark;
 	}
 	// Dark mode semantic colors are bright → content must be dark for contrast
-	return { l: clamp(0.15, base.l * 0.22, 0.42), c: base.c * 0.5, h: base.h };
+	return { l: base.l * 0.22, c: base.c * 0.5, h: base.h };
 }
 
 export function generateDarkVariant(lightColor: OklchColor): OklchColor {
@@ -273,15 +273,9 @@ function isInSrgbGamut(l: number, c: number, h: number): boolean {
 /**
  * The largest chroma that still lands inside sRGB at this lightness and hue.
  *
- * OKLCH is not a box. At L=0.98 sRGB holds barely 0.010 chroma at blue hues but
- * 0.058 at yellow-green, and at L=0.20 that flips — 0.131 at violet against
- * 0.035 at cyan. So an absolute chroma means something different at every hue
- * and every lightness, which is why the base scale used to be a table of
- * hand-picked constants pinned to one hue: anything larger clipped to grey.
- *
- * Expressing the tint as a *share* of this value instead makes one "Base
- * Saturation" control mean the same thing everywhere, and puts a genuinely
- * tinted surface within reach rather than only the near-white end of it.
+ * OKLCH is not a box: at L=0.98 sRGB holds 0.010 chroma at blue hues but 0.058 at yellow-green,
+ * and at L=0.20 that flips (0.131 at violet, 0.035 at cyan). So the base tint is a share of this
+ * value, and one saturation setting means the same at every hue.
  *
  * Bisection, not a closed form: the cusp solution is long, and 24 halvings of
  * [0, 0.4] resolve to well under a 24-bit step. The low end of the bracket is
@@ -370,26 +364,11 @@ export function generateBaseScale(
 	};
 }
 
-function generateNeutral(
-	hue: number,
-	saturation: number = DEFAULT_BASE_SATURATION
-): { light: OklchColor; dark: OklchColor } {
+function generateNeutral(hue: number, saturation: number): { light: OklchColor; dark: OklchColor } {
 	const s = clamp(0, saturation, 1);
 	return {
 		light: tinted(0.44, hue + 9, s * TINT_SHARE.lightSurface),
 		dark: tinted(0.25, hue + 16, s * TINT_SHARE.darkSurface)
-	};
-}
-
-function generateNeutralContent(base: { light: BaseColors; dark: BaseColors }): {
-	light: OklchColor;
-	dark: OklchColor;
-} {
-	// Text on `neutral` is the lightest surface in light mode and the base text
-	// colour in dark mode, so it follows the scale rather than restating it.
-	return {
-		light: base.light.base100,
-		dark: base.dark.baseContent
 	};
 }
 
@@ -554,7 +533,6 @@ function deriveColors(inputs: PaletteInputs): Record<Mode, ModeColors> {
 		inputs.baseLightnessDark
 	);
 	const neutral = generateNeutral(inputs.baseHue, inputs.baseSaturation);
-	const neutralContent = generateNeutralContent(scale);
 
 	function derive(mode: Mode): ModeColors {
 		const base: BaseColors = {
@@ -571,7 +549,8 @@ function deriveColors(inputs: PaletteInputs): Record<Mode, ModeColors> {
 		return {
 			...base,
 			neutral: asWritten(neutral[mode]),
-			neutralContent: asWritten(neutralContent[mode]),
+			// The lightest surface in light mode, the base text colour in dark mode.
+			neutralContent: mode === 'light' ? base.base100 : base.baseContent,
 			fills,
 			// From the unrounded fill, so a content colour writes out as it did before snapping.
 			contents: mapRoles((role) => asWritten(generateContentColor(picked[role], mode))),

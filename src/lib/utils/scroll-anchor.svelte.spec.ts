@@ -43,26 +43,29 @@ describe('revealInScrollParent', () => {
 	});
 
 	it('follows a section that grows after opening, until the user touches the page', async () => {
-		const { container, section } = scroller(100, 50);
+		const { container, section } = scroller(100, 200);
 		cleanup = followReveal(section, section);
 		await frame();
 		expect(container.scrollTop).toBe(0);
 
-		// Late content: the section now runs 100px past the bottom.
-		section.style.height = '350px';
+		// Late content: the section now runs 50px past the bottom.
+		section.style.height = '150px';
 		await expect.poll(() => container.scrollTop).toBe(50);
 
 		window.dispatchEvent(new Event('wheel'));
-		section.style.height = '450px';
+		section.style.height = '200px';
 		await frame();
 		await frame();
 		expect(container.scrollTop).toBe(50);
 	});
 
-	it('does nothing when the section is already visible', () => {
-		const { container, section } = scroller(100, 50);
+	it('does nothing when the section is already visible', async () => {
+		const { container, section } = scroller(100, 150);
+		container.scrollTop = 40;
 		revealInScrollParent(section);
-		expect(container.scrollTop).toBe(0);
+		await frame();
+		await frame();
+		expect(container.scrollTop).toBe(40);
 	});
 });
 
@@ -99,9 +102,12 @@ describe('revealBox', () => {
 		return expect.poll(() => container.scrollTop).toBe(400);
 	});
 
-	it('does nothing when the box is already visible', () => {
+	it('does nothing when the box is already visible', async () => {
 		const { container, box } = scroller();
-		revealBox(container, box(50, 100), 6);
-		expect(container.scrollTop).toBe(0);
+		container.scrollTop = 40;
+		revealBox(container, box(150, 100), 6);
+		await frame();
+		await frame();
+		expect(container.scrollTop).toBe(40);
 	});
 });

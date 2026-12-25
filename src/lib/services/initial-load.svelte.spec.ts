@@ -58,7 +58,7 @@ describe('initial selection', () => {
 		sessionStorage.clear();
 		eqStore.filters = [];
 		eqStore.isEnabled = false;
-		delete (window as { GRAPHTOOL_CONFIG?: unknown }).GRAPHTOOL_CONFIG;
+		delete window.GRAPHTOOL_CONFIG;
 	});
 
 	it('loads the config defaults on an ordinary visit', async () => {

@@ -22,13 +22,11 @@ export class GraphSpectrumOverlay {
 	private binIndices: number[] = [];
 	private xCoords: number[] = [];
 
-	private static readonly MAX_MAGNITUDE = 1;
-
 	/** Preallocated per-frame points, resized only when the bin count changes. */
 	private points: [number, number][] = [];
 
-	// Monotone interpolation for smooth curves. Built once; `y0` is a function so it
-	// follows `graphGeometry` the way the per-frame generator used to.
+	// Monotone interpolation for smooth curves. Built once: `y0` reads `graphGeometry` per call,
+	// so it survives a resize.
 	private areaGenerator = d3
 		.area()
 		.x((d) => d[0])
@@ -36,24 +34,16 @@ export class GraphSpectrumOverlay {
 		.y1((d) => d[1])
 		.curve(d3.curveMonotoneX);
 
-	private clipRect!: d3.Selection<SVGRectElement, unknown, null, undefined>;
+	private clipRect: d3.Selection<SVGRectElement, unknown, null, undefined>;
 
 	constructor(graphEngine: GraphEngine) {
 		this.graphEngine = graphEngine;
 
-		// Create SVG clipPath in defs
 		const clipId = 'spectrum-overlay-clip';
 		const defs = graphEngine.svg.select<SVGDefsElement>('defs');
-		const { xStart, xEnd, yTop, yBottom } = graphEngine.graphGeometry;
 
-		this.clipRect = defs
-			.append('clipPath')
-			.attr('id', clipId)
-			.append('rect')
-			.attr('x', xStart)
-			.attr('y', yTop)
-			.attr('width', xEnd - xStart)
-			.attr('height', yBottom - yTop);
+		this.clipRect = defs.append('clipPath').attr('id', clipId).append('rect');
+		this._applyClip();
 
 		this.overlayGroup = graphEngine.svg
 			.append('g')
@@ -69,9 +59,7 @@ export class GraphSpectrumOverlay {
 		graphEngine.orderOverlayLayers();
 	}
 
-	/** Start the rendering loop with a given AnalyserNode */
 	start(analyserNode: AnalyserNode): void {
-		// If already running with the same node, skip
 		if (this.analyserNode === analyserNode && this.rafId !== null) return;
 
 		this.analyserNode = analyserNode;
@@ -94,10 +82,8 @@ export class GraphSpectrumOverlay {
 
 	/** Recompute x-coordinates when graph scales change */
 	updateScales(): void {
-		if (this.freqs.length > 0) {
-			const { xScale } = this.graphEngine.getScales();
-			this.xCoords = this.freqs.map((f) => xScale(f));
-		}
+		const { xScale } = this.graphEngine.getScales();
+		this.xCoords = this.freqs.map((f) => xScale(f));
 		this._applyClip();
 	}
 
@@ -166,24 +152,18 @@ export class GraphSpectrumOverlay {
 		const { yTop, yBottom } = this.graphEngine.graphGeometry;
 		const yRange = yBottom - yTop;
 
-		// Reuse the point tuples: they are overwritten in place every frame, and the
-		// array is resized only when the bin mapping changes length.
 		const points = this.points;
 		if (points.length !== this.binIndices.length) {
 			points.length = this.binIndices.length;
 			for (let i = 0; i < points.length; i++) points[i] ??= [0, 0];
 		}
 		for (let i = 0; i < this.binIndices.length; i++) {
-			const magnitude = Math.min(
-				this.dataArray[this.binIndices[i]] / 255,
-				GraphSpectrumOverlay.MAX_MAGNITUDE
-			);
+			const magnitude = this.dataArray[this.binIndices[i]] / 255;
 			const point = points[i];
 			point[0] = this.xCoords[i];
 			point[1] = yBottom - magnitude * yRange;
 		}
 
-		// `y0` reads the geometry per call, so the generator can outlive a resize.
 		this.spectrumPath.attr('d', this.areaGenerator(points));
 	};
 

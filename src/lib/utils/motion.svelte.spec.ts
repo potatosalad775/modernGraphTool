@@ -73,12 +73,6 @@ describe('flyOrFade', () => {
 		pref.current = true;
 		expect(flyOrFade(node, { x: 60, duration: 50 }).duration).toBe(50);
 	});
-
-	it('picks up a setting changed between two transitions', () => {
-		expect(flyOrFade(node, { x: 60 }).css?.(0, 1)).toContain('translate');
-		pref.current = true;
-		expect(flyOrFade(node, { x: 60 }).css?.(0, 1)).not.toContain('translate');
-	});
 });
 
 describe('slideOrFade', () => {

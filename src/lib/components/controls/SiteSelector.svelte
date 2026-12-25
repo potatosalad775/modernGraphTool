@@ -55,7 +55,7 @@
 	let rootEl = $state<HTMLElement>();
 	let listEl = $state<HTMLElement>();
 
-	/** Fewer entries than this and a filter field is clutter; the arrow keys work either way. */
+	/** This many entries or fewer and a filter field is clutter; the arrow keys work either way. */
 	const FILTER_MIN_ENTRIES = 8;
 	const showFilter = $derived(siteIndexService.entries.length > FILTER_MIN_ENTRIES);
 

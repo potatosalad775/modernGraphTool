@@ -96,14 +96,7 @@
 	});
 </script>
 
-<!--
-	The header was a <div role="button"> with a hand-rolled keydown handler and a
-	`stopPropagation` wrapper around the move/remove buttons, because those could
-	not be nested inside a real <button>. Collapsible.Trigger is a <button> that
-	fills the row and the actions sit beside it, so the click no longer has to be
-	stopped on its way out — and expansion state is now owned here rather than
-	lifted into the parent.
--->
+<!-- The actions sit beside the trigger, not in it: a button cannot contain other buttons. -->
 <Collapsible.Root class="pbPhoneCard" open={isExpanded} onOpenChange={onToggleExpand}>
 	<div class="pbPhoneHeader">
 		<Collapsible.Trigger class="pbPhoneTrigger">

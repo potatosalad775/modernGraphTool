@@ -1,14 +1,7 @@
 /**
- * Curve color palette utilities.
- *
- * Picks the next color for a graph curve in two tiers:
- *  1. A curated palette (operator-configured or Okabe-Ito default).
- *  2. OKLCH golden-angle generation with farthest-point sampling against
- *     all already-used colors.
- *
- * All public output is an `oklch(L C H)` string. Inputs may be hex, oklch, hsl,
- * or rgb — anything that resolves through the browser is normalized to OKLCH
- * via a sRGB → OKLab pipeline (Björn Ottosson's reference math).
+ * Curve colors: conversion between notations, run shades, the "Random" pick and the color a new
+ * curve gets. Colors are read in any notation the browser resolves (hex, oklch, hsl, rgb) and
+ * converted with Björn Ottosson's sRGB ↔ OKLab math.
  */
 
 const OKABE_ITO_HEX = [
@@ -170,14 +163,6 @@ function oklabDistance(a: [number, number, number], b: [number, number, number])
 	return Math.hypot(L1 - L2, a1 - a2, b1 - b2);
 }
 
-// ── Default palette (lazy-converted) ───────────────────────────────────────
-
-let _okabeItoOklch: [number, number, number][] | null = null;
-function okabeItoOklch(): [number, number, number][] {
-	_okabeItoOklch ??= OKABE_ITO_HEX.map(hexToOklch);
-	return _okabeItoOklch;
-}
-
 // ── Palette resolution (with optional once-per-session shuffle) ─────────────
 
 let _shuffledPalette: { sourceKey: string; shuffled: string[] } | null = null;
@@ -206,7 +191,7 @@ export function resolveCurvePalette(
 /**
  * Curve lightness that stays legible against the graph background: mid-dark
  * on a light background, mid-light on a dark one. Without a known background
- * (no DOM) the band stays around the default generation lightness.
+ * the band stays around the default generation lightness.
  */
 export function readableLightnessBand(backgroundL?: number): [number, number] {
 	if (backgroundL === undefined || !Number.isFinite(backgroundL)) return [0.6, 0.75];
@@ -219,7 +204,6 @@ export function readableLightnessBand(backgroundL?: number): [number, number] {
  * shipped default). Read live, so it follows the theme toggle and operator themes.
  */
 export function graphBackgroundLightness(): number | undefined {
-	if (typeof document === 'undefined') return undefined;
 	const style = getComputedStyle(document.documentElement);
 	let bg = style.getPropertyValue('--color-graph-bg').trim();
 	if (!bg || bg === 'transparent') bg = style.getPropertyValue('--color-base-100').trim();
@@ -358,9 +342,8 @@ const CURVE_GEN_STEPS: [number, number][] = [
 const TARGET_SHADE_C = 0.07;
 
 /**
- * The shades targets take in order. The first is the neutral grey every target used to share,
- * so a graph with one target looks as it did. Lightness stays readable on both themes, and
- * every pair is further apart than {@link TARGET_DEDUP_THRESHOLD}.
+ * The shades targets take in order, the neutral grey first. Lightness stays readable on both
+ * themes, and every pair is further apart than {@link TARGET_DEDUP_THRESHOLD}.
  */
 const TARGET_SHADES: Oklch[] = [
 	[0.65, 0, 0],
@@ -406,9 +389,7 @@ export function nextCurveColor(
 
 	const source = opts.isTarget
 		? TARGET_SHADES
-		: palette && palette.length > 0
-			? palette.map(parseOklch)
-			: okabeItoOklch();
+		: (palette?.length ? palette : OKABE_ITO_HEX).map(parseOklch);
 	const threshold = opts.isTarget ? TARGET_DEDUP_THRESHOLD : PALETTE_DEDUP_THRESHOLD;
 
 	// Tier 1: the list — first entry far enough from every used color.

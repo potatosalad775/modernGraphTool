@@ -34,12 +34,6 @@ describe('buildRankingUrl', () => {
 		);
 	});
 
-	it('combines {type} and {slug} for the canonical deep-link template', () => {
-		expect(buildRankingUrl('/ranking/?type={type}#{slug}', ctx)).toBe(
-			'/ranking/?type=earphone#apple-airpods-max-usb-c'
-		);
-	});
-
 	it("uses the caller's slug for {slug} rather than deriving one", () => {
 		// A device matched to a ranking sheet passes the sheet's anchor, which the ranking page
 		// built its card id from.

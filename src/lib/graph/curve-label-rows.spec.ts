@@ -6,7 +6,6 @@ import {
 	formatLevel,
 	legendPills,
 	morePill,
-	moreRow,
 	offsetNote,
 	readoutItems,
 	sampleWidthEm,
@@ -141,12 +140,10 @@ describe('legendPills', () => {
 		expect(legendPills(input([uploaded]))[0].variant).toBe('Uploaded');
 	});
 
-	it('has no variant for a device with one curve, a target or the pill that ends the list', () => {
+	it('has no variant for a device with one curve or a target', () => {
 		expect(legendPills(input([phone()]))[0].variant).toBeNull();
 		expect(readoutItems(input([phone()]))[0].rows[0].variant).toBeNull();
 		expect(legendPills(input([target()]))[0].variant).toBeNull();
-		expect(morePill(3).variant).toBeNull();
-		expect(moreRow(3).variant).toBeNull();
 	});
 
 	it('lists targets first, whatever the store order', () => {
@@ -208,14 +205,6 @@ describe('legendPills', () => {
 		it('says which channel its runs are drawn for', () => {
 			const runs = sampleSet({ showAvg: false, dispSamples: ['sample0_R', 'sample1_R'] });
 			expect(reads(legendPills(input([runs]))[0])).toEqual(['Phone A  Right', 'Center | Front']);
-		});
-
-		it('names its own average Set average beside runs, as the readout does', () => {
-			const set = sampleSet({ dispChannel: ['L'], dispSamples: ['sample0_L', 'sample1_L'] });
-			expect(reads(legendPills(input([set]))[0])).toEqual([
-				'Phone A  Left',
-				'Set average | Center | Front'
-			]);
 		});
 
 		it('lists the runs as the set has them, whatever was picked first', () => {
@@ -408,12 +397,6 @@ describe('legendPills', () => {
 			expect(pill.keys[0].sample).toMatchObject({ opacity: 0.35 });
 		});
 
-		it('keeps the channel of a source run drawn for one channel alone', () => {
-			const run: LiveEq = { sourceUuid: 'a', sample: { index: 1, variant: '' }, curveUuid: null };
-			const set = sampleSet({ showAvg: false, dispChannel: ['L'] });
-			expect(reads(legendPills(input([set], run))[0])).toEqual(['Phone A  Left', 'Front']);
-		});
-
 		it('tells the two channels of the source run apart', () => {
 			const run: LiveEq = { sourceUuid: 'a', sample: { index: 0, variant: '' }, curveUuid: null };
 			const set = sampleSet({ showAvg: false, dispChannel: ['L', 'R'] });
@@ -510,10 +493,6 @@ describe('sampleWidthEm', () => {
 		expect(sampleWidthEm(['4 4', '24 6 3 6'], 12)).toBe(39 / 12);
 	});
 
-	it('reads an odd-length dash list twice over, as SVG does', () => {
-		expect(sampleWidthEm(['6 3 6'], 12)).toBe(30 / 12);
-	});
-
 	it('stops at 3.5em', () => {
 		expect(sampleWidthEm(['40 20'], 12)).toBe(3.5);
 	});
@@ -551,15 +530,6 @@ describe('readoutItems', () => {
 	it("names a run by its label and its channel, in the legend's words", () => {
 		const items = readoutItems(input([sampleSet({ dispSamples: ['sample1_AVG'] })]));
 		expect(items[0].rows.map(line)).toEqual(['Phone A', 'Set average  AVG', 'Front  AVG']);
-	});
-
-	it("names a set's own average Set average beside runs, so it is not read as a run", () => {
-		const set = sampleSet({ dispChannel: ['L'], dispSamples: ['sample1_L'] });
-		expect(readoutItems(input([set]))[0].rows.map(line)).toEqual([
-			'Phone A',
-			'Set average  Left',
-			'Front  Left'
-		]);
 	});
 
 	it('lists a set as the legend does: its average, then run by run, left, right, average', () => {

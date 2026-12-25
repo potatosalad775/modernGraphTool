@@ -184,8 +184,7 @@ CI는 모든 PR에서 두 가지를 확인합니다. 병합 결과에 중복 키
 [CLDR 복수 범주](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html)
 (`zero`, `one`, `two`, `few`, `many`, `other`)이며 `other`는 필수입니다. 객체 형식에서는 Paraglide가 쓰는 표기인 `*`도 `other`로 읽습니다. 각 스테이징 파일의 `@@info`에
 해당 로케일이 쓰는 형식이 적혀 있고, 로케일에서 선택될 일이 없는 형식은 `i18n:apply`가 경고와 함께
-버립니다. `"=0": "No bands"` 같은 정확한 숫자는 범주보다 우선하지만 Paraglide 2.27.0 이상이 필요합니다.
-그보다 낮으면 `i18n:apply`가 해당 키를 건너뜁니다.
+버립니다. `"=0": "No bands"` 같은 정확한 숫자는 범주보다 우선합니다.
 
 `en.json`에 이미 있는 복수형은 스테이징 파일에 객체 형식으로 나타납니다. 서수나 성별처럼 간단한
 형식으로 표현할 수 없는 것은 Paraglide의 전체 배열 형식으로 쓰면 그대로 통과합니다. 파싱 코드는

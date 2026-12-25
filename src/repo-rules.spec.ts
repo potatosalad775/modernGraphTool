@@ -3,8 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// Rules about the repository itself, which no lint rule can see because they are about files
-// that are not source code. Each one used to be a sentence in AGENTS.md.
+// Rules about the repository itself that no lint rule checks.
 
 const root = process.cwd();
 const read = (file: string) => readFileSync(path.join(root, file), 'utf8');

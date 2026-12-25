@@ -6,12 +6,9 @@ name: CI
 # The app is tested across browser engines, not operating systems: the smoke job
 # boots the built output in Chromium, WebKit and Firefox.
 #
-# The quality job still has a Windows leg, for line endings only. The formatting
-# drift this workflow exists to prevent was invisible on macOS/Linux and only
-# showed up on a Windows checkout, because Git for Windows rewrites line endings
-# unless .gitattributes pins them. That leg installs, lints and checks the tree is
-# clean. It runs no typecheck and no tests: they ran the same specs in the same
-# Chromium as the Linux leg, and never caught a Windows-only defect.
+# The quality job's Windows leg is for line endings only (see its last step): it installs, lints
+# and checks the tree is clean. Typecheck and tests there would only repeat the Linux leg, and
+# never caught a Windows-only defect.
 
 on:
   push:
@@ -134,11 +131,8 @@ jobs:
             exit 1
           fi
 
-  # The unit suite never loads what `build` emits, so an adapter-static or
-  # asset-copy regression is invisible to it. This boots the real dist/ in
-  # Chromium, WebKit and Firefox, and fails on a console error, a graph that never
-  # draws or an AutoEQ run that never answers. It is the only cross-engine test:
-  # the component specs run in Chromium alone.
+  # Boots the built dist/ in Chromium, WebKit and Firefox. scripts/smoke-dist.js says what it fails
+  # on and why the unit suite cannot see it.
   #
   # It runs in Playwright's own image, which ships the three engines and their
   # system libraries. `playwright install --with-deps` on the runner pulls about
@@ -230,11 +224,8 @@ jobs:
       # to main. Building it here means a docs break is caught on the PR instead of
       # taking the deploy down.
       #
-      # The specs run first: they cover the framework-free converters behind the
-      # three interactive tools, which emit the config.js and phone_book.json
-      # operators paste into live deployments. The tools' form components are
-      # deliberately uncovered, so a mis-wired field shows up as a failing
-      # round-trip assertion here rather than as a wrong file on someone's site.
+      # The specs run first: the content rules, and the converters that write the config.js and
+      # phone_book.json operators paste into live deployments. The tools' form components have none.
       - name: Build docs
         working-directory: ./docs
         run: |

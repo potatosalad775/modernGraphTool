@@ -14,6 +14,7 @@
 		WCAG_AA
 	} from '../../../utils/oklch';
 	import { renderThemeCss } from '../../../utils/theme-css';
+	import { downloadText } from '../shared/export';
 	import { createTranslator, type ToolLang } from '../../../i18n/tools';
 	import ColorField from './ColorField.svelte';
 	import { numberField } from './number-field';
@@ -26,22 +27,12 @@
 	}
 
 	let { lang }: Props = $props();
-	// `$derived`, not a plain const: the const would capture only the initial
-	// `lang`. Each route passes a fixed locale today, so this never actually
-	// recomputes — but the reactive form is the one that stays correct.
 	let t = $derived(createTranslator(lang));
 
 	// ── State ──────────────────────────────────────────────────────────────────
 
 	let inputs = $state<PaletteInputs>({ ...DEFAULT_INPUTS });
 
-	/*
-	 * The React original debounced this behind a 50ms `setTimeout` because every
-	 * `SketchPicker` drag fired a state update that re-rendered both previews.
-	 * `generateFullPalette` is pure arithmetic over ~20 colours, and Svelte
-	 * updates only the inline styles that actually changed, so the debounce —
-	 * and the visible lag it introduced on every edit — is not needed.
-	 */
 	let theme = $derived(generateFullPalette(inputs));
 	let pairings = $derived(worstLightPairings(inputs));
 
@@ -71,19 +62,11 @@
 		return t(source).replace('{ratio}', (Math.floor(ratio * 10) / 10).toFixed(1));
 	}
 
-	/**
-	 * Every base-tone control is a percentage in the UI and a 0–1 fraction in the
-	 * palette, except the hue. A slider's `set` takes the UI number and converts it.
-	 */
+	/** `raw`, `min` and `max` are in the units shown; `set` converts to the 0-1 fraction. */
 	const pct = (value: number) => Math.round(value * 100);
 
 	// ── Slider track gradients ─────────────────────────────────────────────────
-	/*
-	 * Each track is painted with the colours that slider position would actually
-	 * produce, by asking `generateBaseScale` for the ends of its own range. It
-	 * costs a few gamut bisections per keystroke and removes the guesswork from
-	 * controls whose effect is otherwise invisible until you release them.
-	 */
+	/* Each track shows the colours its positions would produce, from `generateBaseScale`. */
 
 	function gradient(...stops: string[]): string {
 		return `linear-gradient(to right, ${stops.join(', ')})`;
@@ -137,18 +120,7 @@
 		)
 	);
 
-	function handleExport() {
-		const css = renderThemeCss(theme);
-		const blob = new Blob([css], { type: 'text/css' });
-		const url = URL.createObjectURL(blob);
-		const a = document.createElement('a');
-		a.href = url;
-		a.download = 'theme.css';
-		document.body.appendChild(a);
-		a.click();
-		document.body.removeChild(a);
-		URL.revokeObjectURL(url);
-	}
+	const handleExport = () => downloadText(renderThemeCss(theme), 'text/css', 'theme.css');
 </script>
 
 {#snippet baseSlider(
@@ -178,7 +150,7 @@
 				type="number"
 				aria-label={label}
 				step="1"
-				class="tgNumberInput"
+				class="ceNumberInline"
 				{...numberField(() => value, min, max, set)}
 			/>
 		</div>
@@ -289,11 +261,6 @@
 </div>
 
 <style>
-	/*
-	 * Scoped: every class here is used by this component alone. The chrome —
-	 * panels, buttons, inputs — comes from `styles/tools.css` via the shared
-	 * class names, so what is left is only the layout and the hue slider.
-	 */
 	.tgContainer {
 		display: flex;
 		flex-wrap: wrap;
@@ -340,13 +307,8 @@
 	}
 
 	/*
-	 * The randomiser is a section action, not a Primary one — it rerolls the base
-	 * hue and saturation as well as all seven swatches — so it sits on the
-	 * heading rather than beside the first field. That is also the only place it
-	 * fits: sharing Primary's row squeezed the three L/C/H boxes until their
-	 * values truncated, and on a phone it left the button nowhere to go but off
-	 * the edge of the panel. It wraps under the heading if a locale's label is
-	 * long enough to need it.
+	 * The randomiser also rerolls the base hue and saturation, so it sits on the section heading,
+	 * not beside Primary. It wraps under the heading when a locale's label is long.
 	 */
 	.tgSectionHeader {
 		display: flex;
@@ -384,7 +346,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.375rem;
-		width: 100%;
 	}
 
 	.tgSliderField label {
@@ -397,16 +358,11 @@
 		display: flex;
 		align-items: center;
 		gap: 0.625rem;
-		width: 100%;
 	}
 
 	/*
-	 * Each track is painted by its own control with the colours that position
-	 * produces — the one place in the tools where a raw colour is the content
-	 * rather than the chrome, so it is exempt from the "tokens only" rule. The
-	 * thumb still is not: it borrows the surface and border tokens so it reads
-	 * correctly against either theme, and a checkerboard behind the track keeps
-	 * a near-white surface visible on the light page.
+	 * The surface tracks show the colours each position produces, so they are exempt from the
+	 * tokens-only rule.
 	 */
 	.tgSlider {
 		-webkit-appearance: none;

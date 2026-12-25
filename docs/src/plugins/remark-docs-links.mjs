@@ -1,35 +1,18 @@
 /**
  * Resolves in-repo documentation links at build time.
  *
- * Astro does not rewrite relative links inside a content collection, so
- * `[x](./manage-data.mdx)` would ship to the browser verbatim and 404. The
- * migrated content is full of these (they came over from Docusaurus, which did
- * resolve them), and many carry an `#anchor` too.
- *
- * Handling it here rather than baking absolute URLs into the content keeps the
- * `base` in exactly one place — `astro.config.mjs` — and keeps the source links
- * clickable in an editor.
+ * Astro does not rewrite relative links inside a content collection, and a relative href that
+ * reaches the browser resolves against the current URL, so where it lands depends on the
+ * trailing slash. `<LinkCard>` and `<LinkButton>` emit `href` untouched. Resolving here, rather
+ * than writing absolute URLs into the content, removes that and keeps source links clickable.
  *
  * Three shapes are rewritten:
  *   `[x](./foo.mdx#bar)`      -> `<base>/<dir>/foo/#bar`   (Markdown, per file)
  *   `[x](/theme-generator)`   -> `<base>/theme-generator/` (root-absolute)
  *   `<LinkCard href="./foo/">`-> `<base>/<dir>/foo/`       (JSX attribute)
  *
- * The JSX case matters because **a relative href that reaches the browser is
- * resolved against the current URL, so whether it works depends on the trailing
- * slash**. `href="intro/"` on the landing page lands on `<base>/intro/` when the
- * page is served as `/docs/` but on `/modernGraphTool/intro/` when it is served
- * as `/docs` — which is exactly what broke. Starlight's `<LinkCard>` and the
- * hero's `<LinkButton>` both emit `href` untouched, so nothing downstream fixes
- * it. Resolving here removes the dependency on the trailing slash entirely.
- *
- * The hero's `actions[].link` has the same problem but cannot be fixed here:
- * it lives in frontmatter, which the content layer validates and stores before
- * remark ever runs, and Starlight reads it back off `entry.data`. That one is
- * handled in `src/routeData.ts`, which reuses `resolveUrl` (`resolve-docs-url.mjs`).
- *
- * Anything external, protocol-relative, a bare `#anchor`, or a non-Markdown
- * asset (images) is left untouched.
+ * The hero's `actions[].link` is frontmatter, out of remark's reach: see `src/routeData.ts`.
+ * External, protocol-relative, bare `#anchor` and non-Markdown asset links are left untouched.
  */
 import path from 'node:path';
 import { visit } from 'unist-util-visit';
@@ -66,5 +49,3 @@ export default function remarkDocsLinks({ base = '' } = {}) {
 		});
 	};
 }
-
-export { resolveUrl };

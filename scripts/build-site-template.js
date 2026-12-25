@@ -26,8 +26,8 @@
  *
  * Deliberately not copied: `.htaccess` (Apache-only), `robots.txt`, `README.txt`.
  *
- * Usage: node scripts/build-site-template.js [--out <dir>]
- * Default output: dist-site-template/
+ * Usage: node scripts/build-site-template.js
+ * Output: dist-site-template/
  */
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, cpSync } from 'fs';
@@ -37,11 +37,7 @@ import { writeMetaCsp } from './csp.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-const outIdx = process.argv.indexOf('--out');
-const outDir = join(
-	root,
-	outIdx !== -1 && process.argv[outIdx + 1] ? process.argv[outIdx + 1] : 'dist-site-template'
-);
+const outDir = join(root, 'dist-site-template');
 
 const src = (...p) => join(root, ...p);
 const out = (...p) => join(outDir, ...p);

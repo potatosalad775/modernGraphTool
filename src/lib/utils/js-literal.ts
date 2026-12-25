@@ -3,9 +3,8 @@
  *
  * squig.link publishes its sponsor data as scripts that declare a literal
  * (`let contentSponsor = [ { 'sponsorId': '…', … } ];`) followed by CrinGraph DOM code.
- * The literal is not JSON (single quotes, `\'` escapes, comments, trailing commas), and the
- * store used to `eval` the whole script to get at it, which forced `'unsafe-eval'` into any
- * CSP. This reads just the literal.
+ * The literal is not JSON (single quotes, `\'` escapes, comments, trailing commas), and running
+ * the script to get at it would force `'unsafe-eval'` into any CSP. This reads just the literal.
  *
  * It accepts the data subset of the ECMAScript grammar and **rejects everything else**:
  * identifiers other than `true` / `false` / `null`, calls, operators, template literals,
@@ -18,12 +17,9 @@
  */
 
 export class JsLiteralError extends Error {
-	readonly index: number;
-
 	constructor(message: string, index: number) {
 		super(`${message} (at ${index})`);
 		this.name = 'JsLiteralError';
-		this.index = index;
 	}
 }
 

@@ -1,18 +1,12 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { commandHistory } from '#lib/services/command-history.svelte.js';
 	import { menuStore } from '#lib/stores/menu-store.svelte.js';
 	import { settingsStore } from '#lib/stores/settings-store.svelte.js';
 	import * as m from '#lib/paraglide/messages.js';
 
-	let isMac = $state(false);
-
-	onMount(() => {
-		isMac = /Mac|iPhone|iPad|iPod/.test(navigator.platform);
-	});
-
-	let modKey = $derived(isMac ? '\u2318' : 'Ctrl');
-	let shiftKey = $derived(isMac ? '\u21e7' : 'Shift');
+	const isMac = /Mac|iPhone|iPad|iPod/.test(navigator.platform);
+	const modKey = isMac ? '\u2318' : 'Ctrl';
+	const shiftKey = isMac ? '\u21e7' : 'Shift';
 </script>
 
 <div

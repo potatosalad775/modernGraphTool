@@ -2,42 +2,23 @@
 	import { ScrollArea, type WithoutChild } from 'bits-ui';
 
 	type Props = WithoutChild<ScrollArea.RootProps> & {
-		orientation?: 'vertical' | 'horizontal' | 'both';
 		viewportClasses?: string;
 	};
 
-	let {
-		ref = $bindable(null),
-		orientation = 'vertical',
-		viewportClasses,
-		children,
-		...restProps
-	}: Props = $props();
+	let { ref = $bindable(null), viewportClasses, children, ...restProps }: Props = $props();
 </script>
-
-{#snippet Scrollbar({ orientation }: { orientation: 'vertical' | 'horizontal' })}
-	<ScrollArea.Scrollbar
-		{orientation}
-		class="group data-[state=visible]:animate-in data-[state=hidden]:animate-out data-[state=hidden]:fade-out-0 data-[state=visible]:fade-in-0 flex touch-none p-0.5 transition-all duration-(--motion-slow) ease-out select-none {orientation ===
-		'vertical'
-			? 'w-2 hover:w-2.5'
-			: 'h-2 hover:h-2.5'}"
-	>
-		<ScrollArea.Thumb
-			class="relative flex-1 rounded-full bg-line-strong transition-colors duration-(--motion-fast) group-hover:bg-line-control"
-		/>
-	</ScrollArea.Scrollbar>
-{/snippet}
 
 <ScrollArea.Root bind:ref {...restProps}>
 	<ScrollArea.Viewport class={viewportClasses}>
 		{@render children?.()}
 	</ScrollArea.Viewport>
-	{#if orientation === 'vertical' || orientation === 'both'}
-		{@render Scrollbar({ orientation: 'vertical' })}
-	{/if}
-	{#if orientation === 'horizontal' || orientation === 'both'}
-		{@render Scrollbar({ orientation: 'horizontal' })}
-	{/if}
+	<ScrollArea.Scrollbar
+		orientation="horizontal"
+		class="group data-[state=visible]:animate-in data-[state=hidden]:animate-out data-[state=hidden]:fade-out-0 data-[state=visible]:fade-in-0 flex h-2 touch-none p-0.5 transition-all duration-(--motion-slow) ease-out select-none hover:h-2.5"
+	>
+		<ScrollArea.Thumb
+			class="relative flex-1 rounded-full bg-line-strong transition-colors duration-(--motion-fast) group-hover:bg-line-control"
+		/>
+	</ScrollArea.Scrollbar>
 	<ScrollArea.Corner />
 </ScrollArea.Root>

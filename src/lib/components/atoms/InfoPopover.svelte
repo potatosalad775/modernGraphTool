@@ -8,7 +8,6 @@
 		label,
 		hint,
 		size = 'xs',
-		side = 'bottom',
 		align = 'start',
 		icon,
 		class: className = '',
@@ -20,7 +19,6 @@
 		hint?: string;
 		/** `sm` matches a row of `icon-sm` buttons; `xs` sits beside a text label. */
 		size?: 'xs' | 'sm';
-		side?: 'top' | 'bottom' | 'left' | 'right';
 		align?: 'start' | 'center' | 'end';
 		/** Optional icon to use instead of the default question mark. */
 		icon?: Snippet;
@@ -30,7 +28,7 @@
 	} = $props();
 </script>
 
-<PopoverPanel {side} {align} {label} contentClass="w-5/6 max-w-xs">
+<PopoverPanel {align} {label} contentClass="w-5/6 max-w-xs">
 	{#snippet trigger({ props })}
 		<Button
 			{...props}

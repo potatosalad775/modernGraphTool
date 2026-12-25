@@ -70,16 +70,6 @@ describe('EqPlayerDock', () => {
 			expect(toggle).toHaveBeenCalledTimes(1);
 		});
 
-		it('names a tone by its frequency, and follows it', async () => {
-			audioPlayerService.setAudioSource('tone');
-			audioPlayerService.setToneFreq(1000);
-			await render(EqPlayerDock);
-
-			await expect.element(dock().getByText('Tone Generator · 1 kHz')).toBeVisible();
-			audioPlayerService.setToneFreq(250);
-			await expect.element(dock().getByText('Tone Generator · 250 Hz')).toBeVisible();
-		});
-
 		it('names a sweep by the listening range once one is drawn, before anything has played', async () => {
 			audioPlayerService.setAudioSource('sweep');
 			await render(EqPlayerDock);

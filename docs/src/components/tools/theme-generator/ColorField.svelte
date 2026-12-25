@@ -13,15 +13,9 @@
 	const id = $props.id();
 
 	/*
-	 * Replaces react-color's `SketchPicker`. The swatch covers "I want roughly
-	 * this colour"; the L/C/H fields cover the part an HSV picker could not
-	 * express at all, which is the one that matters for a tool whose whole
-	 * output is an OKLCH palette.
-	 *
-	 * The hex is the colour. L/C/H are read back from it, except after an edit to
-	 * one of them: a hex cannot carry the hue of black, nor the chroma that gamut
-	 * mapping cut, and typing `0.65` passes through `0`. So the edited triple is
-	 * kept for as long as the hex is still the one it produced.
+	 * The hex is the colour. L/C/H are read back from it, except after an edit to one of them: a hex
+	 * cannot carry the hue of black, nor the chroma that gamut mapping cut, and typing `0.65` passes
+	 * through `0`. So the edited triple is kept for as long as the hex is still the one it produced.
 	 */
 	let edited = $state.raw<{ hex: string; lch: OklchColor } | null>(null);
 	let lch = $derived(edited?.hex === value ? edited.lch : hexToOklch(value));
@@ -109,12 +103,7 @@
 </div>
 
 <style>
-	/*
-	 * Scoped, because these classes belong to this one component — unlike the
-	 * `ce*` / `pb*` vocabulary, which is shared across ~50 files and therefore
-	 * lives in the global `styles/tools.css`. The `--tool-*` tokens are inherited
-	 * from `.tool-root` on the page, so scoping costs nothing here.
-	 */
+	/* The `--tool-*` tokens are inherited from `.tool-root` on the page. */
 	.tgColorField {
 		display: flex;
 		flex-direction: column;

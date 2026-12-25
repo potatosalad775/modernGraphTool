@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { track } from '#lib/utils/track.js';
 	import { onMount, untrack } from 'svelte';
 	import { toast } from '#lib/services/toast.js';
 	import { flyOrFade, MOTION_FAST, MOTION_SLOW } from '#lib/utils/motion.svelte.js';
@@ -106,7 +105,6 @@
 	// Default: panel on the left (matches the legacy CrinGraph / vanilla modernGraphTool layout).
 	// Operator must explicitly set INTERFACE.PANEL_POSITION = 'right' to flip it.
 	const panelOnLeft = getConfigValue('INTERFACE.PANEL_POSITION') !== 'right';
-	// When panel is on the left, it gets the 340px min and the graph takes the flexible 65%.
 	let gridCols = $state(
 		panelOnLeft
 			? 'minmax(340px, 1fr) 5px minmax(400px, 65%)'
@@ -138,7 +136,7 @@
 	});
 
 	function disableIOSZoom() {
-		const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+		const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
 		if (!isIOS) return;
 		const meta = document.querySelector('meta[name=viewport]');
 		if (!meta) return;
@@ -154,12 +152,9 @@
 	onMount(() => {
 		disableIOSZoom();
 
-		// Hydrate user preferences (theme, AutoEQ options, EQ-normalization link, …)
 		settingsStore.hydrate();
 
-		// Read PREFERENCE_BOUND config — the initial-selection default has to be
-		// applied here, not in the selector row, which unmounts with the target list
-		// (collapsed accordion, panel switch).
+		// Here, not in the selector row, which may never mount.
 		preferenceBoundStore.hydrate();
 
 		// Notify the user when the app version has changed since their last visit.
@@ -172,9 +167,7 @@
 			pendingUpdate = update;
 		}
 
-		// Keep the on-graph EQ curve in step with eqStore for the lifetime of the
-		// page. EqualizerPanel unmounts on every panel switch, but the `\` A/B key
-		// below is global — so this can't live in the panel.
+		// Here, not in EqualizerPanel, which unmounts on every panel switch.
 		eqCurve.installSync();
 		// History & Compare: the session log, and the saved bookmarks A/B can pick.
 		eqBookmarkStore.hydrate();
@@ -190,7 +183,6 @@
 			);
 		}
 
-		// Mobile detection
 		const updateMobile = () => {
 			appStore.isMobile = window.innerWidth < 1000;
 		};
@@ -251,9 +243,6 @@
 	// Persist AutoEQ options to the currently-selected storage whenever they change.
 	$effect(() => {
 		if (!appStore.isReady) return;
-		const o = settingsStore.autoEqOptions;
-		// Touch each field so the effect re-runs on any nested mutation.
-		track(o.freqMin, o.freqMax, o.qMin, o.qMax, o.gainMin, o.gainMax, o.useShelfFilter);
 		settingsStore.persistAutoEqOptions();
 	});
 </script>
@@ -324,7 +313,6 @@
 					</div>
 				{/if}
 			</section>
-			<!-- Panel area fills remaining space -->
 			<section
 				id={CONTROLS_REGION_ID}
 				tabindex="-1"
@@ -351,7 +339,6 @@
 						</div>
 					{/key}
 				</div>
-				<!-- Menu carousel at bottom -->
 				<MenuCarousel />
 			</section>
 		</main>

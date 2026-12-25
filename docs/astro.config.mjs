@@ -13,10 +13,10 @@ import { SITE, BASE } from './site.mjs';
 
 /**
  * Docusaurus generated a `/category/<slug>` page for every sidebar category.
- * Starlight has no equivalent, so those URLs are redirected here — they are
- * linked from the old footer, from inside the docs, and from the app itself
- * (`TutorialModal.svelte`). v2 sections redirect to their new overview page;
- * v1 is frozen, so its categories go straight to the section's first page.
+ * Starlight has no equivalent, so those URLs are redirected here: old links, and
+ * the app itself (`TutorialModal.svelte`), still point at them. v2 sections
+ * redirect to their new overview page; v1 is frozen, so its categories go
+ * straight to the section's first page.
  */
 const rawRedirects = {
 	'/category/features': '/features/',
@@ -94,10 +94,7 @@ export default defineConfig({
 			// Base-resolves the hero action links, which frontmatter puts out of
 			// `remark-docs-links`' reach. See src/routeData.ts.
 			routeMiddleware: './src/routeData.ts',
-			// See src/sidebar.ts — explicit rather than `autogenerate`, since the section order
-			// and group labels come from the old `_category_.json` files and are not alphabetical.
 			sidebar,
-			// See src/llms-txt.config.ts for the machine-readable-output settings.
 			plugins: [starlightDotMd(), starlightLlmsTxt(llmsTxtConfig)]
 		})
 	]

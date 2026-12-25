@@ -19,14 +19,9 @@ const description = t(
 
 <StarlightPage frontmatter={{ title, template: 'splash', tableOfContents: false }}>
 	{/*
-		`.tool-root` carries the tools' design tokens AND Starlight's `.not-content`
-		escape hatch. Starlight wraps this slot in `.sl-markdown-content`, whose
-		prose rules add a 1rem top margin to every element that follows a sibling —
-		`button` included, which is what used to leave the second and third tab of a
-		tab strip sitting a row below the first. See `styles/tools.css`.
+		`.tool-root not-content` is required: see `styles/tools.css`, rule 2.
 
-		`template: 'splash'` only drops the sidebar and TOC; Starlight still renders
-		its own `<h1>{title}</h1>` above this, so there is no heading here.
+		`template: 'splash'` still renders its own `<h1>{title}</h1>`, so there is no heading here.
 	*/}
 	<div class="tool-root not-content">
 		<p class="toolLead">{description}</p>

@@ -381,7 +381,7 @@
 			drawnBaseline = { uuid, mode };
 			// First run: the full redraw above is already drawing against it.
 			if (!previous) return;
-			if (previous.uuid !== uuid || previous.mode !== mode) graphEngine.updateBaseline(true);
+			if (previous.uuid !== uuid || previous.mode !== mode) graphEngine.updateBaseline();
 			else graphEngine.refreshEveryFRCurves();
 		});
 	});
@@ -504,7 +504,6 @@
 		track(graphStore.yScale);
 		const { side, curves, yOffset } = compareGhost();
 		compareOverlay.update({
-			visible: curves.length > 0,
 			// English on purpose, like the other graph labels.
 			label: side ? `${side} (compare)` : null,
 			curves,

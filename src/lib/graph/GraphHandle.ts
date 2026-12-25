@@ -99,7 +99,7 @@ class GraphHandle {
 			.range([this.graphEngine.graphGeometry.yBottom, this.graphEngine.graphGeometry.yTop]);
 
 		this.graphEngine.baseYScale = this.graphEngine.yScale.copy();
-		this.graphEngine.updateYAxis(null, false);
+		this.graphEngine.updateYAxis(false);
 		this.graphEngine.repositionCurves();
 	}
 

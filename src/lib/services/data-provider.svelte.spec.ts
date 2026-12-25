@@ -520,7 +520,7 @@ describe('DataProvider', () => {
 					lSpan[k] = env.L.upper[k][1] - env.L.lower[k][1];
 					rSpan[k] = env.R.upper[k][1] - env.R.lower[k][1];
 					// Combined upper/lower = max/min across L and R at bin k
-					// (mirrors GraphEngine._combineEnvelopes).
+					// (mirrors combineEnvelopes in curve-traces.ts).
 					const up = Math.max(env.L.upper[k][1], env.R.upper[k][1]);
 					const lo = Math.min(env.L.lower[k][1], env.R.lower[k][1]);
 					combinedSpan[k] = up - lo;

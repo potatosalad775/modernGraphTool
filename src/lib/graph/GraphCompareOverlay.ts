@@ -4,7 +4,6 @@ import type { FRDataPoint } from '#lib/types/data-types.js';
 import { compensateAt } from './baseline.js';
 
 export interface CompareGhostState {
-	visible: boolean;
 	/** The side being ghosted, drawn beside the trace. English, like every graph label. */
 	label: string | null;
 	/** One already-processed curve per displayed channel. */
@@ -18,7 +17,6 @@ export interface CompareGhostState {
 export interface CompareOverlayApi {
 	update(state: CompareGhostState): void;
 	render(): void;
-	clear(): void;
 }
 
 /**
@@ -39,7 +37,6 @@ export class GraphCompareOverlay implements CompareOverlayApi {
 	private graphEngine: GraphEngine;
 
 	private state: CompareGhostState = {
-		visible: false,
 		label: null,
 		curves: [],
 		yOffset: 0,
@@ -56,17 +53,12 @@ export class GraphCompareOverlay implements CompareOverlayApi {
 	}
 
 	render(): void {
-		const { visible, curves } = this.state;
-		if (!visible || curves.length === 0) {
+		const { curves } = this.state;
+		if (curves.length === 0) {
 			this._remove();
 			return;
 		}
 		this._draw();
-	}
-
-	clear(): void {
-		this.state.visible = false;
-		this._remove();
 	}
 
 	destroy(): void {
@@ -122,7 +114,6 @@ export class GraphCompareOverlay implements CompareOverlayApi {
 	}
 
 	private _remove(): void {
-		const el = this.graphEngine.curveGroup.select('g.fr-graph-compare-ghost');
-		if (!el.empty()) el.remove();
+		this.graphEngine.curveGroup.select('g.fr-graph-compare-ghost').remove();
 	}
 }

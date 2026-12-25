@@ -12,13 +12,7 @@ import { frStore } from '#lib/stores/fr-store.svelte.js';
 import { graphStore } from '#lib/stores/graph-store.svelte.js';
 import { sampleFillOpacity } from '#lib/utils/sample-config.js';
 import { baseline, compensateAt } from './baseline.js';
-import {
-	combineEnvelopes,
-	curveTraces,
-	selectEnvelope,
-	traceStroke,
-	type TraceStyle
-} from './curve-traces.js';
+import { curveTraces, selectEnvelope, traceStroke, type TraceStyle } from './curve-traces.js';
 import { eqSourceContextFor } from './eq-source-context.js';
 import type { PreferenceBoundOverlayApi } from './GraphPreferenceBoundOverlay.js';
 import type { CompareOverlayApi } from './GraphCompareOverlay.js';
@@ -163,14 +157,14 @@ class GraphEngine {
 	 * Move the drawn curves to the baseline now in effect. The baseline itself is
 	 * `baseline` (baseline.ts); this only re-draws paths against it.
 	 */
-	updateBaseline(animate = false): void {
+	updateBaseline(): void {
 		// Use self alias to access GraphEngine instance inside attrTween
 		// eslint-disable-next-line @typescript-eslint/no-this-alias
 		const self = this;
 		const curves = this.curveGroup
 			.selectAll("path[class*='fr-graph-'][class*='-curve']:not(.fr-graph-sample-fill)")
 			.interrupt();
-		const duration = animate ? this._tweenDuration() : 0;
+		const duration = this._tweenDuration();
 		if (duration > 0) {
 			curves
 				.transition()
@@ -186,7 +180,7 @@ class GraphEngine {
 			curves.attr('d', (d) => this._getCompensatedPath(d as FRDataPoint[]));
 		}
 
-		this._transitionFillPaths(animate);
+		this._transitionFillPaths(true);
 	}
 
 	/**
@@ -224,11 +218,6 @@ class GraphEngine {
 			.curve(d3.curveMonotoneX);
 
 		return lineGenerator(originalData);
-	}
-
-	/** Merge several per-channel envelopes into one (the widest spread at each index). */
-	_combineEnvelopes(envelopes: SampleEnvelope[]): SampleEnvelope {
-		return combineEnvelopes(envelopes);
 	}
 
 	/** Build closed SVG path for a sample set's min/max envelope */
@@ -465,7 +454,7 @@ class GraphEngine {
 	}
 
 	/** Update Y Axis of the graph */
-	updateYAxis(oldYScale: d3.ScaleLinear<number, number> | null = null, transition = true): void {
+	updateYAxis(transition = true): void {
 		const yScale = this.yScale;
 		const tickValues =
 			this.yScaleValue < 50 ? yScale.ticks(this.yScaleValue) : yScale.ticks(this.yScaleValue / 5);
@@ -500,7 +489,7 @@ class GraphEngine {
 			.attr('y', (d) => d)
 			.style('opacity', 0);
 
-		this._createYAxisElements(enterGroups, oldYScale ?? yScale);
+		this._createYAxisElements(enterGroups, yScale);
 
 		const allGroups = enterGroups.merge(gridGroups);
 

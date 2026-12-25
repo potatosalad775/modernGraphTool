@@ -460,7 +460,13 @@ describe('combineEnvelopes', () => {
 		expect(combined.lower[0][1]).toBe(-6);
 	});
 
+	it('passes a single envelope through untouched', () => {
+		const only = envelope(6, -6);
+		expect(combineEnvelopes([only])).toBe(only);
+	});
+
 	it('is empty when nothing is usable', () => {
+		expect(combineEnvelopes([])).toEqual({ upper: [], lower: [] });
 		expect(combineEnvelopes([{ upper: [], lower: [] }])).toEqual({ upper: [], lower: [] });
 	});
 });

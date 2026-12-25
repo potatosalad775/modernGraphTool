@@ -98,7 +98,7 @@ describe('GraphHandle', () => {
 
 		runFrames();
 		expect(engine.repositionCurves).toHaveBeenCalledTimes(1);
-		expect(engine.updateYAxis).toHaveBeenCalledWith(null, false);
+		expect(engine.updateYAxis).toHaveBeenCalledWith(false);
 
 		release(handle.maxY);
 	});

@@ -421,27 +421,6 @@ describe('GraphEngine', () => {
 
 	// ── Envelope maths ───────────────────────────────────────────────────────
 
-	describe('_combineEnvelopes', () => {
-		it('returns an empty envelope when nothing is usable', () => {
-			expect(graphEngine._combineEnvelopes([])).toEqual({ upper: [], lower: [] });
-			expect(graphEngine._combineEnvelopes([{ upper: [], lower: [] }])).toEqual({
-				upper: [],
-				lower: []
-			});
-		});
-
-		it('passes a single envelope through untouched', () => {
-			const only = envelope(6, -6);
-			expect(graphEngine._combineEnvelopes([only])).toBe(only);
-		});
-
-		it('takes the widest spread at each index', () => {
-			const combined = graphEngine._combineEnvelopes([envelope(4, -2), envelope(2, -6)]);
-			expect(combined.upper[0][1]).toBe(4);
-			expect(combined.lower[0][1]).toBe(-6);
-		});
-	});
-
 	describe('_buildEnvelopePath channel selection', () => {
 		function withEnvelopes(
 			dispChannel: Channel[],
@@ -662,7 +641,7 @@ describe('GraphEngine', () => {
 			graphEngine.drawFRCurve('t');
 			baseline.cycle('t');
 
-			graphEngine.updateBaseline(true);
+			graphEngine.updateBaseline();
 
 			const curve = paths('.fr-graph-phone-curve')[0];
 			expect(tweening(curve)).toBe(false);
@@ -692,7 +671,7 @@ describe('GraphEngine', () => {
 			frStore.set('t', makeTarget('t'));
 			graphEngine.drawFRCurve('t');
 			baseline.cycle('t');
-			graphEngine.updateBaseline(true);
+			graphEngine.updateBaseline();
 			expect(tweening(paths('.fr-graph-phone-curve')[0])).toBe(true);
 		});
 

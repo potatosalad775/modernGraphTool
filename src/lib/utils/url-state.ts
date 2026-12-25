@@ -95,11 +95,7 @@ export function parseShareParam(value: string | null): string[] {
 	if (!value) return [];
 
 	if (value.startsWith(BASE62_PREFIX)) {
-		try {
-			return smartSplit(Base62.decode(value.slice(BASE62_PREFIX.length)));
-		} catch {
-			return [];
-		}
+		return smartSplit(Base62.decode(value.slice(BASE62_PREFIX.length)));
 	}
 
 	return smartSplit(value.replace(/_/g, ' '));

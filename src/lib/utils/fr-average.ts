@@ -28,6 +28,19 @@ export function isAveragable(item: FRDataObject): boolean {
 	return CHANNELS.some((ch) => item.dispChannel.includes(ch) && item.channels[ch]);
 }
 
+/** The items an average is made of: those that share a drawn channel with another one. */
+export function averageContributors(items: FRDataObject[]): FRDataObject[] {
+	const candidates = items.filter(isAveragable);
+	const drawing = (ch: Channel) =>
+		candidates.filter((item) => item.dispChannel.includes(ch) && item.channels[ch]);
+	const contributors = new Set(
+		CHANNELS.map(drawing)
+			.filter((items) => items.length >= 2)
+			.flat()
+	);
+	return candidates.filter((item) => contributors.has(item));
+}
+
 /**
  * Mean of every drawn curve, per channel.
  *

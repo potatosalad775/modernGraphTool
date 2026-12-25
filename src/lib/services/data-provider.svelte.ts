@@ -51,7 +51,7 @@ import { sampleRunLabel } from '#lib/utils/eq-source.js';
 import { sampleKey } from '#lib/utils/sample-key.js';
 import type { FRParseResult } from '#lib/utils/fr-parser.js';
 import { normalizeChannels } from '#lib/utils/fr-normalizer.js';
-import { averageChannels, isAveragable } from '#lib/utils/fr-average.js';
+import { averageChannels, averageContributors } from '#lib/utils/fr-average.js';
 import { defaultSampleDisplay } from '#lib/utils/sample-config.js';
 import {
 	downloadBaseName,
@@ -243,8 +243,7 @@ class DataProvider {
 	 * to do — the caller owns the messaging.
 	 */
 	averageVisiblePhones(labels: { identifier: string; dispSuffix: string }): number {
-		const sources = [...frStore.entries.values()].filter(isAveragable);
-		if (sources.length < 2) return 0;
+		const sources = averageContributors([...frStore.entries.values()]);
 
 		const averaged = averageChannels(
 			sources.map((item) => ({

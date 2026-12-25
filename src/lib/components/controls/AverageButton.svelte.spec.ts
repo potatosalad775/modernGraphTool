@@ -77,6 +77,27 @@ describe('AverageButton', () => {
 		await expect.element(button()).toBeDisabled();
 	});
 
+	it('counts only the curves that share a drawn channel', async () => {
+		const flat = (db: number) => ({
+			data: [
+				[20, db],
+				[20000, db]
+			] as [number, number][],
+			metadata: { minFreq: 20, maxFreq: 20000 }
+		});
+		seed(
+			makeItem('pair', { channels: { L: flat(60), R: flat(60) }, dispChannel: ['L', 'R'] }),
+			makeItem('a')
+		);
+		await render(AverageButton);
+		await expect.element(button()).toBeDisabled();
+
+		seed(makeItem('b'));
+		await button().click();
+		const average = [...frStore.entries.values()].find((i) => i.type === 'inserted-phone');
+		expect(average?.dispSuffix).toBe('(of 2)');
+	});
+
 	it('ignores targets when counting', async () => {
 		seed(makeItem('a'), makeItem('t', { type: 'target' }));
 		await render(AverageButton);

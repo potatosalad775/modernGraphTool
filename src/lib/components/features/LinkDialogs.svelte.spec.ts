@@ -2,7 +2,8 @@
  * `LinkDialogs` shows uniPEQ's questions. These specs cover its write review, which uniPEQ numbers
  * by the list it planned: the store is set as the link service would leave it.
  */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { tick } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import type { LinkStatus, PlanChange } from 'peq-link/client';
@@ -10,6 +11,7 @@ import LinkDialogs from './LinkDialogs.svelte';
 import { linkStore } from '#lib/stores/link-store.svelte.js';
 import { devicePeqStore } from '#lib/stores/device-peq-store.svelte.js';
 import { eqStore } from '#lib/stores/eq-store.svelte.js';
+import { acceptCapabilities, LinkPeqDevice, type LinkPort } from '#lib/device-peq/link.js';
 import type { DeviceConnection } from '#lib/device-peq/types.js';
 import type { EQFilter } from '#lib/utils/equalizer.js';
 
@@ -68,5 +70,31 @@ describe('LinkDialogs', () => {
 		// uniPEQ's next review is planned on the list as it is now.
 		linkStore.status = review(2, 2);
 		await expect.element(page.getByText('Band 3 · Gain')).toBeInTheDocument();
+	});
+
+	it('closes the volume warning on its answer, and asks again when uniPEQ does', async () => {
+		const command = vi.fn(async () => ({ ok: true }));
+		devicePeqStore.connection = {
+			connectionType: 'link',
+			name: 'Test DAC',
+			device: new LinkPeqDevice({ command } as unknown as LinkPort, acceptCapabilities({}, 3))
+		} as Partial<DeviceConnection> as DeviceConnection;
+		linkStore.status = { ...STATUS, consent: true };
+		await render(LinkDialogs);
+		const dialog = page.getByRole('dialog');
+		await expect.element(dialog).toBeInTheDocument();
+
+		await dialog.getByRole('button', { name: 'Not now' }).click();
+		expect(command).toHaveBeenCalledExactlyOnceWith('consent', { accept: false, quiet: false });
+		await expect.element(dialog).not.toBeInTheDocument();
+		// uniPEQ still reports the question until the answer reaches it.
+		linkStore.status = { ...STATUS, consent: true };
+		await tick();
+		await expect.element(dialog).not.toBeInTheDocument();
+
+		linkStore.status = STATUS;
+		await tick();
+		linkStore.status = { ...STATUS, consent: true };
+		await expect.element(dialog).toBeInTheDocument();
 	});
 });

@@ -663,6 +663,13 @@ describe('devicePeqService on a device that drives its channels apart', () => {
 			expect(eqStore.channelScope).toBe('BOTH');
 		});
 
+		it('keeps it locked when the EQ has a set per channel but the bridge cannot send it', async () => {
+			await connectVia(apartConnection(fakeDevice({ perChannel: false })));
+			expect(devicePeqStore.perChannel).toBe(false);
+			expect(eqConstraintsStore.supportsPerChannel).toBe(false);
+			expect(eqStore.channelScopeLocked).toBe(true);
+		});
+
 		it('keeps it locked when the bridge could but the EQ is linked', async () => {
 			await connectVia(fakeConnection(fakeDevice({ perChannel: true })));
 			expect(devicePeqStore.perChannel).toBe(false);

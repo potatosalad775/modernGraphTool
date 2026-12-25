@@ -132,6 +132,18 @@ describe('PhoneSelector', () => {
 		});
 	});
 
+	it('disables a loaded device where the config keeps devices from being removed here', async () => {
+		window.GRAPHTOOL_CONFIG = { INTERFACE: { ALLOW_REMOVING_PHONE_FROM_SELECTOR: false } };
+		const phone = makePhone();
+		stubBook(phone);
+		await render(PhoneSelector);
+		const row = page.getByRole('button', { name: phone.identifier });
+		await expect.element(row).toBeEnabled();
+
+		markLoaded(phone);
+		await expect.element(row).toBeDisabled();
+	});
+
 	it('fills the list when the phone book arrives after it is mounted', async () => {
 		MetadataParser.phoneMetadata = null;
 		appStore.phoneBookLoaded = false;

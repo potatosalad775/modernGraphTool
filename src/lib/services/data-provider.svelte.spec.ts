@@ -188,9 +188,9 @@ describe('DataProvider', () => {
 
 	describe('updateColors', () => {
 		it('updates colors for existing UUID', () => {
-			frStore.set('a', makeFRDataObject('a'));
+			frStore.set('a', makeFRDataObject('a', { colors: { L: '#ff0000', AVG: '#00ff00' } }));
 			dataProvider.updateColors('a', { AVG: '#ffffff' });
-			expect(frStore.get('a')!.colors.AVG).toBe('#ffffff');
+			expect(frStore.get('a')!.colors).toEqual({ L: '#ff0000', AVG: '#ffffff' });
 		});
 	});
 

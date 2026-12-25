@@ -2,11 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { resolveUrl } from './resolve-docs-url.mjs';
 
 /**
- * `resolveUrl` is what keeps every authored link base-correct. It is worth
- * pinning because the failure mode is silent: a link that is not rewritten
- * still renders, still looks right in the source, and only 404s once the site
- * is served from its subpath — and only on some URLs, since a relative href
- * resolves differently depending on the trailing slash.
+ * `resolveUrl` is what keeps every authored link base-correct (see `remark-docs-links`).
  *
  * `asRoute` distinguishes the two callers. Markdown links name a source file
  * (`./foo.mdx`); JSX hrefs and hero actions already name a route (`./foo/`).
@@ -59,9 +55,6 @@ describe('Markdown links', () => {
 });
 
 describe('JSX hrefs and hero actions', () => {
-	// The reported bug: `href="intro/"` on the landing page resolved against the
-	// current URL, so it reached /modernGraphTool/intro/ when the page was served
-	// without a trailing slash.
 	it('resolves a bare relative route from the root landing page', () => {
 		expect(route('intro/')).toBe(`${BASE}/intro/`);
 	});

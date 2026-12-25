@@ -152,16 +152,13 @@ jobs:
         run: |
           VERSION="${{ steps.version.outputs.version }}"
 
-          # The CDN user package contains everything EXCEPT _app/ and index.html
-          # (they get the app from the CDN instead). We rename cdn-index.html → index.html.
+          # The operator's files plus cdn-index.html as index.html. The app itself stays on the CDN.
           mkdir -p dist-cdn-package
-          # Copy user-configurable files
           cp dist-cdn/config.js dist-cdn-package/
           cp dist-cdn/theme.css dist-cdn-package/
           cp dist-cdn/.htaccess dist-cdn-package/ 2>/dev/null || true
           cp -r dist-cdn/data dist-cdn-package/ 2>/dev/null || true
           cp -r dist-cdn/assets dist-cdn-package/ 2>/dev/null || true
-          # Use the thin CDN index.html
           cp dist-cdn/cdn-index.html dist-cdn-package/index.html
 
           cd dist-cdn-package

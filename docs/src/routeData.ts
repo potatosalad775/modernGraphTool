@@ -11,11 +11,8 @@ const CONTENT_ROOT = 'src/content/docs/';
  * validates and stores before remark runs, and Starlight reads it back off
  * `entry.data` rather than from the rendered file.
  *
- * Left alone, `link: intro/` reaches the browser verbatim and resolves against
- * the current URL — so it lands on `<base>/intro/` when the page is served as
- * `/docs/` and on `/modernGraphTool/intro/` when served as `/docs`. It is the
- * primary call to action on the landing page, so it is worth a hook rather than
- * a hardcoded base in two content files.
+ * Left alone, a relative link breaks (see `remark-docs-links`). This is the landing page's primary
+ * call to action, so it is worth a hook rather than a hardcoded base in two content files.
  */
 export const onRequest = defineRouteMiddleware((context) => {
 	const entry = context.locals.starlightRoute?.entry;

@@ -18,7 +18,6 @@ FILES YOU CAN EDIT
   data/phone_book.json   — Phone/headphone database entries.
   data/phones/           — Frequency response measurement files.
   data/target/           — Target curve files.
-  assets/strings/        — UI text translations (en.json, ko.json).
 
 FILES YOU SHOULD NOT EDIT
 --------------------------
@@ -29,6 +28,6 @@ UPDATING TO A NEW VERSION
 --------------------------
 When a new version of modernGraphTool is released:
 1. Download the new release package.
-2. Upload all files EXCEPT config.js, theme.css, data/, and assets/strings/
-   (keep your customized versions of those files).
+2. Upload all files EXCEPT config.js, theme.css and data/ (keep your customized versions of
+   those files).
 3. Or upload everything and re-apply your changes to config.js and theme.css.

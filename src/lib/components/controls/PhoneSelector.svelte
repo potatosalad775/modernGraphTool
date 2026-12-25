@@ -26,8 +26,7 @@
 	import { aggregateIndexService } from '#lib/services/aggregate-index.svelte.js';
 	import {
 		getCrossSiteSearchConfig,
-		parseCrossSiteGroups,
-		type CrossSiteSearchHits
+		parseCrossSiteGroups
 	} from '#lib/services/aggregate-index-core.js';
 	import { ChevronDown, Info, Search, X } from '@lucide/svelte';
 
@@ -163,15 +162,11 @@
 
 	// ── Cross-site search (rendered by CrossSiteSearchResults) ──────────────────
 
-	const NO_HITS: CrossSiteSearchHits = { results: [], total: 0 };
-
 	/** False until every term of every comma-separated group is long enough to search on. */
 	const crossSiteActive = $derived(
 		crossSiteEnabled && parseCrossSiteGroups(searchQuery).length > 0
 	);
-	const crossSiteHits = $derived(
-		crossSiteActive ? aggregateIndexService.search(searchQuery) : NO_HITS
-	);
+	const crossSiteHits = $derived(aggregateIndexService.search(searchQuery));
 	const crossSiteIsLoading = $derived(aggregateIndexService.status === 'loading');
 
 	// ── Derived ─────────────────────────────────────────────────────────────────

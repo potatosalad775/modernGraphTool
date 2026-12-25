@@ -599,8 +599,6 @@ class DataProvider {
 	/**
 	 * Every sample-set field an FRDataObject carries, derived in one place.
 	 *
-	 * Both `addFRData` and `updateVariant` used to keep their own near-identical
-	 * copies of this — one for multi-sample, one for HpTF, four blocks in total.
 	 * Fields are always returned, `undefined` when the item has no set, so
 	 * `UpdateVariantCommand` clears them rather than leaving the previous
 	 * variant's set attached.

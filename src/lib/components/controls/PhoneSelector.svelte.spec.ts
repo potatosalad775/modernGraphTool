@@ -1,11 +1,7 @@
 /**
- * `PhoneSelector` renders the brand / device panes. This spec covers the two
- * pieces of a device row that come straight out of `phone_book.json`: the HTML
- * description and the operator-defined `links` list.
- *
- * `MetadataParser.phoneMetadata` is a module singleton read directly by the
- * component, so it is stubbed rather than mocked — no fetch involved. Cross-site
- * search stays inert because it only loads on a query of 2+ characters.
+ * `MetadataParser.phoneMetadata` is a module singleton the component reads directly, so it is
+ * stubbed rather than mocked. A test that types a query turns `CROSS_SITE_SEARCH` off or stubs
+ * fetch, or the component loads the real index.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -79,9 +75,6 @@ describe('PhoneSelector', () => {
 
 			await page.getByRole('button', { name: 'Search tips' }).click();
 
-			// The examples are literal, so they double as the popover's fingerprint — every
-			// other line in there is a Paraglide string and moves with the locale. Mirrored
-			// in the `ps-help-code` samples in PhoneSelector.svelte; change both together.
 			await expect.element(page.getByText('hd 600, u12t')).toBeInTheDocument();
 			await expect
 				.element(page.getByText('Separate devices with commas', { exact: false }))
@@ -219,12 +212,7 @@ describe('PhoneSelector', () => {
 		});
 	});
 
-	/**
-	 * Pins what a query lists, in which order, and which brands it keeps, against one
-	 * fixture book. It exists so the search can be made cheaper (precomputed lowercase
-	 * text, a deferred query) without changing a single result: every case here must
-	 * hold before and after.
-	 */
+	/** What a query lists, in which order, and which brands it keeps. */
 	describe('search results', () => {
 		const BOOK: Record<string, string[]> = {
 			Sennheiser: ['HD 600', 'HD 650', 'HD650/HD6XX', 'IE 200 Pro'],
@@ -540,13 +528,7 @@ describe('PhoneSelector', () => {
 			expect(rowOrder()).toEqual(['Acme Charlie', 'Acme Alpha', 'Acme Bravo']);
 		});
 	});
-	/**
-	 * The rank indicator. `rankingService.lookup` is spied rather than fed a real
-	 * sheet — the fetch and the matching have their own specs in
-	 * `services/ranking-core.spec.ts`, and what is worth pinning here is that the
-	 * sheet wins over `phone_book.json`, that the fallback still looks like it
-	 * always did, and that a matched row links to *its own* card.
-	 */
+	/** `rankingService.lookup` is spied: the fetch and the matching have specs of their own. */
 	describe('rank indicator', () => {
 		it('still renders a phone_book score as the star row, unlinked', async () => {
 			const phone = makePhone({ reviewScore: 4 });

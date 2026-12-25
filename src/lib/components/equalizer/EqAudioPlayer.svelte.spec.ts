@@ -262,9 +262,6 @@ describe('EqAudioPlayer', () => {
 		});
 
 		it('drops its own endpoint inputs while range mode is active', async () => {
-			// In range mode the band is the sweep span, so the range section's From/To
-			// is the only pair — a second one would carry the same labels and the same
-			// numbers, and the next graph drag would overwrite whatever was typed in it.
 			audioRangeStore.isFrequencySelectionMode = true;
 			audioRangeStore.setRange(500, 5000);
 

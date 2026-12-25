@@ -38,8 +38,7 @@
 		[...frStore.entries].sort(([, a], [, b]) => Number(isTargetType(b)) - Number(isTargetType(a)))
 	);
 
-	// ── Per-item state (keyed by uuid) ──────────────────────────────────────────
-	// Variant dropdowns open state
+	/** The row whose variant picker is open; one at a time. */
 	let openVariantUUID = $state<string | null>(null);
 
 	// Off by default — set DOWNLOAD.ENABLED in config.js to expose it.
@@ -53,12 +52,9 @@
 	// A press steps a tenth of a dB, fine enough to match two curves' levels. Held, the button
 	// repeats in tenths for about a second, then in whole dB, so stacking curves apart stays quick.
 	// It waits before the first repeat, so a slow tap is still one step.
-	// Timer lives at component level to survive re-renders triggered by frStore updates.
-	// Per-render closures (via {const}) would lose the timer reference on each re-render,
-	// causing the repeat to keep running after release (runaway increment).
+	// The timer lives here, not in a row's {const}, which is rebuilt on every store update.
 	// Pointer events, not mouse events: a touch press gets the same hold-to-repeat, and pointer
 	// capture keeps the release coming to the button even after the finger or cursor drifts off.
-	// A keyboard activation has no pointer, so `onclick` (detail 0) steps once instead.
 	/** Under `MERGE_WINDOW_MS`, so a hold stays one undo step. */
 	const Y_OFFSET_REPEAT_DELAY_MS = 300;
 	const Y_OFFSET_REPEAT_MS = 150;

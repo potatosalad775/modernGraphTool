@@ -201,10 +201,6 @@ describe('SampleChannelSelector', () => {
 			expect(checked).toEqual([true, false, true, false, false, false, false, true]);
 		});
 
-		// The bug this rewrite fixes: the old HpTF control emitted `_AVG` for every
-		// per-sample tick, so an individual curve was always the L/R mean no matter
-		// which channel the user asked for. The renderer always understood all three.
-
 		it('emits the R key when a run R box is ticked', async () => {
 			await open(withSamples());
 			await openRuns();
@@ -224,7 +220,7 @@ describe('SampleChannelSelector', () => {
 			expect(updateSampleDisplay).toHaveBeenCalledWith('p', ['sample0_AVG'], true, true);
 		});
 
-		it('toggles the average off — impossible for multi-sample before unification', async () => {
+		it('toggles the average off without disturbing the run picks or the fill', async () => {
 			await open(withSamples({ dispSamples: ['sample0_AVG'], showFill: true, showAvg: true }));
 			await page.getByLabelText('Show all-sample average').click();
 			expect(updateSampleDisplay).toHaveBeenCalledWith('p', ['sample0_AVG'], true, false);

@@ -17,7 +17,7 @@ import { dataProvider } from '#lib/services/data-provider.svelte.js';
 import { toast } from '#lib/services/toast.js';
 import * as m from '#lib/paraglide/messages.js';
 
-/** Two decades of points — enough that the parser keeps them. */
+/** 32 points from 20 Hz to 20 kHz. */
 const VALID = Array.from({ length: 32 }, (_, i) => {
 	const f = 20 * Math.pow(10, (3 * i) / 31);
 	return `${f.toFixed(2)} ${(i % 7) - 3}`;

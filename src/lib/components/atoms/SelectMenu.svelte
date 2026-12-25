@@ -7,10 +7,8 @@
 	/**
 	 * Single-choice picker with grouped options — the styled stand-in for `<select>`.
 	 *
-	 * bits-ui `Select` keeps what the native element gave for free: listbox
-	 * semantics, arrow keys, typeahead and "n of m, selected". A plain list
-	 * of buttons (`EqConstraintPicker`'s shape) has none of that, which is fine for a
-	 * searchable catalog but not for a control that replaces a select.
+	 * bits-ui `Select`, not a list of buttons: a control that replaces a select needs listbox
+	 * semantics, arrow keys and typeahead.
 	 *
 	 * The trigger is named by `label` *and* the current choice, through
 	 * `aria-labelledby` — an `aria-label` alone would replace the shown value as

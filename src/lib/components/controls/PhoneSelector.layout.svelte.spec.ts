@@ -103,6 +103,12 @@ describe('PhoneSelector More button', () => {
 		);
 	});
 
+	it('is there for a line break the one-line box hides', async () => {
+		stubBook({ description: 'Line one<br>Line two' });
+		await render(PhoneSelector);
+		await expect.element(more()).toBeVisible();
+	});
+
 	it('is left out when the description fits', async () => {
 		stubBook({ description: 'Retail unit.' });
 		await render(PhoneSelector);

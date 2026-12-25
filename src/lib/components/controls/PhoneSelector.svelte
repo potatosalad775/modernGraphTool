@@ -67,7 +67,9 @@
 	function isCut(el: Element): boolean {
 		// Three lines overflow downward.
 		if (!el.classList.contains('truncate')) return el.scrollHeight > el.clientHeight + 1;
-		// One line overflows sideways (`truncate`). A More button beside it has narrowed the
+		// One line overflows sideways (`truncate`), or downward when the text has a line break.
+		if (el.scrollHeight > el.clientHeight + 1) return true;
+		// A More button beside it has narrowed the
 		// box, so the text is held against the whole line: the button goes when the text fits
 		// without it.
 		let room = el.clientWidth;

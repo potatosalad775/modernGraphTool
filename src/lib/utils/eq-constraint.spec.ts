@@ -253,8 +253,9 @@ describe('filterViolations', () => {
 
 describe('isPastMaxBands', () => {
 	it('flags indices past the cap', () => {
-		expect(isPastMaxBands(2, PARAM)).toBe(false);
-		expect(isPastMaxBands(3, PARAM)).toBe(true);
+		const filters = [pk(200, 1), pk(400, 1), pk(800, 1), pk(1600, 1)];
+		expect(isPastMaxBands(2, PARAM, filters)).toBe(false);
+		expect(isPastMaxBands(3, PARAM, filters)).toBe(true);
 	});
 
 	it('counts per output when given the list', () => {
@@ -268,7 +269,7 @@ describe('isPastMaxBands', () => {
 	});
 
 	it('returns false when unlimited', () => {
-		expect(isPastMaxBands(99, parametricPreset('free').profile)).toBe(false);
+		expect(isPastMaxBands(0, parametricPreset('free').profile, [pk(200, 1)])).toBe(false);
 	});
 });
 

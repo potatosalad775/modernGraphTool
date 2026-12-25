@@ -113,19 +113,6 @@ export function parseStateParam(value: string | null): URLState | null {
 }
 
 /**
- * Keys that must never become a property of a state object we build: assigning
- * `__proto__` swaps the prototype instead of creating a key.
- */
-function isSafeKey(key: string): boolean {
-	return key !== '__proto__';
-}
-
-/** The own entries of a record, minus keys that cannot be assigned safely. */
-function safeEntries(record: Record<string, unknown>): [string, unknown][] {
-	return Object.entries(record).filter(([key]) => isSafeKey(key));
-}
-
-/**
  * Narrow a decoded `state=` object to the shape `URLState` promises.
  *
  * The value is hand-editable and arrives from anyone who can send a link, so
@@ -178,8 +165,9 @@ function keepEntries<T>(
 	keep: (entry: unknown) => entry is T
 ): Record<string, T> {
 	const kept: Record<string, T> = {};
-	for (const [key, entry] of safeEntries(record)) {
-		if (keep(entry)) kept[key] = entry;
+	for (const [key, entry] of Object.entries(record)) {
+		// Assigning `__proto__` swaps the prototype instead of creating a key.
+		if (key !== '__proto__' && keep(entry)) kept[key] = entry;
 	}
 	return kept;
 }
@@ -226,7 +214,6 @@ export function normalizeSampleDisplay(state: URLState): Record<string, SampleDi
 	const out: Record<string, SampleDisplayState> = {};
 
 	for (const [key, value] of Object.entries(state.sampleDisplay ?? {})) {
-		if (!isSafeKey(key)) continue;
 		if (Array.isArray(value)) {
 			const keys = value
 				.map((k: unknown) => {
@@ -248,7 +235,7 @@ export function normalizeSampleDisplay(state: URLState): Record<string, SampleDi
 
 	// eslint-disable-next-line @typescript-eslint/no-deprecated -- old share links still carry it
 	for (const [key, value] of Object.entries(state.hptfDisplay ?? {})) {
-		if (!isSafeKey(key) || !isRecord(value)) continue;
+		if (!isRecord(value)) continue;
 		out[key] = {
 			keys: sampleKeysOf(value.keys),
 			fill: typeof value.fill === 'boolean' ? value.fill : false,

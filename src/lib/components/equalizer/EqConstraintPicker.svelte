@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Input from '#lib/components/atoms/Input.svelte';
-	import { eqConstraintsStore } from '#lib/stores/eq-constraints-store.svelte.js';
+	import { eqConstraintsStore, profileLabel } from '#lib/stores/eq-constraints-store.svelte.js';
 	import { eqChannelConflict } from '#lib/services/eq-channel-conflict.svelte.js';
 	import * as m from '#lib/paraglide/messages.js';
 	import type { IndexEntry } from '@potatosalad775/eqcaps-core';
@@ -57,10 +57,7 @@
 	type Row =
 		{ kind: 'preset'; preset: EqConstraintPreset } | { kind: 'catalog'; entry: IndexEntry };
 
-	function entryLabel(e: IndexEntry): string {
-		const name = `${e.brand} ${e.model}`;
-		return e.engine ? `${name} · ${e.engine}` : name;
-	}
+	const entryLabel = (e: IndexEntry) => profileLabel({ device: e, engine: e.engine });
 
 	function matchesQuery(text: string[], q: string): boolean {
 		return !q || text.some((t) => t.toLowerCase().includes(q));

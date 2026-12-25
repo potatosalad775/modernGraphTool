@@ -52,12 +52,8 @@ const FRParser = {
 					filename = files as string;
 				}
 
-				try {
-					const data = await this._fetchChannel(isPhoneData ? 'phone' : 'target', filename);
-					if (data) parsedChannels[channel] = data;
-				} catch (error) {
-					console.error(`Failed to process ${filename} ${channel} channel:`, error);
-				}
+				const data = await this._fetchChannel(isPhoneData ? 'phone' : 'target', filename);
+				if (data) parsedChannels[channel] = data;
 			})
 		);
 

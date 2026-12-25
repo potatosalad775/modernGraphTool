@@ -10,9 +10,6 @@
 	import { claimInitialLoad } from '#lib/services/initial-load.js';
 	import { eqCurve } from '#lib/services/eq-curve.svelte.js';
 	import { onKeydown, onKeyup, onBlur } from '#lib/services/keyboard-shortcuts.js';
-	import { graphStore } from '#lib/stores/graph-store.svelte.js';
-	import { baseline } from '#lib/graph/baseline.js';
-	import { frStore } from '#lib/stores/fr-store.svelte.js';
 	import { preferenceBoundStore } from '#lib/stores/preference-bound-store.svelte.js';
 	import { linkStore } from '#lib/stores/link-store.svelte.js';
 	import { eqHistoryStore } from '#lib/stores/eq-history-store.svelte.js';
@@ -26,7 +23,7 @@
 	import GraphContainer from '#lib/components/graph/GraphContainer.svelte';
 	import GraphToolbar from '#lib/components/controls/GraphToolbar.svelte';
 	import { menuStore } from '#lib/stores/menu-store.svelte.js';
-	import DevicePanel from '#lib/components/panels/DevicePanel.svelte';
+	import PhoneSelector from '#lib/components/controls/PhoneSelector.svelte';
 	import GraphPanel from '#lib/components/panels/GraphPanel.svelte';
 	import { loadEqualizerPanel, preloadEqualizerPanel } from '#lib/components/panels/lazy-panels.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -214,17 +211,9 @@
 		};
 	});
 
-	// Auto-update URL when store data changes (phones added/removed, graph state, etc.)
+	// Reruns on any store the URL is built from: autoUpdate()'s reads here are what subscribe.
 	$effect(() => {
 		if (!appStore.isReady) return;
-		// Subscribe to reactive dependencies
-		for (const _ of frStore.entries) {
-			/* track all FR data mutations */
-		}
-		const _yScale = graphStore.yScale;
-		// The effective baseline, so a mode change (not only a new item) rewrites the URL.
-		const _baselineUUID = baseline.uuid;
-		const _baselineMode = baseline.mode;
 		urlProvider.autoUpdate();
 	});
 
@@ -328,7 +317,7 @@
 							out:flyOrFade={{ x: menuStore.slideDirection * -60, duration: MOTION_FAST }}
 						>
 							{#if menuStore.currentPanel === 'device'}
-								<DevicePanel />
+								<PhoneSelector />
 							{:else if menuStore.currentPanel === 'graph'}
 								<GraphPanel />
 							{:else if menuStore.currentPanel === 'equalizer'}
@@ -379,7 +368,7 @@
 							out:flyOrFade={{ x: menuStore.slideDirection * -60, duration: MOTION_FAST }}
 						>
 							{#if menuStore.currentPanel === 'device'}
-								<DevicePanel />
+								<PhoneSelector />
 							{:else if menuStore.currentPanel === 'graph'}
 								<GraphPanel />
 							{:else if menuStore.currentPanel === 'equalizer'}

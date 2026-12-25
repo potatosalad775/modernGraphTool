@@ -10,6 +10,7 @@
 	import { eqStore } from '#lib/stores/eq-store.svelte.js';
 	import { settingsStore } from '#lib/stores/settings-store.svelte.js';
 	import { LISTENING_HEADROOM_DB } from '#lib/utils/eq-preamp.js';
+	import { linearToLog, logToLinear } from '#lib/utils/log-scale.js';
 	import {
 		audioPlayerService,
 		SEEK_STEP_SEC,
@@ -64,20 +65,12 @@
 		audioRangeStore.isFrequencySelectionMode ? audioRangeStore.toHz : 20000
 	);
 
-	function toneSliderPos(hz: number, min: number, max: number): number {
-		const lo = Math.log10(min);
-		const span = Math.log10(max) - lo;
-		if (span <= 0) return 0;
-		return Math.min(1000, Math.max(0, Math.round(((Math.log10(hz) - lo) / span) * 1000)));
-	}
-
 	// A whole Hz is wider than one slider step (0.69%) below about 145 Hz, so the low end keeps
 	// one decimal, shown even when it is .0 so the readout doesn't change width mid-drag.
 	const DECIMAL_BELOW_HZ = 150;
 
 	function toneSliderHz(pos: number, min: number, max: number): number {
-		const lo = Math.log10(min);
-		const hz = Math.pow(10, lo + (pos / 1000) * (Math.log10(max) - lo));
+		const hz = linearToLog(pos, min, max);
 		return hz < DECIMAL_BELOW_HZ ? Math.round(hz * 10) / 10 : Math.round(hz);
 	}
 
@@ -129,6 +122,28 @@
 		else audioPlayerService.addFiles(tracks);
 	}
 </script>
+
+{#snippet hzField(label: string, hz: number, set: (hz: number) => void)}
+	<label class="flex items-baseline gap-1">
+		{label}
+		<NumberField
+			size="xs"
+			min="20"
+			max="20000"
+			step="1"
+			value={hz}
+			onchange={(e) => {
+				const input = e.target as HTMLInputElement;
+				const v = parseInt(input.value);
+				if (!isNaN(v)) set(v);
+				// A value clamped to the current one changes no state, so nothing else redraws the box.
+				input.value = String(hz);
+			}}
+			class="w-16 text-right"
+		/>
+		<span class="text-2xs">Hz</span>
+	</label>
+{/snippet}
 
 <!--
 	Two blocks, stacked: the track list, then every control, down to the source select. The select
@@ -204,7 +219,7 @@
 								step="1"
 								aria-label={m.equalizer_player_tone_slider_label()}
 								aria-valuetext={toneHzText}
-								value={toneSliderPos(audioPlayerService.toneFreq, bandMinHz, bandMaxHz)}
+								value={logToLinear(audioPlayerService.toneFreq, bandMinHz, bandMaxHz)}
 								oninput={(e) =>
 									audioPlayerService.setToneFreq(
 										toneSliderHz(
@@ -225,38 +240,16 @@
 					<div class="flex flex-col gap-2">
 						<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
 							{#if !audioRangeStore.isFrequencySelectionMode}
-								<label class="flex items-baseline gap-1">
-									{m.equalizer_player_sweep_from_label()}
-									<NumberField
-										size="xs"
-										min="20"
-										max="20000"
-										step="1"
-										value={audioPlayerService.sweepFromHz}
-										onchange={(e) => {
-											const v = parseInt((e.target as HTMLInputElement).value);
-											if (!isNaN(v)) audioPlayerService.setSweepFromHz(v);
-										}}
-										class="w-16 text-right"
-									/>
-									<span class="text-2xs">Hz</span>
-								</label>
-								<label class="flex items-baseline gap-1">
-									{m.equalizer_player_sweep_to_label()}
-									<NumberField
-										size="xs"
-										min="20"
-										max="20000"
-										step="1"
-										value={audioPlayerService.sweepToHz}
-										onchange={(e) => {
-											const v = parseInt((e.target as HTMLInputElement).value);
-											if (!isNaN(v)) audioPlayerService.setSweepToHz(v);
-										}}
-										class="w-16 text-right"
-									/>
-									<span class="text-2xs">Hz</span>
-								</label>
+								{@render hzField(
+									m.equalizer_player_sweep_from_label(),
+									audioPlayerService.sweepFromHz,
+									(v) => audioPlayerService.setSweepFromHz(v)
+								)}
+								{@render hzField(
+									m.equalizer_player_sweep_to_label(),
+									audioPlayerService.sweepToHz,
+									(v) => audioPlayerService.setSweepToHz(v)
+								)}
 							{/if}
 							<label class="flex items-baseline gap-1">
 								{m.equalizer_player_sweep_duration_label()}
@@ -267,8 +260,10 @@
 									step="0.5"
 									value={audioPlayerService.sweepDurationSec}
 									onchange={(e) => {
-										const v = parseFloat((e.target as HTMLInputElement).value);
+										const input = e.target as HTMLInputElement;
+										const v = parseFloat(input.value);
 										if (!isNaN(v)) audioPlayerService.setSweepDurationSec(v);
+										input.value = String(audioPlayerService.sweepDurationSec);
 									}}
 									class="w-12 text-right"
 								/>
@@ -317,38 +312,12 @@
 				<!-- The bounds sit in the sheet because the tone and the sweep are held to them. -->
 				{#if audioRangeStore.isFrequencySelectionMode}
 					<div class="flex min-h-7 items-center gap-2 text-xs text-muted">
-						<label class="flex items-baseline gap-1">
-							{m.equalizer_player_sweep_from_label()}
-							<NumberField
-								size="xs"
-								min="20"
-								max="20000"
-								step="1"
-								value={audioRangeStore.fromHz}
-								onchange={(e) => {
-									const v = parseInt((e.target as HTMLInputElement).value);
-									if (!isNaN(v)) audioRangeStore.setRange(v, audioRangeStore.toHz);
-								}}
-								class="w-16 text-right"
-							/>
-							<span class="text-2xs">Hz</span>
-						</label>
-						<label class="flex items-baseline gap-1">
-							{m.equalizer_player_sweep_to_label()}
-							<NumberField
-								size="xs"
-								min="20"
-								max="20000"
-								step="1"
-								value={audioRangeStore.toHz}
-								onchange={(e) => {
-									const v = parseInt((e.target as HTMLInputElement).value);
-									if (!isNaN(v)) audioRangeStore.setRange(audioRangeStore.fromHz, v);
-								}}
-								class="w-16 text-right"
-							/>
-							<span class="text-2xs">Hz</span>
-						</label>
+						{@render hzField(m.equalizer_player_sweep_from_label(), audioRangeStore.fromHz, (v) =>
+							audioRangeStore.setRange(v, audioRangeStore.toHz)
+						)}
+						{@render hzField(m.equalizer_player_sweep_to_label(), audioRangeStore.toHz, (v) =>
+							audioRangeStore.setRange(audioRangeStore.fromHz, v)
+						)}
 						<Button
 							label={m.target_customizer_btn_reset()}
 							hint={m.equalizer_player_freq_select_reset()}

@@ -653,41 +653,24 @@ export class Equalizer {
 
 		for (const freq of freqSteps) {
 			for (const q of qSteps) {
-				let lowGain = minGain;
-				let highGain = maxGain;
-				while (highGain - lowGain > 0.2) {
-					const midGain = (lowGain + highGain) / 2;
-					const t1: EQFilter = {
-						enabled: true,
-						type: filter.type,
-						freq,
-						q,
-						gain: midGain - 0.5
-					};
-					const t2: EQFilter = {
-						enabled: true,
-						type: filter.type,
-						freq,
-						q,
-						gain: midGain + 0.5
-					};
-					if (
-						this._calculateWeightedError(this.applyFilters(fr, [t1]), frTarget) <
-						this._calculateWeightedError(this.applyFilters(fr, [t2]), frTarget)
-					) {
-						highGain = midGain;
-					} else {
-						lowGain = midGain;
-					}
-				}
-				const testFilter: CompleteBand = {
+				const bandAt = (gain: number): CompleteBand => ({
 					enabled: true,
 					type: filter.type,
 					freq,
 					q,
-					gain: (lowGain + highGain) / 2
-				};
-				const error = this._calculateWeightedError(this.applyFilters(fr, [testFilter]), frTarget);
+					gain
+				});
+				const errorAt = (gain: number) =>
+					this._calculateWeightedError(this.applyFilters(fr, [bandAt(gain)]), frTarget);
+				let lowGain = minGain;
+				let highGain = maxGain;
+				while (highGain - lowGain > 0.2) {
+					const midGain = (lowGain + highGain) / 2;
+					if (errorAt(midGain - 0.5) < errorAt(midGain + 0.5)) highGain = midGain;
+					else lowGain = midGain;
+				}
+				const testFilter = bandAt((lowGain + highGain) / 2);
+				const error = errorAt(testFilter.gain);
 				if (error < bestError) {
 					bestFilter = testFilter;
 					bestError = error;

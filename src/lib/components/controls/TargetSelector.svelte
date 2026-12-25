@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as m from '#lib/paraglide/messages.js';
-	import { foldTargetManifest, getConfigValue } from '#lib/utils/config.js';
+	import { foldTargetManifest, getConfigValue, withTargetSuffix } from '#lib/utils/config.js';
 	import { dataProvider } from '#lib/services/data-provider.svelte.js';
 	import { frStore } from '#lib/stores/fr-store.svelte.js';
 	import { preferenceBoundStore } from '#lib/stores/preference-bound-store.svelte.js';
@@ -32,10 +32,6 @@
 
 	const targets: TargetManifestEntry[] = foldTargetManifest(getConfigValue('TARGET_MANIFEST'));
 
-	function getIdentifier(file: string): string {
-		return file.includes(' Target') ? file : file + ' Target';
-	}
-
 	function getDisplayName(file: string): string {
 		if (omitSuffix) return file.replace(/ Target$/, '');
 		return file;
@@ -66,7 +62,7 @@
 			<span class="shrink-0 pl-1 text-xs font-medium text-muted">{group.type}</span>
 			<div class="flex gap-1.5">
 				{#each group.files as file (file)}
-					{const identifier = $derived(getIdentifier(file))}
+					{const identifier = $derived(withTargetSuffix(file))}
 					{const isLoaded = $derived(loadedIds.has(identifier))}
 					{const isLoading = $derived(loading.has(identifier))}
 					<Button

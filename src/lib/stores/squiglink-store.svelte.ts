@@ -123,13 +123,7 @@ function sanitizeShopLinks(raw: unknown): ShopLinkEntry[] {
 	const out: ShopLinkEntry[] = [];
 	for (const entry of raw) {
 		if (!isRecord(entry) || typeof entry.model !== 'string') continue;
-		out.push({
-			...(entry as unknown as ShopLinkEntry),
-			hfg_com: sanitizeHttpUrl(entry.hfg_com) ?? '',
-			hfg_amzus: sanitizeHttpUrl(entry.hfg_amzus) ?? '',
-			hfg_amzjp: sanitizeHttpUrl(entry.hfg_amzjp) ?? '',
-			hfg_ali: sanitizeHttpUrl(entry.hfg_ali) ?? ''
-		});
+		out.push({ model: entry.model, hfg_com: sanitizeHttpUrl(entry.hfg_com) ?? '' });
 	}
 	return out;
 }

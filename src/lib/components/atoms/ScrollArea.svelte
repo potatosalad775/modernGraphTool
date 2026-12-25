@@ -20,5 +20,4 @@
 			class="relative flex-1 rounded-full bg-line-strong transition-colors duration-(--motion-fast) group-hover:bg-line-control"
 		/>
 	</ScrollArea.Scrollbar>
-	<ScrollArea.Corner />
 </ScrollArea.Root>

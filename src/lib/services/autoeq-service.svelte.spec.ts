@@ -530,6 +530,20 @@ describe('autoEqService', () => {
 			expect(eqStore.isEnabled).toBe(false);
 		});
 
+		it('drops the answer of a run a newer one replaced', async () => {
+			seedPair();
+			let answerFirst!: (outcome: AutoEqOutcome) => void;
+			runInWorker.mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)));
+			autoEqService.run();
+			autoEqService.run();
+			await vi.waitFor(() => expect(replaceFilters).toHaveBeenCalledOnce());
+
+			answerFirst(OUTCOME);
+			await new Promise((resolve) => setTimeout(resolve));
+
+			expect(replaceFilters).toHaveBeenCalledOnce();
+		});
+
 		it('clears isRunning after a failed run', async () => {
 			// `isRunning` is cleared in a finally block; without it one worker error
 			// would wedge the button for the rest of the session.

@@ -17,7 +17,6 @@ import DeviceSettings from './DeviceSettings.svelte';
 const CAPS: PeqCapabilities = {
 	canRead: true,
 	canWrite: true,
-	readsPreamp: false,
 	readsSlot: false,
 	writesPreamp: true,
 	writesSlot: true,
@@ -56,8 +55,7 @@ function connectWith(controls: Control[], values: Record<string, number | null>)
 		name: 'Dongle',
 		profile: PROFILE,
 		profileSource: 'device',
-		profileId: 'dongle',
-		identity: {}
+		profileId: 'dongle'
 	};
 	devicePeqStore.setConnected(connection, 101);
 	devicePeqStore.controlValues = values;

@@ -15,7 +15,7 @@ import type {
 	PhoneLink,
 	SampleDisplayMode
 } from '#lib/types/data-types.js';
-import { foldTargetManifest, getConfigValue } from './config.js';
+import { foldTargetManifest, getConfigValue, withTargetSuffix } from './config.js';
 import { variantName, variantNote, wrapNote } from './curve-name.js';
 import { sanitizeUrl, stripHtml } from './html-sanitizer.js';
 import {
@@ -89,15 +89,14 @@ const MetadataParser = {
 			throw new Error('Target metadata not loaded');
 		}
 
-		const normalizedInput = inputStr.includes(' Target') ? inputStr : `${inputStr} Target`;
+		const normalizedInput = withTargetSuffix(inputStr);
 
 		for (const obj of this.targetMetadata) {
 			for (const file of obj.files) {
-				const normalizedFile = file.includes(' Target') ? file : `${file} Target`;
-				if (normalizedInput === normalizedFile) {
+				if (normalizedInput === file) {
 					return {
-						identifier: normalizedFile,
-						files: [{ files: `${normalizedFile}.txt` }]
+						identifier: file,
+						files: [{ files: `${file}.txt` }]
 					};
 				}
 			}
@@ -315,7 +314,7 @@ const MetadataParser = {
 	 * not HTML, so entities are left alone: decoding them corrupts `?a=1&tab=2`.
 	 */
 	_parseHref(raw: unknown): string | null {
-		return typeof raw === 'string' ? sanitizeUrl(raw, { entities: false }) : null;
+		return typeof raw === 'string' ? sanitizeUrl(raw) : null;
 	},
 
 	/**
@@ -362,9 +361,7 @@ const MetadataParser = {
 		return foldTargetManifest(getConfigValue('TARGET_MANIFEST')).map((obj) => {
 			return {
 				type: obj.type,
-				files: obj.files.map((identifier) => {
-					return identifier.includes(' Target') ? identifier : `${identifier} Target`;
-				})
+				files: obj.files.map(withTargetSuffix)
 			};
 		});
 	},

@@ -76,7 +76,6 @@
 		"node": ">=24"
 	},
 	"overrides": {
-		"postcss-selector-parser": "^7.2.1",
 		"runed": {
 			"@sveltejs/kit": "$@sveltejs/kit"
 		}

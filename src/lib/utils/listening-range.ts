@@ -22,9 +22,7 @@ export const RANGE_FILTER_Q = 0.707;
  * of filtering. When the band itself moves, `#syncSweepToRange` gives the sweep the whole span.
  */
 export function clampToBand(hz: number, fromHz: number, toHz: number): number {
-	const lo = Math.min(fromHz, toHz);
-	const hi = Math.max(fromHz, toHz);
-	return Math.min(Math.max(hz, lo), hi);
+	return Math.min(Math.max(hz, fromHz), toHz);
 }
 
 /**
@@ -44,9 +42,6 @@ export function clampToBand(hz: number, fromHz: number, toHz: number): number {
  * as the band closes, so no clamp is needed to keep the output from blowing up.
  */
 export function rangeMakeupGain(fromHz: number, toHz: number): number {
-	const lo = Math.min(fromHz, toHz);
-	const hi = Math.max(fromHz, toHz);
-	if (!(lo > 0) || !(hi > 0)) return 1;
-	const ratio = lo / hi;
+	const ratio = fromHz / toHz;
 	return 1 + ratio * ratio;
 }

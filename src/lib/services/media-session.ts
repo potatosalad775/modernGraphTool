@@ -177,12 +177,8 @@ export class MediaSessionBridge {
 					: { duration: Infinity, position: 0, playbackRate: 1 }
 			);
 		} catch {
-			// Older Safari lacks setPositionState; some browsers reject an infinite duration.
-			try {
-				session.setPositionState();
-			} catch {
-				// Nothing left to clear.
-			}
+			// Some browsers reject an infinite duration.
+			session.setPositionState();
 		}
 	}
 

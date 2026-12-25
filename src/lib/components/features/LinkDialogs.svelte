@@ -64,15 +64,12 @@
 	}
 
 	const link = $derived(devicePeqService.linkDevice);
-	/** Closed here once answered, while uniPEQ catches up; open again if uniPEQ asks again. */
-	let consentAnswered = $state(false);
 	const consent = $derived(!!link && !!linkStore.status?.consent);
-	$effect(() => {
-		if (!consent) consentAnswered = false;
-	});
+	/** Writable: closed here once answered; open again if uniPEQ asks again. */
+	let consentOpen = $derived(consent);
 
 	function answerConsent(go: boolean, quiet: boolean) {
-		consentAnswered = true;
+		consentOpen = false;
 		void link?.consent(go, quiet).catch((e: unknown) => devicePeqService.fail(e, 'write'));
 	}
 </script>
@@ -110,7 +107,7 @@
 </Dialog>
 
 <VolumeWarningDialog
-	open={consent && !consentAnswered}
+	open={consentOpen}
 	device={devicePeqStore.connection?.name ?? ''}
 	onAnswer={answerConsent}
 />

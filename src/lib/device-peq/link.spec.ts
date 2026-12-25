@@ -14,7 +14,6 @@ import {
 	acceptCapabilities,
 	acceptControlValues,
 	acceptEqs,
-	acceptProfile,
 	carriesEars,
 	fromLinkFilters,
 	fromLinkLists,
@@ -29,6 +28,7 @@ import {
 	type LinkLists,
 	type LinkPort
 } from './link.js';
+import { acceptProfile } from '#lib/utils/eq-constraint.js';
 
 const pk = (freq: number, gain: number, extra: Partial<EQFilter> = {}): EQFilter => ({
 	enabled: true,

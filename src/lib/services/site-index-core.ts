@@ -1,4 +1,3 @@
-import { browser } from '$app/env';
 import { getConfigValue } from '#lib/utils/config.js';
 import { sanitizeHttpUrl } from '#lib/utils/html-sanitizer.js';
 import { isRecord } from '#lib/utils/type-guards.js';
@@ -66,11 +65,8 @@ function splitUrl(url: string): { host: string; path: string } | null {
  * `href` defaults to the current location; tests pass it explicitly, since
  * browser-mode specs can't navigate the page they run on.
  */
-export function findCurrentDbId(index: SiteIndex, href?: string): string | null {
-	const location = href ?? (browser ? window.location.href : null);
-	if (location === null) return null;
-
-	const here = splitUrl(location);
+export function findCurrentDbId(index: SiteIndex, href = window.location.href): string | null {
+	const here = splitUrl(href);
 	if (!here) return null;
 
 	let currentId: string | null = null;
@@ -107,7 +103,7 @@ export async function fetchSiteIndex(urls: string[]): Promise<SiteIndex | null> 
 }
 
 /** Flattens the index into one entry per database, joined to its owning site. */
-export function buildSiteEntries(index: SiteIndex, currentDbId: string | null): SiteIndexEntry[] {
+export function buildSiteEntries(index: SiteIndex): SiteIndexEntry[] {
 	// The document is someone else's, so each row's fields are type-checked and a
 	// bad row is skipped rather than allowed to throw.
 	const sitesById = new Map<string, { id: string; name: string }>();
@@ -131,8 +127,7 @@ export function buildSiteEntries(index: SiteIndex, currentDbId: string | null): 
 			url,
 			// Absent means verified — only GAA-style documents carry the flag, and a
 			// plain aggregator-shaped one has already been verified by definition.
-			verified: db.verified !== false,
-			isCurrent: currentDbId !== null && db.id === currentDbId
+			verified: db.verified !== false
 		});
 	}
 

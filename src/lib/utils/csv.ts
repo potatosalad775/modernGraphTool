@@ -19,12 +19,10 @@ export function parseCsv(text: string): string[][] {
 	let row: string[] = [];
 	let cell = '';
 	let inQuotes = false;
-	let cellStarted = false;
 
 	const endCell = (): void => {
 		row.push(cell);
 		cell = '';
-		cellStarted = false;
 	};
 	const endRow = (): void => {
 		endCell();
@@ -47,9 +45,8 @@ export function parseCsv(text: string): string[][] {
 			}
 			continue;
 		}
-		if (ch === '"' && !cellStarted) {
+		if (ch === '"' && cell === '') {
 			inQuotes = true;
-			cellStarted = true;
 			continue;
 		}
 		if (ch === ',') {
@@ -66,7 +63,6 @@ export function parseCsv(text: string): string[][] {
 			continue;
 		}
 		cell += ch;
-		cellStarted = true;
 	}
 	// Trailing cell, unless the input ended exactly on a row terminator.
 	if (cell !== '' || row.length) endRow();

@@ -45,13 +45,9 @@ const CONTINUES_EXPRESSION = /^(?:[.([+\-*/%?:=<>&|^`]|in\b|instanceof\b)/;
 
 /**
  * Parse the literal that starts at `from` (leading whitespace and comments are skipped).
- * Returns the value and the index just past it, so the rest of the script is never read.
+ * Only the check that the statement ends there looks past the literal.
  */
-export function readJsLiteral(
-	source: string,
-	from = 0,
-	options: { statement?: boolean } = {}
-): { value: unknown; end: number } {
+export function readJsLiteral(source: string, from = 0): unknown {
 	let i = from;
 
 	const fail = (message: string): never => {
@@ -223,13 +219,12 @@ export function readJsLiteral(
 	}
 
 	/**
-	 * `statement`: the literal is a whole initializer. Without this a value such as
+	 * The literal must be a whole initializer. Without this a value such as
 	 * `[1].concat(window.x)` would read as `[1]` and silently drop the part that makes it code.
 	 * What follows must end the declaration: end of input, `;`, `,`, or a line break before
 	 * something that starts a new statement.
 	 */
 	function requireStatementEnd(): void {
-		const literalEnd = i;
 		const sawLineBreak = skipTrivia();
 		const c = source.at(i);
 		const ends =
@@ -238,12 +233,11 @@ export function readJsLiteral(
 			c === ',' ||
 			(sawLineBreak && !CONTINUES_EXPRESSION.test(source.slice(i, i + 12)));
 		if (!ends) fail('Expected the end of the declaration after the literal');
-		i = literalEnd;
 	}
 
 	const value = readValue(0);
-	if (options.statement) requireStatementEnd();
-	return { value, end: i };
+	requireStatementEnd();
+	return value;
 }
 
 function escapeRegExp(text: string): string {
@@ -309,7 +303,7 @@ export function extractDeclaredLiteral(script: string, name: string): unknown {
 		const keyword = match.index + match[0].search(/\S/);
 		ranges ??= findNonCodeRanges(script);
 		if (ranges.some(([from, to]) => keyword >= from && keyword < to)) continue;
-		return readJsLiteral(script, match.index + match[0].length, { statement: true }).value;
+		return readJsLiteral(script, match.index + match[0].length);
 	}
 	return undefined;
 }

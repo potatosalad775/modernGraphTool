@@ -1,7 +1,7 @@
 import type { FRDataObject } from '#lib/types/data-types.js';
 import { curveName } from './curve-name.js';
 import { formatApoFilters, parseApoConfig } from './eq-apo.js';
-import { Equalizer, isPlayableBand, type EQFilter } from './equalizer.js';
+import { Equalizer, isPlayableBand, type CompleteBand, type EQFilter } from './equalizer.js';
 import { MAX_FILE_STEM } from './fr-encoder.js';
 
 /**
@@ -51,7 +51,9 @@ export function parametricExport(
 	preamp: number,
 	label: string | null
 ): EqFileExport | null {
-	const complete = filters.filter((f) => f.freq != null && f.q != null && f.gain != null);
+	const complete = filters.filter(
+		(f): f is CompleteBand => f.freq != null && f.q != null && f.gain != null
+	);
 	if (!complete.length) return null;
 	return {
 		filename: label ? `${label} filters.txt` : PARAMETRIC_FALLBACK_NAME,

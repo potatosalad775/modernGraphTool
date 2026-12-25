@@ -35,7 +35,7 @@ class CommandHistory {
 	revision = $state(0);
 
 	/** Execute a command and push it onto the history stack. Discards redo branch. */
-	execute(command: Command, store: FRStoreWriteAPI): Command {
+	execute(command: Command, store: FRStoreWriteAPI): void {
 		this.#history = this.#history.slice(0, this.#pointer + 1);
 		const now = performance.now();
 		const top = this.#history.at(this.#pointer);
@@ -51,24 +51,21 @@ class CommandHistory {
 		}
 		this.#touchedAt = now;
 		this.revision++;
-		return command;
 	}
 
-	undo(store: FRStoreWriteAPI): Command | null {
-		if (this.#pointer < 0) return null;
+	undo(store: FRStoreWriteAPI): void {
+		if (this.#pointer < 0) return;
 		const command = this.#history[this.#pointer--];
 		command.undo(store);
 		this.#touchedAt = Number.NEGATIVE_INFINITY;
 		this.revision++;
-		return command;
 	}
 
-	redo(store: FRStoreWriteAPI): Command | null {
-		if (this.#pointer >= this.#history.length - 1) return null;
+	redo(store: FRStoreWriteAPI): void {
+		if (this.#pointer >= this.#history.length - 1) return;
 		const command = this.#history[++this.#pointer];
 		command.execute(store);
 		this.revision++;
-		return command;
 	}
 
 	/** Whether `command` is the one `undo` would reverse next, with no redo branch past it. */

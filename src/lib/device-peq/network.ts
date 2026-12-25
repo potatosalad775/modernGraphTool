@@ -139,7 +139,6 @@ function networkProfile(
 const BASE_CAPS: PeqCapabilities = {
 	canRead: true,
 	canWrite: true,
-	readsPreamp: false,
 	readsSlot: false,
 	writesPreamp: false,
 	writesSlot: false,
@@ -289,7 +288,7 @@ function luxsinDevice(ip: string): PeqDevice {
 		return { select, profile: Array.isArray(profiles) ? profiles[select] : undefined };
 	}
 	return {
-		capabilities: { ...BASE_CAPS, readsPreamp: true, writesPreamp: true },
+		capabilities: { ...BASE_CAPS, writesPreamp: true },
 		async pull() {
 			const { select, profile } = await state();
 			const raw = JSON.parse(profile?.filters || '[]') as {
@@ -351,8 +350,7 @@ export function connectNetworkDevice(ip: string, type: NetworkDeviceType): Devic
 			name: 'WiiM',
 			profile: networkProfile('moderngraphtool-wiim', 'WiiM', 'Streamer', { mode: 'none' }),
 			profileSource: 'builtin',
-			profileId: null,
-			identity: {}
+			profileId: null
 		};
 	}
 	return {
@@ -361,7 +359,6 @@ export function connectNetworkDevice(ip: string, type: NetworkDeviceType): Devic
 		name: 'Luxsin X9',
 		profile: networkProfile('moderngraphtool-luxsin-x9', 'Luxsin', 'X9', { mode: 'unknown' }),
 		profileSource: 'builtin',
-		profileId: null,
-		identity: {}
+		profileId: null
 	};
 }

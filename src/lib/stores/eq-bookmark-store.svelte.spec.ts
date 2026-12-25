@@ -44,7 +44,7 @@ describe('eqBookmarkStore', () => {
 			const saved = add('Bass-light v2', {
 				filters,
 				preamp: -4,
-				device: { uuid: 'u-1', identifier: 'HD 600', variant: '(Sample 2)' }
+				device: { identifier: 'HD 600', variant: '(Sample 2)' }
 			})!;
 			expect(stored().v).toBe(1);
 
@@ -56,7 +56,6 @@ describe('eqBookmarkStore', () => {
 			expect(loaded.name).toBe('Bass-light v2');
 			expect(loaded.filters).toEqual(filters);
 			expect(loaded.preamp).toBe(-4);
-			// A UUID from a previous page load means nothing — it's matched by name.
 			expect(loaded.device).toEqual({ identifier: 'HD 600', variant: '(Sample 2)' });
 		});
 
@@ -273,7 +272,6 @@ describe('currentEqDevice', () => {
 		} as FRDataObject);
 		eqStore.sourcePhoneUUID = 'src-1';
 		expect(currentEqDevice()).toEqual({
-			uuid: 'src-1',
 			identifier: 'Sennheiser HD 600',
 			variant: '(Sample 2)'
 		});

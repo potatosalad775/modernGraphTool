@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AddButton from '../../shared/AddButton.svelte';
 	import Icon from '../../shared/Icon.svelte';
 	import { configEditor } from '../config-store.svelte';
 	import AccordionSection from '../shared/AccordionSection.svelte';
@@ -75,10 +76,7 @@
 				</div>
 			{/each}
 		</div>
-		<button type="button" class="ceArrayAddBtn" onclick={() => dashes.push({ name: '', dash: '' })}>
-			<Icon name="plus" />
-			Add dash pattern
-		</button>
+		<AddButton label="Add dash pattern" onclick={() => dashes.push({ name: '', dash: '' })} />
 	</div>
 
 	<div class="ceFieldGroup">
@@ -113,13 +111,6 @@
 				</div>
 			{/each}
 		</div>
-		<button
-			type="button"
-			class="ceArrayAddBtn"
-			onclick={() => colors.push({ name: '', color: '' })}
-		>
-			<Icon name="plus" />
-			Add target color
-		</button>
+		<AddButton label="Add target color" onclick={() => colors.push({ name: '', color: '' })} />
 	</div>
 </AccordionSection>

@@ -133,8 +133,11 @@
 			step="1"
 			value={hz}
 			onchange={(e) => {
-				const v = parseInt((e.target as HTMLInputElement).value);
+				const input = e.target as HTMLInputElement;
+				const v = parseInt(input.value);
 				if (!isNaN(v)) set(v);
+				// A value clamped to the current one changes no state, so nothing else redraws the box.
+				input.value = String(hz);
 			}}
 			class="w-16 text-right"
 		/>
@@ -257,8 +260,10 @@
 									step="0.5"
 									value={audioPlayerService.sweepDurationSec}
 									onchange={(e) => {
-										const v = parseFloat((e.target as HTMLInputElement).value);
+										const input = e.target as HTMLInputElement;
+										const v = parseFloat(input.value);
 										if (!isNaN(v)) audioPlayerService.setSweepDurationSec(v);
+										input.value = String(audioPlayerService.sweepDurationSec);
 									}}
 									class="w-12 text-right"
 								/>

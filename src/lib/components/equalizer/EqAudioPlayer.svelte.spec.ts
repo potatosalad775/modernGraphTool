@@ -230,6 +230,19 @@ describe('EqAudioPlayer', () => {
 			expect(audioPlayerService.sweepDurationSec).toBe(0.5);
 		});
 
+		it('shows the value in effect when a typed one is clamped to it or is not a number', async () => {
+			for (const [label, tooLow, inEffect] of [
+				['From', '5', 20],
+				['Duration', '0.1', 0.5]
+			] as const) {
+				await commit(numberBox(label), String(inEffect));
+				await commit(numberBox(label), tooLow);
+				await expect.element(numberBox(label)).toHaveValue(inEffect);
+				await commit(numberBox(label), '');
+				await expect.element(numberBox(label)).toHaveValue(inEffect);
+			}
+		});
+
 		it('toggles looping', async () => {
 			await page.getByRole('switch', { name: 'Loop' }).click();
 			expect(audioPlayerService.sweepLoop).toBe(true);

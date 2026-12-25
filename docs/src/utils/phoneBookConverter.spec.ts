@@ -331,6 +331,23 @@ describe('a sample set without a run count', () => {
 		expect(exported({ description: 'deep' })).toEqual({ description: 'deep' });
 	});
 
+	it('drops the labels of a count set to 0 in the editor', () => {
+		const source = JSON.stringify([
+			{
+				name: 'Moondrop',
+				phones: [
+					{
+						name: 'Chu 2',
+						variants: [{ file: 'A', samples: { count: 3, labels: ['x', 'y', 'z'] } }]
+					}
+				]
+			}
+		]);
+		const { state } = parsePhoneBook(source);
+		state[0].phones[0].sampleSet!.variants[0].count = 0;
+		expect(JSON.parse(serializePhoneBook(state))[0].phones[0].variants).toEqual([{ file: 'A' }]);
+	});
+
 	// Unlike an absent count, `0` in the object form turns a default count off.
 	it('keeps a declared count of 0', () => {
 		expect(exported({ count: 0 })).toEqual({ count: 0 });

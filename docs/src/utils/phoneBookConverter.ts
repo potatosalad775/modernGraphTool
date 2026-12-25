@@ -64,6 +64,8 @@ export interface VariantEntry {
 	rows: Array<{ file: string; label: string }>;
 	/** Run labels for the numbered (`count`) layout, where there are no rows. */
 	labels: string[];
+	/** Imported `labels` without a count: they name the runs of a brand's or the site's default. */
+	countlessLabels?: boolean;
 	/** Absent means the brand's or the site's default; `[]` draws no layer. */
 	display?: SampleDisplayMode[];
 	/** Short set caption (`samples.description`) — also lands on the graph label. */
@@ -699,6 +701,8 @@ function parseVariant(v: Record<string, unknown>): VariantEntry {
 		zeroCount: typeof v.samples === 'object' && set.count === 0 ? true : undefined,
 		rows: files.map((file, i) => ({ file, label: labels[i] ?? file })),
 		labels: files.length === 0 && Array.isArray(set.labels) ? set.labels.map(String) : [],
+		countlessLabels:
+			files.length === 0 && Array.isArray(set.labels) && !set.count ? true : undefined,
 		display,
 		sampleDescription: typeof set.description === 'string' ? set.description : undefined,
 		description: typeof v.description === 'string' ? v.description : undefined
@@ -735,7 +739,7 @@ function serializeVariant(entry: VariantEntry): Record<string, unknown> {
 		if (rowsLabelled) set.labels = rows.map((r) => r.label);
 	} else {
 		if (hasCount || entry.zeroCount) set.count = entry.count;
-		if (countLabelled) set.labels = entry.labels;
+		if (countLabelled && (hasCount || entry.countlessLabels)) set.labels = entry.labels;
 	}
 	if (entry.display) set.display = entry.display;
 	if (entry.sampleDescription) set.description = entry.sampleDescription;

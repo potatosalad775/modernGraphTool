@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-	parseV1Config,
 	parseCrinGraphConfig,
 	convertV1ToV2,
 	convertCrinGraphToV2,
@@ -470,7 +469,7 @@ describe('v1 import', () => {
 	window.GRAPHTOOL_CONFIG = CONFIG;`;
 
 	it('parses and converts to an importable v2 config', () => {
-		const v1 = parseV1Config(v1Source);
+		const v1 = parseV2Config(v1Source);
 		expect(v1.INITIAL_PHONES).toEqual(['Aria 2']);
 
 		const { output } = convertV1ToV2(v1, null);
@@ -482,7 +481,7 @@ describe('v1 import', () => {
 	});
 
 	it('warns about a Y scale v2 does not support and maps it', () => {
-		const { warnings } = convertV1ToV2(parseV1Config(v1Source), null);
+		const { warnings } = convertV1ToV2(parseV2Config(v1Source), null);
 		expect(warnings.some((w) => w.includes('DEFAULT_Y_SCALE'))).toBe(true);
 	});
 });

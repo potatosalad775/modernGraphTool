@@ -31,30 +31,9 @@ export interface ConversionResult {
 	warnings: string[];
 }
 
-// ── Parsers ──────────────────────────────────────────────────────────────────
+const VALID_Y_SCALES = [30, 40, 50, 60, 80];
 
-/**
- * Parse v1 config.js — expects `const CONFIG = {...}; window.GRAPHTOOL_CONFIG = CONFIG;`
- */
-export function parseV1Config(source: string): Record<string, any> {
-	try {
-		const fn = new Function(`
-      const window = {};
-      ${source}
-      return window.GRAPHTOOL_CONFIG || (typeof CONFIG !== 'undefined' ? CONFIG : undefined);
-    `);
-		const result = fn();
-		if (!result || typeof result !== 'object') {
-			throw new Error('Could not extract CONFIG object from config.js');
-		}
-		return result;
-	} catch (e) {
-		if (e instanceof SyntaxError) {
-			throw new Error(`Syntax error in config.js: ${e.message}`, { cause: e });
-		}
-		throw e;
-	}
-}
+// ── Parsers ──────────────────────────────────────────────────────────────────
 
 /**
  * Parse v1 extensions.config.js — expects `export const EXTENSION_CONFIG = [...]`
@@ -103,74 +82,31 @@ export function parseCrinGraphConfig(source: string): Record<string, any> {
 		const knownVars = [
 			'init_phones',
 			'DIR',
-			'default_channels',
 			'default_normalization',
-			'default_norm_db',
 			'default_norm_hz',
-			'max_channel_imbalance',
-			'alt_layout',
-			'alt_sticky_graph',
-			'alt_animated',
-			'alt_header',
-			'alt_tutorial',
-			'site_url',
 			'share_url',
 			'watermark_text',
 			'watermark_image_url',
 			'page_title',
 			'page_description',
-			'accessories',
-			'externalLinksBar',
-			'expandable',
-			'expandableOnly',
-			'headerHeight',
 			'darkModeButton',
-			'targetDashed',
-			'targetColorCustom',
 			'labelsPosition',
-			'stickyLabels',
 			'analyticsEnabled',
-			'extraEnabled',
-			'extraUploadEnabled',
-			'extraEQEnabled',
-			'extraEQBands',
-			'extraEQBandsMax',
 			'targets',
-			'preference_bounds_name',
-			'preference_bounds_dir',
 			'preference_bounds_startup',
-			'allowSquigDownload',
-			'PHONE_BOOK',
 			'default_y_scale',
 			'default_DF_name',
-			'dfBaseline',
 			'default_bass_shelf',
 			'default_tilt',
 			'default_ear',
 			'default_treble',
 			'tiltableTargets',
-			'compTargets',
-			'compensateMeasurementByDefault',
-			'default_comp_target',
-			'showCustomDFAdjustmentButton',
-			'showCustomDFAdjustmentButtonOnDesktop',
-			'allowCreatorSupport',
-			'enableNonConfidenceIntervalTutorial',
 			'allowLanguageSelector',
 			'availableLanguages',
-			'defaultLanguage',
 			'useBrowserLangAsDefault',
-			'translateHeader',
-			'translateTutorial',
-			'translateAccessories',
-			'translateTargetTypes',
-			'translateAlertMessages',
-			'allowMultipleTargets',
 			'harmanFilters',
 			'headerLogoText',
-			'headerLogoImgUrl',
-			'headerLinks',
-			'tutorialDefinitions'
+			'headerLinks'
 		];
 
 		const returnExpr = knownVars
@@ -210,10 +146,9 @@ export function convertV1ToV2(
 	if (!vis.ASPECT_RATIO) {
 		vis.ASPECT_RATIO = 'CrinGraph';
 	}
-	const validYScales = [30, 40, 50, 60, 80];
-	if (vis.DEFAULT_Y_SCALE && !validYScales.includes(vis.DEFAULT_Y_SCALE)) {
+	if (vis.DEFAULT_Y_SCALE && !VALID_Y_SCALES.includes(vis.DEFAULT_Y_SCALE)) {
 		warnings.push(
-			`DEFAULT_Y_SCALE ${vis.DEFAULT_Y_SCALE} is not valid in v2 (valid: ${validYScales.join(', ')}). Mapped to 80.`
+			`DEFAULT_Y_SCALE ${vis.DEFAULT_Y_SCALE} is not valid in v2 (valid: ${VALID_Y_SCALES.join(', ')}). Mapped to 80.`
 		);
 		vis.DEFAULT_Y_SCALE = 80;
 	}
@@ -294,14 +229,7 @@ export function convertV1ToV2(
 		if (tc?.ENABLED && tc.CONFIG) {
 			v2.TARGET_CUSTOMIZER = {
 				CUSTOMIZABLE_TARGETS: tc.CONFIG.CUSTOMIZABLE_TARGETS ?? [],
-				FILTERS: (tc.CONFIG.FILTERS ?? []).map((f: any) => ({
-					id: f.id,
-					name: f.name,
-					type: f.type,
-					freq: f.freq,
-					q: f.q,
-					...(f.description ? { description: f.description } : {})
-				})),
+				FILTERS: tc.CONFIG.FILTERS ?? [],
 				FILTER_PRESET: tc.CONFIG.FILTER_PRESET ?? [],
 				INITIAL_TARGET_FILTERS: tc.CONFIG.INITIAL_TARGET_FILTERS ?? []
 			};
@@ -334,16 +262,8 @@ export function convertV1ToV2(
 // ── CrinGraph → v2 Conversion ────────────────────────────────────────────────
 
 function parseYScale(val: any): number {
-	if (typeof val === 'number') {
-		const valid = [30, 40, 50, 60, 80];
-		return valid.includes(val) ? val : 50;
-	}
-	if (typeof val === 'string') {
-		if (val === 'crin') return 50;
-		const num = parseInt(val.replace(/[^0-9]/g, ''), 10);
-		if (!isNaN(num) && [30, 40, 50, 60, 80].includes(num)) return num;
-	}
-	return 50;
+	const num = typeof val === 'string' ? parseInt(val.replace(/[^0-9]/g, ''), 10) : val;
+	return VALID_Y_SCALES.includes(num) ? num : 50;
 }
 
 function mapLabelPosition(val: any): string {
@@ -385,20 +305,14 @@ export function convertCrinGraphToV2(crin: Record<string, any>): ConversionResul
 	v2.INITIAL_PANEL = 'graph';
 
 	// NORMALIZATION
-	const normType = crin.default_normalization;
-	if (normType === 'dB') {
-		v2.NORMALIZATION = {
-			TYPE: 'Hz',
-			HZ_VALUE: crin.default_norm_hz ?? 500
-		};
+	v2.NORMALIZATION = {
+		TYPE: 'Hz',
+		HZ_VALUE: crin.default_norm_hz ?? 500
+	};
+	if (crin.default_normalization === 'dB') {
 		warnings.push(
 			'CrinGraph "dB" normalization mapped to v2 "Hz" normalization. You may need to adjust the HZ_VALUE.'
 		);
-	} else {
-		v2.NORMALIZATION = {
-			TYPE: 'Hz',
-			HZ_VALUE: crin.default_norm_hz ?? 500
-		};
 	}
 
 	// VISUALIZATION
@@ -506,7 +420,7 @@ export function convertCrinGraphToV2(crin: Record<string, any>): ConversionResul
 			'#F0E442'
 		],
 		CURVE_COLOR_PALETTE_RANDOMIZE: false,
-		TARGET_TRACE_DASH: crin.targetDashed ? [] : [],
+		TARGET_TRACE_DASH: [],
 		TARGET_TRACE_COLOR: []
 	};
 
@@ -729,7 +643,7 @@ window.GRAPHTOOL_CONFIG = CONFIG;`);
 // ── v2 Parsing & Form-State Conversion ──────────────────────────────────────
 
 /**
- * Parse v2 config.js — same format as v1: `const CONFIG = {...}; window.GRAPHTOOL_CONFIG = CONFIG;`
+ * Parse a v1 or v2 config.js — expects `const CONFIG = {...}; window.GRAPHTOOL_CONFIG = CONFIG;`
  */
 export function parseV2Config(source: string): Record<string, any> {
 	try {

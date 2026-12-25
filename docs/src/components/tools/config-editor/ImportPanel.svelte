@@ -4,7 +4,6 @@
 	import { configEditor } from './config-store.svelte';
 	import {
 		parseV2Config,
-		parseV1Config,
 		parseV1Extensions,
 		parseCrinGraphConfig,
 		convertV1ToV2,
@@ -75,7 +74,7 @@
 			const result =
 				activeTab === 'v1'
 					? convertV1ToV2(
-							parseV1Config(input),
+							parseV2Config(input),
 							v1Extensions.trim() ? parseV1Extensions(v1Extensions) : null
 						)
 					: convertCrinGraphToV2(parseCrinGraphConfig(input));
@@ -147,12 +146,7 @@
 		<label class="ceImportFileLabel">
 			<Icon name="upload" />
 			Upload file
-			<input
-				type="file"
-				accept=".js,.txt"
-				class="ceImportFileInput"
-				onchange={handleFileUpload}
-			/>
+			<input type="file" accept=".js,.txt" class="ceImportFileInput" onchange={handleFileUpload} />
 		</label>
 		<button type="button" class="ceBtn" onclick={loadDefaults}>Start Fresh</button>
 	</div>

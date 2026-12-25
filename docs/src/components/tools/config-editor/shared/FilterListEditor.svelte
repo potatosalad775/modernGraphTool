@@ -1,7 +1,11 @@
 <script lang="ts">
 	import Icon from '../../shared/Icon.svelte';
 	import type { FilterForm } from '../../../../utils/configDefaults';
-	import { FILTER_TYPES, filterRangeProblem, filterSkipReason } from '../../../../utils/filterRange';
+	import {
+		FILTER_TYPES,
+		filterRangeProblem,
+		filterSkipReason
+	} from '../../../../utils/filterRange';
 
 	interface Props {
 		/** A filter list of the config, bound and mutated in place. */

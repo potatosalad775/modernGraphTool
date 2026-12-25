@@ -20,6 +20,7 @@ export interface ConfigFormState {
 	};
 	INTERFACE: {
 		PREFERRED_DARK_MODE_THEME: string;
+		PANEL_POSITION: string;
 		ALLOW_REMOVING_PHONE_FROM_SELECTOR: boolean;
 		SWITCH_PHONE_PANEL_ON_BRAND_CLICK: boolean;
 		SHOW_FREQUENCY_TUTORIAL_ON_INITIAL_LOAD: boolean;
@@ -63,6 +64,12 @@ export interface ConfigFormState {
 		DEFAULT_DISPLAY: string[];
 		FILL_OPACITY: number;
 	};
+	/**
+	 * The sections `SAMPLES` replaced. The editor has no fields for them and keeps imported ones:
+	 * the app still reads them for legacy `samples: N` and `hptfs[]` phone_book entries.
+	 */
+	MULTI_SAMPLE?: Record<string, unknown>;
+	HPTF?: Record<string, unknown>;
 	TRACE_STYLING: {
 		PHONE_TRACE_THICKNESS: number;
 		TARGET_TRACE_THICKNESS: number;
@@ -110,6 +117,8 @@ export interface ConfigFormState {
 		DISPLAY: 'auto' | 'badge' | 'stars' | 'text';
 		MATCH: 'strict' | 'loose';
 		CACHE_TTL: number;
+		/** Inline CSV source. The editor has no fields for it and keeps an imported one. */
+		SOURCE?: Record<string, unknown>;
 	};
 	DOWNLOAD_ENABLED: boolean;
 	DOWNLOAD: {
@@ -143,6 +152,16 @@ export interface ConfigFormState {
 		ENABLE_SPONSOR: boolean;
 	};
 	DESCRIPTION: I18nArrayFormState<DescriptionItemForm>;
+	/**
+	 * What the form holds for keys the imported config.js left out. The export leaves such a key
+	 * out again for as long as its value is unchanged.
+	 */
+	OMITTED?: OmittedSetting[];
+}
+
+export interface OmittedSetting {
+	path: string[];
+	value: unknown;
 }
 
 export interface LabelFormState {
@@ -268,6 +287,7 @@ export function createDefaultConfig(): ConfigFormState {
 		},
 		INTERFACE: {
 			PREFERRED_DARK_MODE_THEME: 'light',
+			PANEL_POSITION: 'left',
 			ALLOW_REMOVING_PHONE_FROM_SELECTOR: true,
 			SWITCH_PHONE_PANEL_ON_BRAND_CLICK: true,
 			SHOW_FREQUENCY_TUTORIAL_ON_INITIAL_LOAD: false,
@@ -321,7 +341,7 @@ export function createDefaultConfig(): ConfigFormState {
 				{ type: 'Neutral', files: ['KEMAR DF (KB006x)', 'ISO 11904-2 DF', 'IEF Neutral 2023'] },
 				{ type: 'Reviewer', files: ['Banbeucmas', 'HBB', 'Precogvision', 'Super 22 Adjusted'] },
 				{ type: 'Preference', files: ['AutoEQ', 'Rtings', 'Sonarworks'] },
-				{ type: '\u0394', files: ['Universal \u0394'] }
+				{ type: '\u0394', files: ['Universal \u2206'] }
 			],
 			i18n: {}
 		},
@@ -485,5 +505,62 @@ export function createDefaultConfig(): ConfigFormState {
 			],
 			i18n: {}
 		}
+	};
+}
+
+/**
+ * What the app does for a key config.js leaves out, which is what an imported config shows in
+ * its place. `createDefaultConfig` is the other thing: the starting point of a new file. An
+ * absent `PATH` key has no working fallback, so those keep the shipped values.
+ */
+export function createAppFallbackConfig(): ConfigFormState {
+	const base = createDefaultConfig();
+	return {
+		...base,
+		VISUALIZATION: {
+			...base.VISUALIZATION,
+			BASELINE_LABEL: {
+				...base.VISUALIZATION.BASELINE_LABEL,
+				POSITION: { LEFT: '0', RIGHT: '44', UP: '0', DOWN: '24' }
+			}
+		},
+		INTERFACE: {
+			...base.INTERFACE,
+			PREFERRED_DARK_MODE_THEME: 'system',
+			TARGET: {
+				ALLOW_MULTIPLE_LINE_PER_TYPE: true,
+				OMIT_TARGET_SUFFIX: false,
+				COLLAPSE_TARGET_LIST_ON_INITIAL: { DESKTOP: false, MOBILE: false }
+			}
+		},
+		URL: { AUTO_UPDATE_URL: true, COMPRESS_URL: false },
+		LANGUAGE: {
+			LANGUAGE_LIST: [],
+			ENABLE_I18N: false,
+			ENABLE_SYSTEM_LANG_DETECTION: true
+		},
+		WATERMARK: [],
+		TARGET_MANIFEST: { useI18n: false, items: [], i18n: {} },
+		TOPBAR: {
+			TITLE: { TYPE: 'TEXT', CONTENT: 'modernGraphTool', ALT: '' },
+			LINK_LIST: { useI18n: false, items: [], i18n: {} }
+		},
+		TARGET_CUSTOMIZER: {
+			CUSTOMIZABLE_TARGETS: [],
+			FILTERS: [
+				{ id: 'tilt', name: 'Tilt (dB/oct)', type: 'TILT', freq: 0, q: 0 },
+				{ id: 'bass', name: 'Bass (dB)', type: 'LSQ', freq: 105, q: 0.707 },
+				{ id: 'treble', name: 'Treble (dB)', type: 'HSQ', freq: 2500, q: 0.42 },
+				{ id: 'ear', name: 'Ear (dB)', type: 'PK', freq: 2750, q: 1 }
+			],
+			FILTER_PRESET: [
+				{ name: 'Harman 2013', filter: { bass: 6.6, treble: -1.4 } },
+				{ name: 'Harman 2015', filter: { bass: 6.6, treble: -3, ear: -1.8 } },
+				{ name: 'Harman 2018', filter: { bass: 4.8, treble: -4.4 } }
+			],
+			INITIAL_TARGET_FILTERS: []
+		},
+		DOWNLOAD: { ENABLED: false },
+		DESCRIPTION: { useI18n: false, items: [], i18n: {} }
 	};
 }

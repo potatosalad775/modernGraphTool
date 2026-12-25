@@ -40,6 +40,8 @@ export interface BrandState {
 	name: string;
 	suffix?: string;
 	phones: PhoneState[];
+	/** Keys with no field in the editor (`defaultSamples` among them), preserved round-trip. */
+	passthrough?: Record<string, unknown>;
 }
 
 /** How a sample set is drawn. A set, not an enum — the three compose. */
@@ -54,13 +56,18 @@ export interface VariantEntry {
 	suffix?: string;
 	/** Base filename for the main L/R pair, and for the numbered run layout. */
 	file: string;
-	/** Numbered layout: `{file} L1.txt`…`L{count}.txt`. 0 means "no sample set". */
+	/** Numbered layout: `{file} L1.txt`…`L{count}.txt`. 0 means no count of its own. */
 	count: number;
+	/** Imported `samples.count: 0`, which turns a brand's or the site's default count off. */
+	zeroCount?: boolean;
 	/** Explicit layout: one row per run. Takes precedence over `count` when non-empty. */
 	rows: Array<{ file: string; label: string }>;
 	/** Run labels for the numbered (`count`) layout, where there are no rows. */
 	labels: string[];
-	display: SampleDisplayMode[];
+	/** Imported `labels` without a count: they name the runs of a brand's or the site's default. */
+	countlessLabels?: boolean;
+	/** Absent means the brand's or the site's default; `[]` draws no layer. */
+	display?: SampleDisplayMode[];
 	/** Short set caption (`samples.description`) — also lands on the graph label. */
 	sampleDescription?: string;
 	/** Plain-text note about the variant itself (`variants[].description`). */
@@ -125,7 +132,7 @@ export function createEmptyPhone(kind: PhoneKind = 'detailed'): PhoneState {
 		case 'sampleSet':
 			base.sampleSet = {
 				name: '',
-				variants: [{ suffix: '', file: '', count: 3, rows: [], labels: [], display: ['avg'] }]
+				variants: [{ suffix: '', file: '', count: 3, rows: [], labels: [] }]
 			};
 			break;
 	}
@@ -246,9 +253,12 @@ export function parsePhoneBook(jsonText: string): ParseResult {
 
 		const suffix = typeof b.suffix === 'string' ? b.suffix : undefined;
 
+		const passthrough: Record<string, unknown> = {};
 		for (const key of Object.keys(b)) {
-			if (!KNOWN_BRAND_KEYS.has(key)) {
-				warnings.push(`Brand "${name || brandIdx}": unknown key "${key}" ignored.`);
+			if (KNOWN_BRAND_KEYS.has(key)) continue;
+			passthrough[key] = b[key];
+			if (key !== 'defaultSamples') {
+				warnings.push(`Brand "${name || brandIdx}": unknown key "${key}" preserved on export.`);
 			}
 		}
 
@@ -261,7 +271,13 @@ export function parsePhoneBook(jsonText: string): ParseResult {
 			parsePhone(p, name || String(brandIdx), phoneIdx, warnings)
 		);
 
-		return { id: makeId('brand'), name, suffix, phones };
+		return {
+			id: makeId('brand'),
+			name,
+			suffix,
+			phones,
+			passthrough: Object.keys(passthrough).length ? passthrough : undefined
+		};
 	});
 
 	return { state: brands, warnings };
@@ -357,8 +373,7 @@ function parsePhone(
 				file,
 				count: typeof p.samples === 'number' ? p.samples : 0,
 				rows: [],
-				labels: [],
-				display: ['avg']
+				labels: []
 			})),
 			...objectEntries(hptfs, `${where}: hptfs`, warnings).map(parseHptf)
 		];
@@ -419,7 +434,7 @@ function parsePhone(
 }
 
 export function emptyVariant(): VariantEntry {
-	return { suffix: '', file: '', count: 0, rows: [], labels: [], display: ['avg'] };
+	return { suffix: '', file: '', count: 0, rows: [], labels: [] };
 }
 
 /**
@@ -656,6 +671,13 @@ function fileMirror(variants: VariantEntry[], baseName: string): Record<string, 
 
 const VALID_MODES: SampleDisplayMode[] = ['avg', 'curves', 'fill'];
 
+/** `normalizeDisplayModes` in modernGraphTool's sample-config.ts. */
+function parseDisplay(input: unknown): SampleDisplayMode[] | undefined {
+	if (!Array.isArray(input)) return undefined;
+	const modes = VALID_MODES.filter((mode) => input.includes(mode));
+	return modes.length === 0 && input.length > 0 ? undefined : modes;
+}
+
 function parseVariant(v: Record<string, unknown>): VariantEntry {
 	// A bare number is shorthand for `{ count: n }` — normalize at the boundary
 	// so only one shape flows through the editor.
@@ -668,17 +690,19 @@ function parseVariant(v: Record<string, unknown>): VariantEntry {
 
 	const files = Array.isArray(set.files) ? set.files.map(String) : [];
 	const labels = Array.isArray(set.labels) ? set.labels.map(String) : files;
-	const display = Array.isArray(set.display)
-		? VALID_MODES.filter((m) => (set.display as unknown[]).includes(m))
-		: ['avg' as SampleDisplayMode];
+	const display = parseDisplay(set.display);
 
 	return {
 		// Trimmed as modernGraphTool trims it, before `uniqueSuffixes` numbers repeats.
 		suffix: typeof v.suffix === 'string' ? v.suffix.trim() : '',
 		file: typeof v.file === 'string' ? v.file : '',
 		count: typeof set.count === 'number' ? set.count : 0,
+		// The bare `samples: 0` reads as no set at all.
+		zeroCount: typeof v.samples === 'object' && set.count === 0 ? true : undefined,
 		rows: files.map((file, i) => ({ file, label: labels[i] ?? file })),
 		labels: files.length === 0 && Array.isArray(set.labels) ? set.labels.map(String) : [],
+		countlessLabels:
+			files.length === 0 && Array.isArray(set.labels) && !set.count ? true : undefined,
 		display,
 		sampleDescription: typeof set.description === 'string' ? set.description : undefined,
 		description: typeof v.description === 'string' ? v.description : undefined
@@ -686,10 +710,11 @@ function parseVariant(v: Record<string, unknown>): VariantEntry {
 }
 
 /**
- * Emit one `variants[]` entry. A variant with no runs writes no `samples` key at
- * all, and one that only needs a count writes the number shorthand — the object
- * form appears only when labels, an explicit file list, a non-default display or
- * a description actually need saying.
+ * Emit one `variants[]` entry. A variant that says nothing about its runs writes
+ * no `samples` key, and one that only needs a count writes the number shorthand —
+ * the object form appears only when labels, an explicit file list, a declared
+ * display or a description actually need saying. Without a count or runs, those
+ * apply to the set a brand's or the site's default count makes.
  */
 function serializeVariant(entry: VariantEntry): Record<string, unknown> {
 	const out: Record<string, unknown> = {};
@@ -700,13 +725,10 @@ function serializeVariant(entry: VariantEntry): Record<string, unknown> {
 	const rows = exportedRows(entry);
 	const hasRows = rows.length > 0;
 	const hasCount = !hasRows && entry.count > 0;
-	if (!hasRows && !hasCount) return out;
-
 	const rowsLabelled = rows.some((r) => r.label && r.label !== r.file);
 	const countLabelled = entry.labels.some((l) => l);
-	const defaultDisplay = entry.display.length === 1 && entry.display[0] === 'avg';
 
-	if (hasCount && defaultDisplay && !countLabelled && !entry.sampleDescription) {
+	if (hasCount && !entry.display && !countLabelled && !entry.sampleDescription) {
 		out.samples = entry.count;
 		return out;
 	}
@@ -716,12 +738,12 @@ function serializeVariant(entry: VariantEntry): Record<string, unknown> {
 		set.files = rows.map((r) => r.file);
 		if (rowsLabelled) set.labels = rows.map((r) => r.label);
 	} else {
-		set.count = entry.count;
-		if (countLabelled) set.labels = entry.labels;
+		if (hasCount || entry.zeroCount) set.count = entry.count;
+		if (countLabelled && (hasCount || entry.countlessLabels)) set.labels = entry.labels;
 	}
-	if (!defaultDisplay) set.display = entry.display;
+	if (entry.display) set.display = entry.display;
 	if (entry.sampleDescription) set.description = entry.sampleDescription;
-	out.samples = set;
+	if (Object.keys(set).length > 0) out.samples = set;
 	return out;
 }
 
@@ -737,6 +759,7 @@ export function serializePhoneBook(state: PhoneBookState): string {
 	const out = state.map((brand) => {
 		const obj: Record<string, unknown> = { name: brand.name };
 		if (brand.suffix) obj.suffix = brand.suffix;
+		Object.assign(obj, brand.passthrough);
 		obj.phones = brand.phones.map(serializePhone);
 		return obj;
 	});

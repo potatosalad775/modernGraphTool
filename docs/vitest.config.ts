@@ -10,7 +10,10 @@ import { fileURLToPath } from 'node:url';
 // stores and exercise the runes in them. It comes from `@astrojs/svelte`, which
 // already depends on it, so it costs no extra dependency.
 export default defineConfig({
-	plugins: [svelte()],
+	// A node environment would otherwise get server output and the server runtime, where
+	// `$state` is a plain value and effects never run.
+	plugins: [svelte({ dynamicCompileOptions: () => ({ generate: 'client' }) })],
+	environments: { ssr: { resolve: { conditions: ['browser'] } } },
 	resolve: {
 		alias: {
 			'@site': fileURLToPath(new URL('.', import.meta.url))

@@ -9,7 +9,7 @@
  *
  * Usage: node scripts/build-cdn.js [--base <cdn-base-url>]
  *
- * If --base is omitted, defaults to:
+ * If --base is omitted, MGT_CDN_BASE is used, and without that:
  *   https://cdn.jsdelivr.net/gh/potatosalad775/modernGraphTool@cdn/v{version}
  */
 
@@ -27,14 +27,12 @@ const root = join(__dirname, '..');
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf-8'));
 const version = pkg.version;
 
-// Parse --base flag
-let cdnBase;
+// --base wins over MGT_CDN_BASE, the variable vite.config.ts and the mirror docs use.
 const baseIdx = process.argv.indexOf('--base');
-if (baseIdx !== -1 && process.argv[baseIdx + 1]) {
-	cdnBase = process.argv[baseIdx + 1];
-} else {
-	cdnBase = `https://cdn.jsdelivr.net/gh/potatosalad775/modernGraphTool@cdn/v${version}`;
-}
+const cdnBase =
+	(baseIdx !== -1 && process.argv[baseIdx + 1]) ||
+	process.env.MGT_CDN_BASE ||
+	`https://cdn.jsdelivr.net/gh/potatosalad775/modernGraphTool@cdn/v${version}`;
 
 const distDir = join(root, 'dist');
 const cdnOutDir = join(root, 'dist-cdn');

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
 	parseV1Config,
@@ -595,5 +595,133 @@ describe('malformed input', () => {
 
 	it('throws when no CONFIG object is present', () => {
 		expect(() => parseV2Config('const NOT_CONFIG = 1;')).toThrow();
+	});
+});
+
+describe('the default TARGET_MANIFEST', () => {
+	it('names only target files that ship in defaults/data/target', () => {
+		const missing = createDefaultConfig()
+			.TARGET_MANIFEST.items.flatMap((group) => group.files)
+			.filter(
+				(file) =>
+					!existsSync(new URL(`../../../defaults/data/target/${file} Target.txt`, import.meta.url))
+			);
+		expect(missing).toEqual([]);
+	});
+});
+
+/** The config an operator gets back from importing `raw` and exporting it untouched. */
+function reexport(raw: Record<string, unknown>) {
+	return parseV2Config(formStateToConfigString(configToFormState(raw)));
+}
+
+describe('INTERFACE.PANEL_POSITION', () => {
+	it('survives import and export', () => {
+		expect(reexport({ INTERFACE: { PANEL_POSITION: 'right' } }).INTERFACE.PANEL_POSITION).toBe(
+			'right'
+		);
+	});
+});
+
+describe('RANKING.SOURCE', () => {
+	it('survives import and export', () => {
+		const SOURCE = {
+			CSV_URL: 'https://example.com/ranks.csv',
+			RANK_COLUMN: 'Rank',
+			SCALE: [{ value: 'S', color: '#6c63ff' }]
+		};
+		expect(reexport({ RANKING: { URL: '/r', SOURCE } }).RANKING.SOURCE).toEqual(SOURCE);
+	});
+});
+
+describe('the legacy MULTI_SAMPLE and HPTF sections', () => {
+	// The app reads each of them for old phone_book entries, which SAMPLES does not cover.
+	const legacy = {
+		MULTI_SAMPLE: { DEFAULT_DISPLAY: 'all' },
+		HPTF: { DEFAULT_DISPLAY: 'avg', FILL_OPACITY: 0.5 }
+	};
+
+	it('are written back as they were', () => {
+		const out = reexport(legacy);
+		expect(out.MULTI_SAMPLE).toEqual(legacy.MULTI_SAMPLE);
+		expect(out.HPTF).toEqual(legacy.HPTF);
+	});
+
+	it('lets HPTF.DEFAULT_DISPLAY set no site-wide default', () => {
+		const display = (raw: Record<string, unknown>) =>
+			configToFormState(raw).SAMPLES.DEFAULT_DISPLAY;
+		expect(display({ HPTF: { DEFAULT_DISPLAY: 'none' } })).toEqual(['avg']);
+		expect(
+			display({
+				HPTF: { DEFAULT_DISPLAY: 'fill+curves' },
+				MULTI_SAMPLE: { DEFAULT_DISPLAY: 'average' }
+			})
+		).toEqual(['avg']);
+		expect(display(legacy)).toEqual(['avg', 'curves']);
+	});
+});
+
+describe('keys the imported config does not set', () => {
+	it('stay absent', () => {
+		const raws: Record<string, unknown>[] = [
+			{ TARGET_CUSTOMIZER: { CUSTOMIZABLE_TARGETS: ['A'] } },
+			{ INTERFACE: { PANEL_POSITION: 'right' }, URL: {}, DOWNLOAD: {} },
+			{ VISUALIZATION: { BASELINE_LABEL: { LOCATION: 'BOTTOM_LEFT' } } },
+			{ INTERFACE: { TARGET: { COLLAPSE_TARGET_LIST_ON_INITIAL: { DESKTOP: true } } } },
+			{ TOPBAR: { TITLE: { TYPE: 'TEXT' } }, SQUIGLINK: { ANALYTICS_SITE: 'me' } },
+			{ WATERMARK: [{ TYPE: 'TEXT', CONTENT: 'me' }] },
+			{}
+		];
+		const { PATH } = createDefaultConfig();
+		for (const raw of raws) expect(reexport({ PATH, ...raw })).toEqual({ PATH, ...raw });
+	});
+
+	it('are written for PATH, which the app cannot do without', () => {
+		const { PATH } = createDefaultConfig();
+		expect(reexport({})).toEqual({ PATH });
+		expect(reexport({ PATH: { PHONE_MEASUREMENT: '/fr' } })).toEqual({
+			PATH: { ...PATH, PHONE_MEASUREMENT: '/fr' }
+		});
+	});
+
+	it('show in the editor as what the app does without them', () => {
+		const state = configToFormState({ TARGET_CUSTOMIZER: {}, DOWNLOAD: {} });
+		expect(state.WATERMARK).toEqual([]);
+		expect(state.INTERFACE.PREFERRED_DARK_MODE_THEME).toBe('system');
+		expect(state.INTERFACE.TARGET.OMIT_TARGET_SUFFIX).toBe(false);
+		expect(state.TARGET_CUSTOMIZER.FILTERS.map((f) => f.id)).toEqual([
+			'tilt',
+			'bass',
+			'treble',
+			'ear'
+		]);
+		expect(state.TARGET_CUSTOMIZER.FILTER_PRESET).toHaveLength(3);
+		expect(state.TARGET_CUSTOMIZER.INITIAL_TARGET_FILTERS).toEqual([]);
+		expect(state.DOWNLOAD.ENABLED).toBe(false);
+	});
+
+	it('are written once the operator changes them', () => {
+		const state = configToFormState({});
+		state.INTERFACE.PANEL_POSITION = 'right';
+		state.INITIAL_PHONES.push('Aria 2');
+		state.TARGET_CUSTOMIZER_ENABLED = true;
+		const out = parseV2Config(formStateToConfigString(state));
+		expect(out.INITIAL_PHONES).toEqual(['Aria 2']);
+		expect(out.INTERFACE).toEqual({ PANEL_POSITION: 'right' });
+		expect(out.TARGET_CUSTOMIZER.FILTERS.length).toBeGreaterThan(0);
+	});
+
+	it('does not lose a setting written under its deprecated key', () => {
+		expect(reexport({ RANKING_URL: '/r' }).RANKING).toEqual({ URL: '/r' });
+		expect(reexport({ PREFERENCE_BOUND: { BASE_DF_TARGET_FILE: 'DF' } }).PREFERENCE_BOUND).toEqual({
+			BOUND_LIST: [{ target: 'DF' }]
+		});
+	});
+
+	it('adds no section to the shipped config', () => {
+		const shipped = parseV2Config(
+			readFileSync(new URL('../../../defaults/config.js', import.meta.url), 'utf8')
+		);
+		expect(Object.keys(reexport(shipped)).sort()).toEqual(Object.keys(shipped).sort());
 	});
 });

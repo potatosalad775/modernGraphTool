@@ -111,7 +111,7 @@
 
 	<div class="ceSectionDescription">
 		Using a plain CSV with no squigRanking page? That needs a <code>SOURCE</code> block, which this
-		editor does not generate — copy one from the
+		editor has no fields for. An imported one is kept; otherwise copy one from the
 		<a href="./guide-for-admins/customize-page#ranking">RANKING documentation</a> into the exported config.
 	</div>
 </AccordionSection>

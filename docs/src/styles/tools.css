@@ -73,6 +73,8 @@
 
 	/* Sticky offset for anything pinned below Starlight's header. */
 	--tool-sticky-top: calc(var(--sl-nav-height) + 1rem);
+	/* Room the pinned export bar takes at the bottom of the viewport. */
+	--tool-export-bar-space: 5rem;
 
 	--tool-mono: var(--__sl-font-mono, ui-monospace, monospace);
 
@@ -95,9 +97,10 @@
  * One focus treatment for the whole tool surface, matching Starlight's own.
  * Individual controls do not redefine this — several of the ported rules used
  * `outline: none` plus a bespoke box-shadow, which is invisible in forced-colors
- * mode.
+ * mode. `.ceImportFileLabel` stands in for its file input, clipped to 1px.
  */
-.tool-root :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+.tool-root :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+.tool-root .ceImportFileLabel:has(:focus-visible) {
 	outline: 2px solid var(--tool-accent);
 	outline-offset: 2px;
 	border-radius: var(--tool-radius-sm);
@@ -132,7 +135,7 @@
 	top: var(--tool-sticky-top);
 	width: 13.75rem;
 	min-width: 13.75rem;
-	max-height: calc(100vh - var(--tool-sticky-top) - 2rem);
+	max-height: calc(100vh - var(--tool-sticky-top) - var(--tool-export-bar-space));
 	overflow-y: auto;
 	padding-inline-end: 0.5rem;
 }
@@ -915,6 +918,19 @@
 	white-space: nowrap;
 }
 
+/*
+ * ExportBar wraps the bar and its preview in a plain `div`, which is only as tall
+ * as they are and would leave the bar no room to stick.
+ */
+.toolContainer > div:has(> .ceExportBar) {
+	display: contents;
+}
+
+/* Keeps a field reached by keyboard from being scrolled to underneath the bar. */
+html:has(.ceExportBar) {
+	scroll-padding-bottom: 5rem;
+}
+
 .ceExportBar {
 	position: sticky;
 	bottom: 0;
@@ -950,7 +966,7 @@
 	min-width: 16.25rem;
 	position: sticky;
 	top: var(--tool-sticky-top);
-	max-height: calc(100vh - var(--tool-sticky-top) - 2rem);
+	max-height: calc(100vh - var(--tool-sticky-top) - var(--tool-export-bar-space));
 	border: 1px solid var(--tool-hairline);
 	border-radius: var(--tool-radius);
 	background: var(--tool-surface);
@@ -1247,6 +1263,11 @@
 /* ══ Responsive ════════════════════════════════════════════════════════════ */
 
 @media (max-width: 56.25rem) {
+	/* The export buttons wrap to three rows on a phone. */
+	html:has(.ceExportBar) {
+		scroll-padding-bottom: 10rem;
+	}
+
 	.toolContainer,
 	.toolLead {
 		padding-inline: 1rem;

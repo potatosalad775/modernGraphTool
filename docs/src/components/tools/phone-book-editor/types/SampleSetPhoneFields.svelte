@@ -29,9 +29,10 @@
 
 	/** Keeps the stored order canonical (avg, curves, fill) regardless of click order. */
 	function toggleMode(variant: VariantEntry, mode: SampleDisplayMode) {
-		variant.display = variant.display.includes(mode)
-			? variant.display.filter((m) => m !== mode)
-			: DISPLAY_MODES.map((m) => m.value).filter((m) => m === mode || variant.display.includes(m));
+		const modes = variant.display ?? [];
+		variant.display = modes.includes(mode)
+			? modes.filter((m) => m !== mode)
+			: DISPLAY_MODES.map((m) => m.value).filter((m) => m === mode || modes.includes(m));
 	}
 
 	/*
@@ -162,7 +163,8 @@
 							{#if variant.count > 0}
 								(loads <code>{variant.file || 'File'} L1.txt … L{variant.count}.txt</code>)
 							{:else}
-								(0 — a plain <code>{variant.file || 'File'} L.txt</code> / <code>R.txt</code> pair)
+								(0 — the default count if one is set, else a plain
+								<code>{variant.file || 'File'} L.txt</code> / <code>R.txt</code> pair)
 							{/if}
 						</span>
 					</label>
@@ -181,12 +183,18 @@
 				</div>
 			{/if}
 
-			{#if named || variant.count > 0}
-				<div class="ceFieldGroup">
-					<span class="ceLabel">
-						Display
-						<span class="ceLabelHint">(seeds the toggles; users can still change them)</span>
-					</span>
+			<div class="ceFieldGroup">
+				<span class="ceLabel">
+					Display
+					<span class="ceLabelHint">(seeds the toggles; users can still change them)</span>
+				</span>
+				<Checkbox
+					checked={!variant.display}
+					onCheckedChange={(next) => (variant.display = next ? undefined : ['avg'])}
+					label="Use the default"
+					hint="the brand's defaultSamples, else the site's SAMPLES.DEFAULT_DISPLAY"
+				/>
+				{#if variant.display}
 					{#each DISPLAY_MODES as mode (mode.value)}
 						<Checkbox
 							checked={variant.display.includes(mode.value)}
@@ -195,22 +203,22 @@
 							hint={mode.hint}
 						/>
 					{/each}
-				</div>
+				{/if}
+			</div>
 
-				<div class="ceFieldGroup">
-					<label class="ceLabel" for="{id}-{index}-caption">
-						Set Caption
-						<span class="ceLabelHint">(short — shown beside the device name and graph label)</span>
-					</label>
-					<input
-						id="{id}-{index}-caption"
-						type="text"
-						class="ceInput"
-						bind:value={variant.sampleDescription}
-						placeholder="(Positional Variance)"
-					/>
-				</div>
-			{/if}
+			<div class="ceFieldGroup">
+				<label class="ceLabel" for="{id}-{index}-caption">
+					Set Caption
+					<span class="ceLabelHint">(short — shown beside the device name and graph label)</span>
+				</label>
+				<input
+					id="{id}-{index}-caption"
+					type="text"
+					class="ceInput"
+					bind:value={variant.sampleDescription}
+					placeholder="(Positional Variance)"
+				/>
+			</div>
 		</div>
 	{/each}
 

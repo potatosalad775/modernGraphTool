@@ -7,6 +7,7 @@
  */
 
 import {
+	createAppFallbackConfig,
 	createDefaultConfig,
 	DEFAULT_LABEL,
 	type ConfigFormState,
@@ -19,7 +20,8 @@ import {
 	type FilterForm,
 	type FilterPresetForm,
 	type InitialTargetFilterForm,
-	type PreferenceBoundForm
+	type PreferenceBoundForm,
+	type OmittedSetting
 } from './configDefaults';
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -701,121 +703,38 @@ export function generateV2ConfigString(config: Record<string, any>): string {
  */
 const CONFIG = {`);
 
-	// INITIAL_PHONES / TARGETS / PANEL
-	sections.push(`  // Phone & Targets to display on initial load.
-  INITIAL_PHONES: ${prettyPrint(config.INITIAL_PHONES, 1)},
-  INITIAL_TARGETS: ${prettyPrint(config.INITIAL_TARGETS, 1)},
-  INITIAL_PANEL: ${prettyPrint(config.INITIAL_PANEL, 1)},`);
+	const add = (key: string, comment: string) => {
+		if (config[key] === undefined) return;
+		sections.push(`  // ${comment}\n  ${key}: ${prettyPrint(config[key], 1)},`);
+	};
 
-	// NORMALIZATION
-	sections.push(`  // Default Normalization Type and Value.
-  NORMALIZATION: ${prettyPrint(config.NORMALIZATION, 1)},`);
-
-	// VISUALIZATION
-	sections.push(`  // Default Visualization Settings.
-  VISUALIZATION: ${prettyPrint(config.VISUALIZATION, 1)},`);
-
-	// INTERFACE
-	sections.push(`  // User Interface Settings
-  INTERFACE: ${prettyPrint(config.INTERFACE, 1)},`);
-
-	// URL
-	sections.push(`  // URL Settings
-  URL: ${prettyPrint(config.URL, 1)},`);
-
-	// LANGUAGE
-	sections.push(`  // Language Settings
-  LANGUAGE: ${prettyPrint(config.LANGUAGE, 1)},`);
-
-	// PATH
-	sections.push(`  // File Path Settings
-  PATH: ${prettyPrint(config.PATH, 1)},`);
-
-	// WATERMARK
-	sections.push(`  // Watermark Settings
-  WATERMARK: ${prettyPrint(config.WATERMARK, 1)},`);
-
-	// TARGET_MANIFEST
-	sections.push(`  // Target configuration
-  TARGET_MANIFEST: ${prettyPrint(config.TARGET_MANIFEST, 1)},`);
-
-	// SAMPLES
-	if (config.SAMPLES) {
-		sections.push(`  // Sample Set Settings
-  SAMPLES: ${prettyPrint(config.SAMPLES, 1)},`);
-	}
-
-	// TRACE_STYLING
-	sections.push(`  // Graph Trace Styling
-  TRACE_STYLING: ${prettyPrint(config.TRACE_STYLING, 1)},`);
-
-	// TOPBAR
-	sections.push(`  // Topbar Link List
-  TOPBAR: ${prettyPrint(config.TOPBAR, 1)},`);
-
-	// PREFERENCE_BOUND (optional)
-	if (config.PREFERENCE_BOUND) {
-		sections.push(`  // Preference Bound Settings
-  PREFERENCE_BOUND: ${prettyPrint(config.PREFERENCE_BOUND, 1)},`);
-	}
-
-	// TARGET_CUSTOMIZER (optional)
-	if (config.TARGET_CUSTOMIZER) {
-		sections.push(`  // Target Customizer Settings
-  TARGET_CUSTOMIZER: ${prettyPrint(config.TARGET_CUSTOMIZER, 1)},`);
-	}
-
-	// CROSS_SITE_SEARCH
-	if (config.CROSS_SITE_SEARCH) {
-		sections.push(`  // Cross-Site Search Settings
-  CROSS_SITE_SEARCH: ${prettyPrint(config.CROSS_SITE_SEARCH, 1)},`);
-	}
-
-	// SITE_SELECTOR
-	if (config.SITE_SELECTOR) {
-		sections.push(`  // Site Selector Settings
-  SITE_SELECTOR: ${prettyPrint(config.SITE_SELECTOR, 1)},`);
-	}
-
-	// RANKING (optional)
-	if (config.RANKING) {
-		sections.push(`  // Ranking Settings
-  RANKING: ${prettyPrint(config.RANKING, 1)},`);
-	}
-
-	// DOWNLOAD (optional)
-	if (config.DOWNLOAD) {
-		sections.push(`  // Per-Curve Download Button
-  DOWNLOAD: ${prettyPrint(config.DOWNLOAD, 1)},`);
-	}
-
-	// EQUALIZER (optional)
-	if (config.EQUALIZER) {
-		sections.push(`  // Equalizer Settings
-  EQUALIZER: ${prettyPrint(config.EQUALIZER, 1)},`);
-	}
-
-	// UNIPEQ_LINK (optional)
-	if (config.UNIPEQ_LINK) {
-		sections.push(`  // Link with uniPEQ
-  UNIPEQ_LINK: ${prettyPrint(config.UNIPEQ_LINK, 1)},`);
-	}
-
-	// SQUIGLINK (optional)
-	if (config.SQUIGLINK) {
-		sections.push(`  // squig.link Integration Settings
-  SQUIGLINK: ${prettyPrint(config.SQUIGLINK, 1)},`);
-	}
-
-	// CDN_MODE (optional)
-	if (config.CDN_MODE) {
-		sections.push(`  // CDN Deployment Settings
-  CDN_MODE: ${prettyPrint(config.CDN_MODE, 1)},`);
-	}
-
-	// DESCRIPTION
-	sections.push(`  // Misc Panel Description
-  DESCRIPTION: ${prettyPrint(config.DESCRIPTION, 1)},`);
+	add('INITIAL_PHONES', 'Phone & Targets to display on initial load.');
+	add('INITIAL_TARGETS', 'Targets to display on initial load.');
+	add('INITIAL_PANEL', 'Panel to display on initial load.');
+	add('NORMALIZATION', 'Default Normalization Type and Value.');
+	add('VISUALIZATION', 'Default Visualization Settings.');
+	add('INTERFACE', 'User Interface Settings');
+	add('URL', 'URL Settings');
+	add('LANGUAGE', 'Language Settings');
+	add('PATH', 'File Path Settings');
+	add('WATERMARK', 'Watermark Settings');
+	add('TARGET_MANIFEST', 'Target configuration');
+	add('SAMPLES', 'Sample Set Settings');
+	add('MULTI_SAMPLE', 'Deprecated, still read for legacy phone_book entries');
+	add('HPTF', 'Deprecated, still read for legacy phone_book entries');
+	add('TRACE_STYLING', 'Graph Trace Styling');
+	add('TOPBAR', 'Topbar Link List');
+	add('PREFERENCE_BOUND', 'Preference Bound Settings');
+	add('TARGET_CUSTOMIZER', 'Target Customizer Settings');
+	add('CROSS_SITE_SEARCH', 'Cross-Site Search Settings');
+	add('SITE_SELECTOR', 'Site Selector Settings');
+	add('RANKING', 'Ranking Settings');
+	add('DOWNLOAD', 'Per-Curve Download Button');
+	add('EQUALIZER', 'Equalizer Settings');
+	add('UNIPEQ_LINK', 'Link with uniPEQ');
+	add('SQUIGLINK', 'squig.link Integration Settings');
+	add('CDN_MODE', 'CDN Deployment Settings');
+	add('DESCRIPTION', 'Misc Panel Description');
 
 	sections.push(`};
 
@@ -884,29 +803,16 @@ function toI18nArrayState<T>(val: any): I18nArrayFormState<T> {
 /**
  * Convert a parsed v2 config object into ConfigFormState for the editor.
  */
-/**
- * Map a pre-unification `MULTI_SAMPLE` / `HPTF` section onto the `SAMPLES`
- * display set, so importing an older config.js keeps its intended rendering
- * instead of quietly falling back to the default. Returns null when the config
- * declares neither, which is the caller's cue to use the default.
- */
+/** As the app's `defaultSampleDisplay` reads it; `HPTF.DEFAULT_DISPLAY` sets no site-wide default. */
 function legacyDisplayModes(raw: Record<string, any>): string[] | null {
-	if (raw.HPTF?.DEFAULT_DISPLAY) {
-		const mode = raw.HPTF.DEFAULT_DISPLAY;
-		const modes: string[] = [];
-		if (mode !== 'none') modes.push('avg');
-		if (mode === 'curves' || mode === 'fill+curves') modes.push('curves');
-		if (mode === 'fill' || mode === 'fill+curves') modes.push('fill');
-		return modes;
-	}
-	if (raw.MULTI_SAMPLE?.DEFAULT_DISPLAY) {
-		return raw.MULTI_SAMPLE.DEFAULT_DISPLAY === 'all' ? ['avg', 'curves'] : ['avg'];
-	}
-	return null;
+	return raw.MULTI_SAMPLE?.DEFAULT_DISPLAY === 'all' ? ['avg', 'curves'] : null;
 }
 
 export function configToFormState(raw: Record<string, any>): ConfigFormState {
-	const defaults = createDefaultConfig();
+	const defaults = createAppFallbackConfig();
+	// A section the config lacks starts, once switched on, as it does in a new file.
+	if (!raw.TARGET_CUSTOMIZER) defaults.TARGET_CUSTOMIZER = createDefaultConfig().TARGET_CUSTOMIZER;
+	if (!raw.DOWNLOAD) defaults.DOWNLOAD = createDefaultConfig().DOWNLOAD;
 
 	const state: ConfigFormState = {
 		INITIAL_PHONES: raw.INITIAL_PHONES ?? defaults.INITIAL_PHONES,
@@ -950,6 +856,7 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 		INTERFACE: {
 			PREFERRED_DARK_MODE_THEME:
 				raw.INTERFACE?.PREFERRED_DARK_MODE_THEME ?? defaults.INTERFACE.PREFERRED_DARK_MODE_THEME,
+			PANEL_POSITION: raw.INTERFACE?.PANEL_POSITION ?? defaults.INTERFACE.PANEL_POSITION,
 			ALLOW_REMOVING_PHONE_FROM_SELECTOR:
 				raw.INTERFACE?.ALLOW_REMOVING_PHONE_FROM_SELECTOR ??
 				defaults.INTERFACE.ALLOW_REMOVING_PHONE_FROM_SELECTOR,
@@ -1000,8 +907,8 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 		WATERMARK: (raw.WATERMARK ?? defaults.WATERMARK).map((w: any): WatermarkFormState => ({
 			TYPE: w.TYPE ?? 'TEXT',
 			CONTENT: w.CONTENT ?? '',
-			LOCATION: w.LOCATION ?? 'BOTTOM_RIGHT',
-			SIZE: w.SIZE ?? '14px',
+			LOCATION: w.LOCATION ?? '',
+			SIZE: w.SIZE ?? '',
 			FONT_FAMILY: w.FONT_FAMILY,
 			FONT_WEIGHT: w.FONT_WEIGHT,
 			COLOR: w.COLOR,
@@ -1013,14 +920,13 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 		),
 		SAMPLES: {
 			DEFAULT_COUNT: raw.SAMPLES?.DEFAULT_COUNT ?? defaults.SAMPLES.DEFAULT_COUNT,
-			// `MULTI_SAMPLE` and `HPTF` are the pre-unification sections. They are
-			// read here so importing an older config.js lands on the equivalent
-			// display set rather than silently reverting to the default.
 			DEFAULT_DISPLAY:
 				raw.SAMPLES?.DEFAULT_DISPLAY ?? legacyDisplayModes(raw) ?? defaults.SAMPLES.DEFAULT_DISPLAY,
 			FILL_OPACITY:
 				raw.SAMPLES?.FILL_OPACITY ?? raw.HPTF?.FILL_OPACITY ?? defaults.SAMPLES.FILL_OPACITY
 		},
+		...(raw.MULTI_SAMPLE ? { MULTI_SAMPLE: raw.MULTI_SAMPLE } : {}),
+		...(raw.HPTF ? { HPTF: raw.HPTF } : {}),
 		TRACE_STYLING: {
 			PHONE_TRACE_THICKNESS:
 				raw.TRACE_STYLING?.PHONE_TRACE_THICKNESS ?? defaults.TRACE_STYLING.PHONE_TRACE_THICKNESS,
@@ -1098,7 +1004,8 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 			CONFIG_URL: raw.RANKING?.CONFIG_URL ?? defaults.RANKING.CONFIG_URL,
 			DISPLAY: raw.RANKING?.DISPLAY ?? defaults.RANKING.DISPLAY,
 			MATCH: raw.RANKING?.MATCH ?? defaults.RANKING.MATCH,
-			CACHE_TTL: raw.RANKING?.CACHE_TTL ?? defaults.RANKING.CACHE_TTL
+			CACHE_TTL: raw.RANKING?.CACHE_TTL ?? defaults.RANKING.CACHE_TTL,
+			...(raw.RANKING?.SOURCE ? { SOURCE: raw.RANKING.SOURCE } : {})
 		},
 		DOWNLOAD_ENABLED: !!raw.DOWNLOAD,
 		DOWNLOAD: {
@@ -1136,7 +1043,66 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 		DESCRIPTION: toI18nArrayState<DescriptionItemForm>(raw.DESCRIPTION ?? defaults.DESCRIPTION)
 	};
 
+	const omitted = findOmitted(buildConfig(state), withLegacyKeysMoved(raw)).filter(
+		// The app has no working fallback for an absent `PATH` key, so the export supplies it.
+		({ path }) => path[0] !== 'PATH'
+	);
+	if (omitted.length > 0) state.OMITTED = omitted;
+
 	return state;
+}
+
+/** `raw` with deprecated keys also where the form writes them, so the export keeps their values. */
+function withLegacyKeysMoved(raw: Record<string, any>): Record<string, any> {
+	const moved = { ...raw };
+	if (raw.RANKING_URL) moved.RANKING = { URL: raw.RANKING_URL, ...raw.RANKING };
+	const base = raw.PREFERENCE_BOUND?.BASE_DF_TARGET_FILE;
+	if (base) moved.PREFERENCE_BOUND = { BOUND_LIST: [base], ...raw.PREFERENCE_BOUND };
+	return moved;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** The keys of `config` that `source` lacks, children before their parent. */
+function findOmitted(
+	config: Record<string, unknown>,
+	source: Record<string, unknown> | undefined,
+	parent: string[] = []
+): OmittedSetting[] {
+	return Object.entries(config).flatMap(([key, value]) => {
+		const path = [...parent, key];
+		const present = source !== undefined && key in source;
+		const given = present ? source[key] : undefined;
+		if (!isPlainObject(value)) return present ? [] : [{ path, value: structuredClone(value) }];
+		if (present && !isPlainObject(given)) return [];
+		const children = findOmitted(value, given as Record<string, unknown> | undefined, path);
+		return present ? children : [...children, { path, value: {} }];
+	});
+}
+
+function copyObjects(value: unknown): unknown {
+	if (!isPlainObject(value)) return value;
+	return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, copyObjects(v)]));
+}
+
+/** `config` without the keys that still hold what `findOmitted` recorded for them. */
+function dropOmitted(
+	config: Record<string, unknown>,
+	omitted: OmittedSetting[]
+): Record<string, unknown> {
+	const out = copyObjects(config) as Record<string, unknown>;
+	for (const { path, value } of omitted) {
+		const holder = path
+			.slice(0, -1)
+			.reduce<unknown>((node, key) => (isPlainObject(node) ? node[key] : undefined), out);
+		const key = path[path.length - 1];
+		if (isPlainObject(holder) && JSON.stringify(holder[key]) === JSON.stringify(value)) {
+			delete holder[key];
+		}
+	}
+	return out;
 }
 
 /**
@@ -1240,6 +1206,11 @@ function isOpacity(value: unknown): boolean {
  * Convert ConfigFormState back to a v2 config.js string.
  */
 export function formStateToConfigString(state: ConfigFormState): string {
+	return generateV2ConfigString(dropOmitted(buildConfig(state), state.OMITTED ?? []));
+}
+
+/** The config the form describes, every key of it written out. */
+function buildConfig(state: ConfigFormState): Record<string, unknown> {
 	const config: Record<string, any> = {};
 
 	config.INITIAL_PHONES = state.INITIAL_PHONES;
@@ -1270,9 +1241,16 @@ export function formStateToConfigString(state: ConfigFormState): string {
 
 	config.LANGUAGE = state.LANGUAGE;
 	config.PATH = state.PATH;
-	config.WATERMARK = state.WATERMARK;
+	// Left empty, `LOCATION` and `SIZE` are left out: the app then centres the mark at its own size.
+	config.WATERMARK = state.WATERMARK.map(({ LOCATION, SIZE, ...rest }) => ({
+		...rest,
+		...(LOCATION ? { LOCATION } : {}),
+		...(SIZE ? { SIZE } : {})
+	}));
 	config.TARGET_MANIFEST = fromI18nArrayState(state.TARGET_MANIFEST);
 	config.SAMPLES = state.SAMPLES;
+	if (state.MULTI_SAMPLE) config.MULTI_SAMPLE = state.MULTI_SAMPLE;
+	if (state.HPTF) config.HPTF = state.HPTF;
 	config.TRACE_STYLING = state.TRACE_STYLING;
 	const { ALT: titleAlt, ...titleRest } = state.TOPBAR.TITLE;
 	const altText = (titleAlt ?? '').trim();
@@ -1323,5 +1301,5 @@ export function formStateToConfigString(state: ConfigFormState): string {
 
 	config.DESCRIPTION = fromI18nArrayState(state.DESCRIPTION);
 
-	return generateV2ConfigString(config);
+	return config;
 }

@@ -266,6 +266,97 @@ describe('unknown keys', () => {
 	});
 });
 
+describe('unknown brand keys', () => {
+	const source = JSON.stringify([
+		{
+			name: 'Moondrop',
+			defaultSamples: { count: 5, display: ['avg', 'fill'] },
+			someFutureKey: 'kept',
+			phones: ['Aria 2']
+		}
+	]);
+
+	it('exports a brand-wide defaultSamples and any key the editor does not model', () => {
+		const emitted = JSON.parse(serializePhoneBook(parsePhoneBook(source).state));
+		expect(emitted).toEqual(JSON.parse(source));
+	});
+
+	it('warns about the unmodelled key only', () => {
+		expect(parsePhoneBook(source).warnings).toEqual([
+			'Brand "Moondrop": unknown key "someFutureKey" preserved on export.'
+		]);
+	});
+});
+
+describe('sample display', () => {
+	// An absent `display` takes the brand's or the site's default, which need not be `avg`.
+	const exported = (samples: unknown) => {
+		const source = JSON.stringify([
+			{ name: 'Moondrop', phones: [{ name: 'Chu 2', variants: [{ file: 'A', samples }] }] }
+		]);
+		return JSON.parse(serializePhoneBook(parsePhoneBook(source).state))[0].phones[0].variants[0]
+			.samples;
+	};
+
+	it('keeps an explicit display, `avg` alone and none at all included', () => {
+		expect(exported({ count: 5, display: ['avg'] })).toEqual({ count: 5, display: ['avg'] });
+		expect(exported({ count: 5, display: [] })).toEqual({ count: 5, display: [] });
+		expect(exported({ files: ['A', 'B'], display: ['avg'] })).toEqual({
+			files: ['A', 'B'],
+			display: ['avg']
+		});
+	});
+
+	it('writes no display where none was declared', () => {
+		expect(exported(5)).toBe(5);
+		expect(exported({ files: ['A', 'B'] })).toEqual({ files: ['A', 'B'] });
+		// The site reads a list naming no known mode as undeclared.
+		expect(exported({ count: 5, display: ['average'] })).toBe(5);
+	});
+});
+
+describe('a sample set without a run count', () => {
+	// The site takes the count from the brand's or its own default.
+	const exported = (samples: unknown) => {
+		const source = JSON.stringify([
+			{ name: 'Moondrop', phones: [{ name: 'Chu 2', variants: [{ file: 'A', samples }] }] }
+		]);
+		return JSON.parse(serializePhoneBook(parsePhoneBook(source).state))[0].phones[0].variants[0]
+			.samples;
+	};
+
+	it('keeps its display, description and labels', () => {
+		const set = { labels: ['x', 'y'], display: ['avg', 'curves'], description: 'deep' };
+		expect(exported(set)).toEqual(set);
+		expect(exported({ description: 'deep' })).toEqual({ description: 'deep' });
+	});
+
+	it('drops the labels of a count set to 0 in the editor', () => {
+		const source = JSON.stringify([
+			{
+				name: 'Moondrop',
+				phones: [
+					{
+						name: 'Chu 2',
+						variants: [{ file: 'A', samples: { count: 3, labels: ['x', 'y', 'z'] } }]
+					}
+				]
+			}
+		]);
+		const { state } = parsePhoneBook(source);
+		state[0].phones[0].sampleSet!.variants[0].count = 0;
+		expect(JSON.parse(serializePhoneBook(state))[0].phones[0].variants).toEqual([{ file: 'A' }]);
+	});
+
+	// Unlike an absent count, `0` in the object form turns a default count off.
+	it('keeps a declared count of 0', () => {
+		expect(exported({ count: 0 })).toEqual({ count: 0 });
+		expect(exported({ count: 0, display: ['fill'] })).toEqual({ count: 0, display: ['fill'] });
+		expect(exported(0)).toBeUndefined();
+		expect(exported({})).toBeUndefined();
+	});
+});
+
 describe('brand suffix', () => {
 	it('round-trips when present and is omitted when empty', () => {
 		expectRoundTrip([
@@ -355,8 +446,7 @@ describe('the phone-level file beside variants[]', () => {
 								file: '',
 								count: 3,
 								rows: [blank, { file: 'Pad A', label: '' }, { file: 'Pad B', label: '' }],
-								labels: [],
-								display: ['avg']
+								labels: []
 							}
 						]
 					}

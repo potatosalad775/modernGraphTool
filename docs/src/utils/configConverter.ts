@@ -134,6 +134,7 @@ export function convertV1ToV2(
 ): ConversionResult {
 	const warnings: string[] = [];
 	const v2: Record<string, any> = {};
+	const defaults = createDefaultConfig();
 
 	// Direct copy sections
 	v2.INITIAL_PHONES = v1Config.INITIAL_PHONES ?? [];
@@ -173,11 +174,7 @@ export function convertV1ToV2(
 		ENABLE_I18N: false,
 		ENABLE_SYSTEM_LANG_DETECTION: false
 	};
-	v2.PATH = v1Config.PATH ?? {
-		PHONE_MEASUREMENT: './data/phones',
-		TARGET_MEASUREMENT: './data/target',
-		PHONE_BOOK: './data/phone_book.json'
-	};
+	v2.PATH = v1Config.PATH ?? defaults.PATH;
 
 	// WATERMARK — copy as-is (COLOR and OPACITY are supported in v2)
 	v2.WATERMARK = v1Config.WATERMARK ?? [];
@@ -185,23 +182,11 @@ export function convertV1ToV2(
 	v2.TARGET_MANIFEST = v1Config.TARGET_MANIFEST ?? { default: [], i18n: {} };
 
 	// New v2 sections
-	v2.SAMPLES = { DEFAULT_COUNT: 1, DEFAULT_DISPLAY: ['avg'], FILL_OPACITY: 0.3 };
+	v2.SAMPLES = defaults.SAMPLES;
 
 	v2.TRACE_STYLING = v1Config.TRACE_STYLING ?? {
-		PHONE_TRACE_THICKNESS: 2,
-		TARGET_TRACE_THICKNESS: 1,
-		CURVE_COLOR_PALETTE: [
-			'#0072B2',
-			'#E69F00',
-			'#009E73',
-			'#CC79A7',
-			'#56B4E9',
-			'#D55E00',
-			'#F0E442'
-		],
-		CURVE_COLOR_PALETTE_RANDOMIZE: true,
-		TARGET_TRACE_DASH: [],
-		TARGET_TRACE_COLOR: []
+		...defaults.TRACE_STYLING,
+		CURVE_COLOR_PALETTE_RANDOMIZE: true
 	};
 
 	v2.TOPBAR = v1Config.TOPBAR ?? {
@@ -298,6 +283,7 @@ const LANG_NAMES: Record<string, string> = {
 export function convertCrinGraphToV2(crin: Record<string, any>): ConversionResult {
 	const warnings: string[] = [];
 	const v2: Record<string, any> = {};
+	const defaults = createDefaultConfig();
 
 	// INITIAL_PHONES
 	v2.INITIAL_PHONES = crin.init_phones ?? [];
@@ -321,13 +307,8 @@ export function convertCrinGraphToV2(crin: Record<string, any>): ConversionResul
 		DEFAULT_Y_SCALE: parseYScale(crin.default_y_scale),
 		// No POSITION: left out, the legend sits at its default inset from the corner.
 		LABEL: legendLabelOut({ ...DEFAULT_LABEL, LOCATION: mapLabelPosition(crin.labelsPosition) }),
-		BASELINE_LABEL: {
-			LOCATION: 'TOP_LEFT',
-			POSITION: { LEFT: '0', RIGHT: '0', UP: '0', DOWN: '0' },
-			TEXT_SIZE: '14px',
-			TEXT_WEIGHT: '500'
-		},
-		RIG_DESCRIPTION: 'Measured with IEC 60318-4 (711)'
+		BASELINE_LABEL: defaults.VISUALIZATION.BASELINE_LABEL,
+		RIG_DESCRIPTION: defaults.VISUALIZATION.RIG_DESCRIPTION
 	};
 
 	// INTERFACE
@@ -359,11 +340,7 @@ export function convertCrinGraphToV2(crin: Record<string, any>): ConversionResul
 	};
 
 	// PATH — CrinGraph uses a single DIR; v2 splits phones/targets
-	v2.PATH = {
-		PHONE_MEASUREMENT: './data/phones',
-		TARGET_MEASUREMENT: './data/target',
-		PHONE_BOOK: './data/phone_book.json'
-	};
+	v2.PATH = defaults.PATH;
 	if (crin.DIR && crin.DIR !== 'data/') {
 		warnings.push(
 			`CrinGraph DIR="${crin.DIR}" detected. v2 uses separate phone/target paths. You may need to reorganize your data directory.`
@@ -404,25 +381,10 @@ export function convertCrinGraphToV2(crin: Record<string, any>): ConversionResul
 	};
 
 	// SAMPLES (new v2 feature)
-	v2.SAMPLES = { DEFAULT_COUNT: 1, DEFAULT_DISPLAY: ['avg'], FILL_OPACITY: 0.3 };
+	v2.SAMPLES = defaults.SAMPLES;
 
 	// TRACE_STYLING
-	v2.TRACE_STYLING = {
-		PHONE_TRACE_THICKNESS: 2,
-		TARGET_TRACE_THICKNESS: 1,
-		CURVE_COLOR_PALETTE: [
-			'#0072B2',
-			'#E69F00',
-			'#009E73',
-			'#CC79A7',
-			'#56B4E9',
-			'#D55E00',
-			'#F0E442'
-		],
-		CURVE_COLOR_PALETTE_RANDOMIZE: false,
-		TARGET_TRACE_DASH: [],
-		TARGET_TRACE_COLOR: []
-	};
+	v2.TRACE_STYLING = defaults.TRACE_STYLING;
 
 	// TOPBAR
 	v2.TOPBAR = {

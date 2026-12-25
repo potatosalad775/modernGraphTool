@@ -51,18 +51,3 @@ export interface SponsorProductData {
 	originalPrice: string | null;
 	onSale: boolean;
 }
-
-// ── Config ───────────────────────────────────────────────────────────────────
-
-export interface SquiglinkConfig {
-	ENABLED: boolean;
-	ANALYTICS_MEASUREMENT_IDS: string[];
-	ANALYTICS_SITE: string;
-	LOG_ANALYTICS: boolean;
-	ENABLE_ANALYTICS: boolean;
-	/** Consent Mode's `analytics_storage` until the visitor answers. Absent means `'granted'`. */
-	ANALYTICS_CONSENT?: 'granted' | 'denied';
-	/** @deprecated Use `CROSS_SITE_SEARCH.ENABLED`. Read as a fallback only. */
-	ENABLE_CROSS_SITE_SEARCH: boolean;
-	ENABLE_SPONSOR: boolean;
-}

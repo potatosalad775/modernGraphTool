@@ -5,7 +5,7 @@
 	import { frStore } from '#lib/stores/fr-store.svelte.js';
 	import { preferenceBoundStore } from '#lib/stores/preference-bound-store.svelte.js';
 	import { appStore } from '#lib/stores/app-store.svelte.js';
-	import type { TargetInterfaceConfig, TargetManifestEntry } from '#lib/types/data-types.js';
+	import type { TargetManifestEntry } from '#lib/types/data-types.js';
 	import Accordion from '../atoms/Accordion.svelte';
 	import AccordionItem from '../atoms/AccordionItem.svelte';
 	import Button from '../atoms/Button.svelte';
@@ -20,7 +20,7 @@
 	// Read once at mount: following `isMobile` live would fold the list under the user mid-use
 	// whenever a resize or rotation crossed the breakpoint.
 	const collapseConfig = getConfigValue('INTERFACE.TARGET.COLLAPSE_TARGET_LIST_ON_INITIAL') as
-		TargetInterfaceConfig['COLLAPSE_TARGET_LIST_ON_INITIAL'] | null | undefined;
+		boolean | { DESKTOP?: boolean; MOBILE?: boolean } | null | undefined;
 	const collapseOnInitial =
 		typeof collapseConfig === 'object' && collapseConfig !== null
 			? ((appStore.isMobile ? collapseConfig.MOBILE : collapseConfig.DESKTOP) ?? false)

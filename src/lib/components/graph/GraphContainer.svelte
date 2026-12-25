@@ -400,7 +400,6 @@
 	$effect(() => {
 		const _filters = eqStore.filters;
 		const _isEnabled = eqStore.isEnabled;
-		const _yScale = graphStore.yScale;
 		const sourceUUID = eqStore.sourcePhoneUUID;
 		const eqCurveUUID = eqStore.eqCurveUUID;
 		// Track EQ curve data (post-normalization) for node positioning
@@ -468,7 +467,6 @@
 	// Driven from here, not from the History panel, which unmounts.
 	$effect(() => {
 		if (!graphEngine.isInitialized || !compareOverlay) return;
-		track(graphStore.yScale);
 		const { side, curves, yOffset } = compareGhost();
 		compareOverlay.update({
 			// English on purpose, like the other graph labels.

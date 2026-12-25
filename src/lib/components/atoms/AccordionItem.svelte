@@ -36,7 +36,11 @@
 	<Accordion.Content>
 		{#snippet child({ props, open })}
 			{#if open}
-				<div {...props} transition:fade={{ duration: MOTION_FAST }} {@attach revealOnOpen && reveal}>
+				<div
+					{...props}
+					transition:fade={{ duration: MOTION_FAST }}
+					{@attach revealOnOpen && reveal}
+				>
 					{@render children?.()}
 				</div>
 			{/if}

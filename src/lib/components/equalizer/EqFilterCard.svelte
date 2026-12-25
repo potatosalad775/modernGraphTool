@@ -290,7 +290,9 @@
 
 	function stepInput(input: HTMLInputElement, field: 'freq' | 'gain' | 'q', steps: number) {
 		const fallback = field === 'freq' ? 1000 : field === 'gain' ? 0 : 1;
-		const current = filter[field] ?? fallback;
+		// A number typed but not committed yet is in the box alone.
+		const typed = input.value === shown(field, filter[field]) ? NaN : parseFloat(input.value);
+		const current = Number.isNaN(typed) ? (filter[field] ?? fallback) : typed;
 		const next = clampField(field, steppedValue(field, current, steps));
 		onUpdate({ [field]: next });
 		input.value = shown(field, next);
@@ -573,10 +575,10 @@
 								aria-label={m.equalizer_filter_card_freq_field({ index: bandNumber })}
 								aria-invalid={violation.freq ? 'true' : undefined}
 								aria-describedby={violation.freq ? noteIds.freq : undefined}
-								onchange={(e) => commitNumberInput(e, 'freq')}
-								onkeydown={(e) => handleInputKeydown(e, 'freq')}
 								onfocus={() => handleInputFocus('freq')}
 								onblur={handleInputBlur}
+								onchange={(e) => commitNumberInput(e, 'freq')}
+								onkeydown={(e) => handleInputKeydown(e, 'freq')}
 								class="w-16 text-right"
 							/>
 							<span class="text-2xs text-muted select-none">Hz</span>
@@ -621,10 +623,10 @@
 								aria-label={m.equalizer_filter_card_gain_field({ index: bandNumber })}
 								aria-invalid={violation.gain ? 'true' : undefined}
 								aria-describedby={violation.gain ? noteIds.gain : undefined}
-								onchange={(e) => commitNumberInput(e, 'gain')}
-								onkeydown={(e) => handleInputKeydown(e, 'gain')}
 								onfocus={() => handleInputFocus('gain')}
 								onblur={handleInputBlur}
+								onchange={(e) => commitNumberInput(e, 'gain')}
+								onkeydown={(e) => handleInputKeydown(e, 'gain')}
 								class="w-14 text-right"
 							/>
 							<span class="text-2xs text-muted select-none">dB</span>
@@ -665,10 +667,10 @@
 								aria-label={m.equalizer_filter_card_q_field({ index: bandNumber })}
 								aria-invalid={violation.q ? 'true' : undefined}
 								aria-describedby={violation.q ? noteIds.q : undefined}
-								onchange={(e) => commitNumberInput(e, 'q')}
-								onkeydown={(e) => handleInputKeydown(e, 'q')}
 								onfocus={() => handleInputFocus('q')}
 								onblur={handleInputBlur}
+								onchange={(e) => commitNumberInput(e, 'q')}
+								onkeydown={(e) => handleInputKeydown(e, 'q')}
 								class="w-14 text-right"
 							/>
 						</label>

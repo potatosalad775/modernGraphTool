@@ -280,6 +280,27 @@ describe('EqFilterCard', () => {
 			expect(handlers.onUpdate).toHaveBeenLastCalledWith({ freq: 1000 });
 		});
 
+		it('reverts an arrow-key edit made in the expanded panel', async () => {
+			const { rerender } = await mount(pk({ freq: 1000 }), { expanded: true });
+			const panelFreq = rowInputs()[3];
+			panelFreq.focus();
+			key(panelFreq, { key: 'ArrowUp' });
+			await rerender({ filter: pk({ freq: 1001 }), index: 0, expanded: true, ...handlers });
+
+			key(panelFreq, { key: 'Escape' });
+
+			expect(handlers.onUpdate).toHaveBeenLastCalledWith({ freq: 1000 });
+		});
+
+		it('steps from a typed value that is not committed yet', async () => {
+			await mount(pk({ freq: 1000 }));
+			await page.elementLocator(freqBox()).fill('2000');
+
+			key(freqBox(), { key: 'ArrowUp' });
+
+			expect(handlers.onUpdate).toHaveBeenLastCalledWith({ freq: 2001 });
+		});
+
 		it('discards uncommitted typing on Escape', async () => {
 			await mount(pk({ freq: 1000 }));
 			freqBox().focus();
@@ -355,7 +376,7 @@ describe('EqFilterCard', () => {
 			key(freqBox(), { key: 'ArrowUp' });
 			expect(handlers.onUpdate).toHaveBeenLastCalledWith({ freq: 4000 });
 			key(freqBox(), { key: 'ArrowDown' });
-			expect(handlers.onUpdate).toHaveBeenLastCalledWith({ freq: 250 });
+			expect(handlers.onUpdate).toHaveBeenLastCalledWith({ freq: 1000 });
 		});
 
 		it('offers only the filter types the slot takes', async () => {

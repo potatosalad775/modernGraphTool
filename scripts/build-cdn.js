@@ -70,16 +70,14 @@ try {
 	});
 
 	const cdnIndexSrc = join(root, 'cdn', 'cdn-index.html');
-	if (existsSync(cdnIndexSrc)) {
-		copyFileSync(cdnIndexSrc, join(cdnOutDir, 'cdn-index.html'));
-		console.log('Copied cdn-index.html to dist-cdn/');
+	copyFileSync(cdnIndexSrc, join(cdnOutDir, 'cdn-index.html'));
+	console.log('Copied cdn-index.html to dist-cdn/');
 
-		// The recommended CSP (shipped commented out) is for the page the operator serves, which
-		// in a CDN release is cdn-index.html, not the full build's index.html.
-		writeMetaCsp(join(cdnOutDir, 'cdn-index.html'));
-		writeHtaccessCsp(cdnOutDir, { page: 'cdn-index.html', cdn: true });
-		console.log('Wrote the recommended CSP into cdn-index.html and .htaccess (commented out)');
-	}
+	// The recommended CSP (shipped commented out) is for the page the operator serves, which
+	// in a CDN release is cdn-index.html, not the full build's index.html.
+	writeMetaCsp(join(cdnOutDir, 'cdn-index.html'));
+	writeHtaccessCsp(cdnOutDir, { page: 'cdn-index.html', cdn: true });
+	console.log('Wrote the recommended CSP into cdn-index.html and .htaccess (commented out)');
 
 	console.log(`\n--- CDN Build Complete ---`);
 	console.log(`Output in: dist-cdn/`);

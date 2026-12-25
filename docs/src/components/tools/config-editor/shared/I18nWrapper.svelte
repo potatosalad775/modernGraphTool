@@ -24,14 +24,15 @@
 	let langs = $derived(languageList.map(([code]) => code).filter((c) => c !== 'en'));
 
 	/*
-	 * The renderer mutates the list it is given, so a language's slot has to
-	 * exist before its edits can land. It cannot be created while rendering:
-	 * writing state from a template expression is a `state_unsafe_mutation`
-	 * error. Nor only on the tab change: Start Fresh and an import replace
-	 * `value` while the tab stays selected.
+	 * The renderer mutates the list it is given. A language without a list gets
+	 * this draft, which becomes its list on the first entry: an empty list in the
+	 * config is not the same as none, as the app then shows that language nothing.
 	 */
+	let draft = $state<T[]>([]);
 	$effect.pre(() => {
-		if (value.useI18n && langs.includes(currentLang)) value.i18n[currentLang] ??= [];
+		if (draft.length === 0) return;
+		value.i18n[currentLang] = draft;
+		draft = [];
 	});
 </script>
 
@@ -54,7 +55,7 @@
 			</Tabs.Content>
 			{#each langs as code (code)}
 				<Tabs.Content class="ceTabContent" value={code}>
-					{@render renderItems(value.i18n[code] ?? [], code)}
+					{@render renderItems(value.i18n[code] ?? draft, code)}
 				</Tabs.Content>
 			{/each}
 		</Tabs.Root>

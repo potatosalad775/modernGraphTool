@@ -64,7 +64,7 @@ describe('the config store is transparent to the converters', () => {
 	});
 
 	it('carries per-locale i18n items through to the emitted config', () => {
-		// I18nWrapper creates `i18n[lang]` on the tab click and the section then
+		// I18nWrapper creates `i18n[lang]` on the first entry and the section then
 		// mutates that array in place. Both halves have to survive the emit, or a
 		// translated Description silently ships as English only.
 		const c = configEditor.config;

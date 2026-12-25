@@ -794,12 +794,6 @@ class AudioPlayerService {
 		// click, so the AudioContext still starts from a user gesture.
 		if (volumeWarning.ask(() => this.play())) return;
 		this.#installFilterEffectRoot();
-		// The effects above flush asynchronously, so a band drawn before the very
-		// first play has not reached the tone/sweep fields yet — and the oscillator
-		// below reads them synchronously. Applying them here means the first cycle
-		// starts on the band rather than a cycle late.
-		this.#clampToneToRange();
-		this.#syncSweepToRange();
 
 		const ctx = this.#getAudioContext();
 		// `interrupted` is WebKit's, outside the standard AudioContextState union.

@@ -805,20 +805,6 @@ describe('AudioPlayerService', () => {
 			expect(audioPlayerService.sweepToHz).toBe(80);
 		});
 
-		it('starts the first sweep cycle on a band drawn before playback began', () => {
-			// The clamp effects flush asynchronously, but play() reads the endpoints
-			// synchronously — without an explicit sync the first cycle ran on the old
-			// range and only the second one picked the band up.
-			audioPlayerService.setAudioSource('sweep');
-			audioRangeStore.isFrequencySelectionMode = true;
-			audioRangeStore.setRange(400, 900);
-
-			audioPlayerService.play();
-			expect(audioPlayerService.sweepFromHz).toBe(400);
-			expect(audioPlayerService.sweepToHz).toBe(900);
-			settle();
-		});
-
 		it('keeps clamped values when the band is released — clamps are sticky', () => {
 			audioPlayerService.setAudioSource('tone');
 			audioRangeStore.isFrequencySelectionMode = true;

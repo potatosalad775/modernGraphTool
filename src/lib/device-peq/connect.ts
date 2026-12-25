@@ -276,26 +276,17 @@ export async function connectHid(): Promise<ConnectResult> {
 	const entries = await indexEntries();
 	const transport = await requestHidDevice({ entries });
 	if (!transport) return { kind: 'cancelled' };
-	const identity = identityOf(transport);
-	const usb = identity.usb;
 	return identify({
 		kind: 'hid',
-		identity,
-		fallbackName: usb?.productName?.trim() || 'USB device',
-		vendorId: usb ? parseInt(usb.vendorId, 16) : null,
+		identity: identityOf(transport),
+		fallbackName: transport.productName.trim() || 'USB device',
+		vendorId: transport.vendorId,
 		open: async () => transport,
 		close: () => transport.close().catch(noop),
 		pickFrom: [],
 		reopen: (r) => {
-			if (!usb?.productId || usb.productName === undefined) return undefined;
-			return reopenHid(
-				{
-					vendorId: parseInt(usb.vendorId, 16),
-					productId: parseInt(usb.productId, 16),
-					productName: usb.productName
-				},
-				r
-			);
+			const { vendorId, productId, productName } = transport;
+			return reopenHid({ vendorId, productId, productName }, r);
 		}
 	});
 }

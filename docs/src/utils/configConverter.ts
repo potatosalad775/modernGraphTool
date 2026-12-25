@@ -1072,7 +1072,7 @@ function findOmitted(
 		const path = [...parent, key];
 		const present = source !== undefined && key in source;
 		const given = present ? source[key] : undefined;
-		if (!isPlainObject(value)) return present ? [] : [{ path, value }];
+		if (!isPlainObject(value)) return present ? [] : [{ path, value: structuredClone(value) }];
 		if (present && !isPlainObject(given)) return [];
 		const children = findOmitted(value, given as Record<string, unknown> | undefined, path);
 		return present ? children : [...children, { path, value: {} }];

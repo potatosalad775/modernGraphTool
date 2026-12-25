@@ -694,8 +694,10 @@ describe('keys the imported config does not set', () => {
 	it('are written once the operator changes them', () => {
 		const state = configToFormState({});
 		state.INTERFACE.PANEL_POSITION = 'right';
+		state.INITIAL_PHONES.push('Aria 2');
 		state.TARGET_CUSTOMIZER_ENABLED = true;
 		const out = parseV2Config(formStateToConfigString(state));
+		expect(out.INITIAL_PHONES).toEqual(['Aria 2']);
 		expect(out.INTERFACE).toEqual({ PANEL_POSITION: 'right' });
 		expect(out.TARGET_CUSTOMIZER.FILTERS.length).toBeGreaterThan(0);
 	});

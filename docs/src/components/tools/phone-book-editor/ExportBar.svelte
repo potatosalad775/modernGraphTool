@@ -12,7 +12,7 @@
 	const handleDownload = () => downloadText(output, 'application/json', 'phone_book.json');
 
 	async function handleCopy() {
-		await copyText(output);
+		if (!(await copyText(output))) return;
 		copied = true;
 		setTimeout(() => (copied = false), 2000);
 	}

@@ -11,16 +11,18 @@ export function downloadText(text: string, type: string, name: string): void {
 	URL.revokeObjectURL(url);
 }
 
-/** Copies `text`, through a temporary textarea where the Clipboard API fails. */
-export async function copyText(text: string): Promise<void> {
+/** Copies `text`, through a temporary textarea where the Clipboard API fails. False if neither did. */
+export async function copyText(text: string): Promise<boolean> {
 	try {
 		await navigator.clipboard.writeText(text);
+		return true;
 	} catch {
 		const textarea = document.createElement('textarea');
 		textarea.value = text;
 		document.body.appendChild(textarea);
 		textarea.select();
-		document.execCommand('copy');
+		const ok = document.execCommand('copy');
 		document.body.removeChild(textarea);
+		return ok;
 	}
 }

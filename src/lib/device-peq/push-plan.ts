@@ -58,7 +58,7 @@ export interface PushPlan {
 	/** Something can't be met at all (a cross-band rule); the result breaks it. */
 	infeasible: boolean;
 	/**
-	 * Device bands nothing on screen fills: `complete` writes them flat, from `hints` if given. The
+	 * Device bands nothing on screen fills: `complete` writes them flat, from `layout` if given. The
 	 * most of either ear, where they are written apart.
 	 */
 	emptySlots: number;
@@ -115,10 +115,8 @@ export function planPush(
 	preamp: number,
 	profile: Profile,
 	capabilities: Capabilities,
-	hints?: readonly (Filter | null)[] | Layout
+	layout?: Layout
 ): PushPlan {
-	const layout: Layout | undefined =
-		hints && 'filters' in hints ? hints : hints && { filters: hints };
 	const apart = drivesChannelsApart(profile, capabilities);
 	const shared = filters.flatMap((filter, index) =>
 		filter.channel == null ? [{ filter, index }] : []

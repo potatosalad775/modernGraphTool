@@ -414,6 +414,14 @@ describe('MetadataParser', () => {
 			);
 		});
 	});
+		it('does not stop at a target whose name ends the one asked for', () => {
+			MetadataParser.targetMetadata = [{ type: 'Neutral', files: ['DF', 'ISO 11904-2 DF'] }];
+			expect(MetadataParser.searchTargetInfoWithFullName('ISO 11904-2 DF').identifier).toBe(
+				'ISO 11904-2 DF Target'
+			);
+			expect(() => MetadataParser.searchTargetInfoWithFullName('Brand Phone DF')).toThrow();
+		});
+
 
 	// ── getFRMetadata ─────────────────────────────────────────────────────
 

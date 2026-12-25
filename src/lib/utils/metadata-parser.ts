@@ -156,7 +156,7 @@ const MetadataParser = {
 		for (const obj of this.targetMetadata) {
 			for (const file of obj.files) {
 				const normalizedFile = file.includes(' Target') ? file : `${file} Target`;
-				if (normalizedInput.includes(normalizedFile)) {
+				if (normalizedInput === normalizedFile) {
 					return {
 						identifier: normalizedFile,
 						files: [{ files: `${normalizedFile}.txt` }]

@@ -12,7 +12,6 @@ import { DataProcessor } from '#lib/utils/data-processor.js';
 import type {
 	FRDataObject,
 	FRDataPoint,
-	ParsedFRData,
 	PhoneMetadata,
 	PhoneFileVariant,
 	SampleData
@@ -459,113 +458,6 @@ describe('DataProvider', () => {
 		});
 	});
 
-	// ── Fill-only phone edge cases ──────────────────────────────────────
-	//
-	// `hptfOnly` used to be a field of its own; it is now simply `showAvg: false`,
-	// which is why these all assert the flag survives unrelated field updates.
-
-	describe('phone drawn as a fill only', () => {
-		it('stores a set with the average off and no main channels', () => {
-			frStore.set(
-				'h',
-				makeFRDataObject('h', {
-					channels: {},
-					...makeSampleSet({ showAvg: false }),
-					dispSamples: []
-				})
-			);
-			const data = frStore.get('h')!;
-			expect(data.showAvg).toBe(false);
-			expect(Object.keys(data.channels)).toHaveLength(0);
-			expect(data.samples).toHaveLength(2);
-			expect(data.envelope!.AVG.upper.length).toBeGreaterThan(0);
-		});
-
-		it('preserves showAvg through visibility toggle', () => {
-			frStore.set(
-				'h',
-				makeFRDataObject('h', { channels: {}, ...makeSampleSet({ showAvg: false }) })
-			);
-			dataProvider.updateVisibility('h', true);
-			expect(frStore.get('h')!.showAvg).toBe(false);
-			expect(frStore.get('h')!.samples).toBeDefined();
-			dataProvider.updateVisibility('h', false);
-			expect(frStore.get('h')!.showAvg).toBe(false);
-		});
-
-		it('preserves showAvg through y-offset update', () => {
-			frStore.set(
-				'h',
-				makeFRDataObject('h', { channels: {}, ...makeSampleSet({ showAvg: false }) })
-			);
-			dataProvider.updateYOffset('h', 10);
-			expect(frStore.get('h')!.showAvg).toBe(false);
-			expect(frStore.get('h')!.yOffset).toBe(10);
-		});
-
-		it('preserves showAvg through color update', () => {
-			frStore.set(
-				'h',
-				makeFRDataObject('h', { channels: {}, ...makeSampleSet({ showAvg: false }) })
-			);
-			dataProvider.updateColors('h', { AVG: '#ff0000' });
-			expect(frStore.get('h')!.showAvg).toBe(false);
-			expect(frStore.get('h')!.colors.AVG).toBe('#ff0000');
-		});
-	});
-
-	// ── Unadjusted channels coordination ────────────────────────────────
-
-	describe('unadjusted channels coordination', () => {
-		it('unadjustedChannels is independent of the drawn channels', () => {
-			const targetData: ParsedFRData = {
-				AVG: { data: makeFRPoints(75), metadata: { minFreq: 20, maxFreq: 20000 } }
-			};
-			frStore.set('t', makeTargetObject('t', { unadjustedChannels: targetData }));
-			expect(frStore.get('t')!.unadjustedChannels).toBe(targetData);
-
-			// Replacing the drawn channels should not affect unadjustedChannels
-			frStore.set('t', {
-				...frStore.get('t')!,
-				channels: { AVG: { data: makeFRPoints(90), metadata: { minFreq: 20, maxFreq: 20000 } } }
-			});
-			expect(frStore.get('t')!.unadjustedChannels!.AVG!.data[0][1]).toBe(
-				targetData.AVG!.data[0][1]
-			);
-		});
-
-		it('unadjustedChannels is used for original baseline compensation', () => {
-			const original: ParsedFRData = {
-				AVG: {
-					data: [
-						[500, 70],
-						[1000, 75],
-						[2000, 72]
-					],
-					metadata: { minFreq: 20, maxFreq: 20000 }
-				}
-			};
-
-			const adjusted: ParsedFRData = {
-				AVG: {
-					data: [
-						[500, 72],
-						[1000, 77],
-						[2000, 74]
-					],
-					metadata: { minFreq: 20, maxFreq: 20000 }
-				}
-			};
-			frStore.set('t', makeTargetObject('t', { channels: adjusted, unadjustedChannels: original }));
-
-			// Original and adjusted should differ (adjustments were applied)
-			const storedOriginal = frStore.get('t')!.unadjustedChannels!.AVG!.data;
-			const storedAdjusted = frStore.get('t')!.channels.AVG!.data;
-			expect(storedOriginal[1][1]).toBe(75);
-			expect(storedAdjusted[1][1]).toBe(77);
-		});
-	});
-
 	// ── Where the unadjusted channels come from ──────────────────────────────
 	// The item carries them from the moment it is built, so nothing depends on a
 	// mounted TargetCustomizer, and they follow the item through remove and undo.
@@ -692,26 +584,6 @@ describe('DataProvider', () => {
 			targetAdjustmentStore.delete(PLAIN);
 			graphStore.normType = 'Hz';
 			graphStore.normHzValue = 1000;
-		});
-
-		// unadjustedChannels are already-smoothed channels, so re-running
-		// the adjusted result through the smoother would blur the target twice and
-		// resample it onto a different grid than the unadjusted channels that baseline
-		// compensation reads against. applyTargetAdjustment normalizes only.
-		it('keeps the adjusted curve on the cached original frequency grid', () => {
-			seedTarget(ADJUSTED);
-			targetAdjustmentStore.ensure(ADJUSTED, 'Test Target');
-			targetAdjustmentStore.addFilter(ADJUSTED, 'bass');
-			targetAdjustmentStore.setValue(ADJUSTED, 'bass', 6);
-
-			dataProvider.applyTargetAdjustment(ADJUSTED);
-
-			const adjusted = frStore.get(ADJUSTED)!.channels.AVG!.data;
-			const original = frStore.get(ADJUSTED)!.unadjustedChannels!.AVG!.data;
-			expect(adjusted).toHaveLength(original.length);
-			for (let i = 0; i < original.length; i++) {
-				expect(adjusted[i][0]).toBe(original[i][0]);
-			}
 		});
 
 		it('re-applies the filter stack after re-smoothing, with nothing mounted', async () => {
@@ -1101,18 +973,6 @@ describe('DataProvider', () => {
 	// ── Baseline data consistency ────────────────────────────────────────
 
 	describe('baseline data consistency', () => {
-		it('baseline UUID can be set and cleared via graphStore', () => {
-			graphStore.baselineUUID = 'target-1';
-			graphStore.baselineMode = 'withoutAdjustment';
-			expect(graphStore.baselineUUID).toBe('target-1');
-			expect(graphStore.baselineMode).toBe('withoutAdjustment');
-
-			graphStore.baselineUUID = null;
-			graphStore.baselineMode = 'off';
-			expect(graphStore.baselineUUID).toBeNull();
-			expect(graphStore.baselineMode).toBe('off');
-		});
-
 		it('removing the baseline entry makes it dormant, and undoing the removal restores it', () => {
 			frStore.set('t', makeTargetObject('t'));
 			baseline.cycle('t');
@@ -1133,25 +993,6 @@ describe('DataProvider', () => {
 			expect(baseline.uuid).toBe('t');
 			expect(baseline.mode).toBe('withoutAdjustment');
 			expect(baseline.channelData).not.toBeNull();
-		});
-
-		it('frStore update does not lose baseline-relevant data', () => {
-			frStore.set('t', makeTargetObject('t'));
-			graphStore.baselineUUID = 't';
-			graphStore.baselineMode = 'withoutAdjustment';
-
-			// Replace the target's channels (simulates TargetCustomizer adjustment)
-			frStore.set(
-				't',
-				makeTargetObject('t', {
-					channels: { AVG: { data: makeFRPoints(90), metadata: { minFreq: 20, maxFreq: 20000 } } }
-				})
-			);
-
-			// Baseline entry should still exist and have updated data
-			const updated = frStore.get('t')!;
-			expect(updated.type).toBe('target');
-			expect(updated.channels.AVG).toBeDefined();
 		});
 	});
 

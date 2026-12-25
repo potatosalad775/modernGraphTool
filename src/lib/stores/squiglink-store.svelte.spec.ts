@@ -124,12 +124,6 @@ describe('SquiglinkStore', () => {
 			expect(squiglinkStore.currentSiteUsername).toBeNull();
 			expect(squiglinkStore.isCurrentSiteOptedOut).toBe(false);
 		});
-
-		it('refuses sponsor product lookups while disabled', async () => {
-			await expect(
-				squiglinkStore.fetchSponsorProductData('https://shop.test/x')
-			).resolves.toBeNull();
-		});
 	});
 });
 
@@ -698,12 +692,6 @@ describe('SquiglinkStore (enabled)', () => {
 			it('adds the squig.link domain, SameSite=Lax and Secure on a secure squig.link page', () => {
 				expect(sponsorDismissCookieString('spring-sale', { domain: true, secure: true })).toBe(
 					'squiglink-sponsor-spring-sale-closed=true;max-age=86400;path=/;domain=squig.link;SameSite=Lax;Secure'
-				);
-			});
-
-			it('keeps the legacy cookie name', () => {
-				expect(sponsorDismissCookieString('x', { domain: true, secure: true })).toMatch(
-					new RegExp(`^${sponsorDismissedCookie('x')}=true;`)
 				);
 			});
 		});

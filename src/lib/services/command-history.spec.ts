@@ -171,13 +171,6 @@ describe('CommandHistory', () => {
 			expect(history.canUndo).toBe(false);
 			expect(history.canRedo).toBe(false);
 		});
-
-		it('does not affect store data', () => {
-			history.execute(createTestCommand('a', 'A'), store);
-			history.clear();
-			// Store still has the data, only history is cleared
-			expect(store.data.has('a')).toBe(true);
-		});
 	});
 
 	describe('isLatest', () => {

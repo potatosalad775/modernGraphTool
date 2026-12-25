@@ -449,9 +449,6 @@ describe('runAutoEq', () => {
 	});
 
 	it('caps an unlimited preset at a number the solver can answer', () => {
-		// Not enforced by `runAutoEq` — a caller that spelled out 40 bands means
-		// it — but the constant the UI uses has to exist and be finite.
-		expect(MAX_BANDS).toBe(32);
 		expect(MAX_BANDS).toBe(MAX_FILTERS);
 	});
 

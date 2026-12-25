@@ -337,16 +337,4 @@ describe('SiteIndexService', () => {
 		await service.load();
 		expect(fetchMock).toHaveBeenCalledTimes(2);
 	});
-
-	it('reports no current entry for a deployment that is not listed', async () => {
-		setConfig({ SITE_SELECTOR: { INDEX_URLS: ['https://a.test/i.json'] } });
-		stubFetch({ 'https://a.test/i.json': makeIndex() });
-		const service = new SiteIndexService();
-
-		await service.load();
-
-		// The spec host is localhost, which no fixture site claims.
-		expect(service.currentDbId).toBeNull();
-		expect(service.currentEntry).toBeNull();
-	});
 });

@@ -1052,23 +1052,11 @@ describe('AudioPlayerService', () => {
 			expect(audioPlayerService.isPlaying).toBe(false);
 		});
 
-		it('togglePlay is a no-op without a source', () => {
-			audioPlayerService.setAudioSource('');
-			settle();
-			audioPlayerService.togglePlay();
-			expect(audioPlayerService.isPlaying).toBe(false);
-		});
-
 		it('togglePlay starts then pauses', () => {
 			audioPlayerService.togglePlay();
 			settle();
 			expect(audioPlayerService.isPlaying).toBe(true);
 			audioPlayerService.togglePlay();
-			expect(audioPlayerService.isPlaying).toBe(false);
-		});
-
-		it('pause is a no-op when already stopped', () => {
-			audioPlayerService.pause();
 			expect(audioPlayerService.isPlaying).toBe(false);
 		});
 

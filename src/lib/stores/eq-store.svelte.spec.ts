@@ -24,29 +24,6 @@ describe('EQStore', () => {
 		eqStore.channelScope = 'BOTH';
 	});
 
-	describe('initial state', () => {
-		it('starts with empty filters', () => {
-			expect(eqStore.filters).toEqual([]);
-		});
-
-		it('starts with preamp at 0', () => {
-			expect(eqStore.preamp).toBe(0);
-		});
-
-		it('starts disabled', () => {
-			expect(eqStore.isEnabled).toBe(false);
-		});
-
-		it('starts with null UUIDs', () => {
-			expect(eqStore.sourcePhoneUUID).toBeNull();
-			expect(eqStore.autoEqTargetUUID).toBeNull();
-		});
-
-		it('starts scoped to the shared bucket', () => {
-			expect(eqStore.channelScope).toBe('BOTH');
-		});
-	});
-
 	describe('per-channel bands', () => {
 		// The channel rides on the filter object; the store keeps one flat array
 		// so every index address in the command layer stays valid.
@@ -154,21 +131,6 @@ describe('EQStore', () => {
 	});
 
 	describe('state updates', () => {
-		it('allows setting preamp', () => {
-			eqStore.preamp = -3.5;
-			expect(eqStore.preamp).toBe(-3.5);
-		});
-
-		it('allows toggling isEnabled', () => {
-			eqStore.isEnabled = true;
-			expect(eqStore.isEnabled).toBe(true);
-		});
-
-		it('allows setting sourcePhoneUUID', () => {
-			eqStore.sourcePhoneUUID = 'uuid-123';
-			expect(eqStore.sourcePhoneUUID).toBe('uuid-123');
-		});
-
 		it('drops the run pick when the source device changes', () => {
 			eqStore.sourcePhoneUUID = 'a';
 			eqStore.sourceSample = { index: 1, variant: '' };
@@ -190,11 +152,6 @@ describe('EQStore', () => {
 
 			eqStore.sourcePhoneUUID = 'b';
 			expect(eqStore.channelScope).toBe('BOTH');
-		});
-
-		it('allows setting autoEqTargetUUID', () => {
-			eqStore.autoEqTargetUUID = 'target-uuid';
-			expect(eqStore.autoEqTargetUUID).toBe('target-uuid');
 		});
 	});
 

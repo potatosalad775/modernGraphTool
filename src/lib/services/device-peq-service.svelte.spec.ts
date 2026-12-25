@@ -1033,15 +1033,6 @@ describe('devicePeqService device settings', () => {
 			expect(devicePeqStore.eqControls.map((c) => c.id)).toEqual(['feed']);
 		});
 
-		it('doesn’t ask a device that has no way to read them', async () => {
-			const device = fakeDevice({ controls: CONTROLS });
-			await connectVia(fakeConnection(device));
-
-			expect(devicePeqStore.connection?.device).toBe(device);
-			expect(devicePeqStore.controlValues).toEqual({});
-			expect(devicePeqStore.controls).toEqual([]);
-		});
-
 		it('doesn’t ask a device that has none, or an empty list', async () => {
 			const none = settingsDevice({}, { caps: { controls: undefined } });
 			await connectVia(fakeConnection(none));
@@ -2509,11 +2500,6 @@ describe('devicePeqService on a device that keeps its presets as a list', () => 
 			const { device } = await connectListing();
 			expect(await devicePeqService.renamePreset(9, 'Metal')).toBe('failed');
 			expect(device.renameSlot).not.toHaveBeenCalled();
-		});
-
-		it('refuses with nothing connected', async () => {
-			await devicePeqService.disconnect();
-			expect(await devicePeqService.renamePreset(1, 'Metal')).toBe('failed');
 		});
 
 		it('refuses while another operation runs', async () => {

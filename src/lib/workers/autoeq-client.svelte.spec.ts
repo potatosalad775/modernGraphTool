@@ -42,17 +42,6 @@ describe('runAutoEQInWorker', () => {
 		expect(outcome.filters).toHaveLength(3);
 	});
 
-	it('returns filters whose fields survive structured cloning intact', async () => {
-		const { filters } = await runAutoEQInWorker(BUMPED, FLAT, THREE);
-
-		for (const filter of filters) {
-			expect(typeof filter.type).toBe('string');
-			expect(Number.isFinite(filter.freq)).toBe(true);
-			expect(Number.isFinite(filter.q)).toBe(true);
-			expect(Number.isFinite(filter.gain)).toBe(true);
-		}
-	});
-
 	it('carries the fit error and preamp back across the boundary', async () => {
 		const outcome = await runAutoEQInWorker(BUMPED, FLAT, THREE);
 

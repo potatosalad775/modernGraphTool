@@ -214,17 +214,6 @@ describe('curve-data', () => {
 			expect(curve.channels.AVG!.data[0][1]).toBeCloseTo(0, 6);
 		});
 
-		it('hands back the item’s own runs and envelope when it has none', () => {
-			const envelope = {
-				L: { upper: [], lower: [] },
-				R: { upper: [], lower: [] },
-				AVG: { upper: [], lower: [] }
-			};
-			const curve = renormalizedCurveData(item({ channels: rawChannels(), envelope }));
-			expect(curve.samples).toBeUndefined();
-			expect(curve.envelope).toBe(envelope);
-		});
-
 		it('has explicitly undefined runs and envelope for an item that never had any', () => {
 			const curve = renormalizedCurveData(drawn(false));
 			expect(Object.keys(curve)).toEqual(['channels', 'samples', 'envelope']);

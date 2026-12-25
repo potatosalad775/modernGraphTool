@@ -114,8 +114,7 @@ export type SampleShape =
 			y: number;
 			color: string;
 			width: number;
-			/** `stroke-dasharray`; null draws solid. */
-			dash: string | null;
+			dash: string;
 			opacity: number;
 	  }
 	| {

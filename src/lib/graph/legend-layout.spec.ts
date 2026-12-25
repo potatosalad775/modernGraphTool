@@ -1,12 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { hsl } from 'd3';
-import type {
-	LegendGroup,
-	LegendPill,
-	LegendRow,
-	LineSample,
-	RowSample
-} from './curve-label-rows.js';
+import type { LegendGroup, LegendPill, LegendRow, LineSample } from './curve-label-rows.js';
 import {
 	dashScale,
 	estimatedLines,
@@ -63,11 +57,10 @@ const line = (color = '#8c8c8c', dash = '1 0', opacity = 1): LineSample => ({
 function row(name: string, extra: Partial<LegendRow> = {}): LegendRow {
 	return {
 		key: name,
-		sample: line() as RowSample,
+		sample: line(),
 		name,
 		variant: null,
 		suffix: null,
-		subtext: null,
 		child: false,
 		value: null,
 		...extra

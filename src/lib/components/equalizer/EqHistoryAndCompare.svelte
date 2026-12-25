@@ -15,7 +15,6 @@
 	import {
 		bandSummary,
 		eqHistoryStore,
-		snapshotMatches,
 		type EqSnapshot
 	} from '#lib/stores/eq-history-store.svelte.js';
 	import {
@@ -31,7 +30,7 @@
 	import { fitsProfile } from '#lib/utils/eq-constraint.js';
 	import { hasPerChannelFilters } from '#lib/utils/eq-channel.js';
 	import { isImeComposing } from '#lib/utils/ime.js';
-	import type { EqState } from '#lib/utils/eq-snapshot.js';
+	import { snapshotMatches, type EqState } from '#lib/utils/eq-snapshot.js';
 	import { eqCommands } from '#lib/services/eq-commands.js';
 	import { eqCurve } from '#lib/services/eq-curve.svelte.js';
 	import * as m from '#lib/paraglide/messages.js';

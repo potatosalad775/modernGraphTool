@@ -110,9 +110,7 @@ class AudioPlayerService {
 	#audioContext: AudioContext | null = null;
 	#gainNode: GainNode | null = null;
 	#analyserNode: AnalyserNode | null = null;
-	// Static gain stage between source and filter chain. Carries the
-	// K-weighted bypass-match trim when EQ is toggled off so the bypass path
-	// matches the EQ-on path's perceived loudness. Stays at unity when EQ is on.
+	// The gain stage between source and filter chain that carries the two loudness trims below.
 	#bypassMatchNode: GainNode | null = null;
 	/**
 	 * The match stage's gain is `#pathTrimLinear × #abTrimLinear`: the bypass
@@ -127,9 +125,7 @@ class AudioPlayerService {
 	#sourceNode: AudioBufferSourceNode | null = null;
 	#oscillatorNode: OscillatorNode | null = null;
 	#filterNodes: AudioNode[] = [];
-	// Listening-range bandpass pair plus its makeup-gain stage, kept addressable so
-	// a range drag retunes them in place instead of rebuilding the whole chain per
-	// pointer event.
+	// Range bandpass pair and makeup gain, kept so a range drag can retune them in place.
 	#rangeHighpass: BiquadFilterNode | null = null;
 	#rangeLowpass: BiquadFilterNode | null = null;
 	#rangeMakeup: GainNode | null = null;
@@ -165,15 +161,6 @@ class AudioPlayerService {
 	});
 
 	// --- Reactive view-bound state ---
-	// `isPlaying` lives in `audioPlaybackStore`, the single source of truth, so the boot bundle
-	// can read it without importing this engine. These private accessors keep every `#isPlaying`
-	// read and write below working unchanged.
-	get #isPlaying(): boolean {
-		return audioPlaybackStore.isPlaying;
-	}
-	set #isPlaying(value: boolean) {
-		audioPlaybackStore.isPlaying = value;
-	}
 	#audioSource = $state<AudioSource>('');
 	#filtersEnabled = $state(true);
 	#volume = $state(0.1);
@@ -206,8 +193,10 @@ class AudioPlayerService {
 	#sweepCurrentHz = $state(20);
 
 	// --- Public reactive getters ---
+	// `isPlaying` lives in `audioPlaybackStore`, the single source of truth, so the boot bundle
+	// can read it without importing this engine.
 	get isPlaying(): boolean {
-		return this.#isPlaying;
+		return audioPlaybackStore.isPlaying;
 	}
 	get audioSource(): AudioSource {
 		return this.#audioSource;
@@ -293,7 +282,7 @@ class AudioPlayerService {
 
 	// --- Setters / commands ---
 	setAudioSource(src: AudioSource): void {
-		if (this.#isPlaying) this.stop();
+		if (this.isPlaying) this.stop();
 		this.#audioSource = src;
 		this.#syncMediaPosition();
 	}
@@ -334,7 +323,7 @@ class AudioPlayerService {
 			// iOS interrupts the context for a call or Siri and does not resume it on its own.
 			// Pause rather than keep claiming to play into a dead context.
 			ctx.onstatechange = () => {
-				if (ctx.state !== 'running' && this.#isPlaying) this.pause();
+				if (ctx.state !== 'running' && this.isPlaying) this.pause();
 			};
 			this.#audioContext = ctx;
 		}
@@ -350,15 +339,8 @@ class AudioPlayerService {
 	}
 
 	/**
-	 * Effective EQ state for the audio chain.
-	 *
-	 * The UI exposes three ways to bypass EQ and they must all reach the audio,
-	 * not just the on-screen curve: the "EQ Effect" switch in this player
-	 * (`#filtersEnabled`), the master "Equalizer" toggle, and the `\`
-	 * momentary-bypass key — the latter two both write `eqStore.isEnabled`.
-	 * Routing them through one predicate means every bypass affordance also
-	 * gets the K-weighted bypass-match trim, so A/B stays level-matched
-	 * whichever control the user reaches for.
+	 * Both ways to bypass the EQ are this player's "EQ Effect" switch and `eqStore.isEnabled`, which
+	 * the master toggle and the `\` key write. One predicate, so each gets the bypass-match trim.
 	 */
 	get #eqActive(): boolean {
 		return eqStore.isEnabled && this.#filtersEnabled;
@@ -409,7 +391,6 @@ class AudioPlayerService {
 
 	/** Bypass path: the match stage feeds the output through whatever range filters are in. */
 	#wireBypass(match: GainNode, chainTail: AudioNode): void {
-		// A range-mode bandpass may still sit downstream even with EQ off.
 		if (this.#filterNodes.length === 0) {
 			match.connect(chainTail);
 		} else {
@@ -435,8 +416,6 @@ class AudioPlayerService {
 		this.#rangeLowpass = null;
 		this.#rangeMakeup = null;
 
-		// A gain-0 band must stay in: dropping it here used to make `filters.length` 0 and
-		// silently strip the preamp along with it.
 		const filters = eqStore.filters.filter(isPlayableBand);
 		// A preamp with no filters is still something to apply — same rule the on-screen
 		// EQ curve uses — and the bypass path has to match its level.
@@ -444,9 +423,6 @@ class AudioPlayerService {
 		const hasEqToApply = filters.length > 0 || preampDb !== 0;
 		const chainTail = this.#analyserNode ?? this.#gainNode;
 
-		// Listening-range bandpass — when frequency-selection mode is on, prepend
-		// HPF + LPF biquads to the chain so playback is gated to [fromHz, toHz],
-		// followed by a makeup stage that puts the band's center back at unity.
 		if (audioRangeStore.isFrequencySelectionMode && this.#rangeGatingApplies) {
 			this.#addRangeFilters(ctx);
 		}
@@ -456,9 +432,6 @@ class AudioPlayerService {
 		// device applies the bands and its own preamp.
 		const onDevice = devicePeqStore.playsEq;
 		if (onDevice || !this.#eqActive || !hasEqToApply) {
-			// Bypass path. When EQ is toggled off but there is something to bypass,
-			// apply the K-weighted bypass-match trim so listening A/B doesn't
-			// change level.
 			this.#pathTrimLinear =
 				hasEqToApply && !onDevice ? computeBypassMatchLinear(eqStore.filters, preampDb) : 1;
 			this.#rampGain(match.gain, this.#pathTrimLinear * this.#abTrimLinear);
@@ -467,12 +440,9 @@ class AudioPlayerService {
 			return;
 		}
 
-		// EQ path — the EQ chain produces the eq-on level; the match stage is unity
-		// unless a loudness-matched A/B comparison is running.
 		this.#pathTrimLinear = 1;
 		this.#rampGain(match.gain, this.#abTrimLinear);
 
-		// Preamp node
 		const preampNode = ctx.createGain();
 		preampNode.gain.value = Math.pow(10, preampDb / 20);
 		this.#filterNodes.push(preampNode);
@@ -576,12 +546,8 @@ class AudioPlayerService {
 	/**
 	 * Whether the listening-range bandpass is meaningful for the current source.
 	 *
-	 * Only for broadband material. A tone has energy at exactly one frequency and a
-	 * sweep at one frequency per instant, so a bandpass can never *isolate* anything
-	 * in them — it can only attenuate, which reads as "selecting a range turned the
-	 * volume down". Both are constrained by clamping instead: the tone's frequency
-	 * and the sweep's two endpoints are pulled into the band, so "the band is the
-	 * region you're auditioning" holds for every source.
+	 * Only for broadband material. A tone or sweep is moved into the band instead, since a bandpass
+	 * could only attenuate it (see `clampToBand`).
 	 */
 	get #rangeGatingApplies(): boolean {
 		return this.#audioSource !== 'tone' && this.#audioSource !== 'sweep';
@@ -602,7 +568,7 @@ class AudioPlayerService {
 		const from = this.#toneFreq;
 		this.#toneFreq = hz;
 		const ctx = this.#audioContext;
-		if (!ctx || !this.#oscillatorNode || !this.#isPlaying || this.#audioSource !== 'tone') return;
+		if (!ctx || !this.#oscillatorNode || !this.isPlaying || this.#audioSource !== 'tone') return;
 		const f = this.#oscillatorNode.frequency;
 		f.cancelScheduledValues(ctx.currentTime);
 		// The glide eases in Hz, not in pitch: more than an octave down it trails for a third of a
@@ -621,15 +587,8 @@ class AudioPlayerService {
 	/**
 	 * Make the sweep span the listening range after the range itself moved.
 	 *
-	 * The endpoints are taken from the band wholesale rather than clamped into it
-	 * one at a time. Clamping independently collapses the sweep as soon as the new
-	 * band sits entirely to one side of the old one — both endpoints land on the
-	 * same edge, and a sweep with `from === to` is a fixed tone. Taking the span
-	 * also matches what the band means for the other single-frequency source: the
-	 * tone slider maps across the whole band, so the sweep traverses the whole band.
-	 *
-	 * A running sweep picks the new bounds up on its next cycle rather than jumping
-	 * mid-glide — {@link #scheduleSweepCycle} reads these fields each time round.
+	 * The sweep takes the whole band, because clamping each endpoint would collapse it to a fixed
+	 * tone (see `clampToBand`). A running sweep picks the new bounds up on its next cycle.
 	 */
 	#syncSweepToRange(): void {
 		if (!audioRangeStore.isFrequencySelectionMode || this.#audioSource !== 'sweep') return;
@@ -643,10 +602,7 @@ class AudioPlayerService {
 	/** Smooth a `GainNode.gain` ramp to avoid clicks on EQ on/off transitions. */
 	#rampGain(param: AudioParam, target: number): void {
 		const ctx = this.#audioContext;
-		if (!ctx) {
-			param.value = target;
-			return;
-		}
+		if (!ctx) return;
 		const now = ctx.currentTime;
 		param.cancelScheduledValues(now);
 		// Hold current value as the ramp anchor, then linear-ramp over 20 ms.
@@ -705,7 +661,7 @@ class AudioPlayerService {
 		this.#sweepTimer = setTimeout(
 			() => {
 				this.#sweepTimer = null;
-				if (!this.#isPlaying) return;
+				if (!this.isPlaying) return;
 				if (this.#sweepLoop) this.#scheduleSweepCycle();
 				else this.stop();
 			},
@@ -714,7 +670,7 @@ class AudioPlayerService {
 	}
 
 	#tickSweepDisplay = (): void => {
-		if (!this.#isPlaying || this.#audioSource !== 'sweep' || !this.#oscillatorNode) {
+		if (!this.isPlaying || this.#audioSource !== 'sweep' || !this.#oscillatorNode) {
 			this.#sweepRafId = null;
 			return;
 		}
@@ -732,11 +688,7 @@ class AudioPlayerService {
 			this.#sweepRafId = null;
 		}
 		if (this.#sweepFadeNode) {
-			try {
-				this.#sweepFadeNode.disconnect();
-			} catch {
-				/* already disconnected */
-			}
+			this.#sweepFadeNode.disconnect();
 			this.#sweepFadeNode = null;
 		}
 	}
@@ -777,7 +729,7 @@ class AudioPlayerService {
 	}
 
 	#tickTimeDisplay = (): void => {
-		if (!this.#isPlaying || !this.#audioContext || !this.#audioBuffer) return;
+		if (!this.isPlaying || !this.#audioContext || !this.#audioBuffer) return;
 		this.#currentTime = Math.min(
 			this.#audioContext.currentTime - this.#startTime + this.#pausedAt,
 			this.#audioBuffer.duration
@@ -812,8 +764,6 @@ class AudioPlayerService {
 					eqStore.filters,
 					eqStore.preamp,
 					settingsStore.listeningHeadroom,
-					// Both bypass sources — the local switch and the master toggle /
-					// `\` key — must retrigger the chain rebuild.
 					eqStore.isEnabled,
 					this.#filtersEnabled,
 					// A device taking over the EQ, or handing it back, rewires the chain too.
@@ -836,9 +786,6 @@ class AudioPlayerService {
 					this.#canGoNext
 				);
 			});
-			// Range bounds change continuously while the user drags the graph
-			// overlay — retune the existing biquads rather than re-entering
-			// #updateFilters() and rebuilding every node in the chain.
 			$effect(() => {
 				this.#retuneRangeFilters(audioRangeStore.fromHz, audioRangeStore.toHz);
 			});
@@ -927,17 +874,17 @@ class AudioPlayerService {
 		} else return;
 
 		this.#startTime = ctx.currentTime;
-		this.#isPlaying = true;
+		audioPlaybackStore.isPlaying = true;
 		this.#media.playing();
 		this.#syncMediaPosition();
 
-		// Both display loops bail out on `!#isPlaying`, so they can only start once it is set.
+		// Both display loops bail out on `!isPlaying`, so they can only start once it is set.
 		if (this.#audioSource === 'file') this.#tickTimeDisplay();
 		else if (this.#audioSource === 'sweep') this.#tickSweepDisplay();
 	}
 
 	pause(): void {
-		if (!this.#isPlaying) return;
+		if (!this.isPlaying) return;
 		// Only file playback resumes via #pausedAt, from the time it played: noise or a tone would
 		// pollute the next resume position, and so would a track still decoding.
 		if (this.#audioSource === 'file' && this.#sourceNode && this.#audioContext) {
@@ -952,7 +899,7 @@ class AudioPlayerService {
 		this.#oscillatorNode?.stop();
 		this.#oscillatorNode?.disconnect();
 		this.#oscillatorNode = null;
-		this.#isPlaying = false;
+		audioPlaybackStore.isPlaying = false;
 		if (this.#rafId) {
 			cancelAnimationFrame(this.#rafId);
 			this.#rafId = null;
@@ -970,13 +917,13 @@ class AudioPlayerService {
 
 	togglePlay(): void {
 		if (!this.#audioSource) return;
-		if (this.#isPlaying) this.pause();
+		if (this.isPlaying) this.pause();
 		else this.play();
 	}
 
 	seekTo(targetTime: number): void {
 		if (!this.#audioBuffer) return;
-		const wasPlaying = this.#isPlaying;
+		const wasPlaying = this.isPlaying;
 		// A source started at the end would end at once and hand over to the next track, with the
 		// slider's thumb still held.
 		if (wasPlaying && targetTime > this.#audioBuffer.duration - SEEK_STEP_SEC) {
@@ -1052,7 +999,7 @@ class AudioPlayerService {
 		if (this.#audioSource !== 'file') return;
 		// From the audio clock, not `#currentTime`: the display clock stands still in a hidden tab.
 		const elapsed =
-			this.#isPlaying && this.#sourceNode && this.#audioContext
+			this.isPlaying && this.#sourceNode && this.#audioContext
 				? this.#audioContext.currentTime - this.#startTime
 				: 0;
 		if (this.#pausedAt + elapsed > RESTART_AFTER_SEC || this.#trackIndex === 0) this.seekTo(0);
@@ -1115,7 +1062,7 @@ class AudioPlayerService {
 		this.#audioBuffer = buffer;
 		this.#duration = buffer.duration;
 		this.#fileLoaded = true;
-		if (this.#isPlaying && this.#audioSource === 'file') {
+		if (this.isPlaying && this.#audioSource === 'file') {
 			this.#startFile(this.#getAudioContext(), buffer);
 			this.#tickTimeDisplay();
 		}
@@ -1189,7 +1136,7 @@ class AudioPlayerService {
 			return;
 		}
 		const elapsed =
-			this.#isPlaying && this.#audioContext ? this.#audioContext.currentTime - this.#startTime : 0;
+			this.isPlaying && this.#audioContext ? this.#audioContext.currentTime - this.#startTime : 0;
 		this.#media.setPosition({ duration: buffer.duration, position: this.#pausedAt + elapsed });
 	}
 }

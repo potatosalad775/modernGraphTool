@@ -130,7 +130,7 @@
 			return;
 		}
 		open = false;
-		eqChannelConflict.applyPreset(eqConstraintsStore.addCatalogProfile(profile, { select: false }));
+		eqChannelConflict.applyPreset(eqConstraintsStore.addCatalogProfile(profile));
 	}
 
 	const rowClass =

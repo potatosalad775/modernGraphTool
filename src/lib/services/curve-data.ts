@@ -15,9 +15,7 @@ import { DataProcessor, anchorAndNormalizeSamples } from '#lib/utils/data-proces
 
 /**
  * The data a curve item draws, built from its source: channels, plus the runs and min/max envelope
- * of a sample set. `samples` and `envelope` are `undefined` for an item with no set, and
- * `unadjustedChannels` is a target's channels before the user's target adjustments (`undefined` for
- * anything that is not a target).
+ * of a sample set (`undefined` for an item with none).
  *
  * There are two builders and they are not interchangeable. `curveDataFromRaw` smooths, so it takes
  * **raw** channels only; `renormalizedCurveData` only re-anchors what is already drawn. Smoothing is
@@ -27,7 +25,10 @@ export interface CurveData {
 	channels: ParsedFRData;
 	samples: SampleData[] | undefined;
 	envelope: Record<Channel, SampleEnvelope> | undefined;
-	/** Present only for a target. Absent rather than `undefined`, so an item never gains the key. */
+	/**
+	 * A target's channels before the user's adjustments. Left out for anything else, not set to
+	 * `undefined`, so an item never gains the key.
+	 */
 	unadjustedChannels?: ParsedFRData;
 }
 
@@ -107,7 +108,6 @@ function computeEnvelope(samples: SampleData[], channel: Channel): SampleEnvelop
 	return { upper, lower };
 }
 
-/** Compute envelopes for all channels */
 function computeAllEnvelopes(samples: SampleData[]): Record<Channel, SampleEnvelope> {
 	return {
 		L: computeEnvelope(samples, 'L'),

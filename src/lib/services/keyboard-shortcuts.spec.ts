@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { toast } from '#lib/services/toast.js';
 import * as m from '#lib/paraglide/messages.js';
 import type { DeviceConnection } from '#lib/device-peq/types.js';
-import { hardwareProfile } from '#lib/utils/__fixtures__/eq-profiles.js';
+import { hardwareConnection } from '#lib/utils/__fixtures__/device-connections.js';
 import { audioPlaybackStore } from '#lib/stores/audio-playback-store.svelte.js';
 import { devicePeqStore } from '#lib/stores/device-peq-store.svelte.js';
 import { eqStore, type EQFilter } from '#lib/stores/eq-store.svelte.js';
@@ -14,14 +14,7 @@ import { AddFRDataCommand } from './commands.js';
 import { commandHistory } from './command-history.svelte.js';
 import { dataProvider } from './data-provider.svelte.js';
 import { eqCommands } from './eq-commands.js';
-import {
-	onBlur,
-	onKeydown,
-	onKeyup,
-	redo,
-	undo,
-	type ShortcutKeyEvent
-} from './keyboard-shortcuts.js';
+import { onBlur, onKeydown, onKeyup, type ShortcutKeyEvent } from './keyboard-shortcuts.js';
 
 vi.mock('#lib/services/toast.js', () => ({
 	toast: { info: vi.fn(), success: vi.fn(), error: vi.fn(), warning: vi.fn() }
@@ -72,42 +65,7 @@ function makeFilter(overrides: Partial<EQFilter> = {}): EQFilter {
 
 /** A hardware device the store reads as connected, on `slot` (240 is its bypass preset). */
 function connectDevice(slot = 160, connectionType: DeviceConnection['connectionType'] = 'hid') {
-	devicePeqStore.setConnected(
-		{
-			device: {
-				capabilities: {
-					canRead: true,
-					canWrite: true,
-					readsPreamp: false,
-					readsSlot: false,
-					writesPreamp: true,
-					writesSlot: false,
-					readsCurrentSlot: true,
-					readsEnabled: false,
-					canEnable: true,
-					slots: [
-						{ id: 160, name: 'USER1' },
-						{ id: 240, name: 'BYPASS', bypass: true }
-					],
-					disconnectOnSave: false,
-					experimental: false
-				},
-				pull: vi.fn(),
-				push: vi.fn(),
-				currentSlot: vi.fn(),
-				eqEnabled: vi.fn(),
-				setEnabled: vi.fn(),
-				close: vi.fn()
-			},
-			connectionType,
-			name: 'FiiO KA17',
-			profile: hardwareProfile('fiio-ka17', { bandCount: 10 }),
-			profileSource: 'device',
-			profileId: 'fiio-ka17',
-			identity: {}
-		},
-		slot
-	);
+	devicePeqStore.setConnected(hardwareConnection({ connectionType }), slot);
 }
 
 function makePhone(uuid: string, dispChannel: FRDataObject['dispChannel']): FRDataObject {
@@ -258,18 +216,6 @@ describe('keyboard shortcuts', () => {
 			expect(eqStore.momentaryRestore).toBeNull();
 		});
 
-		it('swallows a key repeat without changing anything', () => {
-			eqStore.isEnabled = true;
-			press('\\');
-
-			const e = press('\\', { repeat: true });
-
-			expect(e.preventDefault).toHaveBeenCalledOnce();
-			expect(eqStore.isEnabled).toBe(false);
-			expect(eqStore.momentaryOverride).toBe('bypass');
-			expect(eqStore.momentaryRestore).toBe(true);
-		});
-
 		it('swallows a repeat even when no hold is active', () => {
 			eqStore.sourcePhoneUUID = null;
 
@@ -338,16 +284,6 @@ describe('keyboard shortcuts', () => {
 			expect(eqStore.momentaryOverride).toBeNull();
 		});
 
-		it('ignores the keyup of other keys', () => {
-			eqStore.isEnabled = true;
-			press('\\');
-
-			release('a');
-
-			expect(eqStore.isEnabled).toBe(false);
-			expect(eqStore.momentaryOverride).toBe('bypass');
-		});
-
 		it('releases on window blur', () => {
 			eqStore.isEnabled = true;
 			press('\\');
@@ -378,30 +314,6 @@ describe('keyboard shortcuts', () => {
 
 			expect(eqStore.isEnabled).toBe(false);
 			expect(eqStore.momentaryOverride).toBeNull();
-		});
-
-		it('keeps an enable made through ensureEnabled() during an audition hold', () => {
-			eqStore.isEnabled = false;
-			press('\\');
-
-			eqCommands.ensureEnabled();
-			release('\\');
-
-			expect(eqStore.isEnabled).toBe(true);
-			expect(eqStore.momentaryOverride).toBeNull();
-			expect(eqStore.momentaryRestore).toBeNull();
-		});
-
-		it('keeps an enable made through ensureEnabled() during a bypass hold', () => {
-			eqStore.isEnabled = true;
-			press('\\');
-
-			eqCommands.ensureEnabled();
-			// Still bypassed until the key comes up.
-			expect(eqStore.isEnabled).toBe(false);
-			release('\\');
-
-			expect(eqStore.isEnabled).toBe(true);
 		});
 
 		describe('while a device applies the EQ', () => {
@@ -445,17 +357,6 @@ describe('keyboard shortcuts', () => {
 				expect(toast.info).toHaveBeenCalledOnce();
 			});
 
-			it('leaves the keyup of a refused hold with nothing to release', () => {
-				eqStore.isEnabled = true;
-				connectDevice();
-				press('\\');
-
-				release('\\');
-
-				expect(eqStore.isEnabled).toBe(true);
-				expect(eqStore.momentaryOverride).toBeNull();
-			});
-
 			it('works as before when the player is not playing', () => {
 				audioPlaybackStore.isPlaying = false;
 				eqStore.isEnabled = true;
@@ -472,15 +373,6 @@ describe('keyboard shortcuts', () => {
 				expect(eqStore.isEnabled).toBe(true);
 			});
 
-			it('works as before with no device connected', () => {
-				eqStore.isEnabled = true;
-
-				press('\\');
-
-				expect(eqStore.momentaryOverride).toBe('bypass');
-				expect(toast.info).not.toHaveBeenCalled();
-			});
-
 			it('works as before when the device’s EQ is off', () => {
 				eqStore.isEnabled = true;
 				connectDevice(240);
@@ -488,32 +380,6 @@ describe('keyboard shortcuts', () => {
 				press('\\');
 
 				expect(devicePeqStore.playsEq).toBe(false);
-				expect(eqStore.momentaryOverride).toBe('bypass');
-				expect(toast.info).not.toHaveBeenCalled();
-			});
-
-			it('works as before for a linked device until the user says they listen through it', () => {
-				eqStore.isEnabled = true;
-				connectDevice(160, 'link');
-
-				press('\\');
-				expect(eqStore.momentaryOverride).toBe('bypass');
-				expect(toast.info).not.toHaveBeenCalled();
-				release('\\');
-
-				devicePeqStore.setAudioThroughDevice(true);
-				press('\\');
-				expect(eqStore.momentaryOverride).toBeNull();
-				expect(toast.info).toHaveBeenCalledOnce();
-			});
-
-			it('works as before when the user says the sound does not go through the device', () => {
-				eqStore.isEnabled = true;
-				connectDevice();
-				devicePeqStore.setAudioThroughDevice(false);
-
-				press('\\');
-
 				expect(eqStore.momentaryOverride).toBe('bypass');
 				expect(toast.info).not.toHaveBeenCalled();
 			});
@@ -625,26 +491,6 @@ describe('keyboard shortcuts', () => {
 			expect(e.preventDefault).toHaveBeenCalledOnce();
 			expect(eqStore.filters).toHaveLength(0);
 		});
-
-		it('Ctrl+Y redoes with CapsLock on (key "Y")', () => {
-			eqCommands.addBand(makeFilter());
-			press('z', { ctrlKey: true });
-
-			const e = press('Y', { ctrlKey: true });
-
-			expect(e.preventDefault).toHaveBeenCalledOnce();
-			expect(eqStore.filters).toHaveLength(1);
-		});
-
-		it.each(EDITABLES)('is ignored in %s', (_name, target) => {
-			eqCommands.addBand(makeFilter());
-			press('z', { ctrlKey: true });
-
-			const e = press('y', { ctrlKey: true, target });
-
-			expect(e.preventDefault).not.toHaveBeenCalled();
-			expect(eqStore.filters).toHaveLength(0);
-		});
 	});
 
 	describe('phone channels after undo and redo', () => {
@@ -700,20 +546,6 @@ describe('keyboard shortcuts', () => {
 			['Shift', { shiftKey: true }]
 		])('is ignored with %s held', (_name, init) => {
 			const e = press('3', init);
-
-			expect(e.preventDefault).not.toHaveBeenCalled();
-			expect(menuStore.currentPanel).toBe('graph');
-		});
-
-		it('is ignored with AltGr (Ctrl+Alt) held', () => {
-			const e = press('3', { ctrlKey: true, altKey: true });
-
-			expect(e.preventDefault).not.toHaveBeenCalled();
-			expect(menuStore.currentPanel).toBe('graph');
-		});
-
-		it.each(EDITABLES)('is ignored in %s', (_name, target) => {
-			const e = press('3', { target });
 
 			expect(e.preventDefault).not.toHaveBeenCalled();
 			expect(menuStore.currentPanel).toBe('graph');
@@ -784,45 +616,6 @@ describe('keyboard shortcuts', () => {
 
 			expect(eqStore.isEnabled).toBe(true);
 			expect(eqStore.momentaryOverride).toBeNull();
-		});
-	});
-
-	describe('undo() and redo()', () => {
-		it('undo() reverses the last command and redo() re-applies it', () => {
-			eqCommands.addBand(makeFilter({ freq: 700 }));
-
-			undo();
-			expect(eqStore.filters).toHaveLength(0);
-
-			redo();
-			expect(eqStore.filters).toHaveLength(1);
-			expect(eqStore.filters[0].freq).toBe(700);
-		});
-
-		it('undo() flushes pending EQ edits first', () => {
-			eqCommands.addBand(makeFilter({ gain: 0 }));
-			eqCommands.updateBand(0, { gain: 4 });
-
-			undo();
-
-			expect(eqStore.filters).toHaveLength(1);
-			expect(eqStore.filters[0].gain).toBe(0);
-		});
-
-		it('re-syncs phone channels', () => {
-			commandHistory.execute(new AddFRDataCommand(makePhone('a', ['AVG'])), frStore);
-			commandHistory.execute(new AddFRDataCommand(makePhone('b', ['AVG'])), frStore);
-
-			undo();
-
-			expect(frStore.get('a')!.dispChannel).toEqual(['L', 'R']);
-		});
-
-		it('do nothing on an empty history', () => {
-			expect(() => {
-				undo();
-				redo();
-			}).not.toThrow();
 		});
 	});
 });

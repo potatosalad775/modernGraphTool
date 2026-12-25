@@ -72,6 +72,7 @@ describe('EqAutoEq', () => {
 	afterEach(() => {
 		resetAutoEqStores();
 		vi.restoreAllMocks();
+		delete window.GRAPHTOOL_CONFIG;
 	});
 
 	// ── Option fields ────────────────────────────────────────────────────────

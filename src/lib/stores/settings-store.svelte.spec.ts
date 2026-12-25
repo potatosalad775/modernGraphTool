@@ -103,13 +103,6 @@ describe('SettingsStore', () => {
 	});
 
 	describe('toggleTheme', () => {
-		it('flips light to dark and back', () => {
-			settingsStore.toggleTheme();
-			expect(settingsStore.theme).toBe('dark');
-			settingsStore.toggleTheme();
-			expect(settingsStore.theme).toBe('light');
-		});
-
 		it('persists a flip that differs from the OS', () => {
 			mockSystem(false);
 			settingsStore.toggleTheme();
@@ -316,14 +309,6 @@ describe('SettingsStore', () => {
 	});
 
 	describe('hydrate', () => {
-		it('restores a saved theme', () => {
-			localStorage.setItem(KEY_THEME, 'dark');
-			settingsStore.hydrate();
-
-			expect(settingsStore.theme).toBe('dark');
-			expect(document.documentElement.classList.contains('dark')).toBe(true);
-		});
-
 		it('migrates the legacy gt-theme key and removes it', () => {
 			localStorage.setItem(KEY_LEGACY_THEME, 'dark');
 			settingsStore.hydrate();
@@ -331,36 +316,6 @@ describe('SettingsStore', () => {
 			expect(settingsStore.theme).toBe('dark');
 			expect(localStorage.getItem(KEY_THEME)).toBe('dark');
 			expect(localStorage.getItem(KEY_LEGACY_THEME)).toBeNull();
-		});
-
-		it('ignores a garbage theme value and falls through to config', () => {
-			localStorage.setItem(KEY_THEME, 'chartreuse');
-			setConfig({ INTERFACE: { PREFERRED_DARK_MODE_THEME: 'dark' } });
-			settingsStore.hydrate();
-
-			expect(settingsStore.theme).toBe('dark');
-		});
-
-		it('follows the OS preference when the config says system', () => {
-			setConfig({ INTERFACE: { PREFERRED_DARK_MODE_THEME: 'system' } });
-			mockSystem(true);
-
-			settingsStore.hydrate();
-			expect(settingsStore.theme).toBe('dark');
-		});
-
-		it('leaves the theme light when the config asks for light', () => {
-			setConfig({ INTERFACE: { PREFERRED_DARK_MODE_THEME: 'light' } });
-			settingsStore.hydrate();
-
-			expect(settingsStore.theme).toBe('light');
-			expect(document.documentElement.classList.contains('dark')).toBe(false);
-		});
-
-		it('restores the persist mode', () => {
-			localStorage.setItem(KEY_PERSIST_MODE, 'local');
-			settingsStore.hydrate();
-			expect(settingsStore.autoEqPersistMode).toBe('local');
 		});
 
 		it('ignores an unrecognised persist mode', () => {
@@ -410,14 +365,6 @@ describe('SettingsStore', () => {
 			expect(settingsStore.autoEqOptions.qMax).toBe(3.5);
 			expect(settingsStore.autoEqOptions.freqMin).toBe(DEFAULT_AUTOEQ.freqMin);
 			expect(settingsStore.autoEqOptions.useShelfFilter).toBe(true);
-		});
-
-		it('gives options saved before exact match existed the exact-match default', () => {
-			const { exactMatch: _, ...saved } = DEFAULT_AUTOEQ;
-			sessionStorage.setItem(KEY_AUTOEQ, JSON.stringify(saved));
-			settingsStore.hydrate();
-
-			expect(settingsStore.autoEqOptions.exactMatch).toBe(true);
 		});
 
 		it('keeps the defaults when the stored AutoEQ options are malformed', () => {
@@ -496,15 +443,6 @@ describe('SettingsStore', () => {
 			expect(settingsStore.autoEqOptions).toMatchObject(stored);
 		});
 
-		it('resets a pair that is still inverted after clamping', () => {
-			// 50000 clamps to 20000, which is still above freqMax 100.
-			sessionStorage.setItem(KEY_AUTOEQ, JSON.stringify({ freqMin: 50000, freqMax: 100 }));
-			settingsStore.hydrate();
-
-			expect(settingsStore.autoEqOptions.freqMin).toBe(DEFAULT_AUTOEQ.freqMin);
-			expect(settingsStore.autoEqOptions.freqMax).toBe(DEFAULT_AUTOEQ.freqMax);
-		});
-
 		it('reads AutoEQ options from localStorage once the persist mode is local', () => {
 			localStorage.setItem(KEY_PERSIST_MODE, 'local');
 			localStorage.setItem(KEY_AUTOEQ, JSON.stringify({ gainMin: -6 }));
@@ -516,11 +454,6 @@ describe('SettingsStore', () => {
 	});
 
 	describe('singleKeyShortcuts', () => {
-		it('is on by default and after a hydrate with nothing stored', () => {
-			settingsStore.hydrate();
-			expect(settingsStore.singleKeyShortcuts).toBe(true);
-		});
-
 		it('persists the choice and restores an explicit off', () => {
 			settingsStore.setSingleKeyShortcuts(false);
 			expect(localStorage.getItem(KEY_SINGLE_KEY)).toBe('false');

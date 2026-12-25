@@ -484,9 +484,7 @@
 		const shownBy = liveCurve ?? source;
 		const curves =
 			built && shownBy && !shownBy.hidden
-				? shownBy.dispChannel.flatMap((ch) =>
-						built.processed[ch] ? [built.processed[ch].data] : []
-					)
+				? shownBy.dispChannel.flatMap((ch) => (built[ch] ? [built[ch].data] : []))
 				: [];
 		return { side, curves, yOffset: liveCurve?.yOffset ?? 0 };
 	}

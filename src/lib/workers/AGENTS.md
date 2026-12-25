@@ -29,9 +29,6 @@ the result.**
 can't express (a shelf-only band, a gain grid). On an ordinary AutoEQ result it is a no-op or a
 snap onto the grid; the fit's bounds are what keep it inside the ranges.
 
-Only `limits` is wired to the UI, never `loss`: a narrow frequency window should leave the treble
-unequalized, not unscored.
-
 ## Loading the package
 
 Nothing here names a wasm URL. The package's own `new URL(..., import.meta.url)` resolves against

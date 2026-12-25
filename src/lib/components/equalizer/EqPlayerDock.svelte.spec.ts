@@ -15,8 +15,7 @@ import { eqPanelStore } from '#lib/stores/eq-panel-store.svelte.js';
 import { eqStore } from '#lib/stores/eq-store.svelte.js';
 import { audioRangeStore } from '#lib/stores/audio-range-store.svelte.js';
 import { devicePeqStore } from '#lib/stores/device-peq-store.svelte.js';
-import type { PeqCapabilities } from '#lib/device-peq/types.js';
-import { hardwareProfile } from '#lib/utils/__fixtures__/eq-profiles.js';
+import { hardwareConnection } from '#lib/utils/__fixtures__/device-connections.js';
 import { silentWav, TINY_PNG } from '#lib/utils/__fixtures__/audio-files.js';
 
 const dock = () => page.getByRole('region', { name: 'Audio Player' });
@@ -29,40 +28,7 @@ const sourceSelect = () => dock().getByRole('combobox', { name: 'Audio source' }
 
 /** A hardware device the audio plays through, with its EQ on: it applies the EQ, not the player. */
 function connectDevice() {
-	const caps: PeqCapabilities = {
-		canRead: true,
-		canWrite: true,
-		readsPreamp: false,
-		readsSlot: false,
-		writesPreamp: true,
-		writesSlot: false,
-		readsCurrentSlot: true,
-		readsEnabled: false,
-		canEnable: true,
-		slots: [{ id: 160, name: 'USER1' }],
-		disconnectOnSave: false,
-		experimental: false
-	};
-	devicePeqStore.setConnected(
-		{
-			device: {
-				capabilities: caps,
-				pull: vi.fn(),
-				push: vi.fn(),
-				currentSlot: vi.fn(),
-				eqEnabled: vi.fn(),
-				setEnabled: vi.fn(),
-				close: vi.fn()
-			},
-			connectionType: 'hid',
-			name: 'FiiO KA17',
-			profile: hardwareProfile('fiio-ka17', { bandCount: 10 }),
-			profileSource: 'device',
-			profileId: 'fiio-ka17',
-			identity: {}
-		},
-		160
-	);
+	devicePeqStore.setConnected(hardwareConnection(), 160);
 }
 
 function reset() {

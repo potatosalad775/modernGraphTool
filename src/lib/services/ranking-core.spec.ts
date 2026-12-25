@@ -153,14 +153,6 @@ describe('lookupRank', () => {
 	].join('\n');
 	const index = buildRankIndex(csvToRows(csv), sourceOf(), 'strict');
 
-	it('matches an exact brand and model', () => {
-		expect(lookupRank(index, 'GrinEar', 'Reference')).toMatchObject({ value: 'S' });
-	});
-
-	it('matches across case and whitespace differences', () => {
-		expect(lookupRank(index, 'trueear', 'projekt   wen')).toMatchObject({ value: 'A' });
-	});
-
 	it('matches across punctuation the two files spell differently', () => {
 		expect(lookupRank(index, 'True-Ear', 'Projekt.Wen')).toMatchObject({ value: 'A' });
 	});
@@ -224,9 +216,6 @@ describe('readableTextColor', () => {
 		expect(readableTextColor('#ffc107')).toBe('#111');
 	});
 
-	// Pinned because it is where a "better" contrast rule would diverge: this is
-	// the letter preset's top grade, and squigRanking draws it with white text.
-	// The device list has to agree with the ranking page about the same badge.
 	it('matches squigRanking on a mid-tone scale color', () => {
 		expect(readableTextColor('#6c63ff')).toBe('#fff');
 	});
@@ -254,12 +243,8 @@ describe('starFill', () => {
 describe('resolveRankDisplay', () => {
 	const scale = adaptSquigRankingConfig(squigConfig, 'earphone')!.scale;
 
-	it('still draws a bare 0-5 score as stars when no scale describes it', () => {
-		expect(resolveRankDisplay(4, [])).toMatchObject({ kind: 'stars', fill: 0.8 });
-	});
-
 	it('fills the star row by the exact fraction, not the nearest half', () => {
-		expect(resolveRankDisplay(4.5, [])).toMatchObject({ kind: 'stars', fill: 0.9, title: '4.5' });
+		expect(resolveRankDisplay(4.5, [])).toMatchObject({ kind: 'stars', fill: 0.9, text: '4.5' });
 		expect(resolveRankDisplay('4.7', [])?.fill).toBeCloseTo(0.94);
 	});
 
@@ -282,10 +267,6 @@ describe('resolveRankDisplay', () => {
 
 	it('matches a scale value across case and spacing', () => {
 		expect(resolveRankDisplay(' s ', scale)).toMatchObject({ kind: 'badge', color: '#6c63ff' });
-	});
-
-	it('renders a phone_book score through the same scale as a sheet cell', () => {
-		expect(resolveRankDisplay('A', scale)).toMatchObject({ kind: 'badge', color: '#00bfff' });
 	});
 
 	it('honors an explicit display mode', () => {

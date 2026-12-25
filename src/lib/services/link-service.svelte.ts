@@ -284,10 +284,7 @@ class LinkService {
 
 		link.on('state', (state) => (linkStore.phase = state));
 		linkStore.launch = link.launch;
-		link.on('hello', (hello) => {
-			linkStore.unipeqVersion = hello.version;
-			linkStore.launchedHere = link.launchedHere;
-		});
+		link.on('hello', () => (linkStore.launchedHere = link.launchedHere));
 		link.on('eq', (adopt) => this.#receive(link, adopt));
 		// After the client's own handler: an `eq` it found equal to this list emitted nothing, and
 		// is still the session's first list settled.

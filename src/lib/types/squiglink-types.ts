@@ -24,7 +24,6 @@ export interface ShopLinkEntry {
 // ── Sponsor Detail (from sponsorDetails in shoplinks.js) ─────────────────────
 export interface SponsorDetail {
 	sponsorName: string;
-	sponsorLogo: string;
 	utmParams: string;
 }
 
@@ -34,9 +33,7 @@ export interface SponsorContent {
 	sponsorId: string;
 	heading: string;
 	sponsorshipName: string;
-	sponsorLogo: string;
 	sponsorMessage: string;
-	type: string;
 	creative: string;
 	creativeBgColor: string;
 	ctaText: string;

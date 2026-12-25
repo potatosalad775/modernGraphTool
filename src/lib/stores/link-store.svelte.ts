@@ -26,8 +26,6 @@ class LinkStore {
 	room = $state<string | null>(null);
 	/** The Worker the room is on. */
 	server = $state<string | null>(null);
-	/** uniPEQ's version, from its `hello`. */
-	unipeqVersion = $state<string | null>(null);
 	/** The session's launch token, for the "Open uniPEQ" links this page opens itself. */
 	launch = $state<string | null>(null);
 	/**
@@ -69,7 +67,6 @@ class LinkStore {
 		this.phase = 'idle';
 		this.room = null;
 		this.server = null;
-		this.unipeqVersion = null;
 		this.launch = null;
 		this.launchedHere = false;
 		this.device = null;

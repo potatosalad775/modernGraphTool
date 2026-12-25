@@ -83,9 +83,7 @@ export class MediaSessionBridge {
 	constructor(private readonly handlers: MediaSessionHandlers) {}
 
 	get #session(): MediaSession | null {
-		return typeof navigator !== 'undefined' && 'mediaSession' in navigator
-			? navigator.mediaSession
-			: null;
+		return 'mediaSession' in navigator ? navigator.mediaSession : null;
 	}
 
 	/** Playback started. Call synchronously from the user gesture, like `AudioContext.resume()`. */

@@ -30,9 +30,6 @@ class FRDataStore {
 	clear(): void {
 		this.#map.clear();
 	}
-	toJSON() {
-		return [...this.#map.values()];
-	}
 }
 
 export const frStore = new FRDataStore();

@@ -79,12 +79,7 @@ interface Session {
 	command: ReplaceEqFiltersCommand | null;
 }
 
-/**
- * Graphic mode fits too, now that the optimizer takes a bank with fc and Q
- * pinned: every band lands on its own slider instead of being fitted freely
- * and dragged onto the nearest one. Only the frequency and Q inputs go away
- * with it — the grid is the preset's, not the user's.
- */
+/** The active preset's sliders, empty on a parametric one. A graphic run pins fc and Q to them. */
 export function activeGraphicBands(): { freq: number; q: number }[] {
 	return graphicBandsOf(eqConstraintsStore.profile);
 }
@@ -103,12 +98,10 @@ function replacedIndices(scope: EqChannelScope): Set<number> {
 }
 
 /**
- * How many bands to ask the optimizer for. A non-empty stack still wins, so
- * "add five bands, then Run" keeps working as the way to pick a count by
- * hand; the default only covers the empty case, which used to resolve to a
- * single band and made AutoEQ look broken on first use. 0 when the bands the
- * run leaves alone already fill the preset's cap: a band fitted then would
- * push one of them, a site filter included, off the end of the list.
+ * How many bands to ask the optimizer for: as many as the run replaces, so "add five bands, then
+ * Run" picks a count by hand; the default on an empty list. 0 when the bands the run leaves alone
+ * already fill the preset's cap: a band fitted then would push one of them, a site filter
+ * included, off the end of the list.
  */
 function resolveBandCount(replaced: Set<number>, kept: KeptBand[]): number {
 	// Counted within the bands being replaced — the shared bands aren't
@@ -132,9 +125,6 @@ function resolveBandCount(replaced: Set<number>, kept: KeptBand[]): number {
 		];
 		count = Math.min(count, Math.max(0, max - countBandsPerOutput(untouched)));
 	}
-	// A preset saying "unlimited" still has to name a number here: every band
-	// is three more variables for the solver, and past this the fit stops
-	// being something a listener can tell apart.
 	return Math.min(count, MAX_BANDS);
 }
 
@@ -156,14 +146,8 @@ function intersect(asked: Range, allowed: Range | null, fallback: Range = asked)
 }
 
 /**
- * What to ask the optimizer for, in its terms rather than the old engine's.
- *
- * The user's frequency window bounds where a band may *sit*; it is not the
- * band the error is scored over, which stays the whole axis. Those were one
- * number under the previous optimizer, which is why a narrow window used to
- * make the treble worse rather than merely unequalized. Everything here is
- * the intersection of what the user asked for and what the preset allows;
- * turboEQ intersects again with AutoEq's own defaults.
+ * What to ask the optimizer for: what the user asked for, narrowed to what the preset allows.
+ * The frequency window bounds where a band may *sit*; the error is scored over the whole axis.
  */
 function buildRequest(bandCount: number): AutoEqRequest {
 	const opts = settingsStore.autoEqOptions;

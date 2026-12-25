@@ -161,6 +161,20 @@ describe('eqBookmarkStore', () => {
 			expect(stored().items.map((b) => b.name)).toEqual(['from the other tab', 'from this tab']);
 		});
 
+		it('does not drop what this one could not save', () => {
+			eqBookmarkStore.hydrate();
+			const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+				throw new DOMException('full', 'QuotaExceededError');
+			});
+			add('session only');
+			full.mockRestore();
+			writeElsewhere([]);
+
+			expect(eqBookmarkStore.items.map((b) => b.name)).toEqual(['session only']);
+			add('next');
+			expect(stored().items.map((b) => b.name)).toEqual(['session only', 'next']);
+		});
+
 		it('does not bring back what it removed', () => {
 			eqBookmarkStore.hydrate();
 			add('gone');

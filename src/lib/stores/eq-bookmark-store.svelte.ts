@@ -59,8 +59,12 @@ class EqBookmarkStore {
 
 	readonly #onStorage = (e: StorageEvent): void => {
 		// A null key is `localStorage.clear()`.
-		if (e.key === BOOKMARK_LS_KEY || e.key === null) this.items = readStorage();
+		// After a save that failed, this list holds changes the stored one never got.
+		if (!this.#unsaved && (e.key === BOOKMARK_LS_KEY || e.key === null)) {
+			this.items = readStorage();
+		}
 	};
+	#unsaved = false;
 
 	get(id: string): EqBookmark | null {
 		return this.items.find((b) => b.id === id) ?? null;
@@ -122,8 +126,10 @@ class EqBookmarkStore {
 				BOOKMARK_LS_KEY,
 				JSON.stringify({ v: STORAGE_VERSION, items: this.items })
 			);
+			this.#unsaved = false;
 		} catch {
 			/* Private mode or quota — the bookmarks last the session. */
+			this.#unsaved = true;
 		}
 	}
 }

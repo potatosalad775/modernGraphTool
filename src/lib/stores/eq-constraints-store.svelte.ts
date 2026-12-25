@@ -243,11 +243,7 @@ class EqConstraintsStore {
 		const restore = this.#preDeviceActiveId;
 		this.#preDeviceActiveId = null;
 		if (this.presets.some((p) => p.id === this.activeId)) return;
-		if (restore && this.presets.some((p) => p.id === restore)) {
-			this.activeId = restore;
-		} else {
-			this.activeId = this.presets[0]?.id ?? DEFAULT_CONSTRAINT_ID;
-		}
+		this.activeId = restore ?? DEFAULT_CONSTRAINT_ID;
 	}
 
 	private upsert(preset: EqConstraintPreset): void {

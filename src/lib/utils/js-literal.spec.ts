@@ -157,13 +157,7 @@ describe('readJsLiteral — what it rejects', () => {
 	});
 
 	it('names the position of the failure', () => {
-		try {
-			readJsLiteral('[1, foo]');
-			expect.unreachable();
-		} catch (e) {
-			expect(e).toBeInstanceOf(JsLiteralError);
-			expect((e as JsLiteralError).index).toBe(4);
-		}
+		expect(() => readJsLiteral('[1, foo]')).toThrow('(at 4)');
 	});
 });
 

@@ -18,12 +18,9 @@
  */
 
 export class JsLiteralError extends Error {
-	readonly index: number;
-
 	constructor(message: string, index: number) {
 		super(`${message} (at ${index})`);
 		this.name = 'JsLiteralError';
-		this.index = index;
 	}
 }
 

@@ -1,4 +1,3 @@
-import { browser } from '$app/env';
 import { getConfigValue } from '#lib/utils/config.js';
 import { sanitizeHttpUrl } from '#lib/utils/html-sanitizer.js';
 import { isRecord } from '#lib/utils/type-guards.js';
@@ -66,11 +65,8 @@ function splitUrl(url: string): { host: string; path: string } | null {
  * `href` defaults to the current location; tests pass it explicitly, since
  * browser-mode specs can't navigate the page they run on.
  */
-export function findCurrentDbId(index: SiteIndex, href?: string): string | null {
-	const location = href ?? (browser ? window.location.href : null);
-	if (location === null) return null;
-
-	const here = splitUrl(location);
+export function findCurrentDbId(index: SiteIndex, href = window.location.href): string | null {
+	const here = splitUrl(href);
 	if (!here) return null;
 
 	let currentId: string | null = null;

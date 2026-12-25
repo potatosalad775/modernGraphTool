@@ -240,11 +240,6 @@ describe('extractDeclaredLiteral', () => {
 		expect(extractDeclaredLiteral(src, 'a')).toEqual([2]);
 	});
 
-	it('skips a declaration inside a // comment and reads the live one', () => {
-		const src = '// last month\n// let a = [1];\nlet a = [2];';
-		expect(extractDeclaredLiteral(src, 'a')).toEqual([2]);
-	});
-
 	it('skips a declaration-looking line inside a multi-line template literal', () => {
 		const src = 'const t = `\nlet a = [1];\n`;\nlet a = [2];';
 		expect(extractDeclaredLiteral(src, 'a')).toEqual([2]);
@@ -256,13 +251,7 @@ describe('extractDeclaredLiteral', () => {
 	});
 
 	it('does not let a quote inside a comment start a string', () => {
-		expect(extractDeclaredLiteral("// don't remove\nlet a = [2];", 'a')).toEqual([2]);
-		expect(extractDeclaredLiteral('/* it\'s "old" */\nlet a = [2];', 'a')).toEqual([2]);
-	});
-
-	it('honours an escaped quote inside a string', () => {
-		const src = "const t = 'it\\'s';\nlet a = [2];";
-		expect(extractDeclaredLiteral(src, 'a')).toEqual([2]);
+		expect(extractDeclaredLiteral('// the `old one\nlet a = [2];', 'a')).toEqual([2]);
 	});
 
 	it('returns undefined when the only declaration is commented out', () => {

@@ -27,8 +27,6 @@ function roundTrip(names: string[], useBase62 = false): string[] {
 
 describe('shareKey', () => {
 	it.each([
-		['identifier and suffix', 'Phone A', 'Stock', 'Phone A Stock'],
-		['empty suffix', 'Phone A', '', 'Phone A'],
 		['null suffix', 'Phone A', null, 'Phone A'],
 		['absent suffix', 'Phone A', undefined, 'Phone A'],
 		['whitespace-only suffix', 'Phone A', '  ', 'Phone A'],

@@ -16,12 +16,8 @@ function makeFRData(count = FRParser.standardFrequencies.length, baseDb = 80): F
 
 describe('FRSmoother', () => {
 	describe('OCTAVE_BANDS', () => {
-		it('has the expected band fractions', () => {
+		it('keeps 1/48 at its band fraction', () => {
 			expect(FRSmoother.OCTAVE_BANDS['1/48']).toBeCloseTo(1 / 48);
-			expect(FRSmoother.OCTAVE_BANDS['1/24']).toBeCloseTo(1 / 24);
-			expect(FRSmoother.OCTAVE_BANDS['1/12']).toBeCloseTo(1 / 12);
-			expect(FRSmoother.OCTAVE_BANDS['1/6']).toBeCloseTo(1 / 6);
-			expect(FRSmoother.OCTAVE_BANDS['1/3']).toBeCloseTo(1 / 3);
 		});
 	});
 

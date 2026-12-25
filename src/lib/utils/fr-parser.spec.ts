@@ -42,119 +42,31 @@ function seeded(seed: number): () => number {
 
 describe('FRParser', () => {
 	describe('parseFRData', () => {
-		it('parses tab-separated frequency/dB data', async () => {
-			const raw = '100\t80\n1000\t85\n10000\t75';
+		const points: FRDataPoint[] = [
+			[100, 80],
+			[1000, 85],
+			[10000, 75]
+		];
+
+		it.each([
+			['tab-separated lines', '100\t80\n1000\t85\n10000\t75'],
+			['space-separated lines', '100 80\n1000 85\n10000 75'],
+			['comma-separated lines', '100,80\n1000,85\n10000,75'],
+			['padded CRLF lines', '  100  \t  80  \r\n  1000  \t  85  \r\n  10000  \t  75  '],
+			['a third column', '100\t80\t1.0\n1000\t85\t0.8\n10000\t75\t0.5'],
+			[
+				'comments, a header and junk lines',
+				'# 50 60\nFrequency\tSPL\n100\t80\n---invalid---\n1000\t85\nXYZ\n10000\t75'
+			],
+			['unsorted rows', '10000\t75\n100\t80\n1000\t85'],
+			['rows out of range', '5\t80\n100\t80\n200\t-50\n1000\t85\n5000\t130\n10000\t75\n25000\t70']
+		])('reads %s', async (_name, raw) => {
 			const result = await FRParser.parseFRData(raw);
-			expect(result.data.length).toBeGreaterThan(0);
-			// All points should be interpolated to standard 1/48-octave frequencies
-			expect(result.metadata.minFreq).toBe(20);
+			expect(result.data).toEqual(FRParser._resampleToStandard(points));
 		});
 
-		it('parses space-separated data', async () => {
-			const raw = '100 80\n1000 85\n10000 75';
-			const result = await FRParser.parseFRData(raw);
-			expect(result.data.length).toBeGreaterThan(0);
-		});
-
-		it('parses comma-separated data', async () => {
-			const raw = '100,80\n1000,85\n10000,75';
-			const result = await FRParser.parseFRData(raw);
-			expect(result.data.length).toBeGreaterThan(0);
-		});
-
-		it('skips comment lines starting with #', async () => {
-			const raw = '# This is a comment\n100\t80\n1000\t85\n10000\t75';
-			const result = await FRParser.parseFRData(raw);
-			expect(result.data.length).toBeGreaterThan(0);
-		});
-
-		it('skips non-numeric header lines', async () => {
-			const raw = 'Frequency\tSPL\n100\t80\n1000\t85\n10000\t75';
-			const result = await FRParser.parseFRData(raw);
-			expect(result.data.length).toBeGreaterThan(0);
-		});
-
-		it('handles empty input gracefully', async () => {
-			const raw = '';
-			const result = await FRParser.parseFRData(raw);
-			expect(result.data.length).toBe(0);
-		});
-
-		it('accepts a third column', async () => {
-			const raw = '100\t80\t1.0\n1000\t85\t0.8\n10000\t75\t0.5';
-			const result = await FRParser.parseFRData(raw);
-			expect(result.data.length).toBeGreaterThan(0);
-		});
-
-		it('filters out data points outside valid range', async () => {
-			// frequency < 20 and > 20000 should be filtered
-			const raw = '5\t80\n100\t80\n1000\t85\n25000\t70';
-			const result = await FRParser.parseFRData(raw);
-			// Only points within 20-20000 Hz are kept, then interpolated
-			expect(result.data.length).toBeGreaterThan(0);
-			expect(result.data[0][0]).toBeGreaterThanOrEqual(20);
-		});
-
-		it('filters out extreme dB values', async () => {
-			// dB < -40 and > 120 should be filtered
-			const raw = '100\t-50\n1000\t85\n10000\t130';
-			const result = await FRParser.parseFRData(raw);
-			expect(result.data.length).toBeGreaterThan(0);
-		});
-
-		it('interpolates data to standard 1/48 octave frequencies', async () => {
-			const raw = '20\t80\n20000\t60';
-			const result = await FRParser.parseFRData(raw);
-			// Standard frequencies start at 20 Hz with 1/48 octave steps
-			expect(result.data[0][0]).toBeCloseTo(20, 0);
-			// Should have many interpolated points between 20 and 20000
-			expect(result.data.length).toBeGreaterThan(100);
-		});
-
-		it('sorts data by frequency', async () => {
-			const raw = '10000\t75\n100\t80\n1000\t85';
-			const result = await FRParser.parseFRData(raw);
-			for (let i = 1; i < result.data.length; i++) {
-				expect(result.data[i][0]).toBeGreaterThanOrEqual(result.data[i - 1][0]);
-			}
-		});
-	});
-
-	describe('parseFRData edge cases', () => {
-		it('handles Windows-style CRLF line endings', async () => {
-			const raw = '100\t80\r\n1000\t85\r\n10000\t75';
-			const result = await FRParser.parseFRData(raw);
-			expect(result.data.length).toBeGreaterThan(0);
-		});
-
-		it('handles extra whitespace padding', async () => {
-			const raw = '  100  \t  80  \n  1000  \t  85  \n  10000  \t  75  ';
-			const result = await FRParser.parseFRData(raw);
-			expect(result.data.length).toBeGreaterThan(0);
-		});
-
-		it('handles mixed valid and invalid lines', async () => {
-			const raw = '100\t80\n---invalid---\n1000\t85\nXYZ\n10000\t75';
-			const result = await FRParser.parseFRData(raw);
-			expect(result.data.length).toBeGreaterThan(0);
-		});
-
-		it('handles only comment lines gracefully', async () => {
-			const raw = '# comment 1\n# comment 2\n# comment 3';
-			const result = await FRParser.parseFRData(raw);
-			expect(result.data.length).toBe(0);
-		});
-
-		it('handles large file (1000+ raw points)', async () => {
-			const lines: string[] = [];
-			for (let f = 20; f <= 20000; f += 20) {
-				lines.push(`${f}\t${80 + Math.sin(f / 1000) * 5}`);
-			}
-			const raw = lines.join('\n');
-			const result = await FRParser.parseFRData(raw);
-			expect(result.data.length).toBeGreaterThan(0);
-			// Should still interpolate to standard 1/48 octave
-			expect(result.data[0][0]).toBeCloseTo(20, 0);
+		it('gives no points for a file without any', async () => {
+			expect((await FRParser.parseFRData('# comment 1\n# comment 2')).data).toEqual([]);
 		});
 	});
 

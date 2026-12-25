@@ -44,9 +44,7 @@ async function* htmlFiles(dir) {
 function resolves(pathname) {
 	const p = pathname.slice(BASE.length) || '/';
 	if (extname(p)) return !p.endsWith('/') && existsSync(join(DIST, p));
-	return [join(DIST, p.replace(/\/$/, ''), 'index.html'), join(DIST, p, 'index.html')].some((c) =>
-		existsSync(c)
-	);
+	return existsSync(join(DIST, p, 'index.html'));
 }
 
 const relativeLinks = new Map(); // href -> Set(page)

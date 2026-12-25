@@ -218,9 +218,7 @@
 	// to /cdn/cdn-index.html resolve to the root route under base "/cdn".
 	if (isHtmlFile) {
 		const normalized = baseDir + '/' + window.location.search + window.location.hash;
-		if (normalized !== pathname + window.location.search + window.location.hash) {
-			history.replaceState(null, '', normalized);
-		}
+		history.replaceState(null, '', normalized);
 	}
 
 	// --- Patch fetch to work around jsDelivr CORS on _app/version.json ---

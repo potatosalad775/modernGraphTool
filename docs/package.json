@@ -40,9 +40,6 @@
 	"overrides": {
 		"postcss-selector-parser": "^7.2.1",
 		"css-select": "^7.0.0",
-		"css-what": "^8.1.0",
-		"runed": {
-			"@sveltejs/kit": "$@sveltejs/kit"
-		}
+		"css-what": "^8.1.0"
 	}
 }

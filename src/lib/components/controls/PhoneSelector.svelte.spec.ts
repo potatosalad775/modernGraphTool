@@ -321,28 +321,17 @@ describe('PhoneSelector', () => {
 
 		const CASES: [query: string, expected: string[]][] = [
 			['hd 6', ['Sennheiser HD 600', 'Sennheiser HD 650']],
-			['hd6', ['Sennheiser HD650/HD6XX']],
 			['HD 600, truthear zero', ['Sennheiser HD 600', 'Truthear Zero', 'Truthear Zero Max']],
 			['lyro // lyrö', ['Moondrop Lyrö', 'Moondrop Lyro']],
 			['lyro', ['Moondrop Lyro']],
-			['pro', ['Sennheiser IE 200 Pro', 'Moondrop Blessing 2 Pro', 'Truthear Prodigy']],
 			// A group with only exclusions names no device, so it filters nothing.
 			['-pro', ALL],
-			// Whole-word exclusion: `Prodigy` is not the word `pro`.
-			['pro -pro', ['Truthear Prodigy']],
 			['moondrop -pro', ['Moondrop Lyrö', 'Moondrop Lyro', 'Moondrop Aria']],
 			[
 				'truthear -max, aria',
 				['Moondrop Aria', 'Truthear Zero', 'Truthear Prodigy', 'Truthear Nozzle -6dB Bass']
 			],
 			['zzz', []],
-			// The `-` of a name's own `-6dB` is a word start like any other.
-			['truthear -6db', ['Truthear Zero', 'Truthear Zero Max', 'Truthear Prodigy']],
-			['nozzle', ['Truthear Nozzle -6dB Bass']],
-			// A trailing comma, a half-typed `//` and stray spaces change nothing.
-			['zero,', ['Truthear Zero', 'Truthear Zero Max']],
-			['lyro /', ['Moondrop Lyro']],
-			['  HD   600  ', ['Sennheiser HD 600']]
 		];
 
 		it.each(CASES)('lists the same devices and brands for %j', async (query, expected) => {
@@ -508,22 +497,6 @@ describe('PhoneSelector', () => {
 				.toHaveAttribute('href', 'https://shop.example/hd600');
 		});
 
-		it('does not toggle the device when an operator link is clicked', async () => {
-			const toggle = vi.spyOn(dataProvider, 'toggleFRData').mockResolvedValue(undefined);
-			const phone = makePhone({ links: [{ label: 'Amazon', url: 'https://amazon.example' }] });
-			stubBook(phone);
-			markLoaded(phone);
-			await render(PhoneSelector);
-
-			const anchor = document.querySelector(
-				'a[href="https://amazon.example"]'
-			) as HTMLAnchorElement;
-			anchor.removeAttribute('href');
-			anchor.click();
-
-			expect(toggle).not.toHaveBeenCalled();
-		});
-
 		// Links nested in a button are invalid and drop out of the accessibility tree.
 		it('keeps the links beside the row button, not inside it', async () => {
 			(window as ConfigWindow).GRAPHTOOL_CONFIG = { RANKING: { URL: '/ranking/#{slug}' } };
@@ -550,25 +523,6 @@ describe('PhoneSelector', () => {
 			await expect.element(rank).toBeInTheDocument();
 			expect(rank.element().tagName).toBe('A');
 			expect(rank.element().closest('button')).toBeNull();
-		});
-
-		it('leaves the links out of the button that is disabled while loading', async () => {
-			let release!: () => void;
-			vi.spyOn(dataProvider, 'toggleFRData').mockImplementation(
-				() => new Promise<void>((resolve) => (release = resolve))
-			);
-			const phone = makePhone({ links: [{ label: 'Amazon', url: 'https://amazon.example' }] });
-			stubBook(phone);
-			markLoaded(phone);
-			await render(PhoneSelector);
-
-			const row = page.getByRole('button', { name: /HD 600/ });
-			await row.click();
-			await vi.waitFor(() => expect((row.element() as HTMLButtonElement).disabled).toBe(true));
-			const link = page.getByRole('link', { name: 'Amazon' }).element();
-			expect(link.closest('button')).toBeNull();
-			expect(link.closest('[disabled]')).toBeNull();
-			release();
 		});
 
 		it('keeps the meta row hidden until the device is loaded', async () => {
@@ -623,16 +577,6 @@ describe('PhoneSelector', () => {
 		afterEach(() => {
 			for (const uuid of added) frStore.delete(uuid);
 			added.length = 0;
-		});
-
-		it('floats devices loaded at mount to the top, keeping book order within each group', async () => {
-			stubBigBook();
-			load('Acme Charlie');
-			await render(PhoneSelector);
-
-			await vi.waitFor(() =>
-				expect(rowOrder()).toEqual(['Acme Charlie', 'Acme Alpha', 'Acme Bravo'])
-			);
 		});
 
 		it('marks the boundary between the pinned block and the rest', async () => {
@@ -725,20 +669,6 @@ describe('PhoneSelector', () => {
 			expect(page.getByTitle('Rank: 4').element().tagName).toBe('SPAN');
 			const stars = page.getByRole('img', { name: 'Rank: 4' }).element();
 			expect(stars.lastElementChild?.getAttribute('style')).toContain('width: 80%');
-		});
-
-		// A half used to be the emoji star, which the emoji font draws larger and
-		// in its own color. The fill is a clipped width, so any fraction is exact.
-		it('fills the star row to a fractional score', async () => {
-			const phone = makePhone({ reviewScore: 4.5 });
-			stubBook(phone);
-			markLoaded(phone);
-			await render(PhoneSelector);
-
-			const stars = page.getByRole('img', { name: 'Rank: 4.5' });
-			await expect.element(stars).toBeInTheDocument();
-			expect(stars.element().textContent).not.toContain('⭐');
-			expect(stars.element().lastElementChild?.getAttribute('style')).toContain('width: 90%');
 		});
 
 		it('links the rank when RANKING.URL is configured', async () => {

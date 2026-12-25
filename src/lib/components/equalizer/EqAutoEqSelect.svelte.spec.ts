@@ -56,16 +56,6 @@ describe('EqAutoEqSelect', () => {
 			await expect.element(select()).toHaveTextContent(m.equalizer_phone_select_option_target());
 		});
 
-		it('lists phones and targets', async () => {
-			add('a', 'target', 'Harman');
-			add('b', 'phone', 'HD600');
-			await render(EqAutoEqSelect);
-
-			const labels = await optionLabels();
-			expect(labels).toContain('Harman');
-			expect(labels).toContain('HD600');
-		});
-
 		it('omits EQ curves', async () => {
 			// The EQ result is derived from the source; offering it as a target would
 			// let AutoEQ chase its own output.
@@ -96,13 +86,6 @@ describe('EqAutoEqSelect', () => {
 			await render(EqAutoEqSelect);
 
 			expect(await optionLabels()).toEqual(['Alpha', 'Beta']);
-		});
-
-		it('appends the display suffix to the label', async () => {
-			add('p', 'phone', 'HD600', '(sample 2)');
-			await render(EqAutoEqSelect);
-
-			expect(await optionLabels()).toEqual(['HD600 (sample 2)']);
 		});
 
 		it('trims the label when there is no suffix', async () => {

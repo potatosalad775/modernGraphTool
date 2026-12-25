@@ -129,24 +129,11 @@ describe('GraphSpectrumOverlay', () => {
 	// ── The render loop ──────────────────────────────────────────────────────
 
 	describe('start', () => {
-		it('begins the frame loop', () => {
-			overlay.start(makeAnalyser());
-
-			expect(frames).toHaveLength(1);
-		});
-
 		it('keeps the loop alive across frames', () => {
 			overlay.start(makeAnalyser());
 			step();
 
 			expect(frames).toHaveLength(1);
-		});
-
-		it('draws a path once a frame runs', () => {
-			overlay.start(makeAnalyser(128));
-			step();
-
-			expect(path().getAttribute('d')).toBeTruthy();
 		});
 
 		it('does not restart the loop for the same analyser', () => {

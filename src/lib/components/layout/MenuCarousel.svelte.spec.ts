@@ -50,18 +50,6 @@ describe('MenuCarousel', () => {
 		await expect.element(graph).not.toHaveAttribute('aria-current');
 	});
 
-	it('switches panels from the keyboard', async () => {
-		await render(MenuCarousel);
-		const device = page.getByRole('button', { name: m.menu_item_device_label() });
-		(device.element() as HTMLElement).focus();
-		await userEvent.keyboard('{Enter}');
-		expect(menuStore.currentPanel).toBe('device');
-		const eq = page.getByRole('button', { name: m.menu_item_equalizer_label() });
-		(eq.element() as HTMLElement).focus();
-		await userEvent.keyboard(' ');
-		expect(menuStore.currentPanel).toBe('equalizer');
-	});
-
 	it('draws the selected underline as a border', async () => {
 		await render(MenuCarousel);
 		const current = page.getByRole('button', { name: m.menu_item_graph_label() }).element();

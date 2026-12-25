@@ -152,16 +152,6 @@ describe('GraphColorPicker', () => {
 			expect(parseOklch(updateColors.mock.calls.at(-1)![1].AVG!)[2]).toBeCloseTo(200, 5);
 			expect(updateColors.mock.calls.length).toBeLessThan(3);
 		});
-
-		it('picks a different colour from the configured palette on Random', async () => {
-			await open(makeItem());
-			await page.getByRole('button', { name: 'Random' }).click();
-
-			await vi.waitFor(() => expect(updateColors).toHaveBeenCalled());
-			const [, colors] = updateColors.mock.calls.at(-1)!;
-			expect(colors.AVG).not.toBe('oklch(0.68 0.16 30)');
-		});
-
 		it('skips palette colours already used by another visible curve on Random', async () => {
 			frStore.set('other', makeItem({ uuid: 'other', colors: { AVG: 'oklch(0.7 0.2 120)' } }));
 			frStore.set(

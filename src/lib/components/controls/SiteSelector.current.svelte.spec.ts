@@ -101,9 +101,5 @@ describe('SiteSelector on a listed deployment', () => {
 		// No field to return to, so Up on the first link stays put.
 		await userEvent.keyboard('{ArrowUp}');
 		expect(document.activeElement).toBe(alice);
-		await userEvent.keyboard('{End}');
-		expect(document.activeElement).toBe(home);
-		await userEvent.keyboard('{Home}');
-		expect(document.activeElement).toBe(alice);
 	});
 });

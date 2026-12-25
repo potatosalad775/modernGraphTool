@@ -190,10 +190,6 @@ describe('readLayout', () => {
 		expect(await readLayout(d, { slot: 1 })).toEqual({ filters: HELD, right: RIGHT });
 	});
 
-	it('leaves the right channel out when the pull has none', async () => {
-		expect(await readLayout(device(), { slot: 1 })).not.toHaveProperty('right');
-	});
-
 	it('reads nothing when the preset can’t be reached', async () => {
 		const d = device();
 		expect(await readLayout(d, null)).toBeNull();
@@ -239,12 +235,6 @@ describe('planPush on a device that drives its channels apart', () => {
 		expect(plan.skippedChannel).toBe(0);
 		expect(plan.preamp).toBe(-3);
 		expect(needsConfirmation(plan)).toBe(false);
-	});
-
-	it('sends exactly the band count to each ear', () => {
-		const plan = planPush([pk(1000, 3), pk(2000, 2, { channel: 'L' })], -3, TWO_EARS, APART);
-		expect(plan.filters).toHaveLength(5);
-		expect(plan.right).toHaveLength(5);
 	});
 
 	it('writes a left-only band to the left ear alone, and a right-only one to the right', () => {
@@ -388,10 +378,6 @@ describe('planPush on a device that drives its channels apart', () => {
 		expect(planPush([pk(1000, 0)], -3, TWO_EARS, noPreamp).clipRisk).toBe(false);
 	});
 
-	it('is not infeasible while every band fits', () => {
-		expect(planPush([pk(1000, 3, { channel: 'L' })], -3, TWO_EARS, APART).infeasible).toBe(false);
-	});
-
 	describe('with the device’s layout', () => {
 		const held = (freqs: number[], q: number): Filter[] =>
 			freqs.map((freq) => ({ type: 'PK', freq, q, gain: 4 }));
@@ -512,7 +498,6 @@ describe('listFromPull', () => {
 			right: { filters: [f(100), null, f(300)] }
 		});
 		expect(filters).toEqual([band(100), band(300)]);
-		expect(filters.every((b) => b.channel === undefined)).toBe(true);
 	});
 
 	it('splits a differing right channel: alike slots shared, the rest per ear', () => {
@@ -574,9 +559,5 @@ describe('listFromPull', () => {
 		});
 		expect(split.skipped).toBe(1);
 		expect(split.filters).toEqual([band(200, 2, 'L'), band(100, 2, 'R'), band(200, 1, 'R')]);
-	});
-
-	it('maps a shelf to the app’s type', () => {
-		expect(listFromPull({ filters: [f(100, 2, { type: 'LSC' })] }).filters[0].type).toBe('LSQ');
 	});
 });

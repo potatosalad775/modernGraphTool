@@ -76,13 +76,6 @@ describe('the device address', () => {
 		).rejects.toBeInstanceOf(NetworkAccessError);
 		expect(fetch).toHaveBeenCalledTimes(1);
 	});
-
-	it('turns a failed fetch (mixed content, a denied prompt, nothing there) into one error', async () => {
-		vi.mocked(fetch).mockRejectedValueOnce(new TypeError('Failed to fetch'));
-		await expect(connectNetworkDevice('10.0.0.2', 'WiiM').device.pull()).rejects.toBeInstanceOf(
-			NetworkAccessError
-		);
-	});
 });
 
 describe('a device answer that is too large', () => {

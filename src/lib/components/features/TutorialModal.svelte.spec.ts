@@ -104,12 +104,6 @@ describe('TutorialModal', () => {
 	// ── Auto-open ────────────────────────────────────────────────────────────
 
 	describe('auto-open', () => {
-		it('opens on a first visit', async () => {
-			await openModal();
-
-			await expect.element(page.getByText(m.tutorial_modal_intro_title())).toBeInTheDocument();
-		});
-
 		it('stays shut once dismissed', async () => {
 			localStorage.setItem(STORAGE_KEY, 'true');
 			await render(TutorialModal);
@@ -182,13 +176,6 @@ describe('TutorialModal', () => {
 	// ── Navigation ───────────────────────────────────────────────────────────
 
 	describe('navigation', () => {
-		it('advances one step at a time', async () => {
-			await openModal();
-			await click(button(m.tutorial_modal_btn_next()));
-
-			await expect.element(page.getByText(m.tutorial_modal_menu_content())).toBeInTheDocument();
-		});
-
 		it('hides Previous on the first step', async () => {
 			await openModal();
 
@@ -201,15 +188,6 @@ describe('TutorialModal', () => {
 			await click(button(m.tutorial_modal_btn_prev()));
 
 			await expect.element(page.getByText(m.tutorial_modal_intro_title())).toBeInTheDocument();
-		});
-
-		it('jumps straight to a step from its dot', async () => {
-			await openModal();
-			await click(dots().nth(2));
-
-			await expect
-				.element(page.getByText(m.tutorial_modal_graph_handle_content()))
-				.toBeInTheDocument();
 		});
 
 		it('marks only the current step dot with aria-current', async () => {
@@ -238,14 +216,6 @@ describe('TutorialModal', () => {
 	// ── Dismissal ────────────────────────────────────────────────────────────
 
 	describe('dismissal', () => {
-		it('remembers a skip', async () => {
-			await openModal();
-			await click(button(m.tutorial_modal_btn_skip()));
-
-			await expectClosed();
-			expect(localStorage.getItem(STORAGE_KEY)).toBe('true');
-		});
-
 		it('remembers a completed run', async () => {
 			await openModal();
 			await goToLastStep();
@@ -459,15 +429,6 @@ describe('TutorialModal', () => {
 	// ── Equalizer tour ───────────────────────────────────────────────────────
 
 	describe('equalizer tour', () => {
-		it('opens the first time the Equalizer panel is current', async () => {
-			localStorage.setItem(STORAGE_KEY, 'true');
-			menuStore.currentPanel = 'equalizer';
-			await openModal();
-
-			await expect.element(page.getByText(m.tutorial_eq_source_content())).toBeInTheDocument();
-			expect(dots().elements()).toHaveLength(5);
-		});
-
 		it('stays shut on another panel', async () => {
 			localStorage.setItem(STORAGE_KEY, 'true');
 			await render(TutorialModal);

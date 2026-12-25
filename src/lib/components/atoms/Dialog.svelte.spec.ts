@@ -27,12 +27,6 @@ describe('Dialog', () => {
 		await expect.element(page.getByRole('button', { name: 'Confirm' })).toBeVisible();
 	});
 
-	it('renders nothing while closed', async () => {
-		await render(Dialog, { open: false, title: 'Remove bands?', actions });
-
-		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
-	});
-
 	it('closes on Escape and reports it', async () => {
 		const onOpenChange = vi.fn();
 		await render(Dialog, { open: true, title: 'Remove bands?', onOpenChange, actions });

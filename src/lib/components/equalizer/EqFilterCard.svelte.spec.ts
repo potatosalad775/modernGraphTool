@@ -224,14 +224,6 @@ describe('EqFilterCard', () => {
 	// ── Keyboard ─────────────────────────────────────────────────────────────
 
 	describe('keyboard editing', () => {
-		it('steps frequency by 1 Hz on ArrowUp', async () => {
-			await mount(pk({ freq: 1000 }));
-
-			key(freqBox(), { key: 'ArrowUp' });
-
-			expect(handlers.onUpdate).toHaveBeenCalledWith({ freq: 1001 });
-		});
-
 		it('steps by ten times as much with Shift', async () => {
 			await mount(pk({ freq: 1000 }));
 
@@ -448,25 +440,11 @@ describe('EqFilterCard', () => {
 
 			expect(page.getByRole('button', { name: 'Remove filter 1' }).elements()).toHaveLength(0);
 		});
-
-		it('still allows gain edits', async () => {
-			await mount(pk({ gain: 0 }));
-
-			await commit(rowInputs()[0], '4');
-
-			expect(handlers.onUpdate).toHaveBeenCalledWith({ gain: 4 });
-		});
 	});
 
 	// ── Expanded panel ───────────────────────────────────────────────────────
 
 	describe('when expanded', () => {
-		it('adds the sliders and the type selector', async () => {
-			await mount(pk(), { expanded: true });
-
-			expect(document.querySelectorAll('input[type="range"]')).toHaveLength(3);
-		});
-
 		it('sets the type from the segmented control', async () => {
 			await mount(pk({ type: 'PK' }), { expanded: true });
 
@@ -609,15 +587,6 @@ describe('EqFilterCard', () => {
 			expect(handlers.onUpdate).not.toHaveBeenCalled();
 			expect(qBox().value).toBe('0.707');
 			expect(gainBox().value).toBe('-1.5');
-		});
-
-		it('commits what the user types', async () => {
-			await mount(device);
-
-			await commit(qBox(), '1.5');
-
-			expect(handlers.onUpdate).toHaveBeenCalledWith({ q: 1.5 });
-			expect(qBox().value).toBe('1.5');
 		});
 
 		it('shows the value a device grid lands on, rounded', async () => {

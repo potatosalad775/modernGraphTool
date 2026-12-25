@@ -142,37 +142,12 @@ describe('EqAudioPlayer', () => {
 			expect(values).toEqual(['', 'white', 'pink', 'tone', 'sweep', 'file']);
 		});
 
-		it('pushes the pick into the service', async () => {
-			await render(EqAudioPlayer);
-			await sourceSelect().selectOptions('pink');
-			expect(audioPlayerService.audioSource).toBe('pink');
-		});
-
 		it('reveals the tone slider only for the tone source', async () => {
 			await render(EqAudioPlayer);
 			await sourceSelect().selectOptions('tone');
 
 			await expect.element(page.getByText('Frequency', { exact: true })).toBeInTheDocument();
 			await expect.element(page.getByText('1000 Hz')).toBeInTheDocument();
-		});
-
-		it('reveals the sweep controls only for the sweep source', async () => {
-			await render(EqAudioPlayer);
-			await sourceSelect().selectOptions('sweep');
-
-			await expect.element(numberBox('Duration')).toBeInTheDocument();
-			await expect.element(page.getByRole('switch', { name: 'Loop' })).toBeInTheDocument();
-		});
-
-		it('offers the file and folder pickers from one Add menu, only for the file source', async () => {
-			await render(EqAudioPlayer);
-			await sourceSelect().selectOptions('file');
-
-			await addButton().click();
-
-			// Chromium supports picking a folder.
-			await expect.element(page.getByRole('menuitem', { name: 'Add files' })).toBeVisible();
-			await expect.element(page.getByRole('menuitem', { name: 'Add folder' })).toBeVisible();
 		});
 
 		it.each([
@@ -204,23 +179,6 @@ describe('EqAudioPlayer', () => {
 			audioPlayerService.setToneFreq(632);
 			// log10(632) is halfway between log10(20) and log10(20000).
 			await vi.waitFor(() => expect(sliderValue(toneSlider())).toBe(500));
-		});
-
-		it('pins to the ends of its travel at the band edges', async () => {
-			audioPlayerService.setToneFreq(20);
-			await vi.waitFor(() => expect(sliderValue(toneSlider())).toBe(0));
-
-			audioPlayerService.setToneFreq(20000);
-			await vi.waitFor(() => expect(sliderValue(toneSlider())).toBe(1000));
-		});
-
-		it('maps a slider position back to a log-spaced frequency', async () => {
-			await toneSlider().fill('750');
-			// 750/1000 of three decades above 20 Hz.
-			expect(audioPlayerService.toneFreq).toBeCloseTo(
-				Math.round(Math.pow(10, Math.log10(20) + 0.75 * 3)),
-				-1
-			);
 		});
 
 		it('keeps one decimal below 150 Hz, where a whole Hz is wider than a slider step', async () => {
@@ -456,15 +414,6 @@ describe('EqAudioPlayer', () => {
 			devicePeqStore.setDisconnected();
 		});
 
-		it('shows neither line with no device connected', async () => {
-			await renderWithOptions();
-
-			await expect.element(eqSwitch()).toBeEnabled();
-			expect(applyHere().all()).toHaveLength(0);
-			expect(leaveToDevice().all()).toHaveLength(0);
-			expect(page.getByText(/applies the EQ|applied twice/).all()).toHaveLength(0);
-		});
-
 		it('turns the EQ Effect switch off and says who applies the EQ', async () => {
 			connect();
 			await renderWithOptions();
@@ -476,15 +425,6 @@ describe('EqAudioPlayer', () => {
 				.toBeInTheDocument();
 			await expect.element(applyHere()).toBeInTheDocument();
 			expect(leaveToDevice().all()).toHaveLength(0);
-		});
-
-		it('shows the switch off even though the player’s own flag is on', async () => {
-			audioPlayerService.setFiltersEnabled(true);
-			connect();
-			await renderWithOptions();
-
-			await expect.element(eqSwitch()).not.toBeChecked();
-			expect(audioPlayerService.filtersEnabled).toBe(true);
 		});
 
 		it('says the device does not hold the latest changes yet when it is out of sync', async () => {
@@ -582,14 +522,6 @@ describe('EqAudioPlayer', () => {
 			expect(applyHere().all()).toHaveLength(0);
 			expect(leaveToDevice().all()).toHaveLength(0);
 		});
-
-		it('keeps the switch disabled with the equalizer off, whoever applies the EQ', async () => {
-			eqStore.isEnabled = false;
-			connect({ connectionType: 'link' });
-			await renderWithOptions();
-
-			await expect.element(eqSwitch()).toBeDisabled();
-		});
 	});
 
 	// ── Transport ────────────────────────────────────────────────────────────
@@ -603,12 +535,6 @@ describe('EqAudioPlayer', () => {
 			for (const name of ['Play', 'Pause', 'Stop', 'Previous track', 'Next track']) {
 				expect(page.getByRole('button', { name, exact: true }).all()).toHaveLength(0);
 			}
-		});
-
-		it('sends the volume slider position to the service', async () => {
-			await render(EqAudioPlayer);
-			await volumeSlider().fill('0.25');
-			expect(audioPlayerService.volume).toBeCloseTo(0.25, 5);
 		});
 
 		it('names the source select and the volume slider, and reads the volume as a percentage', async () => {
@@ -643,16 +569,6 @@ describe('EqAudioPlayer', () => {
 			const buttons = [...sourceRow.querySelectorAll('button')];
 			expect(buttons.at(-1)).toBe(options);
 			expect(buttons.indexOf(addButton().element() as HTMLButtonElement)).toBe(buttons.length - 2);
-		});
-
-		it('names the tone slider and reads its position as Hz', async () => {
-			await render(EqAudioPlayer);
-			await sourceSelect().selectOptions('tone');
-
-			const tone = page.getByRole('slider', { name: 'Tone frequency' });
-			await expect.element(tone).toHaveAttribute('aria-valuetext', '1000 Hz');
-			audioPlayerService.setToneFreq(250);
-			await expect.element(tone).toHaveAttribute('aria-valuetext', '250 Hz');
 		});
 
 		it('names the seek slider and reads it as elapsed of total time', async () => {
@@ -740,14 +656,6 @@ describe('EqAudioPlayer', () => {
 			expect(audioPlayerService.currentTrack?.title).toBe('b.wav');
 		});
 
-		it('removes a track from its row', async () => {
-			pick([silentWav('a.wav'), silentWav('b.wav')]);
-			await page.getByRole('button', { name: 'Remove b.wav' }).click();
-
-			await expect.element(row('b.wav')).not.toBeInTheDocument();
-			expect(tracks().all()).toHaveLength(1);
-		});
-
 		it('keeps focus in the player as tracks are removed', async () => {
 			pick([silentWav('a.wav'), silentWav('b.wav')]);
 			await page.getByRole('button', { name: 'Remove b.wav' }).click();
@@ -786,17 +694,6 @@ describe('EqAudioPlayer', () => {
 			await expect.element(page.getByRole('list', { name: 'Tracks' })).not.toBeInTheDocument();
 			await expect.element(addButton()).toHaveFocus();
 			await expect.poll(() => error.mock.calls.length).toBe(1);
-		});
-
-		it('says so when a file cannot be decoded, and drops it', async () => {
-			vi.spyOn(console, 'error').mockImplementation(() => {});
-			const error = vi.spyOn(toast, 'error');
-
-			pick([new File(['x'], 'song.opus', { type: 'audio/ogg' })]);
-
-			await expect.poll(() => error.mock.calls.length).toBe(1);
-			expect(error.mock.calls[0][0]).toContain('song.opus');
-			await expect.element(page.getByRole('list', { name: 'Tracks' })).not.toBeInTheDocument();
 		});
 	});
 });

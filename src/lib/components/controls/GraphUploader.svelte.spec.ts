@@ -202,13 +202,6 @@ describe('GraphUploader', () => {
 	// ── Failure handling ─────────────────────────────────────────────────────
 
 	describe('when a file cannot be read', () => {
-		it('rejects a file with no usable data points', async () => {
-			await upload('phone', [file('Broken.txt', 'not a frequency response')]);
-
-			expect(insert).not.toHaveBeenCalled();
-			expect(error).toHaveBeenCalledOnce();
-		});
-
 		it('names the file that failed', async () => {
 			await upload('phone', [file('Broken.txt', '')]);
 

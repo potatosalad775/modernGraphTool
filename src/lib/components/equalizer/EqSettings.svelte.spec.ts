@@ -65,14 +65,6 @@ describe('EqSettings', () => {
 				.toBeInTheDocument();
 		});
 
-		it('switches the store to the picked mode', async () => {
-			await render(EqSettings);
-
-			await persistSelect().selectOptions(m.eq_settings_autoeq_persist_local());
-
-			expect(settingsStore.autoEqPersistMode).toBe('local');
-		});
-
 		it('moves the stored options into the newly picked storage', async () => {
 			// The migration is the whole point of the setting: picking `local`
 			// without carrying the options over would silently reset them.

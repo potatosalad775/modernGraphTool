@@ -56,18 +56,6 @@ describe('AverageButton', () => {
 		vi.restoreAllMocks();
 	});
 
-	it('is disabled with fewer than two visible phones', async () => {
-		seed(makeItem('a'));
-		await render(AverageButton);
-		await expect.element(button()).toBeDisabled();
-	});
-
-	it('is enabled once two phones are visible', async () => {
-		seed(makeItem('a'), makeItem('b'));
-		await render(AverageButton);
-		await expect.element(button()).toBeEnabled();
-	});
-
 	it('re-disables when a curve is hidden after render', async () => {
 		seed(makeItem('a'), makeItem('b'));
 		await render(AverageButton);

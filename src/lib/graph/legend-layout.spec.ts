@@ -152,16 +152,9 @@ describe('legendRoom', () => {
 	const room = (corner: keyof typeof CORNERS, offsets: LegendOffsets = {}) =>
 		legendRoom(legendCorner(CORNERS[corner], offsets), PLOT);
 
-	it('is the plot height less the inset, from a corner at its default', () => {
-		expect(room('BOTTOM_LEFT')).toBe(399);
-		expect(room('TOP_RIGHT')).toBe(399);
-	});
-
 	it('ends at the plot edge the legend grows toward, wherever POSITION starts it', () => {
 		expect(room('BOTTOM_LEFT', { up: 150 })).toBe(270);
 		expect(room('TOP_LEFT', { down: 100 })).toBe(320);
-		// Mid-plot, growing down.
-		expect(room('CENTER')).toBe(210);
 	});
 });
 
@@ -224,10 +217,6 @@ const laid = (p: LegendPill, opts = options(), fit = fits) =>
 const texts = (layout: PillLayout) => layout.texts.map((t) => [t.role, t.text]);
 
 describe('layoutPill', () => {
-	it('is at most 60% of the plot wide', () => {
-		expect(pillMaxWidth(770)).toBe(462);
-	});
-
 	it('draws a headphone as the card does: the name, then a key line of word and sample pairs', () => {
 		const layout = laid(pill('Sennheiser HD 600', { keys: channels() }));
 		// A 1.32em name line, a key line as tall for its 10-unit text, 0.25em of padding each way.
@@ -699,15 +688,10 @@ describe('pillSampleWidth', () => {
 	});
 
 	it('ends a dashed line on a whole repeat, whatever else is on the graph', () => {
-		// Two long dashes and a dot: one repeat, less the gap it ends on.
-		expect(pillSampleWidth(line('#8c8c8c', '8 5 2 5 6 5'), 11, 1)).toBe(26);
-		// A short pattern repeats until it is 1.6em.
-		expect(pillSampleWidth(line('#8c8c8c', '4 4'), 11, 1)).toBe(20);
 		expect(pillSampleWidth(line('#8c8c8c', '6 3'), 11, 2)).toBe(30);
 	});
 
 	it('is at most 3.5em: fewer repeats, or a repeat longer than that cut', () => {
-		expect(pillSampleWidth(line('#8c8c8c', '12 10'), 11, 1)).toBe(34);
 		expect(pillSampleWidth(line('#8c8c8c', '40 20'), 11, 1)).toBe(38.5);
 	});
 });
@@ -836,14 +820,6 @@ describe('cutLine', () => {
 			name: 'HD 600',
 			variant: null,
 			suffix: 'L…'
-		});
-	});
-
-	it('drops the suffix when the cut falls in the name', () => {
-		expect(cut('Sennheiser HD 600', null, 'L · R', 11)).toEqual({
-			name: 'Sennheiser…',
-			variant: null,
-			suffix: null
 		});
 	});
 

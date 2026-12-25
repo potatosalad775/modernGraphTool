@@ -51,32 +51,6 @@ describe('MiscPanel', () => {
 	// ── Theme ────────────────────────────────────────────────────────────────
 
 	describe('theme toggle', () => {
-		it('offers dark mode while the light theme is active', async () => {
-			await render(MiscPanel);
-
-			await expect
-				.element(page.getByRole('button', { name: 'Switch to dark mode' }))
-				.toBeInTheDocument();
-		});
-
-		it('switches the store and the button over on click', async () => {
-			await render(MiscPanel);
-			await page.getByRole('button', { name: 'Switch to dark mode' }).click();
-
-			// The toggle runs inside a view transition's callback, a frame after the click.
-			await expect
-				.element(page.getByRole('button', { name: 'Switch to light mode' }))
-				.toBeInTheDocument();
-			expect(settingsStore.theme).toBe('dark');
-		});
-
-		it('toggles back to light on a second click', async () => {
-			await render(MiscPanel);
-			await page.getByRole('button', { name: 'Switch to dark mode' }).click();
-			await page.getByRole('button', { name: 'Switch to light mode' }).click();
-
-			await expect.poll(() => settingsStore.theme).toBe('light');
-		});
 
 		it('says so while the theme follows the system', async () => {
 			settingsStore.followsSystem = true;

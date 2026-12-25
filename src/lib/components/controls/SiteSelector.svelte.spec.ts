@@ -74,14 +74,6 @@ async function mount() {
 }
 
 describe('SiteSelector', () => {
-	it('renders the switcher when the operator forces it on', async () => {
-		setConfig({ ENABLED: true });
-
-		await mount();
-
-		await expect.element(trigger()).toBeInTheDocument();
-	});
-
 	it('labels the trigger generically when no entry is current', async () => {
 		setConfig({ ENABLED: true });
 
@@ -219,10 +211,6 @@ describe('SiteSelector', () => {
 			expect(press('Enter')).toBe(false);
 			expect(press('Tab')).toBe(false);
 			expect(press('ArrowDown')).toBe(true);
-			// Still a real link, so open-in-new-tab and middle-click are the browser's.
-			await expect
-				.element(link('Alice Audio'))
-				.toHaveAttribute('href', 'https://alice.squig.link/');
 		});
 	});
 

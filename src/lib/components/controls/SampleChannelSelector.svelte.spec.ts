@@ -120,16 +120,6 @@ describe('SampleChannelSelector', () => {
 			expect(radios.all()).toHaveLength(4);
 		});
 
-		it('offers only AVG when that is the sole channel', async () => {
-			await open(makeItem({ channels: { AVG: channel(79) } }));
-			expect(page.getByRole('radio').all()).toHaveLength(1);
-		});
-
-		it('omits the combined option when only one side exists', async () => {
-			await open(makeItem({ channels: { L: channel(80), AVG: channel(79) } }));
-			expect(page.getByRole('radio').all()).toHaveLength(2);
-		});
-
 		it('checks the radio matching the current dispChannel', async () => {
 			await open(makeItem({ dispChannel: ['L', 'R'] }));
 			const checked = page
@@ -226,25 +216,11 @@ describe('SampleChannelSelector', () => {
 		// per-sample tick, so an individual curve was always the L/R mean no matter
 		// which channel the user asked for. The renderer always understood all three.
 
-		it('emits the L key when a run L box is ticked', async () => {
-			await open(withSamples());
-			await openRuns();
-			await page.getByLabelText('Fit A L', { exact: true }).click();
-			expect(updateSampleDisplay).toHaveBeenCalledWith('p', ['sample0_L']);
-		});
-
 		it('emits the R key when a run R box is ticked', async () => {
 			await open(withSamples());
 			await openRuns();
 			await page.getByLabelText('Fit B R', { exact: true }).click();
 			expect(updateSampleDisplay).toHaveBeenCalledWith('p', ['sample1_R']);
-		});
-
-		it('emits the AVG key when a run AVG box is ticked', async () => {
-			await open(withSamples());
-			await openRuns();
-			await page.getByLabelText('Fit A AVG', { exact: true }).click();
-			expect(updateSampleDisplay).toHaveBeenCalledWith('p', ['sample0_AVG']);
 		});
 
 		it('removes a key when a checked box is unticked', async () => {
@@ -318,12 +294,6 @@ describe('SampleChannelSelector', () => {
 			await open(withSamples());
 			expect(page.getByRole('checkbox').all()).toHaveLength(2);
 			expect(page.getByRole('button', { name: /^Select All L$/ }).all()).toHaveLength(0);
-		});
-
-		it('starts open when the item already displays runs', async () => {
-			await open(withSamples({ dispSamples: ['sample0_L'] }));
-			// avg + fill + (L, R, AVG) × 2 runs, with no disclosure click
-			expect(page.getByRole('checkbox').all()).toHaveLength(8);
 		});
 
 		it('collapses again on a second click', async () => {

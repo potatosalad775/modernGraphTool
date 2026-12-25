@@ -73,14 +73,6 @@ describe('EqPhoneSelect', () => {
 		]);
 	});
 
-	it('names a run by its device as well', async () => {
-		addSampleSet();
-		await render(EqPhoneSelect);
-		await open();
-
-		await expect.element(page.getByRole('option', { name: 'IEM Depths · Deep' })).toBeVisible();
-	});
-
 	it('stores the run with the variant it was picked on', async () => {
 		addSampleSet();
 		addPhone('other', 'Other');

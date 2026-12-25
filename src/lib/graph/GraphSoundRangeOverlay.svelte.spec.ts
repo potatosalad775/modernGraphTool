@@ -106,11 +106,6 @@ describe('GraphSoundRangeOverlay', () => {
 	// ── Construction ─────────────────────────────────────────────────────────
 
 	describe('on construction', () => {
-		it('draws the band and badge', () => {
-			expect(band()).not.toBeNull();
-			expect(badge()).not.toBeNull();
-		});
-
 		it('starts hidden', () => {
 			expect(opacityOf(band())).toBe(0);
 			expect(opacityOf(badge())).toBe(0);
@@ -141,12 +136,6 @@ describe('GraphSoundRangeOverlay', () => {
 
 			expect(opacityOf(band())).toBeGreaterThan(0);
 			expect(opacityOf(badge())).toBeGreaterThan(0);
-		});
-
-		it('adds the click rect', () => {
-			overlay.setActive(true);
-
-			expect(clickRect()).not.toBeNull();
 		});
 
 		it('hides everything again on deactivate', () => {

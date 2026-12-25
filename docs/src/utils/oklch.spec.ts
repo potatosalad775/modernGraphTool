@@ -190,14 +190,6 @@ describe('derived colours', () => {
 		}
 	});
 
-	it('clamps dark-mode content lightness into its documented band', () => {
-		for (const l of [0, 0.2, 0.5, 0.9, 1]) {
-			const content = generateContentColor({ l, c: 0.2, h: 200 }, 'dark');
-			expect(content.l).toBeGreaterThanOrEqual(0.15);
-			expect(content.l).toBeLessThanOrEqual(0.42);
-		}
-	});
-
 	it('clamps the dark variant into its documented band and preserves hue', () => {
 		for (const l of [0, 0.25, 0.5, 0.75, 1]) {
 			const dark = generateDarkVariant({ l, c: 0.1, h: 300 });

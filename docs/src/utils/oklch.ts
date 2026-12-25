@@ -249,7 +249,7 @@ export function generateContentColor(base: OklchColor, mode: 'light' | 'dark'): 
 		return contrastRatio(light, base) >= contrastRatio(dark, base) ? light : dark;
 	}
 	// Dark mode semantic colors are bright → content must be dark for contrast
-	return { l: clamp(0.15, base.l * 0.22, 0.42), c: base.c * 0.5, h: base.h };
+	return { l: base.l * 0.22, c: base.c * 0.5, h: base.h };
 }
 
 export function generateDarkVariant(lightColor: OklchColor): OklchColor {
@@ -369,26 +369,11 @@ export function generateBaseScale(
 	};
 }
 
-function generateNeutral(
-	hue: number,
-	saturation: number = DEFAULT_BASE_SATURATION
-): { light: OklchColor; dark: OklchColor } {
+function generateNeutral(hue: number, saturation: number): { light: OklchColor; dark: OklchColor } {
 	const s = clamp(0, saturation, 1);
 	return {
 		light: tinted(0.44, hue + 9, s * TINT_SHARE.lightSurface),
 		dark: tinted(0.25, hue + 16, s * TINT_SHARE.darkSurface)
-	};
-}
-
-function generateNeutralContent(base: { light: BaseColors; dark: BaseColors }): {
-	light: OklchColor;
-	dark: OklchColor;
-} {
-	// Text on `neutral` is the lightest surface in light mode and the base text
-	// colour in dark mode, so it follows the scale rather than restating it.
-	return {
-		light: base.light.base100,
-		dark: base.dark.baseContent
 	};
 }
 
@@ -553,7 +538,6 @@ function deriveColors(inputs: PaletteInputs): Record<Mode, ModeColors> {
 		inputs.baseLightnessDark
 	);
 	const neutral = generateNeutral(inputs.baseHue, inputs.baseSaturation);
-	const neutralContent = generateNeutralContent(scale);
 
 	function derive(mode: Mode): ModeColors {
 		const base: BaseColors = {
@@ -570,7 +554,8 @@ function deriveColors(inputs: PaletteInputs): Record<Mode, ModeColors> {
 		return {
 			...base,
 			neutral: asWritten(neutral[mode]),
-			neutralContent: asWritten(neutralContent[mode]),
+			// The lightest surface in light mode, the base text colour in dark mode.
+			neutralContent: mode === 'light' ? base.base100 : base.baseContent,
 			fills,
 			// From the unrounded fill, so a content colour writes out as it did before snapping.
 			contents: mapRoles((role) => asWritten(generateContentColor(picked[role], mode))),

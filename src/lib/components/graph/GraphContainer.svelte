@@ -366,14 +366,6 @@
 		});
 	});
 
-	// Notify GraphInspection when the legend changes (hides it while inspection is active)
-	$effect(() => {
-		track(legendPillsPlaced);
-		if (graphEngine.isInitialized) {
-			graphEngine.graphInspection.onLabelsUpdated();
-		}
-	});
-
 	$effect(() => {
 		const yScale = graphStore.yScale;
 		// Untracked: the redraw reads the curves and the EQ, and running again resets a panned graph.

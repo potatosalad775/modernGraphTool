@@ -411,12 +411,6 @@ class GraphInspection {
 		this.graphEngine.svg.selectAll('.fr-graph-label').style('visibility', null);
 	}
 
-	onLabelsUpdated() {
-		if (this.isEnabled) {
-			this._hideLabels();
-		}
-	}
-
 	destroy() {
 		this._disableMouseTracking();
 		document.fonts.removeEventListener('loadingdone', this._onFontsLoaded);

@@ -873,20 +873,6 @@ describe('GraphInspection', () => {
 		});
 	});
 
-	describe('onLabelsUpdated', () => {
-		it('re-hides the legend only while inspection is on', () => {
-			const label = engine.svg.append('g').attr('class', 'fr-graph-label');
-
-			inspection.onLabelsUpdated();
-			expect(label.node()!.style.visibility).toBe('');
-
-			inspection.setEnabled(true);
-			label.style('visibility', null);
-			inspection.onLabelsUpdated();
-			expect(label.node()!.style.visibility).toBe('hidden');
-		});
-	});
-
 	describe('destroy', () => {
 		it('removes the overlay and the tracker', () => {
 			inspection.setEnabled(true);

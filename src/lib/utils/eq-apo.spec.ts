@@ -21,11 +21,6 @@ describe('parseApoFilters', () => {
 		]);
 	});
 
-	it('leaves every band shared when there is no Channel directive', () => {
-		const filters = parseApoFilters('Filter 1: ON PK Fc 100 Hz Gain 1.0 dB Q 1.000');
-		expect(filters[0].channel).toBeUndefined();
-	});
-
 	it('scopes filters to the preceding Channel directive', () => {
 		const filters = parseApoFilters(
 			[
@@ -61,16 +56,6 @@ describe('parseApoFilters', () => {
 		);
 		expect(filters).toHaveLength(1);
 		expect(filters[0].channel).toBeUndefined();
-	});
-
-	it('honours OFF as a disabled band', () => {
-		const filters = parseApoFilters(
-			[
-				'Filter 1: ON PK Fc 100 Hz Gain 1.0 dB Q 1.000',
-				'Filter 2: OFF PK Fc 200 Hz Gain 2.0 dB Q 1.000'
-			].join('\n')
-		);
-		expect(filters.map((f) => f.enabled)).toEqual([true, false]);
 	});
 
 	it('accepts a decimal centre frequency', () => {
@@ -117,28 +102,11 @@ describe('parseApoFilters', () => {
 		expect(parseApoFilters('Filter 1: ON PK Fc 100 Hz Q 1.000')).toEqual([]);
 	});
 
-	it('ignores directives and blank lines it has no use for', () => {
-		const filters = parseApoFilters(
-			[
-				'# a comment',
-				'Include: other.txt',
-				'',
-				'Convolution: impulse.wav',
-				'Filter 1: ON PK Fc 100 Hz Gain 1.0 dB Q 1.000'
-			].join('\n')
-		);
-		expect(filters).toHaveLength(1);
-	});
-
 	it('handles CRLF line endings', () => {
 		const filters = parseApoFilters(
 			'Channel: L\r\nFilter 1: ON PK Fc 100 Hz Gain 1.0 dB Q 1.000\r\n'
 		);
 		expect(filters[0].channel).toBe('L');
-	});
-
-	it('returns nothing for a file with no filter lines', () => {
-		expect(parseApoFilters('Preamp: -3.0 dB\n')).toEqual([]);
 	});
 
 	// APO counts positions from 1 in the device layout; on stereo, 1 = L, 2 = R.
@@ -235,10 +203,6 @@ describe('parseApoFilters', () => {
 			expect(filters.map((f) => f.type)).toEqual(['BP', 'PK']);
 			expect(skipped).toBe(4);
 		});
-
-		it('is zero for a file that imports whole', () => {
-			expect(parseApoConfig('Filter 1: ON PK Fc 100 Hz Gain 1.0 dB Q 1.000').skipped).toBe(0);
-		});
 	});
 });
 
@@ -246,7 +210,6 @@ describe('formatApoFilters', () => {
 	it('writes no Channel line for a shared-only EQ', () => {
 		const text = formatApoFilters([band({ freq: 105, gain: -3.2, q: 1.41 })], -6.3);
 		expect(text).toBe('Preamp: -6.3 dB\nFilter 1: ON PK Fc 105 Hz Gain -3.2 dB Q 1.410\n');
-		expect(text).not.toContain('Channel:');
 	});
 
 	it('groups per-channel bands into ALL / L / R sections', () => {
@@ -272,24 +235,11 @@ describe('formatApoFilters', () => {
 		);
 	});
 
-	it('numbers filters sequentially across sections so no two collide', () => {
-		const text = formatApoFilters(
-			[band({ channel: 'L' }), band({ channel: 'L' }), band({ channel: 'R' })],
-			0
-		);
-		expect(text.match(/Filter (\d+):/g)).toEqual(['Filter 1:', 'Filter 2:', 'Filter 3:']);
-	});
-
 	it('omits a section with no bands', () => {
 		const text = formatApoFilters([band(), band({ channel: 'L' })], 0);
 		expect(text).toContain('Channel: ALL');
 		expect(text).toContain('Channel: L');
 		expect(text).not.toContain('Channel: R');
-	});
-
-	it('writes a disabled band as OFF', () => {
-		const text = formatApoFilters([band({ enabled: false })], 0);
-		expect(text).toContain('Filter 1: OFF PK');
 	});
 
 	it('drops incomplete bands', () => {

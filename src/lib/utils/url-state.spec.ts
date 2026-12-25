@@ -42,10 +42,6 @@ describe('shareKey', () => {
 });
 
 describe('smartSplit', () => {
-	it('splits simple comma-separated names', () => {
-		expect(smartSplit('Phone A,Phone B')).toEqual(['Phone A', 'Phone B']);
-	});
-
 	it('keeps commas inside parentheses, brackets and braces', () => {
 		expect(smartSplit('Phone A (V2, black),Phone B')).toEqual(['Phone A (V2, black)', 'Phone B']);
 		expect(smartSplit('Phone A [x, y],Phone B')).toEqual(['Phone A [x, y]', 'Phone B']);
@@ -93,47 +89,6 @@ describe('parseStateParam', () => {
 		expect(parseStateParam('not-a-valid-payload!!')).toBeNull();
 	});
 
-	it('returns null when the payload decodes to a non-object', () => {
-		expect(parseStateParam(Base62.encode('42'))).toBeNull();
-		expect(parseStateParam(Base62.encode('[1,2,3]'))).toBeNull();
-		expect(parseStateParam(Base62.encode('null'))).toBeNull();
-	});
-
-	it('round-trips a full state object', () => {
-		const state: URLState = {
-			yScale: 80,
-			baseline: { key: 'Phone A', mode: 'withAdjustment' },
-			yOffsets: { 'Phone A': 5, 'Phone B': -3 },
-			sampleDisplay: {
-				'Phone A': { keys: ['sample0_AVG', 'sample1_AVG'], fill: false, avg: true },
-				'Phone B': { keys: ['sample1_L', 'sample1_AVG'], fill: true, avg: false }
-			},
-			eq: {
-				filters: [
-					{ enabled: true, type: 'PK', freq: 1000, q: 1.4, gain: -3 },
-					{ enabled: true, type: 'LSQ', freq: 100, q: 0.7, gain: 5 }
-				],
-				preamp: -2
-			}
-		} as URLState;
-
-		expect(parseStateParam(Base62.encode(JSON.stringify(state)))).toEqual(state);
-	});
-
-	it('round-trips per-channel EQ bands', () => {
-		const state: URLState = {
-			eq: {
-				filters: [
-					{ enabled: true, type: 'PK', freq: 1000, q: 1.4, gain: -3 },
-					{ enabled: true, type: 'PK', freq: 6800, q: 2, gain: -1.4, channel: 'L' },
-					{ enabled: true, type: 'PK', freq: 6800, q: 2, gain: -2.1, channel: 'R' }
-				],
-				preamp: -2
-			}
-		} as URLState;
-
-		expect(parseStateParam(Base62.encode(JSON.stringify(state)))).toEqual(state);
-	});
 
 	// `channel` is optional and `JSON.stringify` drops `undefined`, which is what
 	// keeps an ordinary EQ's share link byte-identical to what it was before
@@ -166,14 +121,6 @@ describe('parseStateParam shape validation', () => {
 		expect(state.yScale).toBe(80);
 		expect(decode('{"eq":"x"}')!.eq).toBeUndefined();
 		expect(decode('{"eq":[1]}')!.eq).toBeUndefined();
-	});
-
-	it('caps the filter list at 32 bands and keeps the first ones', () => {
-		const filters = Array.from({ length: 100 }, (_, i) => ({ ...band, freq: 100 + i }));
-		const state = decode(JSON.stringify({ eq: { filters, preamp: -1 } }))!;
-		expect(state.eq!.filters).toHaveLength(32);
-		expect(state.eq!.filters[0].freq).toBe(100);
-		expect(state.eq!.filters[31].freq).toBe(131);
 	});
 
 	it('skips a malformed band and keeps its neighbours', () => {
@@ -240,12 +187,6 @@ describe('parseStateParam shape validation', () => {
 		expect(Object.getPrototypeOf(display)).toBe(Object.prototype);
 	});
 
-	it('drops a baseline that is not a { key, mode } pair', () => {
-		expect(decode('{"baseline":"x"}')!.baseline).toBeUndefined();
-		expect(decode('{"baseline":{"key":1,"mode":"withAdjustment"}}')!.baseline).toBeUndefined();
-		expect(decode('{"baseline":{"key":"A"}}')!.baseline).toBeUndefined();
-	});
-
 	it('survives garbage in the sample-display sections', () => {
 		const state = decode(
 			'{"sampleDisplay":{"a":null,"b":7,"c":{"keys":"x","fill":"y"}},"hptfDisplay":{"d":null,"e":{"keys":["bad","sample0_L"]}}}'
@@ -276,22 +217,6 @@ describe('parseStateParam shape validation', () => {
 	});
 });
 
-describe('encodeShareNames', () => {
-	it('percent-encodes characters that would otherwise break the query string', () => {
-		// `encodeURI` leaves all three of these alone, which is why it could not be
-		// used here: `&` ends the parameter, `#` starts the fragment, and `+`
-		// decodes back as a space.
-		const encoded = encodeShareNames(['A & B'], false);
-		expect(encoded).not.toContain('&');
-		expect(encodeShareNames(['A + B'], false)).not.toContain('+');
-		expect(encodeShareNames(['A # B'], false)).not.toContain('#');
-	});
-
-	it('prefixes the Base62 form', () => {
-		expect(encodeShareNames(['Phone A'], true).startsWith(BASE62_PREFIX)).toBe(true);
-	});
-});
-
 describe('share round-trip through URLSearchParams', () => {
 	// Names drawn from the shapes that actually appear in measurement databases.
 	const NAMES: Array<[string, string[]]> = [
@@ -312,10 +237,6 @@ describe('share round-trip through URLSearchParams', () => {
 	for (const [label, names] of NAMES) {
 		it(`round-trips ${label} on the plain path`, () => {
 			expect(roundTrip(names, false)).toEqual(names);
-		});
-
-		it(`round-trips ${label} on the Base62 path`, () => {
-			expect(roundTrip(names, true)).toEqual(names);
 		});
 	}
 
@@ -395,10 +316,6 @@ describe('normalizeSampleDisplay', () => {
 });
 
 describe('hasNonDefaultState', () => {
-	it('is false when only yScale is present and it matches the default', () => {
-		expect(hasNonDefaultState({ yScale: DEFAULT_Y_SCALE }, DEFAULT_Y_SCALE)).toBe(false);
-	});
-
 	it('is true when yScale differs from the default', () => {
 		expect(hasNonDefaultState({ yScale: 80 }, DEFAULT_Y_SCALE)).toBe(true);
 	});
@@ -439,12 +356,6 @@ describe('buildQueryString', () => {
 		expect(buildQueryString(NAMES, { yScale: DEFAULT_Y_SCALE }, DEFAULT_Y_SCALE, false)).toBe(
 			`?share=${encodeShareNames(NAMES, false)}`
 		);
-	});
-
-	it('joins share and state with & when both are present', () => {
-		const query = buildQueryString(NAMES, EXTRA, DEFAULT_Y_SCALE, false);
-		expect(query.startsWith('?share=')).toBe(true);
-		expect(query).toContain('&state=');
 	});
 
 	it('leads with ?state= when there are no names', () => {

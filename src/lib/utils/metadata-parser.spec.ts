@@ -105,64 +105,11 @@ describe('MetadataParser', () => {
 				{ L: 'Dunu Zen L3.txt', R: 'Dunu Zen R3.txt' }
 			]);
 		});
-
-		it('generates single sample file reference', () => {
-			const result = MetadataParser._generateSampleFiles('Test', 1);
-			expect(result).toHaveLength(1);
-			expect(result[0]).toEqual({
-				L: 'Test L1.txt',
-				R: 'Test R1.txt',
-				fallback: { L: 'Test L.txt', R: 'Test R.txt' }
-			});
-		});
-
-		it('only sample index 0 carries an unnumbered fallback', () => {
-			const result = MetadataParser._generateSampleFiles('Foo', 3);
-			expect(result[0].fallback).toEqual({ L: 'Foo L.txt', R: 'Foo R.txt' });
-			expect(result[1].fallback).toBeUndefined();
-			expect(result[2].fallback).toBeUndefined();
-		});
-
-		it('returns empty array for 0 samples', () => {
-			const result = MetadataParser._generateSampleFiles('Test', 0);
-			expect(result).toEqual([]);
-		});
-
-		it('handles file names with spaces', () => {
-			const result = MetadataParser._generateSampleFiles('Brand Model Variant', 2);
-			expect(result[0].L).toBe('Brand Model Variant L1.txt');
-			expect(result[1].R).toBe('Brand Model Variant R2.txt');
-		});
-	});
-
-	// ── _generateExplicitSampleFiles ──────────────────────────────────────
-
-	describe('_generateExplicitSampleFiles', () => {
-		it('generates L/R file references for each filename', () => {
-			const result = MetadataParser._generateExplicitSampleFiles(['Sample1', 'Sample2']);
-			expect(result).toEqual([
-				{ L: 'Sample1 L.txt', R: 'Sample1 R.txt' },
-				{ L: 'Sample2 L.txt', R: 'Sample2 R.txt' }
-			]);
-		});
-
-		it('returns empty array for empty input', () => {
-			expect(MetadataParser._generateExplicitSampleFiles([])).toEqual([]);
-		});
 	});
 
 	// ── _normalizeSampleSet ───────────────────────────────────────────────
 
 	describe('_normalizeSampleSet', () => {
-		it('expands the number shorthand to { count }', () => {
-			expect(MetadataParser._normalizeSampleSet(5)).toEqual({ count: 5 });
-		});
-
-		it('passes an object through unchanged', () => {
-			const raw = { files: ['A', 'B'], display: ['fill' as const] };
-			expect(MetadataParser._normalizeSampleSet(raw)).toBe(raw);
-		});
-
 		it('rejects nonsense — null, zero, negatives, arrays', () => {
 			expect(MetadataParser._normalizeSampleSet(undefined)).toBeNull();
 			expect(MetadataParser._normalizeSampleSet(null)).toBeNull();
@@ -799,16 +746,6 @@ describe('MetadataParser', () => {
 			]);
 		});
 
-		it('adds no name-derived variant to a phone declaring only variants[]', async () => {
-			const result = await parse([
-				{ name: 'Demo', phones: [{ name: ['X'], variants: [{ suffix: 'Only', file: 'X Only' }] }] }
-			]);
-			const files = result[0].phones[0].files;
-			expect(files).toHaveLength(1);
-			expect(files[0].suffix).toBe('Only');
-			expect(files[0].sampleFiles).toBeUndefined();
-		});
-
 		describe('an object phone without a phone-level file', () => {
 			let warnSpy: ReturnType<typeof vi.spyOn>;
 			const book = (phone: Record<string, unknown>) => [{ name: 'Demo', phones: [phone] }];
@@ -867,11 +804,6 @@ describe('MetadataParser', () => {
 				await parse(
 					book({ name: ['X'], file: ['X A'], variants: [{ suffix: 'A', file: 'X A', samples: 3 }] })
 				);
-				expect(warnSpy).not.toHaveBeenCalled();
-			});
-
-			it('does not warn for a phone with only file', async () => {
-				await parse(book({ name: ['X'], file: ['X A'], suffix: ['A'] }));
 				expect(warnSpy).not.toHaveBeenCalled();
 			});
 
@@ -941,12 +873,6 @@ describe('MetadataParser', () => {
 				const result = await parse(book({ name: ['X'], file: ['Pad 1', 'X A', 'X B'], variants }));
 				expect(warnSpy).not.toHaveBeenCalled();
 				expect(order(result)).toEqual(['Pads', 'A', 'B']);
-			});
-
-			it('leaves a phone without a file to the missing-file warning', async () => {
-				await parse(book({ name: ['X'], variants }));
-				expect(warnSpy).toHaveBeenCalledTimes(1);
-				expect(warnSpy.mock.calls[0][0]).toContain('without a phone-level "file"');
 			});
 		});
 

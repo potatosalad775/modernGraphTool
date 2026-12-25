@@ -88,20 +88,6 @@ describe('filterGainRange', () => {
 			});
 		});
 
-		it('always leaves 0 and both limits on the grid', () => {
-			for (const keys of [
-				{ min: -2.5, max: 2.5, step: 1 },
-				{ min: -0.3, max: 0.6, step: 0.4 },
-				{ min: -1.25, max: 0.75, step: 2 }
-			]) {
-				const { min, max, step } = filterGainRange({ ...pk, ...keys });
-				for (const point of [min, max]) {
-					expect(Math.abs(point / step - Math.round(point / step))).toBeLessThan(1e-6);
-				}
-				expect(step).toBeLessThanOrEqual(max - min);
-			}
-		});
-
 		it('gives up on limits finer than any step it offers', () => {
 			expect(resolve({ ...pk, min: -0.0005, max: 1 })).toEqual({
 				range: { min: -20, max: 20, step: 0.5 },

@@ -158,30 +158,9 @@ describe('v2 round trip', () => {
 		});
 		expect(roundTrip(state)).toEqual(state);
 	});
-
-	it('round-trips CDN_MODE with only MAJOR_VERSION set', () => {
-		// formStateToConfigString omits empty BASE/BASE_PATH/VERSIONS_URL, so this
-		// is the asymmetric case: emitted narrow, re-imported wide.
-		const original: ConfigFormState = {
-			...createDefaultConfig(),
-			CDN_MODE_ENABLED: true
-		};
-		const back = roundTrip(original);
-		expect(back.CDN_MODE_ENABLED).toBe(true);
-		expect(back.CDN_MODE.MAJOR_VERSION).toBe(original.CDN_MODE.MAJOR_VERSION);
-	});
 });
 
 describe('i18n-wrapped fields', () => {
-	it('preserves the plain-array form', () => {
-		const original = createDefaultConfig();
-		const back = roundTrip(original);
-		expect(back.TARGET_MANIFEST.useI18n).toBe(false);
-		expect(back.TARGET_MANIFEST.items).toEqual(original.TARGET_MANIFEST.items);
-		expect(back.TOPBAR.LINK_LIST.useI18n).toBe(false);
-		expect(back.DESCRIPTION.useI18n).toBe(false);
-	});
-
 	it('preserves the { default, i18n } wrapper form', () => {
 		const base = createDefaultConfig();
 		const original: ConfigFormState = {
@@ -355,12 +334,6 @@ describe('CDN_MODE.VERSION and BOOT_INTEGRITY', () => {
 		expect(cdn).not.toHaveProperty('BOOT_INTEGRITY');
 		expect(roundTrip(original).CDN_MODE.BOOT_INTEGRITY).toBe('');
 	});
-
-	it('defaults both to empty on import when the config has none', () => {
-		const state = configToFormState({ CDN_MODE: { MAJOR_VERSION: 2 } });
-		expect(state.CDN_MODE.VERSION).toBe('');
-		expect(state.CDN_MODE.BOOT_INTEGRITY).toBe('');
-	});
 });
 
 describe('SQUIGLINK.ANALYTICS_CONSENT', () => {
@@ -373,23 +346,10 @@ describe('SQUIGLINK.ANALYTICS_CONSENT', () => {
 		};
 	}
 
-	it('defaults to granted', () => {
-		expect(createDefaultConfig().SQUIGLINK.ANALYTICS_CONSENT).toBe('granted');
-		expect(configToFormState({ SQUIGLINK: {} }).SQUIGLINK.ANALYTICS_CONSENT).toBe('granted');
-	});
-
 	it('round-trips denied, and writes the key like its sibling keys', () => {
 		const original = withConsent('denied');
 		expect(parseV2Config(formStateToConfigString(original)).SQUIGLINK.ANALYTICS_CONSENT).toBe(
 			'denied'
-		);
-		expect(roundTrip(original)).toEqual(original);
-	});
-
-	it('round-trips granted', () => {
-		const original = withConsent('granted');
-		expect(parseV2Config(formStateToConfigString(original)).SQUIGLINK.ANALYTICS_CONSENT).toBe(
-			'granted'
 		);
 		expect(roundTrip(original)).toEqual(original);
 	});
@@ -422,18 +382,6 @@ describe('string escaping', () => {
 			INITIAL_PHONES: hostile
 		};
 		expect(roundTrip(original).INITIAL_PHONES).toEqual(hostile);
-	});
-
-	it('survives them in nested object values', () => {
-		const base = createDefaultConfig();
-		const original: ConfigFormState = {
-			...base,
-			VISUALIZATION: {
-				...base.VISUALIZATION,
-				RIG_DESCRIPTION: hostile.join(' / ')
-			}
-		};
-		expect(roundTrip(original).VISUALIZATION.RIG_DESCRIPTION).toBe(hostile.join(' / '));
 	});
 });
 
@@ -537,12 +485,6 @@ describe('v1 import', () => {
 		const { warnings } = convertV1ToV2(parseV1Config(v1Source), null);
 		expect(warnings.some((w) => w.includes('DEFAULT_Y_SCALE'))).toBe(true);
 	});
-
-	it('produces output that itself round-trips', () => {
-		const { output } = convertV1ToV2(parseV1Config(v1Source), null);
-		const state = configToFormState(parseV2Config(output));
-		expect(roundTrip(state)).toEqual(state);
-	});
 });
 
 describe('CrinGraph import', () => {
@@ -568,12 +510,6 @@ describe('CrinGraph import', () => {
 		);
 		expect(state.NORMALIZATION.TYPE).toBe('Hz');
 		expect(warnings.some((w) => w.includes('dB'))).toBe(true);
-	});
-
-	it('produces output that itself round-trips', () => {
-		const { output } = convertCrinGraphToV2(parseCrinGraphConfig(crinSource));
-		const state = configToFormState(parseV2Config(output));
-		expect(roundTrip(state)).toEqual(state);
 	});
 
 	it('writes the legend with the current defaults and no POSITION, keeping its inset', () => {

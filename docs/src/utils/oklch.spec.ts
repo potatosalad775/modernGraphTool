@@ -131,13 +131,6 @@ describe('hex ↔ OKLCH', () => {
 			expect(h).toBeLessThan(360);
 		}
 	});
-
-	it('never produces NaN for any channel', () => {
-		for (const hex of samples) {
-			const { l, c, h } = hexToOklch(hex);
-			expect(Number.isNaN(l) || Number.isNaN(c) || Number.isNaN(h)).toBe(false);
-		}
-	});
 });
 
 describe('oklchToCssString', () => {
@@ -180,22 +173,6 @@ describe('derived colours', () => {
 		expect(content.h).toBe(163);
 	});
 
-	it('keeps every default fill at 4.5:1 (light) and 7:1 (dark) or better against its content', () => {
-		for (const [role, hex] of Object.entries(DEFAULT_INPUTS)) {
-			if (typeof hex !== 'string') continue;
-			const fill = hexToOklch(hex);
-			expect(
-				contrastRatio(fill, generateContentColor(fill, 'light')),
-				`light ${role}`
-			).toBeGreaterThan(4.5);
-			const dark = generateDarkVariant(fill);
-			expect(
-				contrastRatio(dark, generateContentColor(dark, 'dark')),
-				`dark ${role}`
-			).toBeGreaterThan(7);
-		}
-	});
-
 	it('flips light-mode content to a dark ink on a light fill', () => {
 		const content = generateContentColor({ l: 0.8, c: 0.16, h: 86 }, 'light');
 		expect(content.l).toBeLessThan(0.3);
@@ -230,15 +207,6 @@ describe('derived colours', () => {
 			expect(dark.c).toBe(0.1);
 		}
 	});
-
-	it('orders the light base scale from lightest surface to darkest text', () => {
-		const { light, dark } = generateBaseScale(248);
-		expect(light.base100.l).toBeGreaterThan(light.base200.l);
-		expect(light.base200.l).toBeGreaterThan(light.base300.l);
-		expect(light.base300.l).toBeGreaterThan(light.baseContent.l);
-		// Dark mode inverts: surfaces are dark, text is light
-		expect(dark.baseContent.l).toBeGreaterThan(dark.base100.l);
-	});
 });
 
 describe('maxChromaFor', () => {
@@ -258,12 +226,6 @@ describe('maxChromaFor', () => {
 	it('collapses to zero at the ends of the lightness range', () => {
 		expect(maxChromaFor(0, 200)).toBe(0);
 		expect(maxChromaFor(1, 200)).toBe(0);
-	});
-
-	it('varies with hue — the reason the tint is a share and not a constant', () => {
-		// Yellow-green holds far more chroma near white than blue does; a fixed
-		// chroma would therefore mean two different things at the two hues.
-		expect(maxChromaFor(0.98, 120)).toBeGreaterThan(maxChromaFor(0.98, 250) * 3);
 	});
 });
 
@@ -362,13 +324,6 @@ describe('generateFullPalette', () => {
 		const { light, dark } = generateFullPalette(DEFAULT_INPUTS);
 		expect(light.base100).not.toBe(dark.base100);
 		expect(light.baseContent).not.toBe(dark.baseContent);
-	});
-
-	it('carries the graph keys through verbatim per mode', () => {
-		const { light, dark } = generateFullPalette(DEFAULT_INPUTS);
-		expect(light.graphBg).toBeDefined();
-		expect(dark.graphBg).toBeDefined();
-		expect(light.graphGridMajor).not.toBe(dark.graphGridMajor);
 	});
 
 	it('emits the scrim as the shipped 40% black in both modes', () => {

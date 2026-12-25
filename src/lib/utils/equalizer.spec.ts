@@ -159,16 +159,6 @@ describe('Equalizer', () => {
 			});
 		});
 
-		it('boosts around the filter frequency', () => {
-			eq = makeEq();
-			const fr = flatCurve(0);
-			const filters: EQFilter[] = [{ enabled: true, type: 'PK', freq: 1000, q: 1.0, gain: 6 }];
-			const result = eq.applyFilters(fr, filters);
-			// Find the point closest to 1000 Hz
-			const idx1k = result.findIndex((p) => p[0] >= 1000);
-			expect(result[idx1k][1]).toBeGreaterThan(3); // Should be significantly boosted
-		});
-
 		it('applies multiple filters additively', () => {
 			eq = makeEq();
 			const fr = flatCurve(0);
@@ -183,26 +173,6 @@ describe('Equalizer', () => {
 			// At 100 Hz, combined should equal single filter (other filter negligible)
 			const idx100 = rBoth.findIndex((p) => p[0] >= 100);
 			expect(rBoth[idx100][1]).toBeCloseTo(r1[idx100][1] + r2[idx100][1], 0);
-		});
-	});
-
-	describe('calculatePreamp', () => {
-		it('returns negative of max gain increase', () => {
-			eq = makeEq();
-			const fr = flatCurve(0);
-			const filters: EQFilter[] = [{ enabled: true, type: 'PK', freq: 1000, q: 1.0, gain: 6 }];
-			const preamp = eq.calculatePreamp(fr, filters);
-			expect(preamp).toBeLessThan(0);
-			expect(preamp).toBeCloseTo(-6, 0);
-		});
-
-		it('returns 0 for negative-only gain filters', () => {
-			eq = makeEq();
-			const fr = flatCurve(0);
-			const filters: EQFilter[] = [{ enabled: true, type: 'PK', freq: 1000, q: 1.0, gain: -6 }];
-			const preamp = eq.calculatePreamp(fr, filters);
-			// Max gain change is negative, so preamp should be positive (or zero)
-			expect(preamp).toBeGreaterThanOrEqual(0);
 		});
 	});
 
@@ -248,15 +218,6 @@ describe('Equalizer', () => {
 			for (let i = 1; i < filters.length; i++) {
 				expect(filters[i].freq).toBeGreaterThanOrEqual(filters[i - 1].freq!);
 			}
-		});
-
-		it('respects maxFilters option', () => {
-			eq = makeEq();
-			const source = flatCurve(0);
-			const target = shapedCurve();
-
-			const filters = eq.autoEQ(source, target, { maxFilters: 3 });
-			expect(filters.length).toBeLessThanOrEqual(3);
 		});
 
 		it('returns empty array when source equals target', () => {

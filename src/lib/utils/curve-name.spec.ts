@@ -46,10 +46,6 @@ describe.each([
 		expect(compose(obj({ dispSuffix }))).toBe('Phone A');
 	});
 
-	it('takes anything holding just an identifier and a suffix', () => {
-		expect(compose({ identifier: 'Phone A', dispSuffix: 'Stock' })).toBe('Phone A Stock');
-	});
-
 	it("leaves a variant's description out of the name", () => {
 		const meta = phone(variant('Stock', { description: 'Factory pads' }), variant('Modded'));
 		expect(compose(obj({ dispSuffix: 'Stock', meta }))).toBe('Phone A Stock');

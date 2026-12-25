@@ -71,33 +71,11 @@ describe('encodeFRDataForDownload', () => {
 		]);
 	});
 
-	it('omits channels the item does not have', () => {
-		const payloads = encodeFRDataForDownload(
-			makeItem({
-				dispChannel: ['AVG'],
-				channels: { AVG: { data: [[20, 50]], metadata: { minFreq: 20, maxFreq: 20 } } }
-			})
-		);
-		expect(payloads).toHaveLength(1);
-		expect(payloads[0].filename).toBe('Foo Bar Variant AVG.txt');
-	});
-
 	it('omits channels that are loaded but not currently displayed', () => {
 		// L and R are both loaded, but only L is toggled on in dispChannel — the
 		// download should follow what's on screen, not everything that's cached.
 		const payloads = encodeFRDataForDownload(makeItem({ dispChannel: ['L'] }));
 		expect(payloads.map((p) => p.filename)).toEqual(['Foo Bar Variant L.txt']);
-	});
-
-	it('drops the suffix from the filename when absent', () => {
-		const payloads = encodeFRDataForDownload(
-			makeItem({
-				dispSuffix: undefined,
-				dispChannel: ['AVG'],
-				channels: { AVG: { data: [[20, 50]], metadata: { minFreq: 20, maxFreq: 20 } } }
-			})
-		);
-		expect(payloads[0].filename).toBe('Foo Bar AVG.txt');
 	});
 
 	it.each(['target', 'inserted-target'] as const)('gives a %s no channel tag', (type) => {

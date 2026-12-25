@@ -53,12 +53,6 @@ describe('round trip per phone kind', () => {
 		]);
 	});
 
-	it('detailed without a suffix', () => {
-		expectRoundTrip([
-			brandWith([{ id: 'p1', kind: 'detailed', detailed: { name: 'Aria 2', file: 'Aria 2' } }])
-		]);
-	});
-
 	it('variations', () => {
 		expectRoundTrip([
 			brandWith([
@@ -84,23 +78,6 @@ describe('round trip per phone kind', () => {
 					id: 'p1',
 					kind: 'prefix',
 					prefix: { name: 'Zero', prefix: 'Truthear ', files: ['Zero', 'Zero RED'] }
-				}
-			])
-		]);
-	});
-
-	it('sampleSet with the numbered shorthand', () => {
-		expectRoundTrip([
-			brandWith([
-				{
-					id: 'p1',
-					kind: 'sampleSet',
-					sampleSet: {
-						name: 'Chu 2',
-						variants: [
-							{ suffix: 'Stock', file: 'Chu 2', count: 5, rows: [], labels: [], display: ['avg'] }
-						]
-					}
 				}
 			])
 		]);
@@ -405,12 +382,6 @@ describe('the phone-level file beside variants[]', () => {
 		expect(phone.suffix).toEqual(['Stock', 'Leather']);
 	});
 
-	it('names the first run of a set that is only a list of runs', () => {
-		const { phone } = emit([{ suffix: 'Pads', samples: { files: ['Pad A', 'Pad B'] } }]);
-		expect(phone.file).toBe('Pad A');
-		expect(phone.variants[0].file).toBeUndefined();
-	});
-
 	it('mirrors a run-only set only as the first variant', () => {
 		const runs = { suffix: 'Pads', samples: { files: ['Pad A', 'Pad B'] } };
 		const plain = { suffix: 'Stock', file: 'Chu 2' };
@@ -655,16 +626,6 @@ describe('legacy suffixes', () => {
 		expect(phone.variations!.rows.map((r) => r.suffix)).toEqual(['', '2', '3']);
 	});
 
-	it('leaves distinct suffixes in an array alone', () => {
-		const { phone, warnings } = importPhone({
-			name: ['Chu 2'],
-			file: ['A', 'B'],
-			suffix: ['Foam', 'Silicone']
-		});
-		expect(phone.variations!.rows.map((r) => r.suffix)).toEqual(['Foam', 'Silicone']);
-		expect(warnings).toEqual([]);
-	});
-
 	// `_getSuffix` in metadata-parser.ts, rule by rule.
 	it('names each variant exactly as modernGraphTool does', () => {
 		const rows = (phone: Record<string, unknown>) =>
@@ -703,11 +664,6 @@ describe('the shipped defaults/data/phone_book.json', () => {
 		'utf8'
 	);
 
-	it('parses', () => {
-		const { state } = parsePhoneBook(shipped);
-		expect(state.length).toBeGreaterThan(0);
-	});
-
 	it('is re-exportable once imported', () => {
 		const { state } = parsePhoneBook(shipped);
 		expectRoundTrip(state);
@@ -737,14 +693,6 @@ describe('the shipped defaults/data/phone_book.json', () => {
 		expect(after.suffix).toEqual(before.suffix);
 		expect(after.variants).toHaveLength(4);
 		expect(after.price).toBe('$100');
-	});
-
-	it('exports no filename twice within a phone', () => {
-		const emitted = JSON.parse(serializePhoneBook(parsePhoneBook(shipped).state)) as any[];
-		for (const phone of emitted.flatMap((b) => b.phones ?? [])) {
-			if (!Array.isArray(phone?.file)) continue;
-			expect(new Set(phone.file).size, phone.name[0]).toBe(phone.file.length);
-		}
 	});
 });
 

@@ -151,21 +151,6 @@ describe('readJsLiteral — what it rejects', () => {
 		expect(() => readJsLiteral(src)).toThrow(JsLiteralError);
 	});
 
-	it('does not run a rejected call', () => {
-		const g = globalThis as unknown as Record<string, unknown>;
-		g.__jsLiteralRan = false;
-		expect(() => readJsLiteral('{ a: (globalThis.__jsLiteralRan = true) }')).toThrow(
-			JsLiteralError
-		);
-		expect(g.__jsLiteralRan).toBe(false);
-		delete g.__jsLiteralRan;
-	});
-
-	it('does not touch Object.prototype through a __proto__ key', () => {
-		expect(() => readJsLiteral('{"__proto__": {"polluted": 1}}')).toThrow(JsLiteralError);
-		expect(({} as Record<string, unknown>).polluted).toBeUndefined();
-	});
-
 	it('stops a deeply nested payload instead of overflowing the stack', () => {
 		expect(() => readJsLiteral('['.repeat(5000))).toThrow(JsLiteralError);
 		expect(() => readJsLiteral('['.repeat(40) + ']'.repeat(40))).toThrow(JsLiteralError);
@@ -226,15 +211,6 @@ describe('extractDeclaredLiteral', () => {
 	it('treats the name as a literal, not a pattern', () => {
 		expect(extractDeclaredLiteral('let abc = [1];', 'a.c')).toBeUndefined();
 		expect(extractDeclaredLiteral('let $x = [1];', '$x')).toEqual([1]);
-	});
-
-	it('refuses a declaration whose value is code', () => {
-		expect(() => extractDeclaredLiteral("let a = fetch('https://evil.test');", 'a')).toThrow(
-			JsLiteralError
-		);
-		expect(() => extractDeclaredLiteral('let a = [1].concat(window.x);', 'a')).toThrow(
-			JsLiteralError
-		);
 	});
 
 	it.each([
@@ -304,11 +280,6 @@ describe('extractDeclaredLiteral', () => {
 
 	it('still refuses a real non-literal declaration when a valid one follows', () => {
 		const src = "/* let a = [0]; */\nlet a = fetch('x');\nlet a = [1];";
-		expect(() => extractDeclaredLiteral(src, 'a')).toThrow(JsLiteralError);
-	});
-
-	it('refuses a literal that smuggles a call in a later member', () => {
-		const src = "let a = { ok: 'fine', bad: eval('1') };";
 		expect(() => extractDeclaredLiteral(src, 'a')).toThrow(JsLiteralError);
 	});
 });

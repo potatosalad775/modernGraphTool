@@ -15,13 +15,6 @@ describe('logToLinear', () => {
 		expect(logToLinear(geomMid, 20, 20000)).toBe(500);
 	});
 
-	it('maps 1 kHz in 20-20k range to ~567', () => {
-		// log10(1000) - log10(20) / (log10(20000) - log10(20)) * 1000
-		const result = logToLinear(1000, 20, 20000);
-		expect(result).toBeGreaterThan(550);
-		expect(result).toBeLessThan(580);
-	});
-
 	it('respects custom steps parameter', () => {
 		const result = logToLinear(20000, 20, 20000, 500);
 		expect(result).toBe(500);

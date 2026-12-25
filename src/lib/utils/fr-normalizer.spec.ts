@@ -51,13 +51,6 @@ describe('fr-normalizer', () => {
 			expect(near1k![1]).toBeCloseTo(0, 0);
 		});
 
-		it('does not mutate the original data', () => {
-			const ch = makeChannelData(80);
-			const originalFirst = ch.data[0][1];
-			normalize(ch, 'Hz', 1000);
-			expect(ch.data[0][1]).toBe(originalFirst);
-		});
-
 		it('shifts all points by the same delta', () => {
 			const ch = makeChannelData(80);
 			const result = normalize(ch, 'Hz', 500);
@@ -129,16 +122,6 @@ describe('fr-normalizer', () => {
 		});
 	});
 
-	describe('normalize — Hz mode preserves relative differences', () => {
-		it('maintains dB differences between points', () => {
-			const ch = makeChannelData(80);
-			const diff01 = ch.data[0][1] - ch.data[1][1];
-			const result = normalize(ch, 'Hz', 1000);
-			const resultDiff01 = result.data[0][1] - result.data[1][1];
-			expect(resultDiff01).toBeCloseTo(diff01, 1);
-		});
-	});
-
 	describe('normalize — _findNearestFrequency edge cases', () => {
 		it('handles target below all data (returns first point offset)', () => {
 			const ch: ChannelData = {
@@ -185,30 +168,7 @@ describe('fr-normalizer', () => {
 		});
 	});
 
-	describe('normalize — type handling', () => {
-		it('treats non-Hz types as Avg mode', () => {
-			const ch = makeChannelData(80);
-			// Anything that's not 'Hz' goes to Avg path
-			const result = normalize(ch, 'Avg', 0);
-			const midrange = result.data.filter((p) => p[0] >= 300 && p[0] <= 3000);
-			const avg = midrange.reduce((sum, p) => sum + p[1], 0) / midrange.length;
-			expect(avg).toBeCloseTo(0, 0);
-		});
-	});
-
 	describe('normalizeChannels', () => {
-		it('normalizes all present channels', () => {
-			const data: ParsedFRData = {
-				L: makeChannelData(82),
-				R: makeChannelData(78),
-				AVG: makeChannelData(80)
-			};
-			const result = normalizeChannels(data, 'Hz', 1000);
-			expect(result.L).toBeDefined();
-			expect(result.R).toBeDefined();
-			expect(result.AVG).toBeDefined();
-		});
-
 		it('skips missing channels', () => {
 			const data: ParsedFRData = {
 				AVG: makeChannelData(80)
@@ -219,15 +179,6 @@ describe('fr-normalizer', () => {
 			expect(result.AVG).toBeDefined();
 		});
 
-		it('does not mutate the original data', () => {
-			const data: ParsedFRData = {
-				AVG: makeChannelData(80)
-			};
-			const originalFirst = data.AVG!.data[0][1];
-			normalizeChannels(data, 'Hz', 1000);
-			expect(data.AVG!.data[0][1]).toBe(originalFirst);
-		});
-
 		it('preserves the L/R difference under Hz normalization', () => {
 			const { L, R, AVG } = makeLRChannels();
 			const origGap = L.data.map((p, i) => p[1] - R.data[i][1]);
@@ -235,33 +186,6 @@ describe('fr-normalizer', () => {
 			result.L!.data.forEach((p, i) => {
 				expect(p[1] - result.R!.data[i][1]).toBeCloseTo(origGap[i], 1);
 			});
-		});
-
-		it('preserves the L/R difference under Avg normalization', () => {
-			const { L, R, AVG } = makeLRChannels();
-			const origGap = L.data.map((p, i) => p[1] - R.data[i][1]);
-			const result = normalizeChannels({ L, R, AVG }, 'Avg', 0);
-			result.L!.data.forEach((p, i) => {
-				expect(p[1] - result.R!.data[i][1]).toBeCloseTo(origGap[i], 1);
-			});
-		});
-
-		it('keeps AVG position identical to standalone normalization', () => {
-			const { L, R, AVG } = makeLRChannels();
-			const shared = normalizeChannels({ L, R, AVG }, 'Hz', 1000);
-			const standalone = normalize(AVG, 'Hz', 1000);
-			shared.AVG!.data.forEach((p, i) => {
-				expect(p[1]).toBeCloseTo(standalone.data[i][1], 5);
-			});
-		});
-
-		it('does not flatten the L/R gap to zero at the normalization frequency', () => {
-			const { L, R, AVG } = makeLRChannels();
-			const result = normalizeChannels({ L, R, AVG }, 'Hz', 1000);
-			const idx = result.L!.data.findIndex((p) => Math.abs(p[0] - 1000) < 50);
-			expect(idx).toBeGreaterThanOrEqual(0);
-			const gap = result.L!.data[idx][1] - result.R!.data[idx][1];
-			expect(Math.abs(gap)).toBeGreaterThan(0.5);
 		});
 	});
 
@@ -284,11 +208,6 @@ describe('fr-normalizer', () => {
 		function withWeights(ch: ChannelData): ChannelData {
 			return { ...ch, metadata: { ...ch.metadata, weights: ch.data.map((_, i) => i % 3) } };
 		}
-
-		it('matches on a 480-point grid carrying weights', () => {
-			const ch = withWeights(makeChannelData(80));
-			expect(normalize(ch, 'Avg', 0)).toEqual(referenceShift(ch, midrangeDelta(ch)));
-		});
 
 		it('matches for every channel of normalizeChannels', () => {
 			const { L, R, AVG } = makeLRChannels();

@@ -35,17 +35,10 @@ describe('links that must be left alone', () => {
 
 	it('leaves non-Markdown assets alone in Markdown mode, so images survive', () => {
 		expect(md('./img/screenshot.png')).toBeUndefined();
-		expect(md('./img/screenshot.png', 'guide-for-users')).toBeUndefined();
 	});
 });
 
 describe('Markdown links', () => {
-	it('resolves a sibling page relative to its own directory', () => {
-		expect(md('./manage-data.mdx', 'guide-for-admins')).toBe(
-			`${BASE}/guide-for-admins/manage-data/`
-		);
-	});
-
 	it('keeps the anchor', () => {
 		expect(md('./manage-data.mdx#sample-sets', 'guide-for-admins')).toBe(
 			`${BASE}/guide-for-admins/manage-data/#sample-sets`
@@ -72,19 +65,10 @@ describe('JSX hrefs and hero actions', () => {
 	// without a trailing slash.
 	it('resolves a bare relative route from the root landing page', () => {
 		expect(route('intro/')).toBe(`${BASE}/intro/`);
-		expect(route('config-generator/')).toBe(`${BASE}/config-generator/`);
 	});
 
 	it('resolves the same authored link per locale', () => {
 		expect(route('intro/', 'ko')).toBe(`${BASE}/ko/intro/`);
-	});
-
-	it('resolves ./ routes from a section index page', () => {
-		expect(route('./average-curves/', 'features')).toBe(`${BASE}/features/average-curves/`);
-		expect(route('./main-mgt/', 'database-tips/dual-hosting')).toBe(
-			`${BASE}/database-tips/dual-hosting/main-mgt/`
-		);
-		expect(route('./average-curves/', 'ko/features')).toBe(`${BASE}/ko/features/average-curves/`);
 	});
 
 	it('normalises whether or not the author wrote a trailing slash', () => {

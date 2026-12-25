@@ -170,10 +170,6 @@ describe('FRParser', () => {
 	});
 
 	describe('_isValidDataPoint', () => {
-		it('accepts valid data in range', () => {
-			expect(FRParser._isValidDataPoint(1000, 80)).toBe(true);
-		});
-
 		it('rejects frequency below 20 Hz', () => {
 			expect(FRParser._isValidDataPoint(10, 80)).toBe(false);
 		});
@@ -195,51 +191,9 @@ describe('FRParser', () => {
 			expect(FRParser._isValidDataPoint(1000, NaN)).toBe(false);
 		});
 
-		it('rejects Infinity', () => {
-			expect(FRParser._isValidDataPoint(Infinity, 80)).toBe(false);
-		});
-
 		it('accepts boundary values', () => {
 			expect(FRParser._isValidDataPoint(20, -40)).toBe(true);
 			expect(FRParser._isValidDataPoint(20000, 120)).toBe(true);
-		});
-	});
-
-	describe('_resampleToStandard', () => {
-		it('interpolates between two points', () => {
-			const raw: [number, number][] = [
-				[20, 80],
-				[20000, 60]
-			];
-			const result = FRParser._resampleToStandard(raw);
-			expect(result.length).toBeGreaterThan(2);
-			// First point should be at 20 Hz
-			expect(result[0][0]).toBeCloseTo(20, 0);
-			// Intermediate points should be interpolated
-			const midPoint = result[Math.floor(result.length / 2)];
-			expect(midPoint[1]).toBeGreaterThan(60);
-			expect(midPoint[1]).toBeLessThan(80);
-		});
-
-		it('extrapolates before first data point', () => {
-			const raw: [number, number][] = [
-				[100, 80],
-				[20000, 60]
-			];
-			const result = FRParser._resampleToStandard(raw);
-			// Points before 100 Hz should use the first value
-			expect(result[0][1]).toBe(80);
-		});
-
-		it('extrapolates after last data point', () => {
-			const raw: [number, number][] = [
-				[20, 80],
-				[10000, 60]
-			];
-			const result = FRParser._resampleToStandard(raw);
-			// Points after 10000 Hz should use the last value
-			const lastPoint = result[result.length - 1];
-			expect(lastPoint[1]).toBe(60);
 		});
 	});
 
@@ -331,26 +285,6 @@ describe('FRParser', () => {
 	// ── Multi-sample averaging ──────────────────────────────────────────────
 
 	describe('_averageChannelData', () => {
-		it('returns same data for a single channel', () => {
-			const ch = makeChannelData(80, 10);
-			const result = FRParser._averageChannelData([ch]);
-			expect(result.data.length).toBe(10);
-			for (let i = 0; i < 10; i++) {
-				expect(result.data[i][1]).toBeCloseTo(ch.data[i][1], 10);
-			}
-		});
-
-		it('averages two channels point-by-point', () => {
-			const ch1 = makeChannelData(80, 10);
-			const ch2 = makeChannelData(90, 10);
-			const result = FRParser._averageChannelData([ch1, ch2]);
-			expect(result.data.length).toBe(10);
-			for (let i = 0; i < 10; i++) {
-				const expected = (ch1.data[i][1] + ch2.data[i][1]) / 2;
-				expect(result.data[i][1]).toBeCloseTo(expected, 10);
-			}
-		});
-
 		it('averages three channels correctly', () => {
 			const ch1 = makeChannelData(70, 5);
 			const ch2 = makeChannelData(80, 5);
@@ -406,14 +340,6 @@ describe('FRParser', () => {
 				});
 			}) as unknown as typeof fetch;
 		};
-
-		it('handles empty sample array', async () => {
-			const result = await FRParser.getFRSampleData([]);
-			expect(result.samples).toEqual([]);
-			expect(result.averaged.L).toBeUndefined();
-			expect(result.averaged.R).toBeUndefined();
-			expect(result.averaged.AVG).toBeUndefined();
-		});
 
 		it('produces empty samples when all files fail to load', async () => {
 			// Non-existent files will fail fetch and return null

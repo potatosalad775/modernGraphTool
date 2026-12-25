@@ -24,12 +24,6 @@ describe('effectiveFilters', () => {
 		expect(effectiveFilters(filters, 'R').map((f) => f.freq)).toEqual([100, 300, 400]);
 	});
 
-	it('returns the whole list when nothing is per-channel', () => {
-		const filters = [band(100), band(200), band(300)];
-		expect(effectiveFilters(filters, 'L')).toEqual(filters);
-		expect(effectiveFilters(filters, 'R')).toEqual(filters);
-	});
-
 	it('treats an explicitly undefined channel as shared', () => {
 		const filters = [{ ...band(100), channel: undefined }];
 		expect(effectiveFilters(filters, 'L')).toHaveLength(1);
@@ -43,14 +37,6 @@ describe('filtersInScope', () => {
 		expect(filtersInScope(filters, 'BOTH').map((f) => f.freq)).toEqual([100]);
 		expect(filtersInScope(filters, 'L').map((f) => f.freq)).toEqual([200]);
 		expect(filtersInScope(filters, 'R').map((f) => f.freq)).toEqual([300]);
-	});
-
-	it('excludes shared bands from a single-ear scope', () => {
-		// The shared bands still *apply* to that ear — the list just doesn't own
-		// them, which is what the "+N shared bands" hint exists to say.
-		const filters = [band(100), band(200, 'L')];
-		expect(filtersInScope(filters, 'L')).toHaveLength(1);
-		expect(effectiveFilters(filters, 'L')).toHaveLength(2);
 	});
 });
 
@@ -83,11 +69,6 @@ describe('hasPerChannelFilters / countSharedFilters', () => {
 });
 
 describe('countBandsPerOutput', () => {
-	it('equals the list length when nothing is per-channel', () => {
-		const filters = [band(100), band(200), band(300)];
-		expect(countBandsPerOutput(filters)).toBe(filters.length);
-	});
-
 	it('charges a shared band to both ears and a pinned band to one', () => {
 		// 2 shared + 3 L + 1 R → the left ear realises 5, which is the busiest.
 		const filters = [

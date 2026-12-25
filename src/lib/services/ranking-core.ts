@@ -3,7 +3,8 @@
  *
  * Pure logic only; the fetching singleton is `ranking-service.svelte.ts`.
  *
- * See `RankingConfig` in `data-types.ts`; with neither half configured everything here no-ops.
+ * See `RankingConfig` in `data-types.ts`. With neither half configured nothing is fetched or
+ * linked, and `phone_book.json` scores still render as stars or text.
  */
 
 import { getConfigValue } from '#lib/utils/config.js';

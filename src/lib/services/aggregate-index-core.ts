@@ -1,4 +1,3 @@
-import { browser } from '$app/env';
 import * as m from '#lib/paraglide/messages.js';
 import { getConfigValue } from '#lib/utils/config.js';
 import { sanitizeHttpUrl } from '#lib/utils/html-sanitizer.js';
@@ -121,8 +120,6 @@ export function dbTypeLabel(dbType: string): string {
 
 /** True when `site` is the site this tool is currently served from. */
 function isCurrentSite(site: AggregateSite): boolean {
-	if (!browser) return false;
-
 	let siteUrl: URL;
 	try {
 		siteUrl = new URL(site.url);

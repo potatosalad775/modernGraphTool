@@ -176,8 +176,6 @@ class SettingsStore {
 	listeningHeadroom = $state(false);
 
 	hydrate(): void {
-		if (typeof window === 'undefined') return;
-
 		this.#resolveTheme();
 		this.#watchTheme();
 

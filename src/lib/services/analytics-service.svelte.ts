@@ -1,4 +1,3 @@
-import { browser } from '$app/env';
 import { getConfigValue } from '#lib/utils/config.js';
 import { trustedScriptUrl } from '#lib/utils/trusted-types.js';
 import { squiglinkStore } from '#lib/stores/squiglink-store.svelte.js';

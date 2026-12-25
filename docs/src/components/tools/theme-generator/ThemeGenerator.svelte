@@ -16,6 +16,7 @@
 	import { renderThemeCss } from '../../../utils/theme-css';
 	import { createTranslator, type ToolLang } from '../../../i18n/tools';
 	import ColorField from './ColorField.svelte';
+	import { numberField } from './number-field';
 	import DummyGraphPage from './DummyGraphPage.svelte';
 	import Icon from '../shared/Icon.svelte';
 	import Switch from '../shared/Switch.svelte';
@@ -70,19 +71,10 @@
 		return t(source).replace('{ratio}', (Math.floor(ratio * 10) / 10).toFixed(1));
 	}
 
-	function clamp(min: number, value: number, max: number): number {
-		return Math.max(min, Math.min(max, value));
-	}
-
 	/**
 	 * Every base-tone control is a percentage in the UI and a 0–1 fraction in the
-	 * palette, except the hue. `set` takes the already-converted value.
+	 * palette, except the hue. A slider's `set` takes the UI number and converts it.
 	 */
-	function setNumber(raw: number, min: number, max: number, set: (value: number) => void) {
-		if (Number.isNaN(raw)) return;
-		set(clamp(min, raw, max));
-	}
-
 	const pct = (value: number) => Math.round(value * 100);
 
 	// ── Slider track gradients ─────────────────────────────────────────────────
@@ -180,17 +172,14 @@
 				class="tgSlider"
 				style="--tg-track: {track}"
 				{value}
-				oninput={(e) => setNumber(e.currentTarget.valueAsNumber, min, max, set)}
+				oninput={(e) => set(e.currentTarget.valueAsNumber)}
 			/>
 			<input
 				type="number"
 				aria-label={label}
-				{min}
-				{max}
 				step="1"
 				class="tgNumberInput"
-				{value}
-				oninput={(e) => setNumber(e.currentTarget.valueAsNumber, min, max, set)}
+				{...numberField(() => value, min, max, set)}
 			/>
 		</div>
 	</section>

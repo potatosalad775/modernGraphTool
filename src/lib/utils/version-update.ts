@@ -37,7 +37,6 @@ export interface VersionUpdate {
  * relative to today's version.
  */
 export function checkVersionUpdate(current: string): VersionUpdate | null {
-	if (typeof window === 'undefined') return null;
 	let previous: string | null;
 	try {
 		previous = localStorage.getItem(LS_KEY);

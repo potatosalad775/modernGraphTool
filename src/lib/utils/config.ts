@@ -19,7 +19,6 @@ const mergedLists = new WeakMap<object, WeakMap<object, unknown[]>>();
  */
 export function resolveI18nValue<T>(value: I18nValue<T>, lang: string): T {
 	if (typeof value === 'object' && value !== null && 'default' in value && 'i18n' in value) {
-		const wrapper = value;
 		const localized = wrapper.i18n[lang];
 		if (localized === undefined) return wrapper.default;
 		if (Array.isArray(wrapper.default) && Array.isArray(localized)) {

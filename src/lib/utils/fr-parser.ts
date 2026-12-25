@@ -81,7 +81,6 @@ const FRParser = {
 		metaData: PhoneMetadata | TargetMetadata | undefined,
 		suffix?: string
 	): Promise<FRParseResult> {
-		try {
 			const variant = this._findVariant((metaData as PhoneMetadata).files, suffix);
 
 			// Sample-set path: fetch every run, and use their mean as the main channels
@@ -114,11 +113,6 @@ const FRParser = {
 				throw new Error(`No data could be loaded from ${JSON.stringify(variant.files)}`);
 			}
 			return channels;
-		} catch (e) {
-			throw new Error(`Invalid FR file type: ${e instanceof Error ? e.message : String(e)}`, {
-				cause: e
-			});
-		}
 	},
 
 	/**

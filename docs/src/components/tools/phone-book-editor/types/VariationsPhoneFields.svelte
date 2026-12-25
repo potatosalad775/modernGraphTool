@@ -9,10 +9,6 @@
 	let { phone = $bindable() }: Props = $props();
 
 	const id = $props.id();
-
-	$effect(() => {
-		phone.variations ??= { name: '', rows: [] };
-	});
 </script>
 
 {#if phone.variations}

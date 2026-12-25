@@ -8,10 +8,6 @@
 	let { phone = $bindable() }: Props = $props();
 
 	const id = $props.id();
-
-	$effect(() => {
-		phone.simple ??= { value: '' };
-	});
 </script>
 
 {#if phone.simple}

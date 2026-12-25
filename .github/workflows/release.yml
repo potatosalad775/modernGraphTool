@@ -172,12 +172,6 @@ jobs:
           echo "CDN package size:"
           du -sh dist-cdn-package/
 
-      # ── Create GitHub Release ────────────────────────────────────────
-      # Guards against the body step having bailed out — body_path on a missing
-      # file would fail the release.
-      - name: Ensure release body exists
-        run: '[ -f release-body.md ] || touch release-body.md'
-
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:

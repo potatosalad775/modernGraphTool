@@ -9,10 +9,6 @@
 	let { phone = $bindable() }: Props = $props();
 
 	const id = $props.id();
-
-	$effect(() => {
-		phone.prefix ??= { name: '', prefix: '', files: [] };
-	});
 </script>
 
 {#if phone.prefix}

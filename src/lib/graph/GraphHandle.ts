@@ -117,10 +117,7 @@ class GraphHandle {
 	}
 
 	resetHandle() {
-		// No `.transition().duration(0)`: even a zero-length transition defers its
-		// write to the next tick. `interrupt()` keeps the old guarantee that nothing
-		// already in flight overwrites this position afterwards.
-		this.handle.interrupt().attr('cy', this.centerY);
+		this.handle.attr('cy', this.centerY);
 		this.yShift = 0;
 		// A drag frame still pending would redraw the same state a second time.
 		if (this._frame !== null) {

@@ -61,6 +61,11 @@ export function uniqueBy<T>(items: T[], keyOf: (item: T) => unknown, what: strin
 	});
 }
 
+/** A target's identifier: its manifest name, ending in " Target" unless it already has it. */
+export function withTargetSuffix(name: string): string {
+	return name.includes(' Target') ? name : `${name} Target`;
+}
+
 /**
  * `TARGET_MANIFEST` as the target list renders it. Groups sharing a `type` fold into the
  * first one, and a file listed twice — `"Harman"` beside `"Harman Target"` counts — keeps
@@ -77,11 +82,7 @@ export function foldTargetManifest(raw: unknown): { type: string; files: string[
 	}
 	return [...byType].map(([type, files]) => ({
 		type,
-		files: uniqueBy(
-			files,
-			(file) => (file.includes(' Target') ? file : `${file} Target`),
-			`TARGET_MANIFEST file in "${type}"`
-		)
+		files: uniqueBy(files, withTargetSuffix, `TARGET_MANIFEST file in "${type}"`)
 	}));
 }
 

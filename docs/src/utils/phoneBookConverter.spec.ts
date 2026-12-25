@@ -288,6 +288,33 @@ describe('unknown brand keys', () => {
 	});
 });
 
+describe('sample display', () => {
+	// An absent `display` takes the brand's or the site's default, which need not be `avg`.
+	const exported = (samples: unknown) => {
+		const source = JSON.stringify([
+			{ name: 'Moondrop', phones: [{ name: 'Chu 2', variants: [{ file: 'A', samples }] }] }
+		]);
+		return JSON.parse(serializePhoneBook(parsePhoneBook(source).state))[0].phones[0].variants[0]
+			.samples;
+	};
+
+	it('keeps an explicit display, `avg` alone and none at all included', () => {
+		expect(exported({ count: 5, display: ['avg'] })).toEqual({ count: 5, display: ['avg'] });
+		expect(exported({ count: 5, display: [] })).toEqual({ count: 5, display: [] });
+		expect(exported({ files: ['A', 'B'], display: ['avg'] })).toEqual({
+			files: ['A', 'B'],
+			display: ['avg']
+		});
+	});
+
+	it('writes no display where none was declared', () => {
+		expect(exported(5)).toBe(5);
+		expect(exported({ files: ['A', 'B'] })).toEqual({ files: ['A', 'B'] });
+		// The site reads a list naming no known mode as undeclared.
+		expect(exported({ count: 5, display: ['average'] })).toBe(5);
+	});
+});
+
 describe('brand suffix', () => {
 	it('round-trips when present and is omitted when empty', () => {
 		expectRoundTrip([
@@ -377,8 +404,7 @@ describe('the phone-level file beside variants[]', () => {
 								file: '',
 								count: 3,
 								rows: [blank, { file: 'Pad A', label: '' }, { file: 'Pad B', label: '' }],
-								labels: [],
-								display: ['avg']
+								labels: []
 							}
 						]
 					}

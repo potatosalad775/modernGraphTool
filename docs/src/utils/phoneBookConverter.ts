@@ -62,7 +62,8 @@ export interface VariantEntry {
 	rows: Array<{ file: string; label: string }>;
 	/** Run labels for the numbered (`count`) layout, where there are no rows. */
 	labels: string[];
-	display: SampleDisplayMode[];
+	/** Absent means the brand's or the site's default; `[]` draws no layer. */
+	display?: SampleDisplayMode[];
 	/** Short set caption (`samples.description`) — also lands on the graph label. */
 	sampleDescription?: string;
 	/** Plain-text note about the variant itself (`variants[].description`). */
@@ -127,7 +128,7 @@ export function createEmptyPhone(kind: PhoneKind = 'detailed'): PhoneState {
 		case 'sampleSet':
 			base.sampleSet = {
 				name: '',
-				variants: [{ suffix: '', file: '', count: 3, rows: [], labels: [], display: ['avg'] }]
+				variants: [{ suffix: '', file: '', count: 3, rows: [], labels: [] }]
 			};
 			break;
 	}
@@ -368,8 +369,7 @@ function parsePhone(
 				file,
 				count: typeof p.samples === 'number' ? p.samples : 0,
 				rows: [],
-				labels: [],
-				display: ['avg']
+				labels: []
 			})),
 			...objectEntries(hptfs, `${where}: hptfs`, warnings).map(parseHptf)
 		];
@@ -430,7 +430,7 @@ function parsePhone(
 }
 
 export function emptyVariant(): VariantEntry {
-	return { suffix: '', file: '', count: 0, rows: [], labels: [], display: ['avg'] };
+	return { suffix: '', file: '', count: 0, rows: [], labels: [] };
 }
 
 /**
@@ -667,6 +667,13 @@ function fileMirror(variants: VariantEntry[], baseName: string): Record<string, 
 
 const VALID_MODES: SampleDisplayMode[] = ['avg', 'curves', 'fill'];
 
+/** `normalizeDisplayModes` in modernGraphTool's sample-config.ts. */
+function parseDisplay(input: unknown): SampleDisplayMode[] | undefined {
+	if (!Array.isArray(input)) return undefined;
+	const modes = VALID_MODES.filter((mode) => input.includes(mode));
+	return modes.length === 0 && input.length > 0 ? undefined : modes;
+}
+
 function parseVariant(v: Record<string, unknown>): VariantEntry {
 	// A bare number is shorthand for `{ count: n }` — normalize at the boundary
 	// so only one shape flows through the editor.
@@ -679,9 +686,7 @@ function parseVariant(v: Record<string, unknown>): VariantEntry {
 
 	const files = Array.isArray(set.files) ? set.files.map(String) : [];
 	const labels = Array.isArray(set.labels) ? set.labels.map(String) : files;
-	const display = Array.isArray(set.display)
-		? VALID_MODES.filter((m) => (set.display as unknown[]).includes(m))
-		: ['avg' as SampleDisplayMode];
+	const display = parseDisplay(set.display);
 
 	return {
 		// Trimmed as modernGraphTool trims it, before `uniqueSuffixes` numbers repeats.
@@ -699,7 +704,7 @@ function parseVariant(v: Record<string, unknown>): VariantEntry {
 /**
  * Emit one `variants[]` entry. A variant with no runs writes no `samples` key at
  * all, and one that only needs a count writes the number shorthand — the object
- * form appears only when labels, an explicit file list, a non-default display or
+ * form appears only when labels, an explicit file list, a declared display or
  * a description actually need saying.
  */
 function serializeVariant(entry: VariantEntry): Record<string, unknown> {
@@ -715,9 +720,7 @@ function serializeVariant(entry: VariantEntry): Record<string, unknown> {
 
 	const rowsLabelled = rows.some((r) => r.label && r.label !== r.file);
 	const countLabelled = entry.labels.some((l) => l);
-	const defaultDisplay = entry.display.length === 1 && entry.display[0] === 'avg';
-
-	if (hasCount && defaultDisplay && !countLabelled && !entry.sampleDescription) {
+	if (hasCount && !entry.display && !countLabelled && !entry.sampleDescription) {
 		out.samples = entry.count;
 		return out;
 	}
@@ -730,7 +733,7 @@ function serializeVariant(entry: VariantEntry): Record<string, unknown> {
 		set.count = entry.count;
 		if (countLabelled) set.labels = entry.labels;
 	}
-	if (!defaultDisplay) set.display = entry.display;
+	if (entry.display) set.display = entry.display;
 	if (entry.sampleDescription) set.description = entry.sampleDescription;
 	out.samples = set;
 	return out;

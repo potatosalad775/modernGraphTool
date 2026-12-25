@@ -29,9 +29,10 @@
 
 	/** Keeps the stored order canonical (avg, curves, fill) regardless of click order. */
 	function toggleMode(variant: VariantEntry, mode: SampleDisplayMode) {
-		variant.display = variant.display.includes(mode)
-			? variant.display.filter((m) => m !== mode)
-			: DISPLAY_MODES.map((m) => m.value).filter((m) => m === mode || variant.display.includes(m));
+		const modes = variant.display ?? [];
+		variant.display = modes.includes(mode)
+			? modes.filter((m) => m !== mode)
+			: DISPLAY_MODES.map((m) => m.value).filter((m) => m === mode || modes.includes(m));
 	}
 
 	/*
@@ -187,14 +188,22 @@
 						Display
 						<span class="ceLabelHint">(seeds the toggles; users can still change them)</span>
 					</span>
-					{#each DISPLAY_MODES as mode (mode.value)}
-						<Checkbox
-							checked={variant.display.includes(mode.value)}
-							onCheckedChange={() => toggleMode(variant, mode.value)}
-							label={mode.label}
-							hint={mode.hint}
-						/>
-					{/each}
+					<Checkbox
+						checked={!variant.display}
+						onCheckedChange={(next) => (variant.display = next ? undefined : ['avg'])}
+						label="Use the default"
+						hint="the brand's defaultSamples, else the site's SAMPLES.DEFAULT_DISPLAY"
+					/>
+					{#if variant.display}
+						{#each DISPLAY_MODES as mode (mode.value)}
+							<Checkbox
+								checked={variant.display.includes(mode.value)}
+								onCheckedChange={() => toggleMode(variant, mode.value)}
+								label={mode.label}
+								hint={mode.hint}
+							/>
+						{/each}
+					{/if}
 				</div>
 
 				<div class="ceFieldGroup">

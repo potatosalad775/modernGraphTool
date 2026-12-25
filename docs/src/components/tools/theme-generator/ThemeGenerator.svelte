@@ -165,7 +165,7 @@
 				type="number"
 				aria-label={label}
 				step="1"
-				class="tgNumberInput"
+				class="ceNumberInline"
 				{...numberField(() => value, min, max, set)}
 			/>
 		</div>

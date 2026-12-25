@@ -330,7 +330,6 @@
 .ceNumberInline,
 .ceImportTextarea,
 .ceExportTextarea,
-.tgNumberInput,
 .tgHexInput {
 	width: 100%;
 	padding: 0.4375rem 0.625rem;
@@ -407,15 +406,13 @@
 }
 
 .ceInputSmall,
-.ceNumberInline,
-.tgNumberInput {
+.ceNumberInline {
 	width: auto;
 	min-width: 4.5rem;
 	max-width: 100%;
 }
 
-.ceNumberInline,
-.tgNumberInput {
+.ceNumberInline {
 	width: 4.5rem;
 	text-align: center;
 }
@@ -546,8 +543,7 @@
 .ceBtn,
 .ceImportFileLabel,
 .pbIconBtn,
-.pbIconBtnMini,
-.tgSourceColorRandomizerButton {
+.pbIconBtnMini {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -573,8 +569,7 @@
 .ceBtn:hover:not(:disabled),
 .ceImportFileLabel:hover,
 .pbIconBtn:hover:not(:disabled),
-.pbIconBtnMini:hover:not(:disabled),
-.tgSourceColorRandomizerButton:hover {
+.pbIconBtnMini:hover:not(:disabled) {
 	background: var(--tool-surface-raised);
 	border-color: var(--tool-text-muted);
 }
@@ -586,15 +581,13 @@
 	cursor: not-allowed;
 }
 
-.ceBtnPrimary,
-.tgExportButton {
+.ceBtnPrimary {
 	background: var(--tool-accent-solid);
 	border-color: var(--tool-accent-solid);
 	color: var(--tool-accent-on-solid);
 }
 
-.ceBtnPrimary:hover:not(:disabled),
-.tgExportButton:hover {
+.ceBtnPrimary:hover:not(:disabled) {
 	background: var(--tool-accent);
 	border-color: var(--tool-accent);
 }

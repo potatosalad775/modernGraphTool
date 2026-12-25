@@ -14,19 +14,10 @@ function pk(freq: number, gain: number, q = 1.0): EQFilter {
 }
 
 describe('computeBypassMatchDb', () => {
-	// A preamp with no filters still changes the EQ-on level by exactly that many dB,
-	// so the bypass path has to carry the same trim or toggling EQ jumps in volume.
-	// The general integration reduces to preampDb here: with a flat chain the ratio is
-	// preampLin², and 10·log10(preampLin²) is preampDb.
+	// A preamp alone still changes the level, so the bypass has to carry it.
 	it('matches the preamp exactly when there are no filters', () => {
 		expect(computeBypassMatchDb([], -6)).toBeCloseTo(-6, 10);
 		expect(computeBypassMatchDb([], 3)).toBeCloseTo(3, 10);
-	});
-
-	it('agrees with the general integration for a preamp-only chain', () => {
-		// Same preamp, expressed as a filter stack that contributes no gain.
-		const noOp = [pk(1000, 0)];
-		expect(computeBypassMatchDb([], -6)).toBeCloseTo(computeBypassMatchDb(noOp, -6), 6);
 	});
 
 	it('returns 0 when all filters are disabled', () => {

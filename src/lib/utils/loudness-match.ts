@@ -101,10 +101,6 @@ const eq = new Equalizer();
  * Bypass-match gain in dB — the trim to apply to the bypass path so that
  * playback loudness matches what the EQ-on path produces.
  *
- * - With no active filters the EQ path is nothing but the preamp, so the match
- *   is exactly `preampDb` — the general integration below reduces to that, and
- *   returning `0` here would leave a preamp-only setup jumping in level on
- *   bypass. Falls out to `0` when the preamp is 0 too, i.e. nothing to match.
  * - Sign: positive when EQ + preamp produces a louder signal than flat
  *   (so bypass needs the same boost), negative when EQ is quieter.
  *
@@ -113,8 +109,6 @@ const eq = new Equalizer();
  */
 export function computeBypassMatchDb(filters: EQFilter[], preampDb: number): number {
 	const active = filters.filter(isPlayableBand);
-	if (!active.length) return preampDb;
-
 	const eqGainsDb = eq.calculateGainsFromFilter(TEST_FREQS, active);
 	const preampLin = Math.pow(10, preampDb / 20);
 

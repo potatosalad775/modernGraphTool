@@ -358,8 +358,6 @@ describe('AudioPlayerService', () => {
 		});
 
 		it('ignores disabled and half-filled filter bands', () => {
-			// `null` is the "not filled in yet" state for a new band; gain 0 is a real
-			// filter and must not be dropped, or the preamp goes with it.
 			eqStore.filters = [
 				{ enabled: false, type: 'PK', freq: 500, q: 1, gain: 5 },
 				{ enabled: true, type: 'PK', freq: null, q: 1, gain: 5 },

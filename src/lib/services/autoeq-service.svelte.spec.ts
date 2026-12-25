@@ -130,9 +130,6 @@ describe('autoEqService', () => {
 			expect(runInWorker).not.toHaveBeenCalled();
 		});
 
-		// Graphic mode used to be refused outright, because a freely fitted filter
-		// had to be dragged onto the nearest slider afterwards. The optimizer now
-		// takes the grid as pinned fc and Q, so the fit lands on it to begin with.
 		it('runs in graphic mode, against the preset own bands', async () => {
 			const graphic = BUILTIN_PRESETS.find((p) => p.id === 'generic-10-band');
 			eqConstraintsStore.activeId = graphic!.id;
@@ -231,9 +228,6 @@ describe('autoEqService', () => {
 			expect(runInWorker.mock.calls[0][2]).toMatchObject({ fit: 'autoeq' });
 		});
 
-		// mGT counts rows; turboEQ counts peaking bands with the shelves outside
-		// that number. Ten rows is eight peaking plus two shelves, and getting it
-		// wrong produces a plausible EQ with the wrong band count.
 		it('splits the row budget into peaking bands and shelves', async () => {
 			eqStore.filters = Array.from({ length: 10 }, () => ({ ...RESULT[0] }));
 			seedPair();
@@ -310,8 +304,6 @@ describe('autoEqService', () => {
 			});
 		});
 
-		// This used to resolve to a single band, which made AutoEQ look broken to
-		// anyone who pressed Run before adding filters by hand — the common case.
 		it('asks for eight filters when the stack is empty and no config is set', async () => {
 			expect(window.GRAPHTOOL_CONFIG).toBeUndefined();
 			seedPair();
@@ -526,8 +518,6 @@ describe('autoEqService', () => {
 	// ── Result handling ──────────────────────────────────────────────────────
 
 	describe('the result', () => {
-		// Scoped, so a run on one ear can't delete the shared bands or the other
-		// ear's solution — `replaceFilters` would have wiped the whole array.
 		it('replaces only the scoped bucket', async () => {
 			seedPair();
 			eqStore.channelScope = 'L';
@@ -537,9 +527,6 @@ describe('autoEqService', () => {
 			await vi.waitFor(() => expect(replaceFilters).toHaveBeenCalledWith(RESULT, 'L', null));
 		});
 
-		// Without this the run lands silently: filters appear in the list, the
-		// graph does not move, and the toggle that would show it is off-screen
-		// unless the user is looking at the panel header.
 		it('switches the master EQ toggle on', async () => {
 			seedPair();
 
@@ -633,8 +620,6 @@ describe('autoEqService', () => {
 			expect(runInWorker.mock.calls[1][2]).toMatchObject({ limits: { minFc: 40 } });
 		});
 
-		// Opening the Graph panel re-applies the stored tilt, which hands the
-		// target fresh arrays holding the same numbers.
 		it('ignores a target rebuilt with the same numbers', async () => {
 			seedPair();
 			await enable();
@@ -733,7 +718,6 @@ describe('autoEqService', () => {
 				expect(autoEqService.autoApply).toBe(false);
 			});
 
-			// Too slow to chase every nudge — and the notice already says why.
 			it('and stays unavailable once the fallback optimizer answered', async () => {
 				runInWorker.mockResolvedValue({
 					...OUTCOME,

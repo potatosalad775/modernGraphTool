@@ -107,7 +107,6 @@ function computeEnvelope(samples: SampleData[], channel: Channel): SampleEnvelop
 	return { upper, lower };
 }
 
-/** Compute envelopes for all channels */
 function computeAllEnvelopes(samples: SampleData[]): Record<Channel, SampleEnvelope> {
 	return {
 		L: computeEnvelope(samples, 'L'),

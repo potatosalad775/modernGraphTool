@@ -50,7 +50,6 @@ async function run(): Promise<void> {
 	await loadInitialData();
 }
 
-/** Apply config defaults to stores before data loads */
 function applyConfigDefaults(): void {
 	// INITIAL_PANEL: config uses "phone" but menuStore uses "device"
 	const cfgPanel = getConfigValue('INITIAL_PANEL') as string | undefined;
@@ -64,18 +63,15 @@ function applyConfigDefaults(): void {
 	// phone book, instead of a round trip after the app has mounted.
 	if (menuStore.currentPanel === 'equalizer') preloadEqualizerPanel();
 
-	// Normalization defaults
 	const normType = getConfigValue('NORMALIZATION.TYPE') as 'Hz' | 'Avg' | undefined;
 	if (normType === 'Hz' || normType === 'Avg') graphStore.normType = normType;
 	const normHz = getConfigValue('NORMALIZATION.HZ_VALUE') as number | undefined;
 	if (normHz != null) graphStore.normHzValue = normHz;
 
-	// Default Y scale
 	const yScale = parseInt(String(getConfigValue('VISUALIZATION.DEFAULT_Y_SCALE')));
 	if (yScale > 0) graphStore.yScale = yScale;
 }
 
-/** Load initial phones/targets from URL params or config defaults */
 async function loadInitialData(): Promise<void> {
 	const urlPhones = urlProvider.phoneDataFromURL;
 
@@ -110,7 +106,6 @@ async function loadInitialData(): Promise<void> {
 			console.warn('initial-load: ignoring an unreadable ?state=', err);
 		}
 	} else {
-		// Fall back to config defaults
 		const initialPhones = (getConfigValue('INITIAL_PHONES') || []) as string[];
 		const initialTargets = (getConfigValue('INITIAL_TARGETS') || []) as string[];
 

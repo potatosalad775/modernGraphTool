@@ -9,10 +9,6 @@ import { toast as sonner } from 'svelte-sonner';
  * With no `id` of its own a toast is keyed by its type and text, so repeating the same failure (a
  * button pressed again, an effect firing twice) updates the toast already on screen instead of
  * stacking another beside it.
- *
- * Import `toast` from here, never from `svelte-sonner` (only `AppShell` takes the `Toaster`
- * component from the library). A module-level wrapper rather than a patch on the library's shared
- * object, so a toast fired before any component loads gets the same defaults.
  */
 const error: typeof sonner.error = (message, data) =>
 	sonner.error(message, {

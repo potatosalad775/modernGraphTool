@@ -351,7 +351,6 @@ export class SquiglinkStore {
 				onSale: compareAt !== null && Number(price) < Number(compareAt)
 			};
 		} catch {
-			// Silently skip if shoplinks are unavailable
 			return null;
 		}
 	}

@@ -650,9 +650,6 @@ export const eqCommands = {
 	addBand(filter: EQFilter): boolean {
 		coalescer.flushAll();
 		const max = eqConstraintsStore.maxBands;
-		// Counted per output: a shared band costs a slot on both ears, an L-only
-		// band only on the left. Same number as `filters.length` until the user
-		// pins a band to one ear.
 		if (max > 0 && countBandsPerOutput([...eqStore.filters, filter]) > max) return false;
 		const next = [...eqStore.filters, filter];
 		const clamped = projectInPlace(next, next.length - 1, filter);

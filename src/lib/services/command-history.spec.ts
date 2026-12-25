@@ -4,7 +4,6 @@ import { UpdateYOffsetCommand, type Command } from './commands.js';
 import type { FRStoreWriteAPI } from './command-history.svelte.js';
 import type { FRDataObject } from '#lib/types/data-types.js';
 
-/** Simple in-memory store for testing */
 function createMockStore(): FRStoreWriteAPI & { data: Map<string, FRDataObject> } {
 	const data = new Map<string, FRDataObject>();
 	return {
@@ -33,7 +32,6 @@ function yOffsetItem(uuid: string): FRDataObject {
 	};
 }
 
-/** Create a simple test command that sets/deletes a value */
 function createTestCommand(uuid: string, value: string): Command {
 	let previousValue: FRDataObject | null = null;
 	const obj = {
@@ -156,7 +154,6 @@ describe('CommandHistory', () => {
 			history.undo(store); // undo B
 			expect(history.canRedo).toBe(true);
 
-			// New command should discard the redo branch
 			history.execute(createTestCommand('c', 'C'), store);
 			expect(history.canRedo).toBe(false);
 		});

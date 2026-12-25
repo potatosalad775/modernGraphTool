@@ -329,10 +329,6 @@ describe('Commands', () => {
 			expect(store.data.get('a')!.dispSamples).toEqual([]);
 		});
 
-		// The fill and the average were a separate command until the two sample
-		// concepts were unified. Folding them in is what makes undo of a single UI
-		// interaction restore the whole display state at once.
-
 		it('sets the fill and average toggles alongside the run picks', () => {
 			store.set('a', makeFRDataObject('a', { dispSamples: [], showFill: false, showAvg: false }));
 			const cmd = new UpdateSampleDisplayCommand('a', ['sample0_AVG'], true, true);

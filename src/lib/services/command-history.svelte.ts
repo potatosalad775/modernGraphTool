@@ -9,14 +9,6 @@ export interface FRStoreWriteAPI {
 }
 
 /**
- * CommandHistory — undo/redo stack for FRStore mutations.
- *
- * DataProvider is the only caller:
- *   history.execute(command, store)  — run and push onto the stack
- *   history.undo(store)              — reverse last command, returns it
- *   history.redo(store)              — re-apply next command, returns it
- */
-/**
  * How long after the top entry was recorded (or last merged into) a new command may still fold into
  * it, for a command with `mergeWith`. Longer than the Y-offset button's wait before it repeats, so
  * a hold stays one entry (`SelectionList.svelte.spec.ts` holds one), and the same as the EQ
@@ -44,7 +36,6 @@ class CommandHistory {
 
 	/** Execute a command and push it onto the history stack. Discards redo branch. */
 	execute(command: Command, store: FRStoreWriteAPI): Command {
-		// Truncate the redo branch
 		this.#history = this.#history.slice(0, this.#pointer + 1);
 		const now = performance.now();
 		const top = this.#history.at(this.#pointer);
@@ -63,7 +54,6 @@ class CommandHistory {
 		return command;
 	}
 
-	/** Undo the most recent command. */
 	undo(store: FRStoreWriteAPI): Command | null {
 		if (this.#pointer < 0) return null;
 		const command = this.#history[this.#pointer--];
@@ -73,7 +63,6 @@ class CommandHistory {
 		return command;
 	}
 
-	/** Redo the next command in the stack. */
 	redo(store: FRStoreWriteAPI): Command | null {
 		if (this.#pointer >= this.#history.length - 1) return null;
 		const command = this.#history[++this.#pointer];

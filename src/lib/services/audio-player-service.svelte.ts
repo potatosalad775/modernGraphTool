@@ -409,7 +409,6 @@ class AudioPlayerService {
 
 	/** Bypass path: the match stage feeds the output through whatever range filters are in. */
 	#wireBypass(match: GainNode, chainTail: AudioNode): void {
-		// A range-mode bandpass may still sit downstream even with EQ off.
 		if (this.#filterNodes.length === 0) {
 			match.connect(chainTail);
 		} else {
@@ -435,8 +434,6 @@ class AudioPlayerService {
 		this.#rangeLowpass = null;
 		this.#rangeMakeup = null;
 
-		// A gain-0 band must stay in: dropping it here used to make `filters.length` 0 and
-		// silently strip the preamp along with it.
 		const filters = eqStore.filters.filter(isPlayableBand);
 		// A preamp with no filters is still something to apply — same rule the on-screen
 		// EQ curve uses — and the bypass path has to match its level.
@@ -444,9 +441,6 @@ class AudioPlayerService {
 		const hasEqToApply = filters.length > 0 || preampDb !== 0;
 		const chainTail = this.#analyserNode ?? this.#gainNode;
 
-		// Listening-range bandpass — when frequency-selection mode is on, prepend
-		// HPF + LPF biquads to the chain so playback is gated to [fromHz, toHz],
-		// followed by a makeup stage that puts the band's center back at unity.
 		if (audioRangeStore.isFrequencySelectionMode && this.#rangeGatingApplies) {
 			this.#addRangeFilters(ctx);
 		}
@@ -472,7 +466,6 @@ class AudioPlayerService {
 		this.#pathTrimLinear = 1;
 		this.#rampGain(match.gain, this.#abTrimLinear);
 
-		// Preamp node
 		const preampNode = ctx.createGain();
 		preampNode.gain.value = Math.pow(10, preampDb / 20);
 		this.#filterNodes.push(preampNode);

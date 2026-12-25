@@ -281,8 +281,6 @@ class URLProvider {
 		return stateData;
 	}
 
-	// Only the current shape is written. `hptfDisplay` is read on the way in
-	// (see normalizeSampleDisplay) and never emitted again.
 	#collectSampleDisplay(): Record<string, SampleDisplayState> {
 		const sampleDisplay: Record<string, SampleDisplayState> = {};
 		for (const [, data] of frStore.entries) {

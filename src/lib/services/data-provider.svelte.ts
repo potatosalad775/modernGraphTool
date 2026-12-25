@@ -578,8 +578,6 @@ class DataProvider {
 		}
 	}
 
-	// ─── Private helpers ──────────────────────────────────────────────────────
-
 	// ─── Sample-set helpers ──────────────────────────────────────────────────
 
 	/** Cache the raw (unsmoothed, unnormalized) payload for `reSmoothAll`. */

@@ -132,9 +132,6 @@ function resolveBandCount(replaced: Set<number>, kept: KeptBand[]): number {
 		];
 		count = Math.min(count, Math.max(0, max - countBandsPerOutput(untouched)));
 	}
-	// A preset saying "unlimited" still has to name a number here: every band
-	// is three more variables for the solver, and past this the fit stops
-	// being something a listener can tell apart.
 	return Math.min(count, MAX_BANDS);
 }
 

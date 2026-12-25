@@ -980,6 +980,22 @@ describe('MetadataParser', () => {
 			]);
 		});
 
+		it('reads a variant suffix that is not a string', async () => {
+			const result = await parse([
+				{
+					name: 'Demo',
+					phones: [
+						{ name: 'X', file: 'X', variants: [{ suffix: 2, file: 'X 2' }] },
+						{ name: 'Y', file: 'Y', variants: [{ suffix: {}, file: 'Y' }] }
+					]
+				}
+			]);
+			expect(result[0].phones.map((phone) => phone.files.map((f) => f.suffix))).toEqual([
+				['', '2'],
+				['']
+			]);
+		});
+
 		it('normalizes each legacy hptfs entry into its own variant', async () => {
 			const result = await parse([
 				{

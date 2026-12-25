@@ -488,13 +488,18 @@ const MetadataParser = {
 			.map((entry) => this._parseVariant(brandName, baseName, entry, brandDefaults));
 	},
 
+	/** A hand-authored `suffix`, which may be any JSON value: `2` reads as "2", an object as none. */
+	_suffixText(suffix: unknown): string {
+		return typeof suffix === 'string' || typeof suffix === 'number' ? String(suffix).trim() : '';
+	},
+
 	_parseVariant(
 		brandName: string,
 		baseName: string,
 		entry: RawVariant,
 		brandDefaults: RawSampleSet | null
 	): PhoneFileVariant {
-		const suffix = (entry.suffix ?? '').trim();
+		const suffix = this._suffixText(entry.suffix);
 		const raw = this._normalizeSampleSet(entry.samples);
 		const explicitFiles = Array.isArray(raw?.files) ? raw.files : null;
 		const fileName = entry.file ?? explicitFiles?.[0] ?? baseName;
@@ -719,7 +724,7 @@ const MetadataParser = {
 					typeof entry === 'object' && entry !== null && !Array.isArray(entry)
 			)
 			.map((entry) => {
-				const suffix = entry.suffix ?? '';
+				const suffix = this._suffixText(entry.suffix);
 				const files = Array.isArray(entry.files) ? entry.files : [];
 				return {
 					suffix,

@@ -443,7 +443,6 @@ describe('AggregateIndexService', () => {
 			await service.load();
 
 			expect(service.search('hd 600').results[0]).toEqual({
-				siteId: 'bob',
 				siteName: 'Bob',
 				dbId: 'bob:hp',
 				dbType: 'Headphones',
@@ -526,7 +525,7 @@ describe('AggregateIndexService', () => {
 
 			const results = service.search('u12t').results;
 			expect(results).toHaveLength(1);
-			expect(results[0].siteId).toBe('bob');
+			expect(results[0].dbId).toBe('bob:iems');
 		});
 
 		describe('comma-separated queries', () => {

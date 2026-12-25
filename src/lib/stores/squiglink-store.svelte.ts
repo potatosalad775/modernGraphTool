@@ -89,8 +89,6 @@ function sanitizeSponsorDetail(raw: unknown): SponsorDetail | null {
 	if (!isRecord(raw)) return null;
 	return {
 		sponsorName: text(raw.sponsorName),
-		// A CSS value for CrinGraph's overlay; nothing here renders it
-		sponsorLogo: text(raw.sponsorLogo),
 		utmParams: sanitizeUtmParams(raw.utmParams)
 	};
 }
@@ -107,9 +105,7 @@ function sanitizeSponsorContent(raw: unknown): SponsorContent | null {
 		sponsorId,
 		heading: text(raw.heading),
 		sponsorshipName: text(raw.sponsorshipName),
-		sponsorLogo: text(raw.sponsorLogo),
 		sponsorMessage: text(raw.sponsorMessage),
-		type: text(raw.type),
 		creative: sanitizeHttpUrl(raw.creative) ?? '',
 		creativeBgColor: text(raw.creativeBgColor),
 		ctaText: text(raw.ctaText),
@@ -283,7 +279,7 @@ export class SquiglinkStore {
 			// DOM work. Only the literal is read, as data: the script itself never runs, so
 			// the page needs no `'unsafe-eval'`.
 			const data = extractDeclaredLiteral(await res.text(), 'sponsorDetails');
-			this.sponsorDetail = sanitizeSponsorDetail(data) ?? this.sponsorDetail;
+			this.sponsorDetail = sanitizeSponsorDetail(data);
 		} catch {
 			// Silently skip if the sponsor script is unavailable or not a plain literal
 		}
@@ -353,10 +349,6 @@ export class SquiglinkStore {
 		} catch {
 			return null;
 		}
-	}
-
-	getSponsorDetail(): SponsorDetail | null {
-		return this.sponsorDetail;
 	}
 
 	findShopLink(modelName: string): ShopLinkEntry | undefined {

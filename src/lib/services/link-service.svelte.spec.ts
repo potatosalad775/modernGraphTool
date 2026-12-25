@@ -234,7 +234,6 @@ describe('linkService', () => {
 		host.launchedHere = true;
 		host.emit('hello', { version: '1.4.0' });
 		expect(linkStore.launchedHere).toBe(true);
-		expect(linkStore.unipeqVersion).toBe('1.4.0');
 	});
 
 	it('takes uniPEQ’s list without asking when this one is empty, and sends nothing back', async () => {

@@ -160,6 +160,22 @@ describe('SquiglinkStore (enabled)', () => {
 		vi.stubGlobal('fetch', fetchMock);
 	});
 
+	/** Records every `Image` constructed from here on. */
+	function captureImages(): HTMLImageElement[] {
+		const images: HTMLImageElement[] = [];
+		const RealImage = window.Image;
+		vi.stubGlobal(
+			'Image',
+			class extends RealImage {
+				constructor() {
+					super();
+					images.push(this);
+				}
+			}
+		);
+		return images;
+	}
+
 	afterEach(() => {
 		vi.unstubAllGlobals();
 		delete (window as { GRAPHTOOL_CONFIG?: unknown }).GRAPHTOOL_CONFIG;
@@ -287,9 +303,8 @@ describe('SquiglinkStore (enabled)', () => {
 			expect(fetchMock).toHaveBeenCalledWith('https://squig.link/shoplinks.js', {
 				priority: 'low'
 			});
-			expect(store.getSponsorDetail()).toEqual({
+			expect(store.sponsorDetail).toEqual({
 				sponsorName: 'HiFiGo',
-				sponsorLogo: LOGO,
 				utmParams: '?utm_source=squiglink&utm_medium=shoplink&utm_campaign=818sale2024Q3'
 			});
 		});
@@ -378,7 +393,7 @@ describe('SquiglinkStore (enabled)', () => {
 
 			await store.fetchSponsorDetail();
 
-			expect(store.sponsorDetail).toEqual({ sponsorName: '', sponsorLogo: '', utmParams: '' });
+			expect(store.sponsorDetail).toEqual({ sponsorName: '', utmParams: '' });
 		});
 
 		it('skips a missing script', async () => {
@@ -413,9 +428,7 @@ describe('SquiglinkStore (enabled)', () => {
 				sponsorId: 'dunu-vitruvian',
 				heading: 'HiFiGo supports Squiglink',
 				sponsorshipName: 'Dunu DaVinci Vitruvian',
-				sponsorLogo: LOGO,
 				sponsorMessage: 'New! Dunu DaVinci, refined',
-				type: 'sponsorship',
 				creative: 'https://squig.link/sponsorship/hifigo/dunu-vitruvian.jpg',
 				creativeBgColor: '#120401',
 				ctaText: 'HiFiGo',
@@ -560,17 +573,7 @@ describe('SquiglinkStore (enabled)', () => {
 		});
 
 		it('does not preload a creative that failed the URL check', async () => {
-			const images: HTMLImageElement[] = [];
-			const RealImage = window.Image;
-			vi.stubGlobal(
-				'Image',
-				class extends RealImage {
-					constructor() {
-						super();
-						images.push(this);
-					}
-				}
-			);
+			const images = captureImages();
 			fetchMock.mockResolvedValue(jsonResponse(introScript({ creative: 'javascript:1' })));
 
 			await store.fetchSponsorContent();
@@ -595,17 +598,7 @@ describe('SquiglinkStore (enabled)', () => {
 		});
 
 		it('starts the creative download as soon as the content lands', async () => {
-			const images: HTMLImageElement[] = [];
-			const RealImage = window.Image;
-			vi.stubGlobal(
-				'Image',
-				class extends RealImage {
-					constructor() {
-						super();
-						images.push(this);
-					}
-				}
-			);
+			const images = captureImages();
 			fetchMock.mockResolvedValue(
 				jsonResponse(introScript({ creative: 'https://squig.link/s.jpg' }))
 			);
@@ -701,17 +694,7 @@ describe('SquiglinkStore (enabled)', () => {
 		});
 
 		it('skips the creative download for a dismissed sponsor', async () => {
-			const images: HTMLImageElement[] = [];
-			const RealImage = window.Image;
-			vi.stubGlobal(
-				'Image',
-				class extends RealImage {
-					constructor() {
-						super();
-						images.push(this);
-					}
-				}
-			);
+			const images = captureImages();
 			setCookie('spring-sale');
 			fetchMock.mockResolvedValue(
 				jsonResponse(

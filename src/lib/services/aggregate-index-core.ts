@@ -258,7 +258,6 @@ export function buildSearchRows(index: AggregateIndex): SearchRow[] {
 				seq: rows.length,
 				tie: 0,
 				result: {
-					siteId: site.id,
 					siteName: site.name,
 					dbId: db.id,
 					dbType: db.type,

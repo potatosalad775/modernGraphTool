@@ -28,7 +28,7 @@
 		if (phones.length !== 1) return null;
 
 		const phone = phones[0];
-		const sponsorDetail = squiglinkStore.getSponsorDetail();
+		const sponsorDetail = squiglinkStore.sponsorDetail;
 		const match = squiglinkStore.findShopLink(phone.identifier);
 		if (!match?.hfg_com) return null;
 

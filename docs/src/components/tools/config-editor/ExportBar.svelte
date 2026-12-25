@@ -59,7 +59,8 @@
 	</div>
 
 	{#if showPreview}
-		<div class="ceExportPreview">
+		<!-- The bar is pinned, so it can be used far above where the preview opens. -->
+		<div class="ceExportPreview" {@attach (node) => node.scrollIntoView({ block: 'nearest' })}>
 			<textarea
 				class="ceExportTextarea"
 				aria-label="Generated config.js"

@@ -10,13 +10,11 @@
 		Var: m.smoothing_variable_label,
 		Psy: m.smoothing_psychoacoustic_label
 	};
-	let currentIndex = $state(0);
-	const current = $derived(options[currentIndex]);
+	const current = $derived(options.find((option) => option === graphStore.smoothValue) ?? '1/48');
 	const fullName = $derived(titles[current]?.());
 
 	function handleClick() {
-		currentIndex = (currentIndex + 1) % options.length;
-		graphStore.smoothValue = options[currentIndex];
+		graphStore.smoothValue = options[(options.indexOf(current) + 1) % options.length];
 		void dataProvider.reSmoothAll();
 	}
 </script>

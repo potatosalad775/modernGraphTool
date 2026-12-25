@@ -2,11 +2,8 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import {
 	AddFRDataCommand,
 	RemoveFRDataCommand,
-	UpdateDisplayChannelCommand,
-	UpdateDashPatternCommand,
-	UpdateVisibilityCommand,
-	UpdateYOffsetCommand,
-	UpdateSampleDisplayCommand
+	UpdateFieldsCommand,
+	UpdateYOffsetCommand
 } from './commands.js';
 import type { FRStoreWriteAPI } from './command-history.svelte.js';
 import type { FRDataObject } from '#lib/types/data-types.js';
@@ -71,29 +68,22 @@ describe('Commands', () => {
 		});
 	});
 
-	describe('UpdateDisplayChannelCommand', () => {
-		it('restores previous channel on undo', () => {
+	describe('UpdateFieldsCommand', () => {
+		it('restores only the touched fields on undo', () => {
 			store.set('a', makeFRDataObject('a', { dispChannel: ['AVG'] }));
-			const cmd = new UpdateDisplayChannelCommand('a', ['L', 'R']);
+			const cmd = new UpdateFieldsCommand('a', { dispChannel: ['L', 'R'] });
 			cmd.execute(store);
+			store.set('a', { ...store.data.get('a')!, dash: '5,5' });
 			cmd.undo(store);
 			expect(store.data.get('a')!.dispChannel).toEqual(['AVG']);
+			expect(store.data.get('a')!.dash).toBe('5,5');
 		});
 
 		it('does nothing for non-existent uuid', () => {
-			const cmd = new UpdateDisplayChannelCommand('nonexistent', ['L']);
-			cmd.execute(store);
-			expect(store.data.size).toBe(0);
-		});
-	});
-
-	describe('UpdateDashPatternCommand', () => {
-		it('restores previous dash on undo', () => {
-			store.set('a', makeFRDataObject('a', { dash: '' }));
-			const cmd = new UpdateDashPatternCommand('a', '5,5');
+			const cmd = new UpdateFieldsCommand('nonexistent', { hidden: true });
 			cmd.execute(store);
 			cmd.undo(store);
-			expect(store.data.get('a')!.dash).toBe('');
+			expect(store.data.size).toBe(0);
 		});
 	});
 
@@ -120,36 +110,9 @@ describe('Commands', () => {
 			const onA = new UpdateYOffsetCommand('a', 1);
 			onA.execute(store);
 			expect(new UpdateYOffsetCommand('b', 1).mergeWith(onA)).toBe(false);
-			const other = new UpdateVisibilityCommand('a', true);
+			const other = new UpdateFieldsCommand('a', { hidden: true });
 			other.execute(store);
 			expect(new UpdateYOffsetCommand('a', 2).mergeWith(other)).toBe(false);
-		});
-	});
-
-	describe('UpdateSampleDisplayCommand', () => {
-		it('defaults to empty array when no previous dispSamples', () => {
-			store.set('a', makeFRDataObject('a'));
-			const cmd = new UpdateSampleDisplayCommand('a', ['sample0_L']);
-			cmd.execute(store);
-			cmd.undo(store);
-			expect(store.data.get('a')!.dispSamples).toEqual([]);
-		});
-
-		it('does nothing for non-existent uuid', () => {
-			const cmd = new UpdateSampleDisplayCommand('nonexistent', ['sample0_L']);
-			cmd.execute(store);
-			expect(store.data.size).toBe(0);
-		});
-
-		it('undoes to fill off and average on when the item carried no toggles', () => {
-			// A plain curve has neither field set, and `showAvg` absent must mean
-			// "drawn" — otherwise undo would make an ordinary phone disappear.
-			store.set('a', makeFRDataObject('a'));
-			const cmd = new UpdateSampleDisplayCommand('a', ['sample0_AVG'], true, false);
-			cmd.execute(store);
-			cmd.undo(store);
-			expect(store.data.get('a')!.showFill).toBe(false);
-			expect(store.data.get('a')!.showAvg).toBe(true);
 		});
 	});
 });

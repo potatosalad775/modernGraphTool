@@ -251,7 +251,7 @@ describe('DataProvider', () => {
 			expect(frStore.get('a')!.yOffset).toBe(0);
 
 			commandHistory.undo(frStore); // undo visibility
-			expect(frStore.get('a')!.hidden).toBe(false);
+			expect(frStore.get('a')!.hidden).toBeUndefined();
 		});
 	});
 

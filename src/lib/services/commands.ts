@@ -1,4 +1,4 @@
-import type { Channel, FRDataObject, FRColors, SampleDisplayKey } from '#lib/types/data-types.js';
+import type { FRDataObject } from '#lib/types/data-types.js';
 import type { FRStoreWriteAPI } from './command-history.svelte.js';
 import {
 	targetAdjustmentStore,
@@ -58,137 +58,35 @@ export class RemoveFRDataCommand implements Command {
 	}
 }
 
-// ─── Update channel ───────────────────────────────────────────────────────────
+// ─── Update fields ───────────────────────────────────────────────────────────
 
-export class UpdateDisplayChannelCommand implements Command {
+/**
+ * Sets some of an item's fields, and puts their old values back on undo. Pass a field as explicit
+ * `undefined` to clear it. One UI interaction is one command, so undo and redo move every field it
+ * touched together.
+ */
+export class UpdateFieldsCommand implements Command {
 	#uuid: string;
-	#newChannel: Channel[];
-	#oldChannel: Channel[] | null = null;
+	#fields: Partial<FRDataObject>;
+	#old: Partial<FRDataObject> | null = null;
 
-	constructor(uuid: string, newChannel: Channel[]) {
+	constructor(uuid: string, fields: Partial<FRDataObject>) {
 		this.#uuid = uuid;
-		this.#newChannel = [...newChannel];
+		this.#fields = structuredClone(fields);
 	}
 
 	execute(store: FRStoreWriteAPI): void {
 		const data = store.get(this.#uuid);
 		if (!data) return;
-		this.#oldChannel = [...data.dispChannel];
-		store.set(this.#uuid, { ...data, dispChannel: this.#newChannel });
+		const keys = Object.keys(this.#fields) as (keyof FRDataObject)[];
+		this.#old = structuredClone(Object.fromEntries(keys.map((key) => [key, data[key]])));
+		store.set(this.#uuid, { ...data, ...this.#fields });
 	}
 
 	undo(store: FRStoreWriteAPI): void {
 		const data = store.get(this.#uuid);
-		if (!data || !this.#oldChannel) return;
-		store.set(this.#uuid, { ...data, dispChannel: this.#oldChannel });
-	}
-}
-
-// ─── Update colors ────────────────────────────────────────────────────────────
-
-export class UpdateColorsCommand implements Command {
-	#uuid: string;
-	#newColors: FRColors;
-	#oldColors: FRColors | null = null;
-
-	constructor(uuid: string, newColors: FRColors) {
-		this.#uuid = uuid;
-		this.#newColors = structuredClone(newColors);
-	}
-
-	execute(store: FRStoreWriteAPI): void {
-		const data = store.get(this.#uuid);
-		if (!data) return;
-		this.#oldColors = structuredClone(data.colors);
-		store.set(this.#uuid, { ...data, colors: { ...data.colors, ...this.#newColors } });
-	}
-
-	undo(store: FRStoreWriteAPI): void {
-		const data = store.get(this.#uuid);
-		if (!data || !this.#oldColors) return;
-		store.set(this.#uuid, { ...data, colors: this.#oldColors });
-	}
-}
-
-// ─── Update dash ─────────────────────────────────────────────────────────────
-
-export class UpdateDashPatternCommand implements Command {
-	#uuid: string;
-	#newDash: string;
-	#oldDash: string | null = null;
-
-	constructor(uuid: string, newDash: string) {
-		this.#uuid = uuid;
-		this.#newDash = newDash;
-	}
-
-	execute(store: FRStoreWriteAPI): void {
-		const data = store.get(this.#uuid);
-		if (!data) return;
-		this.#oldDash = data.dash;
-		store.set(this.#uuid, { ...data, dash: this.#newDash });
-	}
-
-	undo(store: FRStoreWriteAPI): void {
-		const data = store.get(this.#uuid);
-		if (!data || this.#oldDash === null) return;
-		store.set(this.#uuid, { ...data, dash: this.#oldDash });
-	}
-}
-
-// ─── Update visibility ───────────────────────────────────────────────────────
-
-export class UpdateVisibilityCommand implements Command {
-	#uuid: string;
-	#hidden: boolean;
-	#oldHidden: boolean | null = null;
-
-	constructor(uuid: string, hidden: boolean) {
-		this.#uuid = uuid;
-		this.#hidden = hidden;
-	}
-
-	execute(store: FRStoreWriteAPI): void {
-		const data = store.get(this.#uuid);
-		if (!data) return;
-		this.#oldHidden = data.hidden ?? false;
-		store.set(this.#uuid, { ...data, hidden: this.#hidden });
-	}
-
-	undo(store: FRStoreWriteAPI): void {
-		const data = store.get(this.#uuid);
-		if (!data || this.#oldHidden === null) return;
-		store.set(this.#uuid, { ...data, hidden: this.#oldHidden });
-	}
-}
-
-// ─── Update variant ──────────────────────────────────────────────────────────
-
-export class UpdateVariantCommand implements Command {
-	#uuid: string;
-	#newFields: Partial<FRDataObject>;
-	#snapshot: FRDataObject | null = null;
-
-	// newFields carries every field the new variant touches — channels, dispSuffix,
-	// dispChannel, _rawData, and the sample-set fields. Fields the new
-	// variant doesn't have must be passed as explicit `undefined` so they're cleared,
-	// not left stale from the previous variant. Bundling it all into one command keeps
-	// undo/redo atomic — a partial untracked update would let redo re-apply only some
-	// fields while others stay paired with the wrong variant.
-	constructor(uuid: string, newFields: Partial<FRDataObject>) {
-		this.#uuid = uuid;
-		this.#newFields = structuredClone(newFields);
-	}
-
-	execute(store: FRStoreWriteAPI): void {
-		const data = store.get(this.#uuid);
-		if (!data) return;
-		this.#snapshot = structuredClone(data);
-		store.set(this.#uuid, { ...data, ...this.#newFields });
-	}
-
-	undo(store: FRStoreWriteAPI): void {
-		if (this.#snapshot) store.set(this.#uuid, this.#snapshot);
+		if (!data || !this.#old) return;
+		store.set(this.#uuid, { ...data, ...this.#old });
 	}
 }
 
@@ -202,7 +100,7 @@ export class UpdateVariantCommand implements Command {
  */
 export class ApplyTargetAdjustmentCommand implements Command {
 	#uuid: string;
-	#curve: UpdateVariantCommand;
+	#curve: UpdateFieldsCommand;
 	#prev: TargetAdjustment | undefined;
 	#next: TargetAdjustment | undefined;
 
@@ -213,7 +111,7 @@ export class ApplyTargetAdjustmentCommand implements Command {
 		next: TargetAdjustment | undefined
 	) {
 		this.#uuid = uuid;
-		this.#curve = new UpdateVariantCommand(uuid, updated);
+		this.#curve = new UpdateFieldsCommand(uuid, updated);
 		this.#prev = prev && structuredClone(prev);
 		this.#next = next && structuredClone(next);
 	}
@@ -226,56 +124,6 @@ export class ApplyTargetAdjustmentCommand implements Command {
 	undo(store: FRStoreWriteAPI): void {
 		this.#curve.undo(store);
 		targetAdjustmentStore.restore(this.#uuid, this.#prev);
-	}
-}
-
-// ─── Update sample display ───────────────────────────────────────────────────
-
-/**
- * Every runtime toggle a sample set has: which runs are drawn, whether the
- * min/max fill is drawn, and whether the averaged main curve is drawn. One
- * command covers all three so undo of a UI interaction restores the whole
- * display state at once, whichever control the user touched.
- */
-export class UpdateSampleDisplayCommand implements Command {
-	#uuid: string;
-	#newDispSamples: SampleDisplayKey[];
-	#newShowFill: boolean;
-	#newShowAvg: boolean;
-	#oldDispSamples: SampleDisplayKey[] | null = null;
-	#oldShowFill: boolean | null = null;
-	#oldShowAvg: boolean | null = null;
-
-	constructor(uuid: string, newDispSamples: SampleDisplayKey[], showFill = false, showAvg = true) {
-		this.#uuid = uuid;
-		this.#newDispSamples = [...newDispSamples];
-		this.#newShowFill = showFill;
-		this.#newShowAvg = showAvg;
-	}
-
-	execute(store: FRStoreWriteAPI): void {
-		const data = store.get(this.#uuid);
-		if (!data) return;
-		this.#oldDispSamples = data.dispSamples ? [...data.dispSamples] : [];
-		this.#oldShowFill = data.showFill ?? false;
-		this.#oldShowAvg = data.showAvg ?? true;
-		store.set(this.#uuid, {
-			...data,
-			dispSamples: this.#newDispSamples,
-			showFill: this.#newShowFill,
-			showAvg: this.#newShowAvg
-		});
-	}
-
-	undo(store: FRStoreWriteAPI): void {
-		const data = store.get(this.#uuid);
-		if (!data || !this.#oldDispSamples) return;
-		store.set(this.#uuid, {
-			...data,
-			dispSamples: this.#oldDispSamples,
-			showFill: this.#oldShowFill ?? false,
-			showAvg: this.#oldShowAvg ?? true
-		});
 	}
 }
 

@@ -71,14 +71,6 @@ describe('Commands', () => {
 			expect(store.data.has('a')).toBe(false);
 		});
 
-		it('exposes uuid, sourceType, and identifier', () => {
-			const obj = makeFRDataObject('a');
-			const cmd = new AddFRDataCommand(obj);
-			expect(cmd.uuid).toBe('a');
-			expect(cmd.sourceType).toBe('phone');
-			expect(cmd.identifier).toBe('Test a');
-		});
-
 		it('deep-copies the input (no shared references)', () => {
 			const obj = makeFRDataObject('a');
 			const cmd = new AddFRDataCommand(obj);
@@ -91,14 +83,14 @@ describe('Commands', () => {
 	describe('RemoveFRDataCommand', () => {
 		it('removes data from store on execute', () => {
 			store.set('a', makeFRDataObject('a'));
-			const cmd = new RemoveFRDataCommand('a', 'phone');
+			const cmd = new RemoveFRDataCommand('a');
 			cmd.execute(store);
 			expect(store.data.has('a')).toBe(false);
 		});
 
 		it('restores data on undo', () => {
 			store.set('a', makeFRDataObject('a'));
-			const cmd = new RemoveFRDataCommand('a', 'phone');
+			const cmd = new RemoveFRDataCommand('a');
 			cmd.execute(store);
 			cmd.undo(store);
 			expect(store.data.has('a')).toBe(true);
@@ -106,7 +98,7 @@ describe('Commands', () => {
 		});
 
 		it('is safe to undo when item was not in store', () => {
-			const cmd = new RemoveFRDataCommand('nonexistent', 'phone');
+			const cmd = new RemoveFRDataCommand('nonexistent');
 			cmd.execute(store);
 			cmd.undo(store);
 			expect(store.data.has('nonexistent')).toBe(false);

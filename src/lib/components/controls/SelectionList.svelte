@@ -414,7 +414,7 @@
 						<Button
 							title={m.selection_list_remove()}
 							aria-label={m.selection_list_remove_named({ name })}
-							onclick={() => dataProvider.removeFRDataWithUUID(item.type, uuid)}
+							onclick={() => dataProvider.removeFRDataWithUUID(uuid)}
 							variant="ghost"
 							size="icon"
 							class="hover:bg-error/10 hover:text-error"

@@ -45,7 +45,6 @@ function createTestCommand(uuid: string, value: string): Command {
 	} satisfies FRDataObject;
 
 	return {
-		uuid,
 		execute(store: FRStoreWriteAPI) {
 			previousValue = store.get(uuid);
 			store.set(uuid, obj);

@@ -23,7 +23,7 @@ class CommandHistory {
 	#pointer = $state(-1);
 
 	/**
-	 * When the top entry was pushed or last merged into. Undo, redo and clear reset it, so a new
+	 * When the top entry was pushed or last merged into. Undo resets it, so a new
 	 * edit never folds into an entry the user has stepped over.
 	 */
 	#touchedAt = Number.NEGATIVE_INFINITY;
@@ -67,7 +67,6 @@ class CommandHistory {
 		if (this.#pointer >= this.#history.length - 1) return null;
 		const command = this.#history[++this.#pointer];
 		command.execute(store);
-		this.#touchedAt = Number.NEGATIVE_INFINITY;
 		this.revision++;
 		return command;
 	}
@@ -92,7 +91,6 @@ class CommandHistory {
 	clear(): void {
 		this.#history = [];
 		this.#pointer = -1;
-		this.#touchedAt = Number.NEGATIVE_INFINITY;
 	}
 }
 

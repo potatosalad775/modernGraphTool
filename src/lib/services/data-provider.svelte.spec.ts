@@ -169,7 +169,7 @@ describe('DataProvider', () => {
 
 	it('does nothing when UUID not found', () => {
 		frStore.set('a', makeFRDataObject('a'));
-		dataProvider.removeFRDataWithUUID('phone', 'nonexistent');
+		dataProvider.removeFRDataWithUUID('nonexistent');
 		expect(frStore.has('a')).toBe(true);
 	});
 	// ── Field updates ────────────────────────────────────────────────────────
@@ -250,7 +250,7 @@ describe('DataProvider', () => {
 	describe('undo/redo integration', () => {
 		it('undoes a remove operation (restores entry)', () => {
 			frStore.set('a', makeFRDataObject('a'));
-			dataProvider.removeFRDataWithUUID('phone', 'a');
+			dataProvider.removeFRDataWithUUID('a');
 			expect(frStore.has('a')).toBe(false);
 
 			commandHistory.undo(frStore);
@@ -502,7 +502,7 @@ describe('DataProvider', () => {
 			const [uuid, added] = [...frStore.entries][0];
 			const unadjusted = added.unadjustedChannels;
 
-			dataProvider.removeFRDataWithUUID('target', uuid);
+			dataProvider.removeFRDataWithUUID(uuid);
 			expect(frStore.has(uuid)).toBe(false);
 			commandHistory.undo(frStore);
 
@@ -980,7 +980,7 @@ describe('DataProvider', () => {
 			expect(baseline.channelData).not.toBeNull();
 
 			// Remove the baseline source
-			dataProvider.removeFRDataWithUUID('target', 't');
+			dataProvider.removeFRDataWithUUID('t');
 			expect(frStore.has('t')).toBe(false);
 			// Not in effect, but the selection is kept for the undo.
 			expect(baseline.uuid).toBeNull();
@@ -1133,17 +1133,6 @@ describe('DataProvider', () => {
 
 			expect(frStore.size).toBe(1);
 			expect(FRParser.getFRDataFromMetadata).toHaveBeenCalledTimes(1);
-		});
-
-		it('forwards dispSuffix so variants toggle independently', async () => {
-			await dataProvider.toggleFRData('phone', 'Brand Phone', true, 'Sample 1');
-			await dataProvider.toggleFRData('phone', 'Brand Phone', true, 'Sample 2');
-			expect(frStore.size).toBe(2);
-
-			await dataProvider.toggleFRData('phone', 'Brand Phone', false, 'Sample 1');
-
-			expect(frStore.size).toBe(1);
-			expect([...frStore.entries.values()][0].dispSuffix).toBe('Sample 2');
 		});
 
 		it('leaves the store untouched when the fetch fails', async () => {

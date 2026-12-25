@@ -149,14 +149,10 @@ class DataProvider {
 
 	// ─── Remove ──────────────────────────────────────────────────────────────────
 
-	removeFRData(sourceType: FRDataType, identifier: string, dispSuffix?: string): void {
+	removeFRData(sourceType: FRDataType, identifier: string): void {
 		for (const [uuid, data] of frStore.entries) {
-			if (
-				data.type === sourceType &&
-				data.identifier === identifier &&
-				(dispSuffix === undefined || (data.dispSuffix ?? '') === dispSuffix)
-			) {
-				commandHistory.execute(new RemoveFRDataCommand(uuid, sourceType), frStore);
+			if (data.type === sourceType && data.identifier === identifier) {
+				commandHistory.execute(new RemoveFRDataCommand(uuid), frStore);
 
 				if (sourceType === 'phone' && data.meta && 'brand' in data.meta) {
 					analyticsService.trackPhoneEvent('phone_removed', {
@@ -170,9 +166,9 @@ class DataProvider {
 		}
 	}
 
-	removeFRDataWithUUID(sourceType: FRDataType, uuid: string): void {
+	removeFRDataWithUUID(uuid: string): void {
 		if (!frStore.has(uuid)) return;
-		commandHistory.execute(new RemoveFRDataCommand(uuid, sourceType), frStore);
+		commandHistory.execute(new RemoveFRDataCommand(uuid), frStore);
 	}
 
 	/**
@@ -199,14 +195,9 @@ class DataProvider {
 		downloadBlob(await zipTextFiles(files), `${downloadBaseName(item)}.zip`);
 	}
 
-	async toggleFRData(
-		sourceType: FRDataType,
-		identifier: string,
-		enabled: boolean,
-		dispSuffix?: string
-	): Promise<void> {
-		if (enabled) await this.addFRData(sourceType, identifier, { dispSuffix });
-		else this.removeFRData(sourceType, identifier, dispSuffix);
+	async toggleFRData(sourceType: FRDataType, identifier: string, enabled: boolean): Promise<void> {
+		if (enabled) await this.addFRData(sourceType, identifier);
+		else this.removeFRData(sourceType, identifier);
 	}
 
 	// ─── Insert raw ──────────────────────────────────────────────────────────────
@@ -394,10 +385,7 @@ class DataProvider {
 		// `display` is a per-variant property, so carrying the previous variant's
 		// toggles over would silently override what the operator declared. Only the
 		// user's per-run curve picks survive, and only where they still resolve.
-		Object.assign(
-			newFields,
-			this.#buildSampleFields(rawData, curve, data.dispSamples ?? undefined)
-		);
+		Object.assign(newFields, this.#buildSampleFields(rawData, curve, data.dispSamples));
 
 		commandHistory.execute(new UpdateVariantCommand(uuid, newFields), frStore);
 	}

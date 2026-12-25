@@ -17,7 +17,6 @@ import {
 export interface Command {
 	execute(store: FRStoreWriteAPI): void;
 	undo(store: FRStoreWriteAPI): void;
-	readonly uuid: string;
 	/**
 	 * Optional. Called by `CommandHistory.execute` *before* `execute` when the previous entry is the
 	 * top of the stack and was recorded moments ago (`MERGE_WINDOW_MS`, never across an undo or redo).
@@ -45,28 +44,16 @@ export class AddFRDataCommand implements Command {
 	undo(store: FRStoreWriteAPI): void {
 		store.delete(this.#frObject.uuid);
 	}
-
-	get uuid() {
-		return this.#frObject.uuid;
-	}
-	get sourceType() {
-		return this.#frObject.type;
-	}
-	get identifier() {
-		return this.#frObject.identifier;
-	}
 }
 
 // ─── Remove ──────────────────────────────────────────────────────────────────
 
 export class RemoveFRDataCommand implements Command {
 	#uuid: string;
-	#sourceType: string;
 	#snapshot: FRDataObject | null = null;
 
-	constructor(uuid: string, sourceType: string) {
+	constructor(uuid: string) {
 		this.#uuid = uuid;
-		this.#sourceType = sourceType;
 	}
 
 	execute(store: FRStoreWriteAPI): void {
@@ -76,16 +63,6 @@ export class RemoveFRDataCommand implements Command {
 
 	undo(store: FRStoreWriteAPI): void {
 		if (this.#snapshot) store.set(this.#uuid, this.#snapshot);
-	}
-
-	get uuid() {
-		return this.#uuid;
-	}
-	get sourceType() {
-		return this.#sourceType;
-	}
-	get identifier() {
-		return this.#snapshot?.identifier ?? '';
 	}
 }
 
@@ -113,10 +90,6 @@ export class UpdateDisplayChannelCommand implements Command {
 		if (!data || !this.#oldChannel) return;
 		store.set(this.#uuid, { ...data, dispChannel: this.#oldChannel });
 	}
-
-	get uuid() {
-		return this.#uuid;
-	}
 }
 
 // ─── Update colors ────────────────────────────────────────────────────────────
@@ -142,10 +115,6 @@ export class UpdateColorsCommand implements Command {
 		const data = store.get(this.#uuid);
 		if (!data || !this.#oldColors) return;
 		store.set(this.#uuid, { ...data, colors: this.#oldColors });
-	}
-
-	get uuid() {
-		return this.#uuid;
 	}
 }
 
@@ -173,10 +142,6 @@ export class UpdateDashPatternCommand implements Command {
 		if (!data || this.#oldDash === null) return;
 		store.set(this.#uuid, { ...data, dash: this.#oldDash });
 	}
-
-	get uuid() {
-		return this.#uuid;
-	}
 }
 
 // ─── Update visibility ───────────────────────────────────────────────────────
@@ -202,13 +167,6 @@ export class UpdateVisibilityCommand implements Command {
 		const data = store.get(this.#uuid);
 		if (!data || this.#oldHidden === null) return;
 		store.set(this.#uuid, { ...data, hidden: this.#oldHidden });
-	}
-
-	get uuid() {
-		return this.#uuid;
-	}
-	get hidden() {
-		return this.#hidden;
 	}
 }
 
@@ -240,10 +198,6 @@ export class UpdateVariantCommand implements Command {
 	undo(store: FRStoreWriteAPI): void {
 		if (this.#snapshot) store.set(this.#uuid, this.#snapshot);
 	}
-
-	get uuid() {
-		return this.#uuid;
-	}
 }
 
 // ─── Update raw FR data (equalizer / external processors) ───────────────────
@@ -267,10 +221,6 @@ export class UpdateFRDataWithRawDataCommand implements Command {
 
 	undo(store: FRStoreWriteAPI): void {
 		if (this.#snapshot) store.set(this.#uuid, this.#snapshot);
-	}
-
-	get uuid() {
-		return this.#uuid;
 	}
 }
 
@@ -308,10 +258,6 @@ export class ApplyTargetAdjustmentCommand implements Command {
 	undo(store: FRStoreWriteAPI): void {
 		this.#curve.undo(store);
 		targetAdjustmentStore.restore(this.#uuid, this.#prev);
-	}
-
-	get uuid() {
-		return this.#uuid;
 	}
 }
 
@@ -363,10 +309,6 @@ export class UpdateSampleDisplayCommand implements Command {
 			showAvg: this.#oldShowAvg ?? true
 		});
 	}
-
-	get uuid() {
-		return this.#uuid;
-	}
 }
 
 // ─── Update y-offset ──────────────────────────────────────────────────────────
@@ -405,9 +347,5 @@ export class UpdateYOffsetCommand implements Command {
 		const data = store.get(this.#uuid);
 		if (!data || this.#oldOffset === null) return;
 		store.set(this.#uuid, { ...data, yOffset: this.#oldOffset });
-	}
-
-	get uuid() {
-		return this.#uuid;
 	}
 }

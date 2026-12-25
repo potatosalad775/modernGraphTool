@@ -33,17 +33,13 @@ import {
  * EQ-store commands — add/remove/update filter bands and bulk-replace the
  * filter list through the shared `commandHistory`. Each command implements
  * the FR `Command` interface but ignores the injected `FRStoreWriteAPI`
- * argument and mutates `eqStore` directly. The shared sentinel uuid
- * (`EQ_COMMAND_UUID`) lets consumers identify EQ-targeted commands without
- * a dedicated discriminator.
+ * argument and mutates `eqStore` directly.
  *
  * Most user-visible filter edits should go through `eqCommands.*`. The
  * direct-mutation API on `eqStore` (addBand / removeBandAt / updateBandAt)
  * remains for boot-time restoration (url-provider) and tests, where the
  * change is not user-initiated and shouldn't enter undo history.
  */
-export const EQ_COMMAND_UUID = '__eq__';
-
 /** The band at `index`, or nothing when it is out of range. Not `.at()`: -1 must miss too. */
 function filterAt(index: number): EQFilter | undefined {
 	return eqStore.filters[index];
@@ -95,7 +91,6 @@ interface EqFilterChange {
  * whole drag rather than its final mid-drag tick.
  */
 export class UpdateEqFiltersCommand implements Command {
-	readonly uuid = EQ_COMMAND_UUID;
 	readonly #changes: EqFilterChange[];
 
 	constructor(changes: readonly EqFilterChange[]) {
@@ -121,7 +116,6 @@ export class UpdateEqFiltersCommand implements Command {
 
 /** Append one band, or the bands of one site filter. */
 export class AddEqFiltersCommand implements Command {
-	readonly uuid = EQ_COMMAND_UUID;
 	readonly #filters: EQFilter[];
 	#insertedIndex = -1;
 
@@ -145,7 +139,6 @@ export class AddEqFiltersCommand implements Command {
 
 /** Remove one band, or the bands of one site filter. */
 export class RemoveEqFiltersCommand implements Command {
-	readonly uuid = EQ_COMMAND_UUID;
 	readonly #indices: number[];
 	#removed: [index: number, filter: EQFilter][] = [];
 
@@ -173,7 +166,6 @@ export class RemoveEqFiltersCommand implements Command {
 // ─── Bulk replace ─ AutoEQ result, file import, device pull, sort ─────────────
 
 export class ReplaceEqFiltersCommand implements Command {
-	readonly uuid = EQ_COMMAND_UUID;
 	#newFilters: EQFilter[];
 	#oldFilters: EQFilter[] | null = null;
 
@@ -209,7 +201,6 @@ export class ReplaceEqFiltersCommand implements Command {
  * also captures preamp so an A/B switch is fully reversible.
  */
 export class ApplyEqSnapshotCommand implements Command {
-	readonly uuid = EQ_COMMAND_UUID;
 	readonly #newFilters: EQFilter[];
 	readonly #newPreamp: number;
 	#oldFilters: EQFilter[] | null = null;
@@ -246,7 +237,6 @@ export class ApplyEqSnapshotCommand implements Command {
  * constraint is set first, so the list is folded onto the new profile, never the one it replaces.
  */
 export class ApplyConstraintCommand implements Command {
-	readonly uuid = EQ_COMMAND_UUID;
 	readonly #id: string;
 	readonly #incoming: EQFilter[] | null;
 	#prevId: string | null = null;

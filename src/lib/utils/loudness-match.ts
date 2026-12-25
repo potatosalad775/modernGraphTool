@@ -139,10 +139,7 @@ export function computeBypassMatchDb(filters: EQFilter[], preampDb: number): num
  * ordinary EQ.
  */
 export function computeBypassMatchLinear(filters: EQFilter[], preampDb: number): number {
-	const perEar = (['L', 'R'] as const).map((ch) =>
-		computeBypassMatchDb(effectiveFilters(filters, ch), preampDb)
-	);
-	return Math.pow(10, (perEar[0] + perEar[1]) / 2 / 20);
+	return Math.pow(10, stereoLevelDb(filters, preampDb) / 20);
 }
 
 /** K-weighted level of an EQ path in dB relative to flat, averaged over the two ears. */

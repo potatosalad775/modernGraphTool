@@ -48,8 +48,7 @@ import {
 	type AutoEqRequest,
 	type BandLimits,
 	type FallbackCause,
-	type FitMode,
-	type LossBand
+	type FitMode
 } from './autoeq-request.js';
 import type {
 	TurboEQ as TurboEQClass,
@@ -127,8 +126,7 @@ export function buildBanks(eq: TurboEQClass, request: AutoEqRequest): TurboEQBan
 					q: band.q ?? Math.SQRT2,
 					minGain,
 					maxGain
-				})),
-				...lossBand(request.loss)
+				}))
 			}
 		];
 	}
@@ -159,7 +157,7 @@ export function buildBanks(eq: TurboEQClass, request: AutoEqRequest): TurboEQBan
 		shelfLimits: shelfWindow(eq, bandLimits, request.shelfLimits),
 		bounds: 'as-given'
 	});
-	return [{ ...bank, ...lossBand(request.loss) }];
+	return [bank];
 }
 
 /** The top of turboEQ's fitting grid, Hz. */
@@ -199,14 +197,6 @@ function shelfWindow(
 
 function fitMode(request: AutoEqRequest): FitMode {
 	return request.fit ?? 'exact';
-}
-
-function lossBand(loss: LossBand | undefined): { minF?: number; maxF?: number } {
-	if (!loss) return {};
-	const out: { minF?: number; maxF?: number } = {};
-	if (typeof loss.minF === 'number') out.minF = loss.minF;
-	if (typeof loss.maxF === 'number') out.maxF = loss.maxF;
-	return out;
 }
 
 /**
@@ -289,10 +279,7 @@ function runFallback(
 	const limits = request.limits ?? {};
 	const filters = new Equalizer().autoEQ(source, target, {
 		maxFilters: bandCount(request),
-		freqRange: [
-			limits.minFc ?? request.loss?.minF ?? 20,
-			limits.maxFc ?? request.loss?.maxF ?? 20000
-		],
+		freqRange: [limits.minFc ?? 20, limits.maxFc ?? 20000],
 		qRange: [limits.minQ ?? 0.5, limits.maxQ ?? 2],
 		gainRange: [limits.minGain ?? -12, limits.maxGain ?? 12],
 		useShelfFilter: request.shelves

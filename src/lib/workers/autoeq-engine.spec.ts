@@ -186,17 +186,6 @@ describe('buildBanks', () => {
 		expect(bank.filters.map((f) => f.q)).toEqual([1.4, Math.SQRT2, 0.8]);
 		expect(bank.filters[0]).toMatchObject({ minGain: -12, maxGain: 12 });
 	});
-
-	it('carries a loss band through, which is not the same as an fc bound', () => {
-		const [bank] = buildBanks(engine, {
-			kind: 'parametric',
-			peaking: 2,
-			shelves: false,
-			loss: { minF: 100, maxF: 8000 }
-		});
-
-		expect(bank).toMatchObject({ minF: 100, maxF: 8000 });
-	});
 });
 
 describe('runAutoEq', () => {

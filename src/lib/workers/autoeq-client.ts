@@ -5,11 +5,8 @@ import { trustedScriptUrl } from '#lib/utils/trusted-types.js';
 let worker: Worker | null = null;
 let nextId = 0;
 
-function createModuleWorker(url: URL | string): Worker {
-	const href = typeof url === 'string' ? url : url.href;
-	const sameOrigin =
-		typeof window === 'undefined' ||
-		new URL(href, window.location.href).origin === window.location.origin;
+function createModuleWorker(href: string): Worker {
+	const sameOrigin = new URL(href, window.location.href).origin === window.location.origin;
 
 	if (sameOrigin) {
 		return new Worker(trustedScriptUrl(href), { type: 'module' });

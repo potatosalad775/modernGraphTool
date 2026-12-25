@@ -14,8 +14,10 @@ import PhoneSelector from './PhoneSelector.svelte';
 import MetadataParser from '#lib/utils/metadata-parser.js';
 import { frStore } from '#lib/stores/fr-store.svelte.js';
 import { dataProvider } from '#lib/services/data-provider.svelte.js';
+import { aggregateIndexService } from '#lib/services/aggregate-index.svelte.js';
 import { rankingService } from '#lib/services/ranking-service.svelte.js';
 import type { BrandMetadata, FRDataObject, PhoneMetadata } from '#lib/types/data-types.js';
+import type { CrossSiteSearchHits } from '#lib/services/aggregate-index-core.js';
 
 type ConfigWindow = Window & { GRAPHTOOL_CONFIG?: Record<string, unknown> };
 
@@ -207,6 +209,27 @@ describe('PhoneSelector', () => {
 		}
 
 		it('lists only brands with a device matching the search', async () => {
+
+		it('counts the cross-site results when no device here matches', async () => {
+			stubBook(makePhone());
+			vi.spyOn(aggregateIndexService, 'load').mockResolvedValue(true);
+			const hit = { site: 'Alice', brand: '64 Audio', name: 'U12t', url: 'https://a.example/' };
+			vi.spyOn(aggregateIndexService, 'search').mockImplementation(() =>
+				aggregateIndexService.status === 'ready'
+					? ({ results: [hit], total: 1 } as unknown as CrossSiteSearchHits)
+					: { results: [], total: 0 }
+			);
+			aggregateIndexService.status = 'loading';
+			await render(PhoneSelector);
+
+			await page.getByRole('searchbox').fill('u12t');
+			await new Promise((done) => setTimeout(done, 900));
+			expect(status()).toBe('');
+
+			aggregateIndexService.status = 'ready';
+			await vi.waitFor(() => expect(status()).toBe('1 device found'), { timeout: 3000 });
+			aggregateIndexService.status = 'idle';
+		});
 			(window as ConfigWindow).GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
 			stubTwoBrands();
 			await render(PhoneSelector);

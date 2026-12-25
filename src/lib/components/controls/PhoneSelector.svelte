@@ -295,9 +295,11 @@
 
 	$effect(() => {
 		const filtering = listQuery.trim() !== '' || selectedBrands.size > 0;
-		const count = displayPhones.length;
+		// With no device of this site, the pane lists the cross-site results.
+		const count = displayPhones.length || crossSiteHits.results.length;
+		const isPending = count === 0 && crossSiteIsLoading;
 		const hasQuery = listQuery.trim() !== '';
-		if (!filtering) {
+		if (!filtering || isPending) {
 			resultAnnouncement = '';
 			return;
 		}

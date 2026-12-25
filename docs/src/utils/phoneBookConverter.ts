@@ -40,6 +40,8 @@ export interface BrandState {
 	name: string;
 	suffix?: string;
 	phones: PhoneState[];
+	/** Keys with no field in the editor (`defaultSamples` among them), preserved round-trip. */
+	passthrough?: Record<string, unknown>;
 }
 
 /** How a sample set is drawn. A set, not an enum — the three compose. */
@@ -246,9 +248,12 @@ export function parsePhoneBook(jsonText: string): ParseResult {
 
 		const suffix = typeof b.suffix === 'string' ? b.suffix : undefined;
 
+		const passthrough: Record<string, unknown> = {};
 		for (const key of Object.keys(b)) {
-			if (!KNOWN_BRAND_KEYS.has(key)) {
-				warnings.push(`Brand "${name || brandIdx}": unknown key "${key}" ignored.`);
+			if (KNOWN_BRAND_KEYS.has(key)) continue;
+			passthrough[key] = b[key];
+			if (key !== 'defaultSamples') {
+				warnings.push(`Brand "${name || brandIdx}": unknown key "${key}" preserved on export.`);
 			}
 		}
 
@@ -261,7 +266,13 @@ export function parsePhoneBook(jsonText: string): ParseResult {
 			parsePhone(p, name || String(brandIdx), phoneIdx, warnings)
 		);
 
-		return { id: makeId('brand'), name, suffix, phones };
+		return {
+			id: makeId('brand'),
+			name,
+			suffix,
+			phones,
+			passthrough: Object.keys(passthrough).length ? passthrough : undefined
+		};
 	});
 
 	return { state: brands, warnings };
@@ -737,6 +748,7 @@ export function serializePhoneBook(state: PhoneBookState): string {
 	const out = state.map((brand) => {
 		const obj: Record<string, unknown> = { name: brand.name };
 		if (brand.suffix) obj.suffix = brand.suffix;
+		Object.assign(obj, brand.passthrough);
 		obj.phones = brand.phones.map(serializePhone);
 		return obj;
 	});

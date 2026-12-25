@@ -266,6 +266,28 @@ describe('unknown keys', () => {
 	});
 });
 
+describe('unknown brand keys', () => {
+	const source = JSON.stringify([
+		{
+			name: 'Moondrop',
+			defaultSamples: { count: 5, display: ['avg', 'fill'] },
+			someFutureKey: 'kept',
+			phones: ['Aria 2']
+		}
+	]);
+
+	it('exports a brand-wide defaultSamples and any key the editor does not model', () => {
+		const emitted = JSON.parse(serializePhoneBook(parsePhoneBook(source).state));
+		expect(emitted).toEqual(JSON.parse(source));
+	});
+
+	it('warns about the unmodelled key only', () => {
+		expect(parsePhoneBook(source).warnings).toEqual([
+			'Brand "Moondrop": unknown key "someFutureKey" preserved on export.'
+		]);
+	});
+});
+
 describe('brand suffix', () => {
 	it('round-trips when present and is omitted when empty', () => {
 		expectRoundTrip([

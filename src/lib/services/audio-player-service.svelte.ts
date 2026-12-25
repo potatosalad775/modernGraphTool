@@ -436,7 +436,6 @@ class AudioPlayerService {
 				hasEqToApply && !onDevice ? computeBypassMatchLinear(eqStore.filters, preampDb) : 1;
 			this.#rampGain(match.gain, this.#pathTrimLinear * this.#abTrimLinear);
 			this.#wireBypass(match, chainTail);
-			this.#reconnectSource();
 			return;
 		}
 
@@ -464,8 +463,6 @@ class AudioPlayerService {
 			tail = this.#buildPerChannelStage(ctx, tail, filters);
 		}
 		tail.connect(chainTail);
-
-		this.#reconnectSource();
 	}
 
 	#createBiquad(ctx: AudioContext, f: CompleteBand): BiquadFilterNode {
@@ -608,20 +605,6 @@ class AudioPlayerService {
 		// Hold current value as the ramp anchor, then linear-ramp over 20 ms.
 		param.setValueAtTime(param.value, now);
 		param.linearRampToValueAtTime(target, now + 0.02);
-	}
-
-	#reconnectSource(): void {
-		const source: AudioNode | null = this.#sourceNode ?? this.#oscillatorNode ?? null;
-		if (!source || !this.#bypassMatchNode) return;
-		source.disconnect();
-		// During a sweep the oscillator is routed via sweepFadeNode (which
-		// masks the from→to wraparound click); for all other sources the
-		// signal goes straight into the bypass-match stage.
-		if (this.#audioSource === 'sweep' && this.#sweepFadeNode) {
-			source.connect(this.#sweepFadeNode);
-		} else {
-			source.connect(this.#bypassMatchNode);
-		}
 	}
 
 	// --- Sweep cycle ---

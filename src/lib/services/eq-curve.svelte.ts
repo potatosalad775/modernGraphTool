@@ -181,13 +181,10 @@ class EqCurve {
 	}
 
 	/**
-	 * The current EQ source with `filters` applied, built exactly like the live EQ
-	 * curve: `raw` is the filtered source before EQ processing (what the live curve's
-	 * `_rawData` caches — already smoothed, since the source's drawn channels are),
-	 * `processed` what gets drawn. The preamp is the one these filters derive. `null`
-	 * with no source picked. Used by History & Compare for the A/B ghost trace.
+	 * The current EQ source with `filters` applied, built like the live EQ curve at the preamp they
+	 * derive. `null` with no source picked. Used by History & Compare for the A/B ghost trace.
 	 */
-	channelsFor(filters: EQFilter[]): { raw: ParsedFRData; processed: ParsedFRData } | null {
+	channelsFor(filters: EQFilter[]): ParsedFRData | null {
 		const sourceUUID = eqStore.sourcePhoneUUID;
 		const sourceData = sourceUUID ? frStore.get(sourceUUID) : null;
 		if (!sourceData) return null;
@@ -199,7 +196,7 @@ class EqCurve {
 			derivePreamp(enabled),
 			linked
 		);
-		return { raw, processed: this.#processChannels(raw, linked) };
+		return this.#processChannels(raw, linked);
 	}
 
 	/**
@@ -241,8 +238,8 @@ class EqCurve {
 		const run = cache.samples?.[pick.index];
 		if (!run) return null;
 		// Raw runs carry no AVG — processing derives it — so derive it the same way
-		const avg = run.AVG ?? (run.L && run.R ? FRParser.computeAvgChannel(run.L, run.R) : null);
-		return pickChannels({ L: run.L, R: run.R, AVG: avg ?? undefined });
+		const avg = run.L && run.R ? FRParser.computeAvgChannel(run.L, run.R) : undefined;
+		return pickChannels({ L: run.L, R: run.R, AVG: avg });
 	}
 
 	/**

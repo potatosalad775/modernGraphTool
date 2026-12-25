@@ -38,7 +38,7 @@ export function eqcapsClient(): EqcapsClient {
 /** The index and profiles survive reloads in localStorage when it is there to use. */
 function persistentStore(): CacheStore {
 	try {
-		if (typeof localStorage !== 'undefined') return webStorageStore(localStorage);
+		return webStorageStore(localStorage);
 	} catch {
 		/* Storage blocked (private mode, sandboxed iframe). */
 	}

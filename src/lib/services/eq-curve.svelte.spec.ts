@@ -5,63 +5,43 @@ import { frStore } from '#lib/stores/fr-store.svelte.js';
 import { graphStore } from '#lib/stores/graph-store.svelte.js';
 import { eqStore } from '#lib/stores/eq-store.svelte.js';
 import { settingsStore } from '#lib/stores/settings-store.svelte.js';
-import { commandHistory } from './command-history.svelte.js';
 import type { Channel, FRDataObject, FRDataPoint } from '#lib/types/data-types.js';
 
-/** Generate synthetic FR data points spanning 20–20kHz at 1/48-octave spacing */
-function makeFRPoints(baseDb = 80, count = 480): FRDataPoint[] {
-	const step = Math.pow(2, 1 / 48);
-	let freq = 20;
-	const data: FRDataPoint[] = [];
-	for (let i = 0; i < count; i++) {
-		data.push([freq, baseDb + Math.sin(i * 0.1) * 3]);
-		freq *= step;
-	}
-	return data;
+/** A channel flat at `db`, on a 1/48-octave grid up from 20 Hz. */
+function flat(db: number, smoothing?: string) {
+	return {
+		data: Array.from({ length: 480 }, (_, i): FRDataPoint => [20 * Math.pow(2, i / 48), db]),
+		metadata: { minFreq: 20, maxFreq: 20000, ...(smoothing && { smoothing }) }
+	};
 }
 
-function makeFRDataObject(uuid: string, overrides: Partial<FRDataObject> = {}): FRDataObject {
-	return {
-		uuid,
-		type: 'phone',
-		identifier: `Brand Phone-${uuid}`,
-		channels: {
-			L: { data: [[1000, 80]], metadata: { minFreq: 20, maxFreq: 20000 } },
-			R: { data: [[1000, 78]], metadata: { minFreq: 20, maxFreq: 20000 } },
-			AVG: { data: [[1000, 79]], metadata: { minFreq: 20, maxFreq: 20000 } }
-		},
-		dispChannel: ['AVG'],
-		dispSuffix: '',
-		colors: { L: '#ff0000', R: '#0000ff', AVG: '#00ff00' },
-		dash: '1 0',
-		...overrides
-	};
+function flatChannels(db: number, smoothing?: string) {
+	return { L: flat(db, smoothing), R: flat(db, smoothing), AVG: flat(db, smoothing) };
 }
 
 describe('eqCurve', () => {
 	beforeEach(() => {
 		frStore.clear();
-		commandHistory.clear();
-		graphStore.baselineUUID = null;
-		graphStore.baselineMode = 'off';
 	});
 
 	// ── Per-channel EQ ───────────────────────────────────────────────────────
 
 	describe('rebuild', () => {
-		/** Flat 0 dB on every channel, so a band's effect is the whole reading. */
-		function seedEqSource(): void {
-			const flat = () => ({
-				data: makeFRPoints(0).map(([f]) => [f, 0] as FRDataPoint),
-				metadata: { minFreq: 20, maxFreq: 20000 }
+		/** Flat 0 dB on every channel by default, so a band's effect is the whole reading. */
+		function seedEqSource(
+			channels: FRDataObject['channels'] = flatChannels(0),
+			dispChannel: Channel[] = ['L', 'R']
+		): void {
+			frStore.set('src', {
+				uuid: 'src',
+				type: 'phone',
+				identifier: 'Brand Phone-src',
+				channels,
+				dispChannel,
+				dispSuffix: '',
+				colors: { L: '#ff0000', R: '#0000ff', AVG: '#00ff00' },
+				dash: '1 0'
 			});
-			frStore.set(
-				'src',
-				makeFRDataObject('src', {
-					channels: { L: flat(), R: flat(), AVG: flat() },
-					dispChannel: ['L', 'R']
-				})
-			);
 			eqStore.sourcePhoneUUID = 'src';
 			eqStore.isEnabled = true;
 			eqStore.preamp = 0;
@@ -92,17 +72,9 @@ describe('eqCurve', () => {
 			eqStore.preamp = 0;
 			eqStore.isEnabled = false;
 			eqStore.eqCurveUUID = null;
-			eqStore.channelScope = 'BOTH';
+			eqStore.sourceSample = null;
 			eqStore.eqModifiedData.clear();
 			settingsStore.linkEqNormalization = true;
-		});
-
-		afterEach(() => {
-			eqStore.filters = [];
-			eqStore.isEnabled = false;
-			eqStore.eqCurveUUID = null;
-			eqStore.sourcePhoneUUID = null;
-			eqStore.eqModifiedData.clear();
 		});
 
 		it('takes the name of a newly picked source', () => {
@@ -215,24 +187,16 @@ describe('eqCurve', () => {
 			/** The flat source plus two runs at +3 / +6 dB, so each is identifiable. */
 			function seedRuns(): void {
 				seedEqSource();
-				const at = (db: number) => ({
-					data: makeFRPoints(0).map(([f]) => [f, db] as FRDataPoint),
-					metadata: { minFreq: 20, maxFreq: 20000 }
-				});
 				const src = frStore.get('src')!;
 				frStore.set('src', {
 					...src,
 					dispSuffix: 'Depths',
 					samples: [
-						{ label: 'Shallow', L: at(3), R: at(3), AVG: at(3) },
-						{ label: 'Deep', L: at(6), R: at(6), AVG: at(6) }
+						{ label: 'Shallow', ...flatChannels(3) },
+						{ label: 'Deep', ...flatChannels(6) }
 					]
 				});
 			}
-
-			afterEach(() => {
-				eqStore.sourceSample = null;
-			});
 
 			it('EQs the picked run instead of the average', () => {
 				seedRuns();
@@ -271,12 +235,6 @@ describe('eqCurve', () => {
 		});
 
 		describe('History & Compare: channelsFor / insertFrozen', () => {
-			afterEach(() => {
-				for (const [uuid, obj] of [...frStore.entries]) {
-					if (obj.type === 'inserted-phone') frStore.delete(uuid);
-				}
-			});
-
 			it('builds the same curve the live EQ would, without touching the stores', () => {
 				seedEqSource();
 				const filters = [band(6), band(-3, 'R')];
@@ -290,8 +248,7 @@ describe('eqCurve', () => {
 				eqCurve.rebuild();
 				const live = frStore.get(eqStore.eqCurveUUID!)!;
 				for (const ch of ['L', 'R', 'AVG'] as const) {
-					expect(built.raw[ch]!.data).toEqual(live._rawData!.channels[ch]!.data);
-					expect(built.processed[ch]!.data).toEqual(live.channels[ch]!.data);
+					expect(built[ch]!.data).toEqual(live.channels[ch]!.data);
 				}
 			});
 
@@ -331,14 +288,10 @@ describe('eqCurve', () => {
 				 */
 				function seedWithRawCache(): void {
 					seedEqSource();
-					const at = (db: number, smoothing?: string) => ({
-						data: makeFRPoints(0).map(([f]) => [f, db] as FRDataPoint),
-						metadata: { minFreq: 20, maxFreq: 20000, ...(smoothing && { smoothing }) }
-					});
 					frStore.set('src', {
 						...frStore.get('src')!,
-						channels: { L: at(0, '1/48'), R: at(0, '1/48'), AVG: at(0, '1/48') },
-						_rawData: { channels: { L: at(10), R: at(10), AVG: at(10) } }
+						channels: flatChannels(0, '1/48'),
+						_rawData: { channels: flatChannels(10) }
 					});
 				}
 
@@ -386,16 +339,7 @@ describe('eqCurve', () => {
 		});
 
 		it('ignores per-channel bands on a source measured as a single curve', () => {
-			const flat = {
-				data: makeFRPoints(0).map(([f]) => [f, 0] as FRDataPoint),
-				metadata: { minFreq: 20, maxFreq: 20000 }
-			};
-			frStore.set(
-				'src',
-				makeFRDataObject('src', { channels: { AVG: flat }, dispChannel: ['AVG'] })
-			);
-			eqStore.sourcePhoneUUID = 'src';
-			eqStore.isEnabled = true;
+			seedEqSource({ AVG: flat(0) }, ['AVG']);
 			eqStore.filters = [band(6, 'L')];
 
 			eqCurve.rebuild();

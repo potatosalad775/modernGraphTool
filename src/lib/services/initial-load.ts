@@ -122,8 +122,7 @@ async function loadInitialData(): Promise<void> {
 			}),
 			...initialTargets.map(async (target) => {
 				try {
-					const targetName = target.includes(' Target') ? target : target + ' Target';
-					const match = MetadataParser.searchTargetInfoWithFullName(targetName);
+					const match = MetadataParser.searchTargetInfoWithFullName(target);
 					await dataProvider.addFRData('target', match.identifier);
 				} catch {
 					// Target not found — skip silently

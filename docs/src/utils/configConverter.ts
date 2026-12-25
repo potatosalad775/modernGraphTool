@@ -1099,7 +1099,8 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 			CONFIG_URL: raw.RANKING?.CONFIG_URL ?? defaults.RANKING.CONFIG_URL,
 			DISPLAY: raw.RANKING?.DISPLAY ?? defaults.RANKING.DISPLAY,
 			MATCH: raw.RANKING?.MATCH ?? defaults.RANKING.MATCH,
-			CACHE_TTL: raw.RANKING?.CACHE_TTL ?? defaults.RANKING.CACHE_TTL
+			CACHE_TTL: raw.RANKING?.CACHE_TTL ?? defaults.RANKING.CACHE_TTL,
+			...(raw.RANKING?.SOURCE ? { SOURCE: raw.RANKING.SOURCE } : {})
 		},
 		DOWNLOAD_ENABLED: !!raw.DOWNLOAD,
 		DOWNLOAD: {

@@ -622,3 +622,14 @@ describe('INTERFACE.PANEL_POSITION', () => {
 		);
 	});
 });
+
+describe('RANKING.SOURCE', () => {
+	it('survives import and export', () => {
+		const SOURCE = {
+			CSV_URL: 'https://example.com/ranks.csv',
+			RANK_COLUMN: 'Rank',
+			SCALE: [{ value: 'S', color: '#6c63ff' }]
+		};
+		expect(reexport({ RANKING: { URL: '/r', SOURCE } }).RANKING.SOURCE).toEqual(SOURCE);
+	});
+});

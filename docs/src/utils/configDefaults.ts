@@ -111,6 +111,8 @@ export interface ConfigFormState {
 		DISPLAY: 'auto' | 'badge' | 'stars' | 'text';
 		MATCH: 'strict' | 'loose';
 		CACHE_TTL: number;
+		/** Inline CSV source. The editor has no fields for it and keeps an imported one. */
+		SOURCE?: Record<string, unknown>;
 	};
 	DOWNLOAD_ENABLED: boolean;
 	DOWNLOAD: {

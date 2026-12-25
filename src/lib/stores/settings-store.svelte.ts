@@ -230,10 +230,12 @@ class SettingsStore {
 
 	setAutoEqPersistMode(mode: AutoEqPersistMode): void {
 		if (this.autoEqPersistMode === mode) return;
-		writeStored(LS_KEYS.autoEqOpts, null, this.autoEqPersistMode);
+		const previous = this.autoEqPersistMode;
 		this.autoEqPersistMode = mode;
-		this.persistAutoEqOptions();
-		writeStored(LS_KEYS.persistMode, mode);
+		// With either write refused, a reload still finds the old copy under the old mode.
+		if (this.persistAutoEqOptions() && writeStored(LS_KEYS.persistMode, mode)) {
+			writeStored(LS_KEYS.autoEqOpts, null, previous);
+		}
 	}
 
 	setLinkEqNormalization(v: boolean): void {
@@ -266,9 +268,14 @@ class SettingsStore {
 		writeStored(LS_KEYS.frequencyTutorial, String(v));
 	}
 
-	persistAutoEqOptions(): void {
-		if (typeof window === 'undefined') return;
-		writeStored(LS_KEYS.autoEqOpts, JSON.stringify(this.autoEqOptions), this.autoEqPersistMode);
+	/** False when the browser refused the write. */
+	persistAutoEqOptions(): boolean {
+		if (typeof window === 'undefined') return false;
+		return writeStored(
+			LS_KEYS.autoEqOpts,
+			JSON.stringify(this.autoEqOptions),
+			this.autoEqPersistMode
+		);
 	}
 
 	#applyTheme(theme: Theme): void {

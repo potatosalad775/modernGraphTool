@@ -280,6 +280,26 @@ describe('SettingsStore', () => {
 			expect(sessionStorage.getItem(KEY_AUTOEQ)).not.toBeNull();
 			expect(localStorage.getItem(KEY_PERSIST_MODE)).toBe('session');
 		});
+
+		it('keeps the saved options where they are when the new storage is full', () => {
+			settingsStore.autoEqOptions = { ...DEFAULT_AUTOEQ, qMax: 4 };
+			settingsStore.persistAutoEqOptions();
+			const setItem = Storage.prototype.setItem;
+			const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+				this: Storage,
+				key,
+				value
+			) {
+				if (this === localStorage) throw new DOMException('full', 'QuotaExceededError');
+				setItem.call(this, key, value);
+			});
+			settingsStore.setAutoEqPersistMode('local');
+			full.mockRestore();
+
+			expect(settingsStore.autoEqPersistMode).toBe('local');
+			expect(JSON.parse(sessionStorage.getItem(KEY_AUTOEQ)!).qMax).toBe(4);
+			expect(localStorage.getItem(KEY_PERSIST_MODE)).toBeNull();
+		});
 	});
 
 	describe('persistAutoEqOptions', () => {

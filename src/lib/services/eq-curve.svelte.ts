@@ -33,24 +33,10 @@ class EqCurve {
 	#sourceChannelKey: string | null = null;
 
 	/**
-	 * Keep the on-graph EQ curve in step with `eqStore`, for the lifetime of the page.
-	 *
-	 * This used to be an `$effect` inside `EqualizerPanel.svelte`, which AppShell
-	 * unmounts on every panel switch — so the only reactive caller of
-	 * `rebuild()` existed only while the Equalizer tab was open. The `\`
-	 * momentary A/B key is global (`AppShell`'s `<svelte:window onkeydown>`) and
-	 * flips `eqStore.isEnabled` from anywhere: pressing it on the Graph tab changed
-	 * the audio while the curve on screen kept showing the EQ'd response, and only
-	 * caught up the next time the user opened the Equalizer panel.
-	 *
-	 * The preamp is derived here too, for the same reason: it lived in
-	 * `EqFilterList`, so filters changed from another panel — a global undo, or
-	 * AutoEQ's auto-apply following a target tilted in the Graph panel — kept
-	 * the old preamp, which offset the curve and could let the audio clip.
-	 *
-	 * Installed once from `AppShell.onMount` and never disposed — same shape as
-	 * `audioPlayerService`, which owns its filter chain the same way and for the
-	 * same reason.
+	 * Keep the on-graph EQ curve and the preamp in step with `eqStore`, for the lifetime of the page.
+	 * Installed once from `AppShell.onMount`, not from the Equalizer panel: that unmounts on every
+	 * panel switch, while the `\` A/B key, a global undo and AutoEQ's auto-apply change the EQ from
+	 * any panel. A stale preamp would offset the curve and could let the audio clip.
 	 */
 	installSync(): void {
 		if (this.#syncInstalled) return;
@@ -100,18 +86,12 @@ class EqCurve {
 		});
 	}
 
-	// ─── Rebuild the EQ preview curve from current eqStore + source phone ────
-
 	/**
 	 * Recomputes the EQ-modified curve in frStore from the current source phone,
 	 * filters, preamp, and smoothing settings. When `settingsStore.linkEqNormalization`
 	 * is on, the curve is smoothed but NOT independently normalized — it inherits
 	 * the source phone's normalization, keeping the two curves visually tied
 	 * regardless of how radical the EQ is.
-	 *
-	 * This is the single source of truth for EQ curve construction. The reactive
-	 * caller is `installSync()` above; `DataProvider.renormalizeAll()` and
-	 * `reSmoothAll()` call it directly after rebuilding the source phone.
 	 */
 	rebuild(): void {
 		const sourceUUID = eqStore.sourcePhoneUUID;
@@ -264,9 +244,8 @@ class EqCurve {
 		for (const ch of CHANNELS) {
 			const chData = sourceChannels[ch];
 			if (!chData) continue;
-			// Each ear gets the shared bands plus its own. AVG is handled below —
-			// averaging the source and then EQ-ing it would apply both ears'
-			// corrections to a single curve.
+			// Each ear gets the shared bands plus its own; AVG the shared ones only, replaced below when
+			// an ear has its own.
 			const chFilters =
 				ch === 'AVG'
 					? enabledFilters.filter((f) => f.channel == null)
@@ -281,13 +260,9 @@ class EqCurve {
 			modified[ch] = { data: points, metadata: { ...chData.metadata } };
 		}
 
-		// With per-channel bands the EQ'd average is the average of the EQ'd
-		// channels, not the shared bands laid over the source average — otherwise
-		// AVG silently ignores every single-ear correction. Same pointwise dB mean
-		// the rest of the pipeline uses (`anchorAndNormalizeSamples`).
-		// Needs both ears: a phone measured as one curve has no per-ear structure
-		// to average, and there the shared-only pass above is already right.
-		// Only ever rewrites an AVG the source already had — never invents one.
+		// AVG is the pointwise dB mean of the EQ'd ears (as in `anchorAndNormalizeSamples`), since the
+		// shared bands alone would ignore every single-ear correction. A phone measured as one curve
+		// has no ears to average, so its shared-only pass stands.
 		const { L, R, AVG } = modified;
 		if (perChannel && AVG && L && R) {
 			modified.AVG = {
@@ -299,9 +274,7 @@ class EqCurve {
 	}
 
 	/**
-	 * Linked mode: smooth only. The absolute dB values already encode
-	 * "source_normalized + filter_effect" — skipping normalization preserves that
-	 * relationship. Unlinked mode: smooth + renormalize.
+	 * Linked: smooth only (see `rebuild`). Unlinked: smooth + renormalize.
 	 *
 	 * For the live curve "smooth" is a pass-through: it is built on the source's drawn
 	 * channels, already smoothed and tagged at the current value, so the EQ'd curve is
@@ -316,13 +289,8 @@ class EqCurve {
 	}
 
 	/**
-	 * The EQ curve's displayed channels: its own, unless the source's just changed.
-	 *
-	 * Copying the source's `dispChannel` on every rebuild made the EQ curve's own
-	 * channel picker undo itself on the next filter edit. Following the source only
-	 * when the source's choice changes keeps both: switching the source still
-	 * carries the EQ curve along, and a channel picked on the EQ curve sticks.
-	 * A choice naming a channel the curve no longer has falls back to the source.
+	 * The EQ curve's displayed channels: its own, so a channel picked on it survives a filter edit,
+	 * unless the source's choice just changed or the curve no longer has one of its own.
 	 */
 	#dispChannel(
 		sourceUUID: string,

@@ -30,12 +30,9 @@ import {
 } from './eq-site-filter.js';
 
 /**
- * EQ-store commands — add/remove/update filter bands and bulk-replace the
- * filter list through the shared `commandHistory`. Each command implements
- * the FR `Command` interface but ignores the injected `FRStoreWriteAPI`
- * argument and mutates `eqStore` directly.
- *
- * Filter edits the user makes go through `eqCommands.*`, so that undo sees them.
+ * EQ-store commands: the FR `Command` interface over `eqStore`, ignoring the injected
+ * `FRStoreWriteAPI`. A user's filter edit goes through `eqCommands`; boot-time restoration
+ * (`url-provider`) assigns `eqStore.filters` itself, which keeps it out of undo history.
  */
 /** The band at `index`, or nothing when it is out of range. Not `.at()`: -1 must miss too. */
 function filterAt(index: number): EQFilter | undefined {
@@ -192,11 +189,7 @@ export class ReplaceEqFiltersCommand implements Command {
 
 // ─── Apply EQ history snapshot ──────────────────────────────────────────────
 
-/**
- * ApplyEqSnapshotCommand — apply a logged history snapshot's filters and
- * preamp as one undoable transition. Wraps ReplaceEqFiltersCommand and
- * also captures preamp so an A/B switch is fully reversible.
- */
+/** Apply a logged snapshot's filters and preamp as one undoable step, for the A/B switch. */
 export class ApplyEqSnapshotCommand implements Command {
 	readonly #newFilters: EQFilter[];
 	readonly #newPreamp: number;
@@ -597,9 +590,8 @@ export const eqCommands = {
 	 * Without this the action lands silently and the graph never moves.
 	 *
 	 * Deliberately **not** a command: undo restores filters, not toggle state.
-	 * And deliberately not called from `replaceFilters`, which undo/redo, the
-	 * sort button and the History & Compare A/B switch all route through —
-	 * re-enabling EQ on an undo would be worse than the problem it fixes.
+	 * And deliberately not called from `replaceFilters`: the sort button and Delete All go through
+	 * it, so enabling belongs to the call sites that start something.
 	 *
 	 * Editing an existing band is not on the list either, except the first
 	 * edit that gives an all-flat list some gain (`updateBand`), which is the
@@ -671,13 +663,9 @@ export const eqCommands = {
 	},
 
 	/**
-	 * Replace the entire filter list (sort, import, AutoEQ, device pull).
-	 * Pushes immediately to history. Discards any pending burst-coalesced
-	 * mid-edits since they would point at indices in the old list.
-	 *
-	 * The new list is folded onto the active constraint and trimmed to its
-	 * band cap, so importing more filters than the preset allows drops the
-	 * trailing rows rather than leaving them in an invalid state.
+	 * Replace the entire filter list (sort, delete all, device pull, an import with no restriction
+	 * on), folded onto the active constraint and trimmed to its band cap, as one undo entry. Pending
+	 * bursts are dropped, since they point at indices in the old list.
 	 */
 	replaceFilters(filters: EQFilter[]): void {
 		coalescer.clear();
@@ -686,24 +674,16 @@ export const eqCommands = {
 	},
 
 	/**
-	 * Replace only one channel bucket, leaving the other two untouched.
+	 * Replace only one channel bucket, leaving the other two untouched. AutoEQ and any other bulk
+	 * producer goes through this, so a run on the left ear keeps the shared and right-ear bands.
+	 * The incoming filters are stamped with the scope's channel, so a producer stays channel-blind.
 	 *
-	 * AutoEQ and any other bulk producer has to go through this rather than
-	 * `replaceFilters`: running AutoEQ on the left ear should not delete the
-	 * shared bands or the right ear's. The incoming filters are stamped with
-	 * the scope's channel, so a producer stays channel-blind and just hands
-	 * over the bands it computed.
+	 * Still one command, so it is one undo entry. Site filters stay too, after the shared bands:
+	 * AutoEQ fits without them, and they go on top of what it fits.
 	 *
-	 * Still one command, so it is one undo entry. In `BOTH` scope with no
-	 * per-channel bands present it is exactly `replaceFilters`.
-	 *
-	 * Site filters stay too, after the shared bands: AutoEQ fits without them,
-	 * and they go on top of what it fits.
-	 *
-	 * `amend` folds the result into an earlier replace instead of pushing a new
-	 * entry, as long as that one is still the latest in history. AutoEQ's
-	 * auto-apply re-runs on every tilt nudge, and an undo entry per nudge would
-	 * bury everything else; this way one undo returns to before AutoEQ ran.
+	 * `amend` folds the result into an earlier replace instead of pushing a new entry, as long as
+	 * that one is still the latest in history. AutoEQ's auto-apply re-runs on every tilt nudge, and
+	 * an undo entry per nudge would bury everything else.
 	 */
 	replaceFiltersInScope(
 		filters: EQFilter[],

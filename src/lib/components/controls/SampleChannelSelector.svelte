@@ -102,14 +102,7 @@
 		dataProvider.updateDisplayChannel(uuid, selectValueToDispChannel(value));
 	}
 
-	/**
-	 * Toggle one channel of one run.
-	 *
-	 * The old HpTF control emitted `sample{n}_AVG` unconditionally, so an
-	 * individual sample curve was always the L/R mean no matter which channel the
-	 * user wanted. The renderer has always understood all three suffixes — the
-	 * UI just never produced them.
-	 */
+	/** Toggle one channel of one run. */
 	function handleSampleToggle(key: SampleDisplayKey): void {
 		const current = [...dispSamplesOf()];
 		const idx = current.indexOf(key);

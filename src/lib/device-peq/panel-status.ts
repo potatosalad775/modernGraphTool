@@ -1,10 +1,8 @@
 /**
  * The one status line under Device PEQ's Read and Write buttons.
  *
- * The panel used to stack a paragraph per state — sync, unreachable preset, auto-write paused, clip
- * risk, the last operation — and several said the same thing at once ("Wrote 6 bands" beside "The
- * device has this EQ"). This picks the single one that matters most, so the panel shows one line
- * and screen readers hear one announcement.
+ * It picks the single state that matters most (sync, unreachable preset, auto-write paused, clip
+ * risk, the last operation), so the panel shows one line and screen readers hear one announcement.
  */
 import * as m from '#lib/paraglide/messages.js';
 

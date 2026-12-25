@@ -21,19 +21,10 @@ import { toast } from '#lib/services/toast.js';
  * those characters), and when the user turned `settingsStore.singleKeyShortcuts` off (WCAG 2.1.4).
  * Undo and redo are modifier chords and stay on either way. The `\` release is never gated.
  *
- * - `\` held — flips the equalizer until release (`eqStore.holdMomentary`): a bypass when it was
- *   on, an audition when it was off. Ignored with Meta, or Ctrl without Alt (a chord), and with no
- *   EQ source phone, and while the audio player plays through a device that applies the EQ
- *   (`devicePeqStore.playsEq`): the hold can't reach that sound, so it says so instead of flipping
- *   the graph alone. Alt alone and Ctrl+Alt do not block it: they are how layouts type `\`
- *   (Option on macOS, AltGr on Windows). A repeat is swallowed. Matched on `key`, so it follows the layout; with Shift down the key
- *   reads `|` on a US layout, so a hold cannot start then. One that is running is released by
- *   keyup of `\` (whatever has focus then) or of the physical key that started it (`code`), which
- *   still counts when Shift made it read `|`, and by window blur, which swallows the keyup.
- * - Ctrl/Cmd+Z — undo. Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y — redo. The letter is matched without
- *   case: the browser reports `Z` with Shift or CapsLock down.
- * - `1`–`4` — switch to the Device, Graph, Equalizer or Misc panel. Ignored with Ctrl, Meta, Alt
- *   or Shift.
+ * - `\` held flips the equalizer until release (see `startHold`). With Shift down the key reads `|`
+ *   on a US layout, so a hold cannot start then.
+ * - Ctrl/Cmd+Z is undo; Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y is redo.
+ * - `1`–`4` switch to the Device, Graph, Equalizer or Misc panel.
  */
 
 /**
@@ -125,7 +116,6 @@ export function onKeydown(e: ShortcutKeyEvent): void {
  * is no EQ source phone to compare against.
  */
 function startHold(e: ShortcutKeyEvent): void {
-	// A bare key: off with the setting, and not while a select or listbox has focus.
 	if (!settingsStore.singleKeyShortcuts || isWidgetFocused(e.target)) return;
 	if (e.repeat) {
 		e.preventDefault();

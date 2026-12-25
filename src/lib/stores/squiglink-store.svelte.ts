@@ -148,9 +148,7 @@ const OPT_OUT_SITES = new Set([
 
 /**
  * squig.link-only integration: sponsor content and shop links, gated on the
- * deployment actually being hosted there. The site registry and phone-book
- * crawl this used to own now come from the GAA site index and the
- * GraphAggregator index respectively — both host-agnostic.
+ * deployment actually being hosted there.
  *
  * Exported for tests only — the app uses the `squiglinkStore` singleton below.
  * The domain guard runs in the constructor, so covering the enabled paths means

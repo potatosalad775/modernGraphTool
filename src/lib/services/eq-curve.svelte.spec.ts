@@ -24,8 +24,6 @@ describe('eqCurve', () => {
 		frStore.clear();
 	});
 
-	// ── Per-channel EQ ───────────────────────────────────────────────────────
-
 	describe('rebuild', () => {
 		/** Flat 0 dB on every channel by default, so a band's effect is the whole reading. */
 		function seedEqSource(
@@ -120,8 +118,6 @@ describe('eqCurve', () => {
 			expect(eqDbAt1k('R')).toBeGreaterThan(2);
 		});
 
-		// Without this the average silently ignores every single-ear correction,
-		// so a user watching AVG sees no effect from half their EQ.
 		it('recomputes AVG as the mean of the EQd channels when a band is pinned', () => {
 			seedEqSource();
 			eqStore.filters = [band(6, 'L')];
@@ -168,7 +164,6 @@ describe('eqCurve', () => {
 			expect(frStore.get(eqStore.eqCurveUUID!)!.yOffset).toBe(5);
 		});
 
-		// The offset is seeded once and not followed afterwards, since the EQ curve has its own row.
 		it('keeps the EQ curve own offset once it exists', () => {
 			seedEqSource();
 			eqStore.filters = [band(6)];
@@ -295,8 +290,6 @@ describe('eqCurve', () => {
 					});
 				}
 
-				// The drawn channels are already smoothed; freezing them as the inserted
-				// curve's "raw" would smooth them a second time.
 				it('freezes the source raw cache, not its drawn channels', () => {
 					seedWithRawCache();
 					eqCurve.insertFrozen([band(6)], 'x');
@@ -321,8 +314,8 @@ describe('eqCurve', () => {
 					expect(inserted.channels.L!.metadata.smoothing).toBe('1/3');
 				});
 
-				// Unlinked, the live curve used to go through reSmoothAll's own loop and be
-				// re-smoothed from `_rawData` — the source's drawn, already-smoothed channels.
+				// The live curve's `_rawData` is the source's drawn, already smoothed channels: smoothing it
+				// again throws in dev.
 				it('rebuilds an unlinked live EQ curve from the source instead of re-smoothing it', async () => {
 					settingsStore.linkEqNormalization = false;
 					seedWithRawCache();

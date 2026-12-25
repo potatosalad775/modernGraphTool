@@ -66,14 +66,9 @@ export function normalizeTargetName(name: string): string {
  * TargetAdjustmentStore — Tilt / Bass / Treble / … slider state for customizable
  * targets, keyed by FR-data UUID.
  *
- * This state used to live inside `TargetCustomizer.svelte`, which renders through
- * `SelectionList` → `GraphPanel`. `AppShell` tears that subtree down on every panel
- * switch (`{#key menuStore.currentPanel}`), so the user's adjustments were discarded
- * and re-seeded from `INITIAL_TARGET_FILTERS` on the way back to the Graph tab.
- *
- * Holding the state here also lets `DataProvider` re-apply adjustments itself after
- * `reSmoothAll()` / `renormalizeAll()` rebuild a target from its raw source, instead
- * of depending on a mounted component to notice and re-apply them.
+ * The state lives here, not in `TargetCustomizer.svelte`, because `AppShell` unmounts that panel
+ * subtree on every panel switch, and so `DataProvider` can re-apply adjustments after
+ * `reSmoothAll()` / `renormalizeAll()` rebuild a target from its raw source.
  */
 class TargetAdjustmentStore {
 	readonly #byUuid = new SvelteMap<string, TargetAdjustment>();

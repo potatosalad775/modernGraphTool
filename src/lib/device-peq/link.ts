@@ -10,7 +10,7 @@
  *
  * Only types come from `peq-link`, so nothing here pulls the client into the boot bundle.
  */
-import { type Control, type Filter, type Profile } from '@potatosalad775/eqcaps-core';
+import { type Control, type Filter } from '@potatosalad775/eqcaps-core';
 import type {
 	Channel,
 	CommandArgs,

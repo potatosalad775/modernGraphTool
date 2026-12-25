@@ -24,24 +24,22 @@
 	let langs = $derived(languageList.map(([code]) => code).filter((c) => c !== 'en'));
 
 	/*
-	 * The React version read `state.i18n[lang] ?? []` and handed the fallback to
-	 * the renderer, so edits to a language that had no entry yet were written to
-	 * a throwaway array and lost. Mutating in place fixes that, but the slot has
-	 * to exist first — and it has to be created *here*, on the tab change, not
-	 * while rendering. Doing it in the template is a `state_unsafe_mutation`
-	 * error: Svelte forbids writing state from a derived or template expression.
+	 * The renderer mutates the list it is given, so a language's slot has to
+	 * exist before its edits can land. It cannot be created while rendering:
+	 * writing state from a template expression is a `state_unsafe_mutation`
+	 * error. Nor only on the tab change: Start Fresh and an import replace
+	 * `value` while the tab stays selected.
 	 */
-	function selectLang(code: string) {
-		if (code !== 'default') value.i18n[code] ??= [];
-		currentLang = code;
-	}
+	$effect.pre(() => {
+		if (value.useI18n && langs.includes(currentLang)) value.i18n[currentLang] ??= [];
+	});
 </script>
 
 <div class="ceI18nWrapper">
 	<Checkbox bind:checked={value.useI18n} label="Enable multilingual support" />
 
 	{#if value.useI18n}
-		<Tabs.Root class="ceTabsRoot" value={currentLang} onValueChange={selectLang}>
+		<Tabs.Root class="ceTabsRoot" bind:value={currentLang}>
 			<Tabs.List class="ceTabs">
 				<Tabs.Trigger class="ceTab" value="default">Default (EN)</Tabs.Trigger>
 				{#each langs as code (code)}

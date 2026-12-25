@@ -469,6 +469,21 @@ describe('FRParser', () => {
 			expect(result.samples[1].L).toBeUndefined();
 		});
 
+		it('counts a page served in place of a missing file as missing', async () => {
+			// The bundled .htaccess answers a missing file with index.html and a 200.
+			globalThis.fetch = vi.fn(async (url: string | URL | Request) => {
+				const name = String(url);
+				const isData = ['Foo L.txt', 'Foo R.txt', 'Foo L2.txt'].some((f) => name.endsWith(f));
+				return new Response(isData ? '20\t80\n20000\t80\n' : '<!doctype html>\n<p>App</p>');
+			}) as unknown as typeof fetch;
+			const { samples, averaged } = await FRParser.getFRSampleData([
+				{ L: 'Foo L1.txt', R: 'Foo R1.txt', fallback: { L: 'Foo L.txt', R: 'Foo R.txt' } },
+				{ L: 'Foo L2.txt', R: 'Foo R2.txt' }
+			]);
+			expect(samples.map((s) => Object.keys(s))).toEqual([['L', 'R'], ['L']]);
+			expect(averaged.AVG!.data[0][1]).toBeCloseTo(80, 5);
+		});
+
 		it('does not use the fallback when the numbered pair resolves', async () => {
 			serve({ 'Foo L1.txt': 70, 'Foo R1.txt': 70, 'Foo L.txt': 99, 'Foo R.txt': 99 });
 			const result = await FRParser.getFRSampleData([

@@ -30,22 +30,16 @@ function shapedCurve(count = 480): FreqPoint[] {
 }
 
 describe('Equalizer', () => {
-	let eq: Equalizer;
-
-	function makeEq() {
-		return new Equalizer();
-	}
+	const eq = new Equalizer();
 
 	describe('constructor', () => {
 		it('initializes with default sample rate of 48000', () => {
-			eq = makeEq();
 			expect(eq.config.DefaultSampleRate).toBe(48000);
 		});
 	});
 
 	describe('calculateGainsFromFilter', () => {
 		it('returns zero gains for no filters', () => {
-			eq = makeEq();
 			const freqs = [100, 1000, 10000];
 			const gains = eq.calculateGainsFromFilter(freqs, []);
 			expect(gains).toHaveLength(3);
@@ -53,7 +47,6 @@ describe('Equalizer', () => {
 		});
 
 		it('returns non-zero gains for a peaking filter', () => {
-			eq = makeEq();
 			const freqs = [100, 1000, 10000];
 			const filters: EQFilter[] = [{ enabled: true, type: 'PK', freq: 1000, q: 1.0, gain: 6 }];
 			const gains = eq.calculateGainsFromFilter(freqs, filters);
@@ -63,7 +56,6 @@ describe('Equalizer', () => {
 		});
 
 		it('draws the gainless types, whose gain is 0', () => {
-			eq = makeEq();
 			const band = (type: EQFilter['type'], freq: number, q: number): EQFilter[] => [
 				{ enabled: true, type, freq, q, gain: 0 }
 			];
@@ -97,7 +89,6 @@ describe('Equalizer', () => {
 
 	describe('applyFilters', () => {
 		it('returns unchanged FR with no filters', () => {
-			eq = makeEq();
 			const fr = flatCurve(0, 50);
 			const result = eq.applyFilters(fr, []);
 			expect(result).toHaveLength(50);
@@ -108,7 +99,6 @@ describe('Equalizer', () => {
 		});
 
 		it('applies multiple filters additively', () => {
-			eq = makeEq();
 			const fr = flatCurve(0);
 			const f1: EQFilter[] = [{ enabled: true, type: 'PK', freq: 100, q: 1.0, gain: 3 }];
 			const f2: EQFilter[] = [{ enabled: true, type: 'PK', freq: 10000, q: 1.0, gain: 3 }];
@@ -126,7 +116,6 @@ describe('Equalizer', () => {
 
 	describe('convertFilterAsGraphicEQ', () => {
 		it('returns frequency points', () => {
-			eq = makeEq();
 			const filters: EQFilter[] = [{ enabled: true, type: 'PK', freq: 1000, q: 1.0, gain: 6 }];
 			const result = eq.convertFilterAsGraphicEQ(filters);
 			expect(result.length).toBeGreaterThan(0);
@@ -138,7 +127,6 @@ describe('Equalizer', () => {
 
 	describe('autoEQ', () => {
 		it('produces filters that reduce error between source and target', () => {
-			eq = makeEq();
 			const source = flatCurve(0);
 			const target = shapedCurve();
 
@@ -157,7 +145,6 @@ describe('Equalizer', () => {
 		});
 
 		it('returns filters sorted by frequency', () => {
-			eq = makeEq();
 			const source = flatCurve(0);
 			const target = shapedCurve();
 
@@ -169,7 +156,6 @@ describe('Equalizer', () => {
 		});
 
 		it('returns empty array when source equals target', () => {
-			eq = makeEq();
 			const curve = flatCurve(0);
 			const filters = eq.autoEQ(curve, curve, { maxFilters: 5 });
 			// Either empty or all filters are pruned as ineffective
@@ -179,7 +165,6 @@ describe('Equalizer', () => {
 
 	describe('autoEQ edge cases', () => {
 		it('produces no filters when source and target are both flat at same level', () => {
-			eq = makeEq();
 			const flat = flatCurve(80);
 			const filters = eq.autoEQ(flat, flat, { maxFilters: 5 });
 			expect(filters.length).toBeLessThanOrEqual(1);
@@ -190,7 +175,6 @@ describe('Equalizer', () => {
 		});
 
 		it('handles source with fewer points than target', () => {
-			eq = makeEq();
 			const source = flatCurve(0, 100);
 			const target = shapedCurve(480);
 			const filters = eq.autoEQ(source, target, { maxFilters: 4 });
@@ -203,7 +187,6 @@ describe('Equalizer', () => {
 
 	describe('convertFilterAsGraphicEQ edge cases', () => {
 		it('returns frequency points for LSQ filter', () => {
-			eq = makeEq();
 			const filters: EQFilter[] = [{ enabled: true, type: 'LSQ', freq: 100, q: 0.7, gain: 6 }];
 			const result = eq.convertFilterAsGraphicEQ(filters);
 			expect(result.length).toBeGreaterThan(0);
@@ -216,7 +199,6 @@ describe('Equalizer', () => {
 		});
 
 		it('handles empty filter array', () => {
-			eq = makeEq();
 			const result = eq.convertFilterAsGraphicEQ([]);
 			expect(result.length).toBeGreaterThan(0);
 			// All gains should be 0 (normalized from 0)
@@ -228,7 +210,6 @@ describe('Equalizer', () => {
 
 	describe('_round', () => {
 		it('rounds to specified decimal places', () => {
-			eq = makeEq();
 			expect(eq._round(3.456, 1)).toBe(3.5);
 			expect(eq._round(3.456, 2)).toBe(3.46);
 			expect(eq._round(3.456, 0)).toBe(3);
@@ -237,22 +218,18 @@ describe('Equalizer', () => {
 
 	describe('_freqUnit', () => {
 		it('returns 1 for frequencies below 100', () => {
-			eq = makeEq();
 			expect(eq._freqUnit(50)).toBe(1);
 		});
 
 		it('returns 10 for frequencies 100–999', () => {
-			eq = makeEq();
 			expect(eq._freqUnit(500)).toBe(10);
 		});
 
 		it('returns 100 for frequencies 1000–9999', () => {
-			eq = makeEq();
 			expect(eq._freqUnit(5000)).toBe(100);
 		});
 
 		it('returns 1000 for frequencies >= 10000', () => {
-			eq = makeEq();
 			expect(eq._freqUnit(15000)).toBe(1000);
 		});
 	});

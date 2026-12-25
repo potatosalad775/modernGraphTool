@@ -97,9 +97,10 @@
  * One focus treatment for the whole tool surface, matching Starlight's own.
  * Individual controls do not redefine this — several of the ported rules used
  * `outline: none` plus a bespoke box-shadow, which is invisible in forced-colors
- * mode.
+ * mode. `.ceImportFileLabel` stands in for its file input, clipped to 1px.
  */
-.tool-root :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+.tool-root :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+.tool-root .ceImportFileLabel:has(:focus-visible) {
 	outline: 2px solid var(--tool-accent);
 	outline-offset: 2px;
 	border-radius: var(--tool-radius-sm);

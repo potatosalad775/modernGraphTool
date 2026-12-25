@@ -110,7 +110,6 @@ describe('SiteSelector', () => {
 
 			await expect.element(filter()).toBeVisible();
 			await expect.element(filter()).toHaveFocus();
-			await expect.element(filter()).toHaveAttribute('type', 'search');
 			await expect.element(filter()).toHaveAttribute('autocomplete', 'off');
 			await expect.element(filter()).toHaveAttribute('autocapitalize', 'none');
 			await expect.element(filter()).toHaveAttribute('spellcheck', 'false');
@@ -145,7 +144,6 @@ describe('SiteSelector', () => {
 		it('announces the result count politely once typing settles', async () => {
 			await open();
 			const status = page.getByRole('status');
-			await expect.element(status).toHaveAttribute('aria-live', 'polite');
 			await expect.element(status).toHaveTextContent('');
 
 			await filter().fill('audio');

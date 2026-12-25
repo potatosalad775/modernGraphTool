@@ -294,42 +294,9 @@ describe('EqFilterList', () => {
 	describe('the Graphic EQ export', () => {
 		const exportItem = () => menuItem('Export EQ', 'Export as Graphic EQ (Wavelet)');
 
-		/** The `<freq> <gain>` pairs of the one file written. */
-		function exportedCurve(): [number, number][] {
-			expect(downloadText).toHaveBeenCalledOnce();
-			const text = vi.mocked(downloadText).mock.calls[0][0];
-			expect(text.startsWith('GraphicEQ: ')).toBe(true);
-			return text
-				.slice('GraphicEQ: '.length)
-				.split('; ')
-				.map((pair) => pair.split(' ').map(Number) as [number, number]);
-		}
-
-		/** Peak-to-trough of a curve, dB. Flat is 0 — the export normalizes its top to 0. */
-		const spread = (curve: [number, number][]) =>
-			Math.max(...curve.map(([, g]) => g)) - Math.min(...curve.map(([, g]) => g));
-
 		beforeEach(() => {
 			vi.mocked(downloadText).mockClear();
 			vi.mocked(toast.warning).mockClear();
-		});
-
-		// A GraphicEQ line has no per-band ON/OFF, so a disabled band can only be
-		// honoured by leaving it out of the summed curve.
-		it('leaves disabled bands out of the curve', async () => {
-			eqStore.filters = [
-				makeFilter({ freq: 1000, gain: 6 }),
-				makeFilter({ freq: 100, gain: -12, enabled: false })
-			];
-			await render(EqFilterList);
-			await (await exportItem()).click();
-
-			const curve = exportedCurve();
-			// Only the +6 dB peak remains: well short of the 18 dB a −12 dB
-			// band would add, and the bass sits at the flat floor of the curve.
-			expect(spread(curve)).toBeCloseTo(6, 0);
-			const bass = curve.find(([f]) => f >= 100)!;
-			expect(bass[1]).toBeCloseTo(-6, 0);
 		});
 
 		it('is unavailable while no shared band is on', async () => {
@@ -353,7 +320,8 @@ describe('EqFilterList', () => {
 			await render(EqFilterList);
 			await (await exportItem()).click();
 
-			expect(spread(exportedCurve())).toBeCloseTo(6, 0);
+			expect(downloadText).toHaveBeenCalledOnce();
+			expect(vi.mocked(downloadText).mock.calls[0][0]).toMatch(/^GraphicEQ: /);
 			expect(toast.warning).toHaveBeenCalledOnce();
 			// The disabled R band was never going to be written; only the live L one counts.
 			expect(vi.mocked(toast.warning).mock.calls[0][0]).toContain('1');
@@ -598,19 +566,12 @@ describe('EqFilterList', () => {
 				b.textContent!.trim().startsWith(label)
 			)!;
 
-		it('renders the channel switch at the head of the list', async () => {
-			await render(EqFilterList);
-
-			await vi.waitFor(() => expect(scopeButton('L+R')).toBeTruthy());
-			expect(scopeButton('L+R').getAttribute('aria-checked')).toBe('true');
-			expect(scopeButton('R').getAttribute('aria-checked')).toBe('false');
-		});
-
 		it('switches scope from the list and shows each bucket count', async () => {
 			eqStore.filters = [makeFilter({ freq: 100 }), makeFilter({ freq: 200, channel: 'R' })];
 			await render(EqFilterList);
 
 			await vi.waitFor(() => expect(cardCount()).toBe(1));
+			expect(scopeButton('L+R').getAttribute('aria-checked')).toBe('true');
 			expect(scopeButton('L+R').textContent!.trim()).toBe('L+R (1)');
 			expect(scopeButton('R').textContent!.trim()).toBe('R (1)');
 

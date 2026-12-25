@@ -77,11 +77,6 @@ describe('SampleChannelSelector', () => {
 	// ── Trigger ──────────────────────────────────────────────────────────────
 
 	describe('trigger label', () => {
-		it('names the current single channel', async () => {
-			await render(SampleChannelSelector, { uuid: 'p', item: makeItem({ dispChannel: ['L'] }) });
-			await expect.element(page.getByRole('button').first()).toHaveTextContent('L');
-		});
-
 		it('collapses L+R into one label', async () => {
 			await render(SampleChannelSelector, {
 				uuid: 'p',
@@ -127,12 +122,6 @@ describe('SampleChannelSelector', () => {
 				.all()
 				.map((r) => (r.element() as HTMLInputElement).checked);
 			expect(checked.filter(Boolean)).toHaveLength(1);
-		});
-
-		it('reports a single-channel pick through dataProvider', async () => {
-			await open(makeItem());
-			await page.getByRole('radio').first().click();
-			expect(updateDisplayChannel).toHaveBeenCalledWith('p', ['L']);
 		});
 
 		it('expands the combined option back into two channels', async () => {

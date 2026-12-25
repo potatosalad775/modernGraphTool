@@ -56,7 +56,7 @@ describe('Dialog', () => {
 		expect(onOpenChange).not.toHaveBeenCalled();
 	});
 
-	it('caps its height to the viewport by default, and a caller can override the cap', async () => {
+	it('caps its height to the viewport by default', async () => {
 		await render(Dialog, { open: true, title: 'Tall', actions });
 		const dialog = page.getByRole('dialog', { name: 'Tall' });
 		await expect.element(dialog).toHaveClass('max-h-[calc(100dvh-2rem)]');

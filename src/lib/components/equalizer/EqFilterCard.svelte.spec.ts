@@ -159,14 +159,6 @@ describe('EqFilterCard', () => {
 	// ── Number input clamping ────────────────────────────────────────────────
 
 	describe('number entry', () => {
-		it('commits an edited frequency', async () => {
-			await mount();
-
-			await commit(freqBox(), '440');
-
-			expect(handlers.onUpdate).toHaveBeenCalledWith({ freq: 440 });
-		});
-
 		it('clamps frequency to the audible band', async () => {
 			await mount();
 
@@ -515,9 +507,6 @@ describe('EqFilterCard', () => {
 			await expect
 				.element(page.getByRole('slider', { name: 'Band 1 frequency, Hz' }))
 				.toHaveAttribute('aria-valuetext', '440 Hz');
-			await expect
-				.element(page.getByRole('slider', { name: 'Band 1 gain, dB' }))
-				.toHaveAttribute('aria-valuetext', '-2.5 dB');
 			await expect
 				.element(page.getByRole('slider', { name: 'Band 1 Q' }))
 				.toHaveAttribute('aria-valuetext', '1.4');

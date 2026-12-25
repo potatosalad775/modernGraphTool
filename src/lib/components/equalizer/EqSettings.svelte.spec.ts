@@ -71,26 +71,12 @@ describe('EqSettings', () => {
 	// ── Link EQ normalization ────────────────────────────────────────────────
 
 	describe('link EQ normalization', () => {
-		it('reflects the stored flag', async () => {
-			settingsStore.linkEqNormalization = true;
-			await render(EqSettings);
-
-			await expect.element(linkSwitch()).toBeChecked();
-		});
-
 		it('sets the flag when switched on', async () => {
 			await render(EqSettings);
 
 			await linkSwitch().click();
 
 			expect(settingsStore.linkEqNormalization).toBe(true);
-		});
-
-		it('renormalizes immediately so the graph matches the new reference', async () => {
-			await render(EqSettings);
-
-			await linkSwitch().click();
-
 			expect(renormalizeAll).toHaveBeenCalledOnce();
 		});
 

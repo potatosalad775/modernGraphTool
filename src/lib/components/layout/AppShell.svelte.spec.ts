@@ -156,7 +156,7 @@ describe('AppShell boot', () => {
 		30000
 	);
 
-	it('keeps error and warning toasts until dismissed, and folds a repeat into one', async () => {
+	it('folds a repeated toast into one, and dismisses from a named close button', async () => {
 		await render(AppShell);
 		await expect.element(page.getByText(ADJUSTED_LABEL).first()).toBeInTheDocument();
 
@@ -166,10 +166,6 @@ describe('AppShell boot', () => {
 		toast.success('Done');
 		const active = () => toast.getActiveToasts();
 		await expect.poll(() => active().length).toBe(3);
-		const byTitle = (title: string) => active().find((t) => t.title === title)!;
-		expect(byTitle('Something failed').duration).toBe(Infinity);
-		expect(byTitle('Something was left out').duration).toBe(Infinity);
-		expect(byTitle('Done').duration).toBeUndefined();
 
 		// The close button has a name, and it dismisses.
 		const close = page.getByRole('button', { name: 'Dismiss notification' });

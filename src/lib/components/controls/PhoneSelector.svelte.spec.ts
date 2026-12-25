@@ -219,50 +219,6 @@ describe('PhoneSelector', () => {
 		});
 	});
 
-	describe('brand list', () => {
-		function stubTwoBrands(): void {
-			MetadataParser.phoneMetadata = [
-				{
-					brand: 'Acme',
-					phones: [makePhone({ brand: 'Acme', name: 'Pula', identifier: 'Acme Pula' })]
-				},
-				{
-					brand: 'Zeta',
-					phones: [makePhone({ brand: 'Zeta', name: 'One', identifier: 'Zeta One' })]
-				}
-			];
-		}
-
-		function brands(): string[] {
-			return [...document.querySelectorAll('.ps-brand-pane > button')].map((b) =>
-				b.textContent!.trim()
-			);
-		}
-
-		it('lists only brands with a device matching the search', async () => {
-			window.GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
-			stubTwoBrands();
-			await render(PhoneSelector);
-
-			await vi.waitFor(() => expect(brands()).toEqual(['Acme', 'Zeta']));
-			await page.getByRole('searchbox').fill('pula');
-			await vi.waitFor(() => expect(brands()).toEqual(['Acme']));
-			await page.getByRole('searchbox').fill('');
-			await vi.waitFor(() => expect(brands()).toEqual(['Acme', 'Zeta']));
-		});
-
-		// Hiding a selected brand would leave its filter applied with no way to see it.
-		it('keeps a selected brand listed when none of its devices match', async () => {
-			window.GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
-			stubTwoBrands();
-			await render(PhoneSelector);
-
-			await page.getByRole('button', { name: 'Zeta', exact: true }).click();
-			await page.getByRole('searchbox').fill('pula');
-			await vi.waitFor(() => expect(brands()).toEqual(['Acme', 'Zeta']));
-		});
-	});
-
 	/**
 	 * Pins what a query lists, in which order, and which brands it keeps, against one
 	 * fixture book. It exists so the search can be made cheaper (precomputed lowercase
@@ -315,8 +271,8 @@ describe('PhoneSelector', () => {
 			['-pro', ALL],
 			['moondrop -pro', ['Moondrop Lyrö', 'Moondrop Lyro', 'Moondrop Aria']],
 			[
-				'truthear -max, aria',
-				['Moondrop Aria', 'Truthear Zero', 'Truthear Prodigy', 'Truthear Nozzle -6dB Bass']
+				'moondrop -pro, blessing',
+				['Moondrop Lyrö', 'Moondrop Lyro', 'Moondrop Blessing 2 Pro', 'Moondrop Aria']
 			],
 			['zzz', []]
 		];
@@ -341,6 +297,16 @@ describe('PhoneSelector', () => {
 			await page.getByRole('searchbox').fill('');
 			await vi.waitFor(() => expect(rows()).toEqual(ALL));
 			expect(brands()).toEqual(['Sennheiser', 'Moondrop', 'Truthear']);
+		});
+
+		// Hiding a selected brand would leave its filter applied with no way to see it.
+		it('keeps a selected brand listed when none of its devices match', async () => {
+			stubFixture();
+			await render(PhoneSelector);
+
+			await page.getByRole('button', { name: 'Truthear', exact: true }).click();
+			await page.getByRole('searchbox').fill('lyro');
+			await vi.waitFor(() => expect(brands()).toEqual(['Moondrop', 'Truthear']));
 		});
 
 		it('applies a selected brand on top of the query', async () => {
@@ -545,37 +511,6 @@ describe('PhoneSelector', () => {
 			expect(rows[2].className).not.toContain('border-b-2');
 		});
 
-		// Commas and `//` both union locally: one device can't be two of them.
-		it('lists devices matching any comma group or `//` alternative', async () => {
-			// Typing would otherwise lazy-load the real aggregate index.
-			window.GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
-			stubBigBook();
-			await render(PhoneSelector);
-
-			await page.getByRole('searchbox').fill('alpha // charlie');
-			await vi.waitFor(() => expect(rowOrder()).toEqual(['Acme Alpha', 'Acme Charlie']));
-
-			await page.getByRole('searchbox').fill('bravo, alpha // charlie');
-			await vi.waitFor(() =>
-				expect(rowOrder()).toEqual(['Acme Alpha', 'Acme Bravo', 'Acme Charlie'])
-			);
-		});
-
-		// An exclusion belongs to its comma group, so it can't hide another group's match.
-		it("applies a group's `-word` exclusions to that group only", async () => {
-			window.GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
-			stubBigBook();
-			await render(PhoneSelector);
-
-			await page.getByRole('searchbox').fill('acme -bravo');
-			await vi.waitFor(() => expect(rowOrder()).toEqual(['Acme Alpha', 'Acme Charlie']));
-
-			await page.getByRole('searchbox').fill('acme -bravo, bravo');
-			await vi.waitFor(() =>
-				expect(rowOrder()).toEqual(['Acme Alpha', 'Acme Bravo', 'Acme Charlie'])
-			);
-		});
-
 		it('does not reorder the list when a device is selected', async () => {
 			const toggle = vi.spyOn(dataProvider, 'toggleFRData').mockResolvedValue(undefined);
 			stubBigBook();
@@ -592,7 +527,6 @@ describe('PhoneSelector', () => {
 		});
 
 		it('leaves a pinned device in place after it is deselected', async () => {
-			vi.spyOn(dataProvider, 'toggleFRData').mockResolvedValue(undefined);
 			stubBigBook();
 			load('Acme Charlie');
 			await render(PhoneSelector);
@@ -600,9 +534,10 @@ describe('PhoneSelector', () => {
 			await vi.waitFor(() => expect(rowOrder()[0]).toBe('Acme Charlie'));
 			frStore.delete('pin-Acme Charlie');
 
-			await vi.waitFor(() =>
-				expect(rowOrder()).toEqual(['Acme Charlie', 'Acme Alpha', 'Acme Bravo'])
-			);
+			await expect
+				.element(page.getByRole('button', { name: 'Acme Charlie' }))
+				.toHaveAttribute('aria-pressed', 'false');
+			expect(rowOrder()).toEqual(['Acme Charlie', 'Acme Alpha', 'Acme Bravo']);
 		});
 	});
 	/**

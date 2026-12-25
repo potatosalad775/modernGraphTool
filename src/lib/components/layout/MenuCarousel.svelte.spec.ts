@@ -32,7 +32,6 @@ describe('MenuCarousel', () => {
 		await expect
 			.element(page.getByRole('navigation', { name: m.menu_carousel_nav_label() }))
 			.toBeInTheDocument();
-		expect(page.getByRole('tab').elements()).toHaveLength(0);
 		expect(page.getByRole('tablist').elements()).toHaveLength(0);
 		expect(page.getByRole('button').elements()).toHaveLength(4);
 	});

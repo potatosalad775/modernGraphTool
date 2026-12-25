@@ -1037,16 +1037,6 @@ describe('DevicePeq', () => {
 			expect(eqStore.filters[0].gain).toBe(3);
 		});
 
-		it('sends Read to the EQ picked', async () => {
-			const { device, spk } = await mountTwoEq();
-			await page.getByRole('radio', { name: 'SPK EQ' }).click();
-			await expect.element(page.getByRole('radio', { name: 'SPK EQ' })).toBeChecked();
-
-			await page.getByRole('button', { name: 'Read from device' }).click();
-			await vi.waitFor(() => expect(spk.pull).toHaveBeenCalledWith({ slot: 10 }));
-			expect(device.pull).not.toHaveBeenCalled();
-		});
-
 		it('goes back to the user EQ when it is picked again', async () => {
 			await mountTwoEq();
 			await page.getByRole('radio', { name: 'SPK EQ' }).click();

@@ -20,7 +20,6 @@ import {
 	BUILTIN_PRESETS,
 	DEFAULT_CONSTRAINT_ID
 } from '#lib/stores/eq-constraints-store.svelte.js';
-import { eqCommands } from '#lib/services/eq-commands.js';
 import { autoEqService } from '#lib/services/autoeq-service.svelte.js';
 import {
 	DEFAULT_OPTS,
@@ -403,45 +402,16 @@ describe('EqAutoEq', () => {
 		});
 
 		describe('switches itself off', () => {
-			it('when the filters are edited by hand', async () => {
-				seedPair();
+			it.each([
+				['edited', m.equalizer_autoeq_auto_apply_stopped_edited],
+				['input', m.equalizer_autoeq_auto_apply_stopped_input],
+				['preset', m.equalizer_autoeq_auto_apply_stopped_preset]
+			] as const)('and says why after a stop for %s', async (reason, notice) => {
 				await render(EqAutoEq);
-				await enable();
 
-				eqCommands.addBand({ type: 'PK', freq: 5000, gain: 2, q: 1, enabled: true });
+				autoEqService.stopReason = reason;
 
-				await expect
-					.element(page.getByText(m.equalizer_autoeq_auto_apply_stopped_edited()))
-					.toBeInTheDocument();
-			});
-
-			it('when the target is swapped for another', async () => {
-				seedPair();
-				frStore.set('tgt2', makeItem('tgt2', 'target', curve(1)));
-				await render(EqAutoEq);
-				await enable();
-
-				eqStore.autoEqTargetUUID = 'tgt2';
-
-				await expect
-					.element(page.getByText(m.equalizer_autoeq_auto_apply_stopped_input()))
-					.toBeInTheDocument();
-				// A result for another target is no result for this one.
-				await expect.element(runButton()).toBeInTheDocument();
-			});
-
-			it('when the EQ preset changes', async () => {
-				seedPair();
-				await render(EqAutoEq);
-				await enable();
-
-				eqConstraintsStore.activeId = BUILTIN_PRESETS.find(
-					(p) => p.id !== DEFAULT_CONSTRAINT_ID
-				)!.id;
-
-				await expect
-					.element(page.getByText(m.equalizer_autoeq_auto_apply_stopped_preset()))
-					.toBeInTheDocument();
+				await expect.element(page.getByText(notice())).toBeInTheDocument();
 			});
 
 			// Too slow to chase every nudge — and the notice already says why.

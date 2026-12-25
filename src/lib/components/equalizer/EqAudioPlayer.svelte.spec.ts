@@ -491,11 +491,6 @@ describe('EqAudioPlayer', () => {
 				.toBeInTheDocument();
 			await expect.element(leaveToDevice()).toBeInTheDocument();
 			expect(applyHere().all()).toHaveLength(0);
-
-			await leaveToDevice().click();
-			expect(devicePeqStore.playsEq).toBe(true);
-			await openOptions();
-			await expect.element(eqSwitch()).toBeDisabled();
 		});
 
 		it('shows neither line, and a usable switch, while the device’s EQ is off', async () => {

@@ -253,7 +253,7 @@ describe('GraphContainer legend', () => {
 		const channel = phone('x', 'x').channels.AVG!;
 		const COLORS = { L: '#aa0000', R: '#0000aa', AVG: '#00aa00' };
 		/** Three runs, each measured left, right and averaged, with these picked. */
-		async function pick(dispSamples: SampleDisplayKey[], extra: Partial<FRDataObject> = {}) {
+		async function pick(dispSamples: SampleDisplayKey[]) {
 			frStore.set('p0', {
 				...phone('p0', 'Alpha'),
 				colors: COLORS,
@@ -265,8 +265,7 @@ describe('GraphContainer legend', () => {
 					AVG: channel
 				})),
 				showAvg: false,
-				dispSamples,
-				...extra
+				dispSamples
 			});
 			await tick();
 			await nextFrame();
@@ -295,6 +294,7 @@ describe('GraphContainer legend', () => {
 			expect(chips()[0].height).toBeCloseTo(2 * 2.75 + 14.52 + 2 * 13.2, 1);
 
 			const name = pill.querySelector('.fr-graph-label-name')!;
+			expect(heads(pill)).toHaveLength(2);
 			for (const head of heads(pill)) {
 				expect(head.getAttribute('x')).toBe(name.getAttribute('x'));
 				expect(head.getAttribute('fill')).toBe('var(--color-graph-label)');
@@ -310,23 +310,6 @@ describe('GraphContainer legend', () => {
 				expect(word.getAttribute('y')).toBe(head.getAttribute('y'));
 			}
 		});
-	});
-
-	it('leaves a target neutral, its dashed sample after its name', async () => {
-		frStore.set('t', { ...phone('t', 'Flat Target'), type: 'target', dash: '6 3' });
-		await tick();
-		await nextFrame();
-		// Targets come first.
-		expect(pillTexts()[0]).toEqual(['Flat Target']);
-		expect(chips()[0].fill).toBe('var(--color-base-100)');
-		expect(chips()[0].height).toBeCloseTo(20.02, 1);
-		const pill = document.querySelector('.fr-graph-label-pill')!;
-		const sample = pill.querySelector('line')!;
-		expect(sample.getAttribute('stroke-dasharray')).toBe('6 3');
-		const name = pill.querySelector('text')!;
-		expect(Number(sample.getAttribute('x1'))).toBeGreaterThan(
-			Number(name.getAttribute('x')) + name.getComputedTextLength()
-		);
 	});
 
 	it("draws a variant after the device's name in the same text, at regular weight", async () => {

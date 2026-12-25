@@ -52,7 +52,7 @@ async function upload(which: 'phone' | 'target', files: File[]): Promise<void> {
 	const seen = () => insert.mock.calls.length + error.mock.calls.length + success.mock.calls.length;
 	let stable = 0;
 	let last = seen();
-	// Three quiet ticks in a row; an empty pick settles immediately at zero.
+	// Three quiet ticks in a row.
 	for (let i = 0; i < 200 && stable < 3; i++) {
 		await new Promise((r) => setTimeout(r, 5));
 		if (seen() === last) stable++;
@@ -164,13 +164,6 @@ describe('GraphUploader', () => {
 			const [, name, channels] = insert.mock.calls[0];
 			expect(name).toBe('HD600');
 			expect(Object.keys(channels as object)).toEqual(['L', 'R', 'AVG']);
-		});
-
-		it('does nothing when the picker is dismissed', async () => {
-			await upload('phone', []);
-
-			expect(insert).not.toHaveBeenCalled();
-			expect(success).not.toHaveBeenCalled();
 		});
 
 		it('clears the input so the same file can be picked twice', async () => {

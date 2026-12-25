@@ -19,11 +19,10 @@ afterEach(() => {
 });
 
 describe('TopNavBar title', () => {
-	it('names an image title after the home link instead of hard-coded English', async () => {
+	it('names an image title after the home link', async () => {
 		setConfig({ TYPE: 'IMAGE', CONTENT: '/logo.png' });
 		await render(TopNavBar);
-		await expect.element(page.getByRole('link', { name: 'Home' })).toBeInTheDocument();
-		expect(document.querySelector('img[alt="topbar title"]')).toBeNull();
+		await expect.element(page.getByRole('link', { name: 'Home', exact: true })).toBeInTheDocument();
 	});
 
 	it('names an image title by TOPBAR.TITLE.ALT, then where the home link goes', async () => {

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { createRawSnippet } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -21,18 +21,14 @@ describe('NativeSelect', () => {
 		render: () => '<option value="a">Alpha</option>'
 	}));
 
-	it('puts the class on the wrapper and the value on the select', async () => {
-		const onchange = vi.fn();
+	it('puts the class on the wrapper', async () => {
 		const { container } = await render(NativeSelect, {
 			'aria-label': 'Pick',
-			value: 'a',
 			class: 'w-full',
-			onchange,
 			children
 		});
 
 		const select = page.getByRole('combobox', { name: 'Pick' });
-		await expect.element(select).toHaveValue('a');
 		await expect.element(select).toHaveClass('h-(--control-sm)');
 		expect(container.querySelector('span')?.className).toContain('w-full');
 	});

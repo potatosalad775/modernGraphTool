@@ -27,7 +27,9 @@ import {
 	openPage,
 	option,
 	serve,
-	waitForCurves
+	waitForCurves,
+	group,
+	tidy
 } from './common.mjs';
 
 const sites = option('sites', '').split(',').filter(Boolean);
@@ -37,22 +39,10 @@ const scenario = SCENARIOS[option('scenario', 'default')];
 const returning = flag('returning');
 const inside = option('inside', '');
 
-const tidy = (source) =>
-	String(source)
-		.replace(/\\/g, '/')
-		.replace(/^(\.\.\/)+/, '');
-
-const group = (source) => {
-	const at = source.lastIndexOf('node_modules/');
-	if (at !== -1) {
-		const parts = source.slice(at + 13).split('/');
-		const name = parts[0].startsWith('@') ? `${parts[0]}/${parts[1]}` : parts[0];
-		const bit = name === 'bits-ui' && source.match(/bits-ui\/dist\/bits\/([^/]+)/);
-		return `npm: ${name}${bit ? `/${bit[1]}` : ''}`;
-	}
-	const lib = source.match(/src\/lib\/([^/]+)(?:\/([^/]+))?/);
-	if (!lib) return source;
-	return lib[1] === 'components' ? `src/lib/components/${lib[2]}` : `src/lib/${lib[1]}`;
+/** bits-ui is split by component. */
+const groupOf = (source) => {
+	const bit = source.match(/bits-ui\/dist\/bits\/([^/]+)/);
+	return bit ? `npm: bits-ui/${bit[1]}` : group(source);
 };
 
 function resolver(site) {
@@ -140,7 +130,7 @@ for (const site of sites) {
 	}
 	const byGroup = new Map();
 	for (const [source, us] of total)
-		byGroup.set(group(source), (byGroup.get(group(source)) ?? 0) + us);
+		byGroup.set(groupOf(source), (byGroup.get(groupOf(source)) ?? 0) + us);
 	const script = [...total].filter(([s]) => !s.startsWith('(idle') && !s.startsWith('(program'));
 	const sum = script.reduce((n, [, us]) => n + us, 0);
 

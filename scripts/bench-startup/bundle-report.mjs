@@ -13,7 +13,7 @@
 import { decode } from '@jridgewell/sourcemap-codec';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { REPO, flag, option } from './common.mjs';
+import { REPO, flag, group, option, tidy } from './common.mjs';
 
 const CHUNKS = join(REPO, 'dist/_app/immutable/chunks');
 
@@ -21,11 +21,6 @@ function readMap(chunk) {
 	const map = JSON.parse(readFileSync(`${chunk}.map`, 'utf8'));
 	return { map, lines: decode(map.mappings) };
 }
-
-const tidy = (source) =>
-	String(source)
-		.replace(/\\/g, '/')
-		.replace(/^(\.\.\/)+/, '');
 
 if (flag('resolve')) {
 	const maps = new Map();
@@ -73,17 +68,6 @@ if (flag('resolve')) {
 		});
 	});
 
-	/** A package for dependencies, a directory for our own code. */
-	const group = (source) => {
-		const at = source.lastIndexOf('node_modules/');
-		if (at !== -1) {
-			const parts = source.slice(at + 13).split('/');
-			return `npm: ${parts[0].startsWith('@') ? `${parts[0]}/${parts[1]}` : parts[0]}`;
-		}
-		const lib = source.match(/src\/lib\/([^/]+)(?:\/([^/]+))?/);
-		if (!lib) return source;
-		return lib[1] === 'components' ? `src/lib/components/${lib[2]}` : `src/lib/${lib[1]}`;
-	};
 	const byGroup = new Map();
 	for (const [source, size] of bySource) {
 		byGroup.set(group(source), (byGroup.get(group(source)) ?? 0) + size);

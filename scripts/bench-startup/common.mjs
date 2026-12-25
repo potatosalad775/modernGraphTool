@@ -17,6 +17,23 @@ export const REPO = fileURLToPath(new URL('../..', import.meta.url));
 export const WORK = process.env.MGT_BENCH_DIR ?? join(tmpdir(), 'mgt-bench-startup');
 export const SITES = join(WORK, 'sites');
 
+export const tidy = (source) =>
+	String(source)
+		.replace(/\\/g, '/')
+		.replace(/^(\.\.\/)+/, '');
+
+/** A package for dependencies, a directory for our own code. */
+export const group = (source) => {
+	const at = source.lastIndexOf('node_modules/');
+	if (at !== -1) {
+		const parts = source.slice(at + 13).split('/');
+		return `npm: ${parts[0].startsWith('@') ? `${parts[0]}/${parts[1]}` : parts[0]}`;
+	}
+	const lib = source.match(/src\/lib\/([^/]+)(?:\/([^/]+))?/);
+	if (!lib) return source;
+	return lib[1] === 'components' ? `src/lib/components/${lib[2]}` : `src/lib/${lib[1]}`;
+};
+
 /** One device and one target, or five devices and one target through a share link. */
 export const SCENARIOS = {
 	default: { query: '', curves: 3 },

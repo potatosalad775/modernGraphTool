@@ -59,11 +59,6 @@ for await (const file of htmlFiles(DIST)) {
 		if (!href || href.startsWith('#') || href.startsWith('mailto:')) continue;
 		if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('//')) continue;
 
-		if (!href.startsWith('/')) {
-			if (!relativeLinks.has(href)) relativeLinks.set(href, new Set());
-			relativeLinks.get(href).add(page);
-			continue;
-		}
 		if (!href.startsWith(BASE)) {
 			if (!relativeLinks.has(href)) relativeLinks.set(href, new Set());
 			relativeLinks.get(href).add(page);

@@ -21,20 +21,6 @@ export const DataProcessor = {
 			params.normHz
 		);
 	},
-
-	/** Smooth and normalize a single channel, returning just that channel's data. */
-	processChannel(
-		channelKey: 'L' | 'R',
-		data: { L?: ChannelData; R?: ChannelData },
-		params: ProcessingParams
-	) {
-		return normalizeChannels(
-			FRSmoother.smoothChannels({ [channelKey]: data[channelKey] }, params.smoothValue),
-			params.normType,
-			params.normHz
-		)[channelKey];
-	},
-
 	/**
 	 * Smooth a sample set, then anchor-normalize it so the spread between runs
 	 * survives the user's normalization choice (see anchorAndNormalizeSamples).

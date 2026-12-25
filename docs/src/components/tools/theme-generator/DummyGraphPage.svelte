@@ -165,12 +165,10 @@
 
 	.dgpHeader {
 		display: flex;
-		flex-direction: row;
 		justify-content: space-between;
 		align-items: center;
 		height: 48px;
 		padding: 0 16px;
-		font-size: 12px;
 
 		h3 {
 			margin: 0;
@@ -182,7 +180,6 @@
 	.dgpContent {
 		flex: 1;
 		display: flex;
-		flex-direction: row;
 	}
 
 	.dgpGraph {
@@ -208,7 +205,6 @@
 		padding: 6px 12px;
 		border-radius: 6px;
 		font-size: 11px;
-		font-weight: 500;
 	}
 
 	.dgpDivider {
@@ -255,7 +251,6 @@
 
 	.dgpTargetSelector {
 		display: flex;
-		flex-direction: row;
 		align-items: center;
 		gap: 8px;
 		flex-wrap: wrap;
@@ -274,7 +269,6 @@
 		justify-content: space-between;
 		gap: 8px;
 		padding: 8px 12px;
-		font-size: 12px;
 	}
 
 	.dgpRank {
@@ -289,13 +283,10 @@
 
 	.dgpPhoneSelectorObjectSelected {
 		padding: 8px 12px;
-		font-size: 12px;
-		font-weight: 500;
 	}
 
 	.dgpButtonContainer {
 		display: flex;
-		flex-direction: row;
 		align-items: center;
 		flex-wrap: wrap;
 		gap: 8px;
@@ -309,7 +300,6 @@
 
 	.dgpMenuCarousel {
 		display: flex;
-		flex-direction: row;
 		justify-content: center;
 		align-items: center;
 		gap: 20px;

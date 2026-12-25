@@ -109,13 +109,10 @@
 /* ══ Page scaffolding ═══════════════════════════════════════════════════════ */
 
 .toolContainer {
-	max-width: 75rem;
-	margin: 0 auto;
 	padding: 0 1.5rem 1.5rem;
 }
 
 .toolLead {
-	max-width: 75rem;
 	margin: 0 auto 1.5rem;
 	padding: 0 1.5rem;
 	color: var(--tool-text-muted);
@@ -244,7 +241,6 @@
 }
 
 .ceSectionTitle {
-	font-size: var(--sl-text-sm);
 	font-weight: 600;
 	flex: 1;
 	min-width: 0;
@@ -289,11 +285,6 @@
 	font-size: var(--sl-text-xs);
 	font-weight: 600;
 	color: var(--tool-text-strong);
-}
-
-.ceSubSectionTitle,
-.ceCardTitle {
-	display: block;
 }
 
 /*
@@ -447,7 +438,6 @@
 
 .ceToggleLabel {
 	font-size: var(--sl-text-xs);
-	color: var(--tool-text);
 	cursor: pointer;
 }
 
@@ -505,7 +495,6 @@
 }
 
 .ceSwitchThumb {
-	display: block;
 	width: 0.75rem;
 	height: 0.75rem;
 	border-radius: 999px;
@@ -756,7 +745,6 @@
 	bottom: -1px;
 	height: 2px;
 	border-radius: 2px 2px 0 0;
-	background: transparent;
 	transition: background-color 0.15s;
 }
 
@@ -1004,11 +992,9 @@ html:has(.ceExportBar) {
 	display: flex;
 	align-items: center;
 	gap: 0.5rem;
-	width: 100%;
 	padding: 0.4375rem 0.5rem;
 	border: 1px solid transparent;
 	border-radius: var(--tool-radius-sm);
-	color: var(--tool-text);
 	font-size: var(--sl-text-xs);
 	transition:
 		background-color 0.12s,
@@ -1148,7 +1134,6 @@ html:has(.ceExportBar) {
 	flex: 1;
 	min-width: 0;
 	font-size: var(--sl-text-xs);
-	color: var(--tool-text);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -1291,7 +1276,6 @@ html:has(.ceExportBar) {
 	}
 
 	.ceNavItem button {
-		border-inline-start: 0;
 		border: 1px solid var(--tool-hairline);
 		border-radius: 999px;
 		margin-inline-start: 0;

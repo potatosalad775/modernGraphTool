@@ -376,7 +376,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.375rem;
-		width: 100%;
 	}
 
 	.tgSliderField label {
@@ -389,7 +388,6 @@
 		display: flex;
 		align-items: center;
 		gap: 0.625rem;
-		width: 100%;
 	}
 
 	/*

@@ -238,57 +238,6 @@ describe('MetadataParser', () => {
 		});
 	});
 
-	// ── isPhoneAvailable ──────────────────────────────────────────────────
-
-	describe('isPhoneAvailable', () => {
-		it('returns false when phoneMetadata is null', () => {
-			expect(MetadataParser.isPhoneAvailable('Sennheiser HD 600')).toBe(false);
-		});
-
-		it('finds phone by identifier', () => {
-			MetadataParser.phoneMetadata = makeMockBrandData();
-			expect(MetadataParser.isPhoneAvailable('Sennheiser HD 600')).toBe(true);
-		});
-
-		it('finds phone by fullName', () => {
-			MetadataParser.phoneMetadata = makeMockBrandData();
-			expect(MetadataParser.isPhoneAvailable('Sennheiser HD 800 S Stock')).toBe(true);
-		});
-
-		it('returns false when identifier is not found', () => {
-			MetadataParser.phoneMetadata = makeMockBrandData();
-			expect(MetadataParser.isPhoneAvailable('NonExistent Phone')).toBe(false);
-		});
-
-		it('finds phone across different brands', () => {
-			MetadataParser.phoneMetadata = makeMockBrandData();
-			expect(MetadataParser.isPhoneAvailable('Moondrop Blessing 3')).toBe(true);
-		});
-	});
-
-	// ── isTargetAvailable ─────────────────────────────────────────────────
-
-	describe('isTargetAvailable', () => {
-		it('returns false when targetMetadata is null', () => {
-			expect(MetadataParser.isTargetAvailable('IEM Neutral Target')).toBe(false);
-		});
-
-		it('finds target with " Target" suffix already present', () => {
-			MetadataParser.targetMetadata = makeMockTargetData();
-			expect(MetadataParser.isTargetAvailable('IEM Neutral Target')).toBe(true);
-		});
-
-		it('finds target without " Target" suffix (auto-appended)', () => {
-			MetadataParser.targetMetadata = makeMockTargetData();
-			expect(MetadataParser.isTargetAvailable('IEM Neutral')).toBe(true);
-		});
-
-		it('returns false when target is not found', () => {
-			MetadataParser.targetMetadata = makeMockTargetData();
-			expect(MetadataParser.isTargetAvailable('NonExistent Target')).toBe(false);
-		});
-	});
-
 	// ── searchFRInfoWithFullName ──────────────────────────────────────────
 
 	describe('searchFRInfoWithFullName', () => {
@@ -1322,10 +1271,6 @@ describe('MetadataParser', () => {
 			const parsePhone = async (variants: unknown[]) => (await book(variants))[0].phones[0];
 			const shape = (files: { suffix: string; label?: string }[]) =>
 				files.map(({ suffix, label }) => ({ suffix, label }));
-
-			afterEach(() => {
-				MetadataParser.phoneMetadata = null;
-			});
 
 			it('keeps the counter as its address and the authored suffix as its label', async () => {
 				const phone = await parsePhone([

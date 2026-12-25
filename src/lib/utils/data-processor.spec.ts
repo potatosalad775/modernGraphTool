@@ -46,32 +46,6 @@ function channelDelta(s: SampleData): number[] {
 	return s.L!.data.map(([, l], i) => l - s.R!.data[i][1]);
 }
 
-// ── processChannel ───────────────────────────────────────────────────────────
-
-describe('DataProcessor.processChannel', () => {
-	const both = { L: channel((hz) => 80 + wobble(hz, 0)), R: channel((hz) => 75 + wobble(hz, 1)) };
-
-	it('matches processChannels on the same single channel', () => {
-		const single = DataProcessor.processChannel('L', both, PARAMS_AVG);
-		const viaChannels = DataProcessor.processChannels({ L: both.L }, PARAMS_AVG).L;
-		expect(single).toEqual(viaChannels);
-	});
-
-	it('normalizes the requested channel against itself, not against the pair', () => {
-		// L alone anchors on L; the L/R pair anchors on their mean, so the two
-		// differ by exactly the L-to-mean offset. If processChannel ever started
-		// passing the sibling channel through, these would collapse to equal.
-		const alone = DataProcessor.processChannel('R', both, PARAMS_AVG)!;
-		const withSibling = DataProcessor.processChannels(both, PARAMS_AVG).R!;
-		expect(alone.data[0][1]).not.toBeCloseTo(withSibling.data[0][1], 2);
-	});
-
-	it('works for R as well as L', () => {
-		const r = DataProcessor.processChannel('R', both, PARAMS_HZ);
-		expect(r?.data.length).toBeGreaterThan(0);
-	});
-});
-
 // ── processSamples ───────────────────────────────────────────────────────────
 
 /**

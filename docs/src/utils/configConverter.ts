@@ -647,16 +647,6 @@ export function prettyPrint(value: any, indent: number): string {
 		if (isSimple && JSON.stringify(value).length < 80) {
 			return '[' + value.map((v) => prettyPrint(v, 0)).join(', ') + ']';
 		}
-		// Check if it's an array of [code, name] pairs (language list)
-		const isLangPairs = value.every(
-			(v) => Array.isArray(v) && v.length === 2 && typeof v[0] === 'string'
-		);
-		if (isLangPairs) {
-			const items = value.map(
-				(v) => `${innerPad}[${prettyPrint(v[0], 0)}, ${prettyPrint(v[1], 0)}]`
-			);
-			return '[\n' + items.join(',\n') + '\n' + pad + ']';
-		}
 		// Complex array
 		const items = value.map((v) => `${innerPad}${prettyPrint(v, indent + 1)}`);
 		return '[\n' + items.join(',\n') + '\n' + pad + ']';

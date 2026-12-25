@@ -21,4 +21,3 @@
 
 # Generated — keep out of diffs and language stats.
 package-lock.json linguist-generated=true -diff
-src/lib/paraglide/** linguist-generated=true

@@ -67,7 +67,6 @@ export default defineConfig({
 				precompress: false
 			}),
 			paths: { base: BASE_PATH, assets: CDN_BASE },
-			prerender: { handleHttpError: 'warn' },
 			// SvelteKit 3 polls `_app/version.json` hourly by default; nothing reads `updated`.
 			version: { name: process.env.MGT_BUILD_VERSION, pollInterval: 0 },
 			// Not a SvelteKit option: passed through to vite-plugin-svelte.
@@ -174,7 +173,6 @@ export default defineConfig({
 					// fails on a timeout. See the file for the full story.
 					setupFiles: ['./src/test-setup.client.ts'],
 					include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
-					exclude: ['src/lib/server/**']
 				}
 			},
 

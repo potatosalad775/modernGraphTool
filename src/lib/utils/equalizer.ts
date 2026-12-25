@@ -84,7 +84,6 @@ type FreqPoint = [number, number];
 
 interface EqualizerConfig {
 	DefaultSampleRate: number;
-	TrebleStartFrom: number;
 	AutoEQRange: [number, number];
 	OptimizeQRange: [number, number];
 	OptimizeGainRange: [number, number];
@@ -107,7 +106,6 @@ export class Equalizer {
 	constructor() {
 		this.config = {
 			DefaultSampleRate: 48000,
-			TrebleStartFrom: 7000,
 			AutoEQRange: [20, 15000],
 			OptimizeQRange: [0.5, 2],
 			OptimizeGainRange: [-12, 12],

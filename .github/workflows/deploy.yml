@@ -59,14 +59,6 @@ jobs:
         env:
           MGT_CDN_BASE: https://cdn.jsdelivr.net/gh/${{ github.repository }}@cdn/v${{ steps.version.outputs.version }}
 
-      - name: Verify boot.json
-        run: |
-          echo "boot.json contents:"
-          cat dist-cdn/boot.json
-          echo ""
-          echo "CDN bundle size:"
-          du -sh dist-cdn/_app/
-
       # ── Deploy CDN assets to cdn branch ──────────────────────────────
       # Three commits: the assets, then boot.json pointing at that commit's SHA, then
       # pins.json naming the second commit for operators who pin a release.

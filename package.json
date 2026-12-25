@@ -30,7 +30,6 @@
 		"@eslint/compat": "^2.1.1",
 		"@eslint/js": "^10.0.1",
 		"@inlang/paraglide-js": "^3.5.1",
-		"@sveltejs/adapter-auto": "^10.0.0",
 		"@sveltejs/adapter-static": "^4.0.2",
 		"@sveltejs/kit": "^3.7.0",
 		"@sveltejs/load-config": "^0.2.4",
@@ -78,11 +77,6 @@
 	"engines": {
 		"node": ">=24"
 	},
-	"tsconfig": {
-		"exclude": [
-			"node_modules"
-		]
-	},
 	"overrides": {
 		"postcss-selector-parser": "^7.2.1",
 		"runed": {
@@ -93,7 +87,6 @@
 		"fsevents@2.3.3": true
 	},
 	"imports": {
-		"#lib": "./src/lib/index.js",
 		"#lib/*": "./src/lib/*"
 	}
 }

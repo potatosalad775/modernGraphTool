@@ -129,13 +129,6 @@ export interface FRInputMetadata {
 	dispChannel?: Channel[];
 }
 
-/** Event data for FR-related events */
-export interface FREventData {
-	uuid: string;
-	identifier: string;
-	type?: FRDataType;
-}
-
 // ── Metadata ──────────────────────────────────────────────────────────────────
 
 /** File reference for phone measurements (L/R channel filenames) */
@@ -304,13 +297,11 @@ export interface PhoneMetadata {
 	/** Validated operator links — label non-empty, URL scheme already checked. */
 	links?: PhoneLink[];
 	dispSuffix?: string;
-	extensionData?: unknown;
 }
 
 export interface TargetMetadata {
 	identifier: string;
 	files: { files: string }[];
-	extensionData?: unknown;
 }
 
 /** Brand metadata from phone_book.json */
@@ -323,23 +314,6 @@ export interface BrandMetadata {
 export interface TargetManifestEntry {
 	type: string;
 	files: string[];
-}
-
-// ── Validation & Processing ───────────────────────────────────────────────────
-
-/** Validation result for data parsing */
-export interface ValidationResult {
-	isValid: boolean;
-	errors: string[];
-	warnings: string[];
-}
-
-/** Configuration for FR data processing */
-export interface FRProcessingConfig {
-	enableSmoothing: boolean;
-	smoothingFactor: number;
-	enableNormalization: boolean;
-	normalizationFreq: number;
 }
 
 // ── App Config ────────────────────────────────────────────────────────────────

@@ -34,43 +34,6 @@ const MetadataParser = {
 		this.targetMetadata ??= this._fetchTargetObject();
 	},
 
-	/** Check if Phone object is included in phoneMetadata (phone_book.json). */
-	isPhoneAvailable(identifier: string): boolean {
-		if (!this.phoneMetadata) return false;
-
-		return (
-			this.phoneMetadata.some((brand) =>
-				brand.phones.some((phone) => phone.identifier === identifier)
-			) || // Try Full-Name search if it doesn't exist
-			this.phoneMetadata.some((brand) =>
-				brand.phones.some((phone) => {
-					// Handle both array and single file cases
-					return phone.files.some((file) => {
-						// If it's an object with fullName property
-						if (file.fullName) return file.fullName === identifier;
-						// If it's a string, construct the full name
-						const baseName = typeof phone.name === 'string' ? phone.name : phone.name[0];
-						const fullName = `${brand.brand} ${baseName} ${file.suffix}`;
-						return fullName === identifier;
-					});
-				})
-			)
-		);
-	},
-
-	/** Check if Target object is included in targetMetadata (config.js). */
-	isTargetAvailable(identifier: string): boolean {
-		if (!this.targetMetadata) return false;
-
-		return this.targetMetadata.some((obj) =>
-			obj.files.some(
-				(file) =>
-					(file.includes(' Target') ? file : `${file} Target`) ===
-					(identifier.includes(' Target') ? identifier : `${identifier} Target`)
-			)
-		);
-	},
-
 	/** Get Frequency Response Metadata from phone_book.json if available. */
 	getFRMetadata(sourceType: FRDataType, identifier: string): PhoneMetadata | TargetMetadata {
 		if (sourceType === 'phone') {

@@ -57,12 +57,9 @@ function apoTypeName(type: EQFilter['type']): string {
  */
 function parseChannelDirective(value: string): EqChannel | undefined {
 	const tokens = value
-		.trim()
 		.toUpperCase()
 		.split(/[\s,]+/)
-		.filter(Boolean)
 		.map((t) => (t === '1' ? 'L' : t === '2' ? 'R' : t));
-	if (tokens.length === 0) return undefined;
 	if (tokens.includes('ALL')) return undefined;
 	const hasL = tokens.includes('L');
 	const hasR = tokens.includes('R');
@@ -174,7 +171,6 @@ export function parseApoConfig(text: string): { filters: EQFilter[]; skipped: nu
 
 	for (const rawLine of text.split(/\r?\n/)) {
 		const line = rawLine.trim();
-		if (!line) continue;
 
 		const channelMatch = /^Channel\s*:\s*([^#]*)/i.exec(line);
 		if (channelMatch) {

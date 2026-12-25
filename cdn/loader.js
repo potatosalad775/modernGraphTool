@@ -295,9 +295,6 @@
 		try {
 			const res = await fetchWithTimeout(`${primaryUrl}?t=${Date.now()}`, LOAD_TIMEOUT_MS);
 			if (res.ok) return await res.json();
-			if (res.status >= 400 && res.status < 500) {
-				throw new Error(`versions.json: HTTP ${res.status}`);
-			}
 			throw new Error(`versions.json: HTTP ${res.status}`);
 		} catch (primaryErr) {
 			const isClientError = /HTTP 4\d\d/.test(primaryErr.message);

@@ -27,15 +27,3 @@ class ConfigEditorStore {
 }
 
 export const configEditor = new ConfigEditorStore();
-
-/**
- * Array editors need add / remove / move. `$state` arrays are proxies that
- * support the normal mutating methods, so these are one-liners kept here only
- * to avoid repeating the splice bounds check in every section.
- */
-export function moveItem<T>(items: T[], fromIndex: number, toIndex: number) {
-	if (fromIndex < 0 || fromIndex >= items.length) return;
-	if (toIndex < 0 || toIndex >= items.length) return;
-	const [item] = items.splice(fromIndex, 1);
-	items.splice(toIndex, 0, item);
-}

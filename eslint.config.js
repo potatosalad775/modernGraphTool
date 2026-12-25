@@ -7,7 +7,10 @@ import globals from 'globals';
 import ts from 'typescript-eslint';
 import { loadConfig } from '@sveltejs/load-config';
 
-const svelteConfig = (await loadConfig('./', { traverse: false }))?.config;
+// Without the build version: it is a timestamp taken at each load, and ESLint hashes the whole
+// config into its cache key, so with it no Svelte file would ever hit the cache.
+const { version: _version, ...svelteConfig } =
+	(await loadConfig('./', { traverse: false }))?.config ?? {};
 
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 

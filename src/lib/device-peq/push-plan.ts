@@ -255,7 +255,7 @@ function changesOf(result: FitResult, wanted: Wanted, preampSent: boolean): Plan
 			written: c.written
 		});
 	}
-	for (const k of [...dropped].sort((x, y) => x - y)) {
+	for (const k of dropped) {
 		// A wanted band that was flat to begin with isn't a loss.
 		if (wanted.filters[k].gain !== 0) changes.push({ kind: 'dropped', band: wanted.bandOf[k] });
 	}

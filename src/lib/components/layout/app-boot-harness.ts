@@ -52,7 +52,7 @@ export async function loadDefaultConfig(
 interface WriteTarget {
 	label: string;
 	target: object;
-	/** Count assignment to every `$state` accessor on the prototype chain. */
+	/** Count assignment to every `$state` accessor on the prototype. */
 	accessors?: boolean;
 	/** Count calls to these write methods (the `SvelteMap` shape). */
 	methods?: readonly string[];
@@ -77,7 +77,7 @@ export interface WriteBudget {
  * Store-level rather than tied to any one component, so any write loop during boot
  * trips it — not just the one that prompted these tests. `$state` class fields
  * compile to accessor pairs on the prototype, so instrumenting every setter on the
- * chain covers the whole store without naming its fields here.
+ * prototype covers the whole store without naming its fields here.
  */
 export function installWriteBudget(limit: number): WriteBudget {
 	const counts: Record<string, number> = {};
@@ -110,13 +110,14 @@ export function installWriteBudget(limit: number): WriteBudget {
 
 	for (const { label, target, accessors, methods } of writeTargets()) {
 		if (accessors) {
-			for (const key of accessorKeys(target)) {
-				const proto = Object.getOwnPropertyDescriptor(prototypeOwning(target, key)!, key)!;
+			const descriptors = Object.getOwnPropertyDescriptors(Object.getPrototypeOf(target));
+			for (const [key, { get, set }] of Object.entries(descriptors)) {
+				if (!get || !set) continue;
 				replace(target, key, {
-					get: () => proto.get!.call(target),
+					get: () => get.call(target),
 					set: (value: unknown) => {
 						record(`${label}.${key}`);
-						proto.set!.call(target, value);
+						set.call(target, value);
 					}
 				});
 			}
@@ -156,31 +157,6 @@ function writeTargets(): readonly WriteTarget[] {
 		{ label: 'eqModifiedData', target: eqStore.eqModifiedData, methods: ['set', 'delete'] },
 		{ label: 'eqBookmarkStore', target: eqBookmarkStore, accessors: true }
 	];
-}
-
-/** Prototype in `target`'s chain that owns `key`. */
-function prototypeOwning(target: object, key: string): object | null {
-	let proto = Object.getPrototypeOf(target);
-	while (proto && proto !== Object.prototype) {
-		if (Object.getOwnPropertyDescriptor(proto, key)) return proto;
-		proto = Object.getPrototypeOf(proto);
-	}
-	return null;
-}
-
-/** Every get/set accessor pair on the prototype chain — i.e. every `$state` field. */
-function accessorKeys(target: object): string[] {
-	const keys: string[] = [];
-	let proto = Object.getPrototypeOf(target);
-	while (proto && proto !== Object.prototype) {
-		for (const key of Object.getOwnPropertyNames(proto)) {
-			if (key === 'constructor' || keys.includes(key)) continue;
-			const desc = Object.getOwnPropertyDescriptor(proto, key);
-			if (desc?.get && desc.set) keys.push(key);
-		}
-		proto = Object.getPrototypeOf(proto);
-	}
-	return keys;
 }
 
 /** The demo target that `INITIAL_TARGETS` loads, once it lands in `frStore`. */

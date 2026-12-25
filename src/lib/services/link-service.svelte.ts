@@ -266,7 +266,6 @@ class LinkService {
 		this.#link = link;
 		this.#shared = { left: [], right: null };
 		this.#remote = null;
-		eqStore.linkedPreamp = null;
 		this.#joined = false;
 		this.#askOnFresh = false;
 		this.#pending = null;
@@ -275,7 +274,6 @@ class LinkService {
 		this.#failureKey = null;
 		this.#awaiting = new Map();
 		this.#answered = new Set();
-		this.#endBurst();
 		linkStore.reset();
 		linkStore.phase = link.state;
 		linkStore.room = link.room;
@@ -306,10 +304,7 @@ class LinkService {
 		link.on('ended', (ended) => {
 			if (this.#link !== link) return;
 			this.#link = null;
-			this.#awaiting = new Map();
 			this.#endBurst();
-			this.#joined = false;
-			this.#pending = null;
 			linkStore.choice = null;
 			linkStore.ended = ended;
 			eqStore.linkedPreamp = null;
@@ -321,7 +316,6 @@ class LinkService {
 	#installEffects(): void {
 		if (this.#effects) return;
 		this.#effects = true;
-		this.#revision = commandHistory.revision;
 		$effect.root(() => {
 			$effect(() => {
 				const filters = eqStore.filters;
@@ -392,7 +386,6 @@ class LinkService {
 
 	/** A list from uniPEQ to adopt (the client already dropped echoes of this page's own edits). */
 	#receive(link: HostLink, adopt: Adopt): void {
-		this.#remote = adopt.eq;
 		const lists = listsOf(adopt.eq);
 		const theirs = fromLinkLists(lists).length;
 		if (linkStore.choice) {

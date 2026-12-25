@@ -315,6 +315,31 @@ describe('sample display', () => {
 	});
 });
 
+describe('a sample set without a run count', () => {
+	// The site takes the count from the brand's or its own default.
+	const exported = (samples: unknown) => {
+		const source = JSON.stringify([
+			{ name: 'Moondrop', phones: [{ name: 'Chu 2', variants: [{ file: 'A', samples }] }] }
+		]);
+		return JSON.parse(serializePhoneBook(parsePhoneBook(source).state))[0].phones[0].variants[0]
+			.samples;
+	};
+
+	it('keeps its display, description and labels', () => {
+		const set = { labels: ['x', 'y'], display: ['avg', 'curves'], description: 'deep' };
+		expect(exported(set)).toEqual(set);
+		expect(exported({ description: 'deep' })).toEqual({ description: 'deep' });
+	});
+
+	// Unlike an absent count, `0` in the object form turns a default count off.
+	it('keeps a declared count of 0', () => {
+		expect(exported({ count: 0 })).toEqual({ count: 0 });
+		expect(exported({ count: 0, display: ['fill'] })).toEqual({ count: 0, display: ['fill'] });
+		expect(exported(0)).toBeUndefined();
+		expect(exported({})).toBeUndefined();
+	});
+});
+
 describe('brand suffix', () => {
 	it('round-trips when present and is omitted when empty', () => {
 		expectRoundTrip([

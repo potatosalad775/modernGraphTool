@@ -56,8 +56,10 @@ export interface VariantEntry {
 	suffix?: string;
 	/** Base filename for the main L/R pair, and for the numbered run layout. */
 	file: string;
-	/** Numbered layout: `{file} L1.txt`…`L{count}.txt`. 0 means "no sample set". */
+	/** Numbered layout: `{file} L1.txt`…`L{count}.txt`. 0 means no count of its own. */
 	count: number;
+	/** Imported `samples.count: 0`, which turns a brand's or the site's default count off. */
+	zeroCount?: boolean;
 	/** Explicit layout: one row per run. Takes precedence over `count` when non-empty. */
 	rows: Array<{ file: string; label: string }>;
 	/** Run labels for the numbered (`count`) layout, where there are no rows. */
@@ -693,6 +695,8 @@ function parseVariant(v: Record<string, unknown>): VariantEntry {
 		suffix: typeof v.suffix === 'string' ? v.suffix.trim() : '',
 		file: typeof v.file === 'string' ? v.file : '',
 		count: typeof set.count === 'number' ? set.count : 0,
+		// The bare `samples: 0` reads as no set at all.
+		zeroCount: typeof v.samples === 'object' && set.count === 0 ? true : undefined,
 		rows: files.map((file, i) => ({ file, label: labels[i] ?? file })),
 		labels: files.length === 0 && Array.isArray(set.labels) ? set.labels.map(String) : [],
 		display,
@@ -702,10 +706,11 @@ function parseVariant(v: Record<string, unknown>): VariantEntry {
 }
 
 /**
- * Emit one `variants[]` entry. A variant with no runs writes no `samples` key at
- * all, and one that only needs a count writes the number shorthand — the object
- * form appears only when labels, an explicit file list, a declared display or
- * a description actually need saying.
+ * Emit one `variants[]` entry. A variant that says nothing about its runs writes
+ * no `samples` key, and one that only needs a count writes the number shorthand —
+ * the object form appears only when labels, an explicit file list, a declared
+ * display or a description actually need saying. Without a count or runs, those
+ * apply to the set a brand's or the site's default count makes.
  */
 function serializeVariant(entry: VariantEntry): Record<string, unknown> {
 	const out: Record<string, unknown> = {};
@@ -716,10 +721,9 @@ function serializeVariant(entry: VariantEntry): Record<string, unknown> {
 	const rows = exportedRows(entry);
 	const hasRows = rows.length > 0;
 	const hasCount = !hasRows && entry.count > 0;
-	if (!hasRows && !hasCount) return out;
-
 	const rowsLabelled = rows.some((r) => r.label && r.label !== r.file);
 	const countLabelled = entry.labels.some((l) => l);
+
 	if (hasCount && !entry.display && !countLabelled && !entry.sampleDescription) {
 		out.samples = entry.count;
 		return out;
@@ -730,12 +734,12 @@ function serializeVariant(entry: VariantEntry): Record<string, unknown> {
 		set.files = rows.map((r) => r.file);
 		if (rowsLabelled) set.labels = rows.map((r) => r.label);
 	} else {
-		set.count = entry.count;
+		if (hasCount || entry.zeroCount) set.count = entry.count;
 		if (countLabelled) set.labels = entry.labels;
 	}
 	if (entry.display) set.display = entry.display;
 	if (entry.sampleDescription) set.description = entry.sampleDescription;
-	out.samples = set;
+	if (Object.keys(set).length > 0) out.samples = set;
 	return out;
 }
 

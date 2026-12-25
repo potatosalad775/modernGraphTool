@@ -163,7 +163,8 @@
 							{#if variant.count > 0}
 								(loads <code>{variant.file || 'File'} L1.txt … L{variant.count}.txt</code>)
 							{:else}
-								(0 — a plain <code>{variant.file || 'File'} L.txt</code> / <code>R.txt</code> pair)
+								(0 — the default count if one is set, else a plain
+								<code>{variant.file || 'File'} L.txt</code> / <code>R.txt</code> pair)
 							{/if}
 						</span>
 					</label>
@@ -182,7 +183,7 @@
 				</div>
 			{/if}
 
-			{#if named || variant.count > 0}
+			{#if named || variant.count > 0 || variant.display || variant.sampleDescription}
 				<div class="ceFieldGroup">
 					<span class="ceLabel">
 						Display

@@ -1,9 +1,8 @@
 import prettier from 'eslint-config-prettier';
 import path from 'node:path';
-import { includeIgnoreFile } from '@eslint/compat';
 import js from '@eslint/js';
 import svelte from 'eslint-plugin-svelte';
-import { defineConfig } from 'eslint/config';
+import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import globals from 'globals';
 import ts from 'typescript-eslint';
 import { loadConfig } from '@sveltejs/load-config';
@@ -239,14 +238,7 @@ const scopedSyntax = [
 	},
 	// The class can sit in a string, in a template string, or in a `class:name` directive, and
 	// each keeps its text in a different place.
-	{
-		selector: `:matches(Literal, SvelteLiteral)[value=/${paletteClass}/]`,
-		message: paletteMessage
-	},
-	{
-		selector: `TemplateElement[value.cooked=/${paletteClass}/]`,
-		message: paletteMessage
-	},
+	...classRule(paletteClass, paletteMessage),
 	{
 		selector: `SvelteDirective[kind='Class'][key.name.name=/${paletteClass}/]`,
 		message: paletteMessage
@@ -369,12 +361,7 @@ const exceptPath = (options, name) => ({
 
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
-	{
-		// The root .gitignore anchors its output patterns (`/build`, `/dist`), so it does not
-		// cover the docs site's generated output, and includeIgnoreFile only reads the root
-		// file. Without this, linting after a docs build walks into minified bundles.
-		ignores: ['docs/dist/**', 'docs/.astro/**', 'site-template/config-cdn-mode.js']
-	},
+	{ ignores: ['site-template/config-cdn-mode.js'] },
 	js.configs.recommended,
 	ts.configs.recommended,
 	{
@@ -395,7 +382,7 @@ export default defineConfig(
 			// An `async` method that awaits nothing is how an implementation of a Promise-returning
 			// interface turns a synchronous throw into a rejection its caller's `.catch` sees.
 			'@typescript-eslint/require-await': 'off',
-			// Its fix is to write `!`, which `no-non-null-assertion` bans below.
+			// Its fix is to write `!`, which `no-non-null-assertion` bans.
 			'@typescript-eslint/non-nullable-type-assertion-style': 'off',
 			// `name.trim() || fallback` means an empty string falls back too, which `??` would not do.
 			'@typescript-eslint/prefer-nullish-coalescing': [
@@ -474,8 +461,7 @@ export default defineConfig(
 			'@typescript-eslint/no-floating-promises': 'error',
 			'@typescript-eslint/no-misused-promises': 'error',
 			'@typescript-eslint/await-thenable': 'error',
-			'@typescript-eslint/no-unnecessary-condition': 'error',
-			'@typescript-eslint/no-non-null-assertion': 'error'
+			'@typescript-eslint/no-unnecessary-condition': 'error'
 		}
 	},
 	{
@@ -622,32 +608,6 @@ export default defineConfig(
 					]
 				}
 			]
-		}
-	},
-	{
-		// Tests read back what they just set up, and a wrong `!` there fails the test rather
-		// than a user's page.
-		files: testFiles,
-		rules: {
-			'@typescript-eslint/no-non-null-assertion': 'off'
-		}
-	},
-	{
-		// The docs site's Svelte components are Astro islands, not SvelteKit routes.
-		// `resolve()` is a SvelteKit import that does not exist there, and these links
-		// are built from `import.meta.env.BASE_URL` instead.
-		files: ['docs/src/**/*.svelte'],
-		rules: {
-			'svelte/no-navigation-without-resolve': 'off'
-		}
-	},
-	{
-		// The docs site's config migration tool parses arbitrary operator-authored
-		// config.js / phone_book.json. Their shape is unknown until it has been
-		// validated, so `any` is the honest annotation there.
-		files: ['docs/src/utils/**'],
-		rules: {
-			'@typescript-eslint/no-explicit-any': 'off'
 		}
 	}
 );

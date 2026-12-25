@@ -139,9 +139,9 @@ coherent.
 1. **Branch** from `main`, and keep each PR to a single concern.
 2. **Run the checks** before pushing:
    ```bash
-   npm run check    # TypeScript + Svelte type checking
-   npm run lint     # ESLint + Prettier
-   npm run test     # all tests
+   npm run check          # TypeScript + Svelte type checking
+   npm run lint           # ESLint + Prettier
+   npm run test:coverage  # all tests, with the coverage ratchet
    ```
    CI runs exactly these on Linux and Windows, plus builds of the app, the CDN distribution and the
    docs site. See [Testing](./testing.mdx) for the two test projects and the coverage ratchet.

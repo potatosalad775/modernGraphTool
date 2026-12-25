@@ -1,0 +1,1 @@
+import{i}from"./Cvruyg_M.js";var t=`https://link.unipeq.com`,n=`peq-link:host`;function r(){let n=i(`UNIPEQ_LINK.SERVER`);return{enabled:i(`UNIPEQ_LINK.ENABLE`)!==!1,server:typeof n==`string`&&n?n:t}}function e(){try{return sessionStorage.getItem(n)!==null}catch{return!1}}export{e as n,r,t};

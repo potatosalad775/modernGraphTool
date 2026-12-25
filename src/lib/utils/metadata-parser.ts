@@ -22,7 +22,6 @@ import {
 	defaultSampleCount,
 	defaultSampleDisplay,
 	legacyHptfDisplay,
-	legacyMultiSampleDisplay,
 	normalizeDisplayModes
 } from './sample-config.js';
 
@@ -275,7 +274,13 @@ const MetadataParser = {
 		const explicit = Array.isArray(phone.variants) ? phone.variants : null;
 		this._warnMissingFile(brandName, baseName, phone);
 		this._warnInvalidPrefix(brandName, baseName, phone);
-		const legacy = this._parseLegacyVariants(brandName, baseName, phone, explicit === null);
+		const legacy = this._parseLegacyVariants(
+			brandName,
+			baseName,
+			phone,
+			brandDefaults,
+			explicit === null
+		);
 		let merged = legacy;
 		if (explicit) {
 			const parsed = this._parseVariants(brandName, baseName, explicit, brandDefaults);
@@ -667,10 +672,11 @@ const MetadataParser = {
 		brandName: string,
 		baseName: string,
 		phone: RawPhoneData,
-		allowNameFallback = true
+		brandDefaults: RawSampleSet | null,
+		allowNameFallback: boolean
 	): PhoneFileVariant[] {
 		const sampleCount = phone.samples;
-		const multiSampleDisplay = legacyMultiSampleDisplay();
+		const { display } = this._resolveSampleDefaults(null, brandDefaults);
 
 		const buildFileVariant = (file: string, index: number): PhoneFileVariant => {
 			const suffix = this._getSuffix(phone, index);
@@ -682,7 +688,7 @@ const MetadataParser = {
 			};
 			if (sampleCount && sampleCount > 0) {
 				variant.sampleFiles = this._generateSampleFiles(file, sampleCount);
-				variant.sampleDisplay = multiSampleDisplay;
+				variant.sampleDisplay = display;
 			}
 			return variant;
 		};

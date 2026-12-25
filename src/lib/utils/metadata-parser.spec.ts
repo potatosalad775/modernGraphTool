@@ -1,11 +1,17 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import MetadataParser from './metadata-parser.js';
+import { getConfigValue } from './config.js';
 import type {
 	BrandMetadata,
 	TargetManifestEntry,
 	RawPhoneData,
 	FRDataType
 } from '#lib/types/data-types.js';
+
+vi.mock(import('./config.js'), async (importOriginal) => ({
+	...(await importOriginal()),
+	getConfigValue: vi.fn()
+}));
 
 // ── Mock data factories ──────────────────────────────────────────────────────
 
@@ -408,12 +414,6 @@ describe('MetadataParser', () => {
 			expect(result.identifier).toBe('IEM Neutral Target');
 		});
 
-		it('throws when target not found', () => {
-			expect(() => MetadataParser.searchTargetInfoWithFullName('NonExistent')).toThrow(
-				'No such target data found: NonExistent'
-			);
-		});
-	});
 		it('does not stop at a target whose name ends the one asked for', () => {
 			MetadataParser.targetMetadata = [{ type: 'Neutral', files: ['DF', 'ISO 11904-2 DF'] }];
 			expect(MetadataParser.searchTargetInfoWithFullName('ISO 11904-2 DF').identifier).toBe(
@@ -422,6 +422,12 @@ describe('MetadataParser', () => {
 			expect(() => MetadataParser.searchTargetInfoWithFullName('Brand Phone DF')).toThrow();
 		});
 
+		it('throws when target not found', () => {
+			expect(() => MetadataParser.searchTargetInfoWithFullName('NonExistent')).toThrow(
+				'No such target data found: NonExistent'
+			);
+		});
+	});
 
 	// ── getFRMetadata ─────────────────────────────────────────────────────
 
@@ -955,6 +961,23 @@ describe('MetadataParser', () => {
 				}
 			]);
 			expect(legacy[0].phones[0].files).toEqual(modern[0].phones[0].files);
+		});
+
+		it('draws legacy phone-level samples as the site and the brand ask', async () => {
+			vi.mocked(getConfigValue).mockImplementation((path) =>
+				path === 'SAMPLES.DEFAULT_DISPLAY' ? ['avg', 'curves'] : undefined
+			);
+			const phones = [{ name: ['X'], file: ['X A'], suffix: ['A'], samples: 3 }];
+			const result = await parse([
+				{ name: 'Site default', phones },
+				{ name: 'Brand default', phones, defaultSamples: { display: ['fill'] } }
+			]);
+			vi.mocked(getConfigValue).mockReset();
+
+			expect(result.map((brand) => brand.phones[0].files[0].sampleDisplay)).toEqual([
+				['avg', 'curves'],
+				['fill']
+			]);
 		});
 
 		it('normalizes each legacy hptfs entry into its own variant', async () => {

@@ -82,9 +82,3 @@ export function legacyHptfDisplay(fillOnly: boolean): SampleDisplayMode[] {
 	if (mode === 'fill' || mode === 'fill+curves') modes.push('fill');
 	return modes;
 }
-
-/** Display set for a legacy phone-level `samples: N` declaration. */
-export function legacyMultiSampleDisplay(): SampleDisplayMode[] {
-	const legacy = getConfigValue('MULTI_SAMPLE.DEFAULT_DISPLAY') as string | undefined;
-	return legacy === 'all' ? ['avg', 'curves'] : ['avg'];
-}

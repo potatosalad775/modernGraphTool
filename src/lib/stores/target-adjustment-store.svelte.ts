@@ -134,11 +134,10 @@ class TargetAdjustmentStore {
 
 	/**
 	 * Put a record back as it was: undo and redo of an adjustment. `undefined` means the target had
-	 * none, so the record goes (reading it then gives the empty stack). Stores a copy, so the
-	 * command that handed it in keeps its own.
+	 * none, so the record goes (reading it then gives the empty stack).
 	 */
 	restore(uuid: string, record: TargetAdjustment | undefined): void {
-		if (record) this.#byUuid.set(uuid, structuredClone(record));
+		if (record) this.#byUuid.set(uuid, record);
 		else this.#byUuid.delete(uuid);
 	}
 

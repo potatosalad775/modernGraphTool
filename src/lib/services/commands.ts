@@ -112,8 +112,8 @@ export class ApplyTargetAdjustmentCommand implements Command {
 	) {
 		this.#uuid = uuid;
 		this.#curve = new UpdateFieldsCommand(uuid, updated);
-		this.#prev = prev && structuredClone(prev);
-		this.#next = next && structuredClone(next);
+		this.#prev = prev;
+		this.#next = next;
 	}
 
 	execute(store: FRStoreWriteAPI): void {

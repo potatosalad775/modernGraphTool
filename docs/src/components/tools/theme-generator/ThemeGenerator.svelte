@@ -14,6 +14,7 @@
 		WCAG_AA
 	} from '../../../utils/oklch';
 	import { renderThemeCss } from '../../../utils/theme-css';
+	import { downloadText } from '../shared/export';
 	import { createTranslator, type ToolLang } from '../../../i18n/tools';
 	import ColorField from './ColorField.svelte';
 	import { numberField } from './number-field';
@@ -134,18 +135,7 @@
 		)
 	);
 
-	function handleExport() {
-		const css = renderThemeCss(theme);
-		const blob = new Blob([css], { type: 'text/css' });
-		const url = URL.createObjectURL(blob);
-		const a = document.createElement('a');
-		a.href = url;
-		a.download = 'theme.css';
-		document.body.appendChild(a);
-		a.click();
-		document.body.removeChild(a);
-		URL.revokeObjectURL(url);
-	}
+	const handleExport = () => downloadText(renderThemeCss(theme), 'text/css', 'theme.css');
 </script>
 
 {#snippet baseSlider(

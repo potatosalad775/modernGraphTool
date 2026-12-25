@@ -162,8 +162,7 @@ const WIDTHS: Record<string, number> = {
 };
 
 /** A probe's text as it reads, a tail and its gap included. */
-const read = (probe: TextProbe) =>
-	(probe.text + (probe.tail?.text ?? '')).replaceAll(VARIANT_GAP, ' ');
+const read = (probe: TextProbe) => (probe.text + (probe.tail ?? '')).replaceAll(VARIANT_GAP, ' ');
 
 /** Every text fits: its width scaled to the probe's size. */
 const fits = (probe: TextProbe): TextFit => ({
@@ -257,7 +256,7 @@ describe('layoutPill', () => {
 			text: 'Demo Sample Sets',
 			weight: '650',
 			muted: false,
-			tail: { text: `${VARIANT_GAP}Pad Positions`, weight: '400' }
+			tail: `${VARIANT_GAP}Pad Positions`
 		});
 		// The caption follows the variant: the two are measured as the one text they are drawn as.
 		expect(caption.role).toBe('caption');
@@ -275,7 +274,7 @@ describe('layoutPill', () => {
 		const inVariant = laid(named, options(), cutAt(23));
 		expect(inVariant.texts[0]).toMatchObject({
 			text: 'Demo Sample Sets',
-			tail: { text: `${VARIANT_GAP}Pad Po…`, weight: '400' }
+			tail: `${VARIANT_GAP}Pad Po…`
 		});
 		// A cut name line leaves the caption no room beside it.
 		expect(inVariant.texts[1].role).toBe('subtext');
@@ -587,8 +586,8 @@ describe('layoutPill', () => {
 			{ ...probe, weight: '650' },
 			{ ...probe, cap: null },
 			{ ...probe, text: 'Left Pad' },
-			{ ...probe, tail: { text: ' Pad', weight: '400' } },
-			{ ...probe, tail: { text: ' Stock', weight: '400' } }
+			{ ...probe, tail: ' Pad' },
+			{ ...probe, tail: ' Stock' }
 		];
 		expect(new Set(keys.map(probeKey)).size).toBe(keys.length);
 	});

@@ -491,9 +491,9 @@
 <!-- A legend text and the tail it ends on, with nothing between them: the tail brings its gap. -->
 {#snippet line({ text, tail }: Pick<TextProbe, 'text' | 'tail'>)}{text}{#if tail}<tspan
 			class="fr-graph-label-variant"
-			font-weight={tail.weight}
+			font-weight={REGULAR_WEIGHT}
 		>
-			{tail.text}
+			{tail}
 		</tspan>{/if}{/snippet}
 
 <svg bind:this={svgEl} class="h-full w-full" role="img" aria-label={m.app_shell_graph_label()}>

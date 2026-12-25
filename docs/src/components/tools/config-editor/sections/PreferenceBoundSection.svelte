@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Icon from '../../shared/Icon.svelte';
+	import AddButton from '../../shared/AddButton.svelte';
 	import { configEditor } from '../config-store.svelte';
 	import AccordionSection from '../shared/AccordionSection.svelte';
 	import Checkbox from '../../shared/Checkbox.svelte';
@@ -89,14 +89,10 @@
 				</div>
 			</div>
 		{/each}
-		<button
-			type="button"
-			class="ceArrayAddBtn"
+		<AddButton
+			label="Add bound"
 			onclick={() => bounds.push({ name: '', target: '', upper: '', lower: '' })}
-		>
-			<Icon name="plus" />
-			Add bound
-		</button>
+		/>
 	</div>
 
 	<div class="ceCardGrid">

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Icon from '../../shared/Icon.svelte';
+	import AddButton from '../../shared/AddButton.svelte';
 	import type { FilterForm } from '../../../../utils/configDefaults';
 	import {
 		FILTER_TYPES,
@@ -156,11 +156,7 @@
 		</div>
 	</div>
 {/each}
-<button
-	type="button"
-	class="ceArrayAddBtn"
+<AddButton
+	label="Add filter"
 	onclick={() => filters.push({ id: '', name: '', type: 'PK', freq: 0, q: 0 })}
->
-	<Icon name="plus" />
-	Add filter
-</button>
+/>

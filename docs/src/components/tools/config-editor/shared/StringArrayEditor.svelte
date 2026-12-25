@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AddButton from '../../shared/AddButton.svelte';
 	import Icon from '../../shared/Icon.svelte';
 
 	interface Props {
@@ -34,8 +35,5 @@
 			</div>
 		{/each}
 	</div>
-	<button type="button" class="ceArrayAddBtn" onclick={() => items.push('')}>
-		<Icon name="plus" />
-		{addLabel}
-	</button>
+	<AddButton label={addLabel} onclick={() => items.push('')} />
 </div>

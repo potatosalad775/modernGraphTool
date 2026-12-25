@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Icon from '../../shared/Icon.svelte';
+	import AddButton from '../../shared/AddButton.svelte';
 	import { configEditor } from '../config-store.svelte';
 	import AccordionSection from '../shared/AccordionSection.svelte';
 	import FilterListEditor from '../shared/FilterListEditor.svelte';
@@ -107,14 +107,7 @@
 				</div>
 			</div>
 		{/each}
-		<button
-			type="button"
-			class="ceArrayAddBtn"
-			onclick={() => tc.FILTER_PRESET.push({ name: '', filter: {} })}
-		>
-			<Icon name="plus" />
-			Add preset
-		</button>
+		<AddButton label="Add preset" onclick={() => tc.FILTER_PRESET.push({ name: '', filter: {} })} />
 	</div>
 
 	<div class="ceSubSection">
@@ -147,13 +140,9 @@
 				</div>
 			</div>
 		{/each}
-		<button
-			type="button"
-			class="ceArrayAddBtn"
+		<AddButton
+			label="Add initial filter"
 			onclick={() => tc.INITIAL_TARGET_FILTERS.push({ name: '', filter: {} })}
-		>
-			<Icon name="plus" />
-			Add initial filter
-		</button>
+		/>
 	</div>
 </AccordionSection>

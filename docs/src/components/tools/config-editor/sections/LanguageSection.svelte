@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AddButton from '../../shared/AddButton.svelte';
 	import { configEditor } from '../config-store.svelte';
 	import AccordionSection from '../shared/AccordionSection.svelte';
 	import Checkbox from '../../shared/Checkbox.svelte';
@@ -44,10 +45,7 @@
 				</div>
 			{/each}
 		</div>
-		<button type="button" class="ceArrayAddBtn" onclick={() => langList.push(['', ''])}>
-			<Icon name="plus" />
-			Add language
-		</button>
+		<AddButton label="Add language" onclick={() => langList.push(['', ''])} />
 	</div>
 
 	<Checkbox

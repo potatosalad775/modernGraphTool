@@ -29,9 +29,7 @@ class PhoneBookStore {
 	}
 
 	sortBrandsAlpha() {
-		this.book.sort((a, b) =>
-			(a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' })
-		);
+		this.book.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
 	}
 
 	sortPhonesAlpha(brand: BrandState) {

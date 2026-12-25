@@ -7,7 +7,6 @@
 	let error = $state<string | null>(null);
 	let warnings = $state<string[]>([]);
 	let success = $state<string | null>(null);
-	let fileInput = $state<HTMLInputElement | null>(null);
 
 	function clearMessages() {
 		error = null;
@@ -46,7 +45,7 @@
 			input = reader.result as string;
 		};
 		reader.readAsText(file);
-		if (fileInput) fileInput.value = '';
+		e.currentTarget.value = '';
 	}
 </script>
 
@@ -66,13 +65,7 @@
 		<label class="ceImportFileLabel">
 			<Icon name="upload" />
 			Upload file
-			<input
-				bind:this={fileInput}
-				type="file"
-				accept=".json"
-				class="ceImportFileInput"
-				onchange={handleFileUpload}
-			/>
+			<input type="file" accept=".json" class="ceImportFileInput" onchange={handleFileUpload} />
 		</label>
 		<button type="button" class="ceBtn" onclick={handleReset}>Start Fresh</button>
 	</div>

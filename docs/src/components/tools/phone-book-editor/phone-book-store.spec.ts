@@ -19,6 +19,11 @@ import {
 describe('the phone book store is transparent to the serializer', () => {
 	beforeEach(() => phoneBook.reset());
 
+	// Compiled for the server, `$state` is a plain array and the specs below prove nothing.
+	it('holds the book in a proxy', () => {
+		expect(() => structuredClone(phoneBook.book)).toThrow();
+	});
+
 	it('emits identical JSON for the store and a plain default book', () => {
 		expect(serializePhoneBook(phoneBook.book)).toBe(serializePhoneBook(createDefaultPhoneBook()));
 	});

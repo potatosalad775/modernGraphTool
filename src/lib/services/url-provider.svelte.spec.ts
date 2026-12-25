@@ -76,7 +76,7 @@ describe('URLProvider', () => {
 	afterEach(() => {
 		document.title = ORIGINAL_TITLE;
 		setSearch(ORIGINAL_SEARCH);
-		delete (window as { GRAPHTOOL_CONFIG?: unknown }).GRAPHTOOL_CONFIG;
+		delete window.GRAPHTOOL_CONFIG;
 	});
 
 	// ── init + reads ─────────────────────────────────────────────────────────

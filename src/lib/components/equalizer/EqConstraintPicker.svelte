@@ -10,7 +10,6 @@
 	import Button from '../atoms/Button.svelte';
 	import Dialog from '../atoms/Dialog.svelte';
 
-	// Unique per component instance so the group headings can label their groups.
 	const uid = $props.id();
 
 	/**

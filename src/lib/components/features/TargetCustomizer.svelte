@@ -22,10 +22,6 @@
 	// `name` is what a screen reader calls the curve; without it the buttons keep their generic names.
 	let { uuid, item, name }: { uuid: string; item: FRDataObject; name?: string } = $props();
 
-	// This component is UI only. Slider state lives in targetAdjustmentStore so it
-	// survives the panel switches that unmount GraphPanel, and so DataProvider can
-	// re-apply adjustments after a global re-smooth / re-normalize without needing
-	// a mounted instance.
 	const isCustomizable = $derived(targetAdjustmentStore.isCustomizable(item.identifier));
 	const adjustment = $derived(targetAdjustmentStore.get(uuid));
 	const availableFilters = $derived(targetAdjustmentStore.availableFilters);
@@ -75,7 +71,6 @@
 	$effect(() => {
 		track(adjustment);
 		untrack(() => {
-			if (!frStore.get(uuid)?.unadjustedChannels) return;
 			if (applied) {
 				dataProvider.applyTargetAdjustment(uuid);
 			} else {
@@ -124,7 +119,6 @@
 		{/snippet}
 
 		{#snippet children({ sheet })}
-			<!-- Active filters -->
 			{#if activeFilters.length === 0}
 				<p class="text-center text-xs text-muted">
 					{m.target_customizer_no_filters()}
@@ -200,7 +194,6 @@
 				{/each}
 			</div>
 
-			<!-- Add filter + Preset + Reset row -->
 			<div class="mt-2 flex flex-wrap items-center gap-1.5">
 				{#if inactiveFilters.length > 0}
 					<NativeSelect

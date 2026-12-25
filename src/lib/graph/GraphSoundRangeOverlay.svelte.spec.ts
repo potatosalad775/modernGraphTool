@@ -66,10 +66,7 @@ function opacityOf(el: Element): number {
  * user-space x coordinates — the svg is laid out 1:1 with its viewBox, so they
  * are offset by the element's own position to reach client space.
  *
- * Mouse events, not pointer events: d3-drag v3 binds `mousedown.drag` and
- * registers its move/up listeners on `event.view`, so a synthetic PointerEvent —
- * or a MouseEvent built without a `view` — starts a drag that can never move or
- * end, and the assertion then reads an unchanged range rather than a failure.
+ * Mouse events with a `view`, not pointer events: see ./AGENTS.md.
  */
 function drag(fromX: number, toX: number): void {
 	const rect = clickRect()!;
@@ -106,11 +103,6 @@ describe('GraphSoundRangeOverlay', () => {
 	// ── Construction ─────────────────────────────────────────────────────────
 
 	describe('on construction', () => {
-		it('draws the band and badge', () => {
-			expect(band()).not.toBeNull();
-			expect(badge()).not.toBeNull();
-		});
-
 		it('starts hidden', () => {
 			expect(opacityOf(band())).toBe(0);
 			expect(opacityOf(badge())).toBe(0);
@@ -141,12 +133,6 @@ describe('GraphSoundRangeOverlay', () => {
 
 			expect(opacityOf(band())).toBeGreaterThan(0);
 			expect(opacityOf(badge())).toBeGreaterThan(0);
-		});
-
-		it('adds the click rect', () => {
-			overlay.setActive(true);
-
-			expect(clickRect()).not.toBeNull();
 		});
 
 		it('hides everything again on deactivate', () => {

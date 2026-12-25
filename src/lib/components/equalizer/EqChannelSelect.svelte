@@ -8,18 +8,10 @@
 	import SegmentedControl from '../atoms/SegmentedControl.svelte';
 
 	/**
-	 * Channel scope for the band list — shared bands, left ear, or right ear.
+	 * Channel scope for the band list: shared bands, left ear, or right ear.
 	 *
-	 * Sits at the head of the band list rather than in the panel header, because
-	 * it scopes the list and nothing else: it decides which bands are shown and
-	 * which bucket the `+` button fills. Beside the device selector it read as
-	 * part of "what am I equalizing", and it also wrapped that row onto two
-	 * lines on a phone. Nothing moves between buckets when it changes; it is a
-	 * view, not an edit.
-	 *
-	 * The visible "Channel" label stays. A bare `L+R | L | R` collides with the
-	 * Graph panel's channel *display* selector, which offers the same three
-	 * words for an unrelated job.
+	 * The visible "Channel" label stays. A bare `L+R | L | R` collides with the Graph panel's
+	 * channel *display* selector, which offers the same three words for an unrelated job.
 	 */
 
 	const labels: [EqChannelScope, () => string][] = [
@@ -34,18 +26,6 @@
 			return { value, label: `${label()}${count > 0 ? ` (${count})` : ''}` };
 		})
 	);
-
-	/**
-	 * Nearly every constraint drives both ears with one filter set, so there is
-	 * no per-ear list to edit; the exceptions are the unlimited default and a
-	 * connected device that drives its channels apart
-	 * (`eqConstraintsStore.supportsPerChannel`), and while linked, only a device in uniPEQ that
-	 * drives them apart. The store holds the scope on L+R while this is on
-	 * (`channelScopeLocked`), so a list left on one ear can't strand behind a
-	 * disabled picker. Per-ear bands never stay under a restriction: see
-	 * `services/eq-channel-conflict.svelte.ts`.
-	 */
-	const locked = $derived(eqStore.channelScopeLocked);
 
 	function select(scope: EqChannelScope) {
 		eqStore.channelScope = scope;
@@ -72,9 +52,8 @@
 </script>
 
 <!--
-	Full width, so it never wraps and each segment stays a comfortable tap target
-	on a phone. Sharing the preamp row would have left the three segments fighting
-	the readout and the add/remove/sort buttons for the same ~150px.
+	Full width: beside the preamp readout and the list buttons the three segments would get
+	about 150px on a phone.
 -->
 <div class="flex items-center gap-2">
 	<span class="shrink-0 text-xs text-muted">{m.eq_channel_scope_label()}</span>
@@ -84,6 +63,6 @@
 		{options}
 		value={eqStore.channelScope}
 		onValueChange={select}
-		disabled={locked}
+		disabled={eqStore.channelScopeLocked}
 	/>
 </div>

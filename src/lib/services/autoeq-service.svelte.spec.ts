@@ -73,7 +73,7 @@ describe('autoEqService', () => {
 
 	afterEach(() => {
 		vi.restoreAllMocks();
-		delete (window as { GRAPHTOOL_CONFIG?: unknown }).GRAPHTOOL_CONFIG;
+		delete window.GRAPHTOOL_CONFIG;
 	});
 
 	// ── Guards ───────────────────────────────────────────────────────────────

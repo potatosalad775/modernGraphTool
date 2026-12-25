@@ -158,9 +158,7 @@ describe('DataProcessor.processSamples', () => {
 	});
 
 	it('anchors every run against one pooled mean, preserving the spread', () => {
-		// The reconciled behavior. The old multi-sample path normalized each run
-		// on its own, which pulled two runs 4 dB apart onto the same midrange mean
-		// and erased exactly the difference a fill or a per-run curve shows.
+		// Normalizing each run on its own would erase the difference between them.
 		const out = DataProcessor.processSamples([sample(0), sample(-4)], PARAMS_AVG);
 		const mid = (s: SampleData) => {
 			const pts = s.L!.data.filter(([hz]) => hz >= 300 && hz <= 3000);

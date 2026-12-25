@@ -56,11 +56,6 @@ function linkFilter(f: EQFilter): Filter | null {
 	return toCapsFilter(f.enabled ? f : { ...f, gain: 0 });
 }
 
-/** The app's shared bands as the link carries them (`linkFilter`), in list order. */
-export function toLinkFilters(filters: EQFilter[]): Filter[] {
-	return filters.flatMap((f) => (f.channel == null ? (linkFilter(f) ?? []) : []));
-}
-
 /**
  * Which band uniPEQ holds in each slot, by its index in `filters`: of the one list, or of each
  * ear's while `apart`. An ear's list is the shared bands plus its own, and a shared band takes the

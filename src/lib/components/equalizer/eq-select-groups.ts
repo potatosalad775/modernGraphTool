@@ -87,7 +87,6 @@ export function deviceUUIDs(): string[] {
 	return itemsOf(isDevice).map((i) => i.uuid);
 }
 
-/** UUIDs of loaded targets. */
 export function targetUUIDs(): string[] {
 	return itemsOf(isTargetType).map((i) => i.uuid);
 }

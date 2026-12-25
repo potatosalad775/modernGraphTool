@@ -19,8 +19,6 @@ import {
 	requireNetworkHost
 } from './network-host.js';
 
-export { NETWORK_DEVICE_TYPES, type NetworkDeviceType } from './network-types.js';
-
 /** A network request failed before any response: the browser refused it, or nothing answered. */
 export class NetworkAccessError extends Error {
 	constructor(cause: unknown) {
@@ -41,18 +39,15 @@ export class NetworkResponseError extends Error {
 export const MAX_RESPONSE_BYTES = 1024 * 1024;
 
 /**
- * The body as text, refused past `limit` bytes. `Content-Length` is checked first, so an honest
- * oversized answer is never downloaded; the bytes are also counted while reading, since the header
- * can be missing (chunked) or wrong. The rest of the stream is cancelled on a refusal.
+ * The body as text, refused past `MAX_RESPONSE_BYTES`. `Content-Length` is checked first, so an
+ * honest oversized answer is never downloaded; the bytes are also counted while reading, since the
+ * header can be missing (chunked) or wrong. The rest of the stream is cancelled on a refusal.
  */
-export async function readBoundedText(
-	response: Response,
-	limit = MAX_RESPONSE_BYTES
-): Promise<string> {
+export async function readBoundedText(response: Response): Promise<string> {
 	const declared = Number(response.headers.get('Content-Length'));
-	if (Number.isFinite(declared) && declared > limit) {
+	if (Number.isFinite(declared) && declared > MAX_RESPONSE_BYTES) {
 		await response.body?.cancel().catch(noop);
-		throw new NetworkResponseError(limit);
+		throw new NetworkResponseError(MAX_RESPONSE_BYTES);
 	}
 	if (!response.body) return '';
 	const reader = response.body.getReader();
@@ -63,9 +58,9 @@ export async function readBoundedText(
 		const { done, value } = await reader.read();
 		if (done) break;
 		received += value.byteLength;
-		if (received > limit) {
+		if (received > MAX_RESPONSE_BYTES) {
 			await reader.cancel().catch(noop);
-			throw new NetworkResponseError(limit);
+			throw new NetworkResponseError(MAX_RESPONSE_BYTES);
 		}
 		text += decoder.decode(value, { stream: true });
 	}

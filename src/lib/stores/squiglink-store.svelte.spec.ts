@@ -172,7 +172,7 @@ describe('SquiglinkStore (enabled)', () => {
 
 	afterEach(() => {
 		vi.unstubAllGlobals();
-		delete (window as { GRAPHTOOL_CONFIG?: unknown }).GRAPHTOOL_CONFIG;
+		delete window.GRAPHTOOL_CONFIG;
 	});
 
 	it('treats a DEBUG deployment as a squig.link host', () => {

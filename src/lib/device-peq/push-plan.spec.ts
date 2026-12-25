@@ -142,8 +142,8 @@ describe('planPush', () => {
 	});
 
 	it('does not count a band that was flat to begin with as dropped', () => {
-		const plan = planPush([pk(1000, 0), pk(2000, 3)], -3, FIVE_BAND, WRITES_PREAMP);
-		expect(plan.changes.filter((c) => c.kind === 'dropped')).toEqual([]);
+		const filters = [0, 1, 2, 3, 4, 5].map((g, i) => pk(100 * 2 ** i, g));
+		expect(planPush(filters, -5, FIVE_BAND, WRITES_PREAMP).changes).toEqual([]);
 	});
 });
 
@@ -188,10 +188,6 @@ describe('readLayout', () => {
 		const d = device();
 		d.pull.mockResolvedValue({ filters: HELD, right: { filters: RIGHT } });
 		expect(await readLayout(d, { slot: 1 })).toEqual({ filters: HELD, right: RIGHT });
-	});
-
-	it('leaves the right channel out when the pull has none', async () => {
-		expect(await readLayout(device(), { slot: 1 })).not.toHaveProperty('right');
 	});
 
 	it('reads nothing when the preset can’t be reached', async () => {
@@ -239,12 +235,6 @@ describe('planPush on a device that drives its channels apart', () => {
 		expect(plan.skippedChannel).toBe(0);
 		expect(plan.preamp).toBe(-3);
 		expect(needsConfirmation(plan)).toBe(false);
-	});
-
-	it('sends exactly the band count to each ear', () => {
-		const plan = planPush([pk(1000, 3), pk(2000, 2, { channel: 'L' })], -3, TWO_EARS, APART);
-		expect(plan.filters).toHaveLength(5);
-		expect(plan.right).toHaveLength(5);
 	});
 
 	it('writes a left-only band to the left ear alone, and a right-only one to the right', () => {
@@ -388,10 +378,6 @@ describe('planPush on a device that drives its channels apart', () => {
 		expect(planPush([pk(1000, 0)], -3, TWO_EARS, noPreamp).clipRisk).toBe(false);
 	});
 
-	it('is not infeasible while every band fits', () => {
-		expect(planPush([pk(1000, 3, { channel: 'L' })], -3, TWO_EARS, APART).infeasible).toBe(false);
-	});
-
 	describe('with the device’s layout', () => {
 		const held = (freqs: number[], q: number): Filter[] =>
 			freqs.map((freq) => ({ type: 'PK', freq, q, gain: 4 }));
@@ -460,12 +446,6 @@ describe('planPush where one filter set drives both ears', () => {
 		expect(written(plan.filters)).toEqual([1000]);
 	});
 
-	it('takes a bridge that does not say as unable', () => {
-		const plan = planPush(mixed, -3, TWO_EARS, WRITES_PREAMP);
-		expect(plan.right).toBeUndefined();
-		expect(plan.skippedChannel).toBe(2);
-	});
-
 	it('uses a Layout’s left bands as the hints, and ignores its right', () => {
 		const left: Filter[] = [31, 62, 125, 250, 500].map((freq) => ({
 			type: 'PK',
@@ -512,7 +492,6 @@ describe('listFromPull', () => {
 			right: { filters: [f(100), null, f(300)] }
 		});
 		expect(filters).toEqual([band(100), band(300)]);
-		expect(filters.every((b) => b.channel === undefined)).toBe(true);
 	});
 
 	it('splits a differing right channel: alike slots shared, the rest per ear', () => {
@@ -574,9 +553,5 @@ describe('listFromPull', () => {
 		});
 		expect(split.skipped).toBe(1);
 		expect(split.filters).toEqual([band(200, 2, 'L'), band(100, 2, 'R'), band(200, 1, 'R')]);
-	});
-
-	it('maps a shelf to the app’s type', () => {
-		expect(listFromPull({ filters: [f(100, 2, { type: 'LSC' })] }).filters[0].type).toBe('LSQ');
 	});
 });

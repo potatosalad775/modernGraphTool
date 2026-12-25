@@ -4,28 +4,25 @@ import { page, userEvent } from 'vitest/browser';
 import TopNavBar from './TopNavBar.svelte';
 import { appStore } from '#lib/stores/app-store.svelte.js';
 
-type ConfigWindow = Window & { GRAPHTOOL_CONFIG?: Record<string, unknown> };
-
 const LINKS = [
 	{ TITLE: 'Github', URL: 'https://example.test/github' },
 	{ TITLE: 'Docs', URL: 'https://example.test/docs' }
 ];
 
 function setConfig(title: Record<string, unknown> = { TYPE: 'TEXT', CONTENT: 'Test Graphs' }) {
-	(window as ConfigWindow).GRAPHTOOL_CONFIG = { TOPBAR: { TITLE: title, LINK_LIST: LINKS } };
+	window.GRAPHTOOL_CONFIG = { TOPBAR: { TITLE: title, LINK_LIST: LINKS } };
 }
 
 afterEach(() => {
-	delete (window as ConfigWindow).GRAPHTOOL_CONFIG;
+	delete window.GRAPHTOOL_CONFIG;
 	appStore.isMobile = false;
 });
 
 describe('TopNavBar title', () => {
-	it('names an image title after the home link instead of hard-coded English', async () => {
+	it('names an image title after the home link', async () => {
 		setConfig({ TYPE: 'IMAGE', CONTENT: '/logo.png' });
 		await render(TopNavBar);
-		await expect.element(page.getByRole('link', { name: 'Home' })).toBeInTheDocument();
-		expect(document.querySelector('img[alt="topbar title"]')).toBeNull();
+		await expect.element(page.getByRole('link', { name: 'Home', exact: true })).toBeInTheDocument();
 	});
 
 	it('names an image title by TOPBAR.TITLE.ALT, then where the home link goes', async () => {

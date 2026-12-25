@@ -10,9 +10,8 @@ import { cutLine, VARIANT_GAP, type TextFit } from './svg-text-fit.js';
 
 /**
  * Where the legend pills and the readout card put things, in graph (viewBox)
- * units. Pure: text widths come in measured, so the numbers can be checked
- * against the design without a browser. Everything scales with the text size:
- * the pill sizes are the GraphLegend card's, in em.
+ * units. Pure: text widths come in measured, so the numbers can be checked without a browser.
+ * Everything scales with the text size.
  */
 
 /** Below this rendered width the graph is a phone's: the readout, and the legend with `ENLARGE_ON_PHONE`, switch to their phone sizes. */
@@ -89,7 +88,6 @@ export function readoutMaxRows(plotHeight: number, size: number, narrow: boolean
 export function rowMetrics(size: number) {
 	const k = size / 12;
 	return {
-		size,
 		sampleGap: 6 * k,
 		indent: 0.9 * size,
 		/** Readout rows are further apart than legend rows: values need the air. */
@@ -115,8 +113,7 @@ export type SampleShape =
 			y: number;
 			color: string;
 			width: number;
-			/** `stroke-dasharray`; null draws solid. */
-			dash: string | null;
+			dash: string;
 			opacity: number;
 	  }
 	| {

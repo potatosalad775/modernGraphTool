@@ -1,15 +1,5 @@
 import * as m from '#lib/paraglide/messages.js';
-
-/** `BridgeError.code` values, restated so this module doesn't pull the bridge into the bundle. */
-type Code =
-	| 'unsupported-type'
-	| 'unrepresentable'
-	| 'unsupported'
-	| 'timeout'
-	| 'bad-response'
-	| 'rejected'
-	| 'transport'
-	| 'invalid-request';
+import type { BridgeErrorCode as Code } from '@potatosalad775/eqcaps-device-bridge';
 
 function codeOf(error: unknown): Code | null {
 	if (error instanceof Error && error.name === 'BridgeError' && 'code' in error) {

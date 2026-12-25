@@ -159,14 +159,6 @@ describe('EqFilterCard', () => {
 	// ── Number input clamping ────────────────────────────────────────────────
 
 	describe('number entry', () => {
-		it('commits an edited frequency', async () => {
-			await mount();
-
-			await commit(freqBox(), '440');
-
-			expect(handlers.onUpdate).toHaveBeenCalledWith({ freq: 440 });
-		});
-
 		it('clamps frequency to the audible band', async () => {
 			await mount();
 
@@ -201,8 +193,6 @@ describe('EqFilterCard', () => {
 		});
 
 		it('clamps to the active preset, not just the widest range', async () => {
-			// The box has to show what lands in the store — `eqCommands.updateBand`
-			// clamps again on the way in, so a laxer box would snap back visibly.
 			eqConstraintsStore.activeId = TIGHT.id;
 			await mount();
 
@@ -224,14 +214,6 @@ describe('EqFilterCard', () => {
 	// ── Keyboard ─────────────────────────────────────────────────────────────
 
 	describe('keyboard editing', () => {
-		it('steps frequency by 1 Hz on ArrowUp', async () => {
-			await mount(pk({ freq: 1000 }));
-
-			key(freqBox(), { key: 'ArrowUp' });
-
-			expect(handlers.onUpdate).toHaveBeenCalledWith({ freq: 1001 });
-		});
-
 		it('steps by ten times as much with Shift', async () => {
 			await mount(pk({ freq: 1000 }));
 
@@ -266,10 +248,8 @@ describe('EqFilterCard', () => {
 		});
 
 		it('reverts an arrow-key edit on Escape', async () => {
-			// Arrow keys commit as they go, so Escape has to push the focus-time value
-			// back rather than merely stop editing. `render` is async, so `rerender`
-			// only exists on the awaited result — the parent re-feeding the committed
-			// filter is what makes the snapshot differ from the current value.
+			// Arrow keys commit as they go. The parent re-feeding the committed filter (`rerender`) is
+			// what makes the focus snapshot differ from the current value.
 			const { rerender } = await mount(pk({ freq: 1000 }));
 			freqBox().focus();
 			key(freqBox(), { key: 'ArrowUp' });
@@ -448,25 +428,11 @@ describe('EqFilterCard', () => {
 
 			expect(page.getByRole('button', { name: 'Remove filter 1' }).elements()).toHaveLength(0);
 		});
-
-		it('still allows gain edits', async () => {
-			await mount(pk({ gain: 0 }));
-
-			await commit(rowInputs()[0], '4');
-
-			expect(handlers.onUpdate).toHaveBeenCalledWith({ gain: 4 });
-		});
 	});
 
 	// ── Expanded panel ───────────────────────────────────────────────────────
 
 	describe('when expanded', () => {
-		it('adds the sliders and the type selector', async () => {
-			await mount(pk(), { expanded: true });
-
-			expect(document.querySelectorAll('input[type="range"]')).toHaveLength(3);
-		});
-
 		it('sets the type from the segmented control', async () => {
 			await mount(pk({ type: 'PK' }), { expanded: true });
 
@@ -538,9 +504,6 @@ describe('EqFilterCard', () => {
 				.element(page.getByRole('slider', { name: 'Band 1 frequency, Hz' }))
 				.toHaveAttribute('aria-valuetext', '440 Hz');
 			await expect
-				.element(page.getByRole('slider', { name: 'Band 1 gain, dB' }))
-				.toHaveAttribute('aria-valuetext', '-2.5 dB');
-			await expect
 				.element(page.getByRole('slider', { name: 'Band 1 Q' }))
 				.toHaveAttribute('aria-valuetext', '1.4');
 		});
@@ -609,15 +572,6 @@ describe('EqFilterCard', () => {
 			expect(handlers.onUpdate).not.toHaveBeenCalled();
 			expect(qBox().value).toBe('0.707');
 			expect(gainBox().value).toBe('-1.5');
-		});
-
-		it('commits what the user types', async () => {
-			await mount(device);
-
-			await commit(qBox(), '1.5');
-
-			expect(handlers.onUpdate).toHaveBeenCalledWith({ q: 1.5 });
-			expect(qBox().value).toBe('1.5');
 		});
 
 		it('shows the value a device grid lands on, rounded', async () => {

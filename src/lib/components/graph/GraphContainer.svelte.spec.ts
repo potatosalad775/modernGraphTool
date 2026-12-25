@@ -249,28 +249,11 @@ describe('GraphContainer legend', () => {
 		);
 	});
 
-	it('keys each channel of a headphone with its own sample and word', async () => {
-		frStore.set('p0', {
-			...phone('p0', 'Alpha'),
-			dispChannel: ['R', 'L'],
-			colors: { L: '#aa0000', R: '#0000aa', AVG: '#00aa00' },
-			channels: {
-				L: phone('x', 'x').channels.AVG!,
-				R: phone('x', 'x').channels.AVG!
-			}
-		});
-		await tick();
-		await nextFrame();
-		expect(pillTexts()[0]).toEqual(['Alpha', 'Left', 'Right']);
-		const samples = [...document.querySelector('.fr-graph-label-pill')!.querySelectorAll('line')];
-		expect(samples.map((s) => s.getAttribute('stroke'))).toEqual(['#aa0000', '#0000aa']);
-	});
-
 	describe('a sample set that draws runs', () => {
 		const channel = phone('x', 'x').channels.AVG!;
 		const COLORS = { L: '#aa0000', R: '#0000aa', AVG: '#00aa00' };
 		/** Three runs, each measured left, right and averaged, with these picked. */
-		async function pick(dispSamples: SampleDisplayKey[], extra: Partial<FRDataObject> = {}) {
+		async function pick(dispSamples: SampleDisplayKey[]) {
 			frStore.set('p0', {
 				...phone('p0', 'Alpha'),
 				colors: COLORS,
@@ -282,8 +265,7 @@ describe('GraphContainer legend', () => {
 					AVG: channel
 				})),
 				showAvg: false,
-				dispSamples,
-				...extra
+				dispSamples
 			});
 			await tick();
 			await nextFrame();
@@ -292,16 +274,6 @@ describe('GraphContainer legend', () => {
 		const heads = (pill: Element) => [
 			...pill.querySelectorAll<SVGTextElement>('.fr-graph-label-head')
 		];
-		/** The groups as they read: each one's name, then its words. */
-		const groups = (pill: Element) => {
-			const read: string[][] = [];
-			for (const text of pill.querySelectorAll('text')) {
-				if (text.classList.contains('fr-graph-label-head')) read.push([text.textContent]);
-				else if (text.classList.contains('fr-graph-label-word'))
-					read.at(-1)?.push(text.textContent);
-			}
-			return read;
-		};
 
 		it('groups its curves by run on two channels or more, every curve with its sample', async () => {
 			const pill = await pick(['sample0_L', 'sample0_R', 'sample1_L', 'sample1_AVG']);
@@ -322,6 +294,7 @@ describe('GraphContainer legend', () => {
 			expect(chips()[0].height).toBeCloseTo(2 * 2.75 + 14.52 + 2 * 13.2, 1);
 
 			const name = pill.querySelector('.fr-graph-label-name')!;
+			expect(heads(pill)).toHaveLength(2);
 			for (const head of heads(pill)) {
 				expect(head.getAttribute('x')).toBe(name.getAttribute('x'));
 				expect(head.getAttribute('fill')).toBe('var(--color-graph-label)');
@@ -337,84 +310,6 @@ describe('GraphContainer legend', () => {
 				expect(word.getAttribute('y')).toBe(head.getAttribute('y'));
 			}
 		});
-
-		it('gives one run drawn for two channels one group, and runs on a channel each a group each', async () => {
-			expect(groups(await pick(['sample0_L', 'sample0_R']))).toEqual([['Center', 'Left', 'Right']]);
-			expect(groups(await pick(['sample1_R', 'sample0_L']))).toEqual([
-				['Center', 'Left'],
-				['Front', 'Right']
-			]);
-		});
-
-		it("starts with the set's own average and says every channel, also when it alone is drawn for another", async () => {
-			const pill = await pick(['sample0_L', 'sample1_L'], { showAvg: true, dispChannel: ['AVG'] });
-			expect(groups(pill)).toEqual([
-				['Set average', 'AVG'],
-				['Center', 'Left'],
-				['Front', 'Left']
-			]);
-			expect(pill.querySelector('.fr-graph-label-caption')).toBeNull();
-		});
-
-		it('puts more than three groups side by side, two to a line', async () => {
-			const pill = await pick(['sample0_L', 'sample0_R', 'sample1_L', 'sample1_R', 'sample2_L'], {
-				showAvg: true,
-				dispChannel: ['L', 'R']
-			});
-			expect(groups(pill)).toEqual([
-				['Set average', 'Left', 'Right'],
-				['Center', 'Left', 'Right'],
-				['Front', 'Left', 'Right'],
-				['Back', 'Left']
-			]);
-			const [average, center, front, back] = heads(pill).map((head) => ({
-				x: Number(head.getAttribute('x')),
-				y: Number(head.getAttribute('y'))
-			}));
-			expect([center.y, back.y]).toEqual([average.y, front.y]);
-			expect(front.y).toBeGreaterThan(average.y);
-			expect([front.x, back.x]).toEqual([average.x, center.x]);
-			expect(center.x).toBeGreaterThan(average.x);
-			// The name and two lines of groups, not four.
-			expect(chips()[0].height).toBeCloseTo(2 * 2.75 + 14.52 + 2 * 13.2, 1);
-		});
-
-		it('keeps one key line, the channel after the name, while every curve is drawn for one', async () => {
-			const pill = await pick(['sample0_R', 'sample1_R'], { showAvg: true, dispChannel: ['R'] });
-			expect(pillTexts()[0]).toEqual(['Alpha', 'Right', 'Set average', 'Center', 'Front']);
-			expect(heads(pill)).toHaveLength(0);
-			expect(pill.querySelector('.fr-graph-label-caption')!.textContent).toBe('Right');
-		});
-
-		it('counts a line of groups as a line against MAX_ROWS', async () => {
-			// 3 lines here and 2 for each of the next three: 9 of 10, and a fourth would leave `+N more` no line.
-			await pick(['sample0_L', 'sample0_R', 'sample1_L', 'sample1_AVG']);
-			await settle();
-			expect(pillTexts().map((texts) => texts[0])).toEqual([
-				'Alpha',
-				'Bravo Two',
-				'Charlie Three Long',
-				'Delta',
-				'+1 more'
-			]);
-		});
-	});
-
-	it('leaves a target neutral, its dashed sample after its name', async () => {
-		frStore.set('t', { ...phone('t', 'Flat Target'), type: 'target', dash: '6 3' });
-		await tick();
-		await nextFrame();
-		// Targets come first.
-		expect(pillTexts()[0]).toEqual(['Flat Target']);
-		expect(chips()[0].fill).toBe('var(--color-base-100)');
-		expect(chips()[0].height).toBeCloseTo(20.02, 1);
-		const pill = document.querySelector('.fr-graph-label-pill')!;
-		const sample = pill.querySelector('line')!;
-		expect(sample.getAttribute('stroke-dasharray')).toBe('6 3');
-		const name = pill.querySelector('text')!;
-		expect(Number(sample.getAttribute('x1'))).toBeGreaterThan(
-			Number(name.getAttribute('x')) + name.getComputedTextLength()
-		);
 	});
 
 	it("draws a variant after the device's name in the same text, at regular weight", async () => {

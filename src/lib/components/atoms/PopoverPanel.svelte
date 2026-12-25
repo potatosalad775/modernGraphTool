@@ -20,7 +20,6 @@
 		sideOffset = 6,
 		side = 'bottom',
 		align = 'start',
-		collisionPadding = 8,
 		trapFocus = true,
 		sheet
 	}: {
@@ -45,8 +44,6 @@
 		sideOffset?: number;
 		side?: 'top' | 'bottom' | 'left' | 'right';
 		align?: 'start' | 'center' | 'end';
-		/** Distance kept between the panel and the viewport edge, in px. */
-		collisionPadding?: number;
 		trapFocus?: boolean;
 		/**
 		 * For a panel you adjust things in (sliders, number fields, several checkboxes): on a
@@ -170,7 +167,7 @@
 				{side}
 				{align}
 				{trapFocus}
-				{collisionPadding}
+				collisionPadding={8}
 				role={label ? 'dialog' : undefined}
 				aria-label={label}
 				class={contentClasses}

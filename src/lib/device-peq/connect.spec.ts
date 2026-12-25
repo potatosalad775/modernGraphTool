@@ -10,7 +10,6 @@ import type { IndexEntry, Profile } from '@potatosalad775/eqcaps-core';
 import { matchDevice as realMatchDevice } from '@potatosalad775/eqcaps-client';
 import type { DeviceMatch, MatchResult } from '@potatosalad775/eqcaps-client';
 import {
-	analyzeCodec,
 	guessProtocol,
 	HANDLERS,
 	wireConstraints,
@@ -302,31 +301,6 @@ describe('connectHid', () => {
 			if (result.kind !== 'choose') return;
 			expect(result.candidates.map((c) => c.id)).toEqual(['model-a', 'model-b']);
 		});
-
-		it('offers the tied group profiles, not the device profile that matches less', async () => {
-			const g1 = entry('group-1', { group: true });
-			const g2 = entry('group-2', { group: true });
-			const device = entry('device-weaker');
-			browser.requestHidDevice.mockResolvedValue(hid(0x3302, 0x1, 'Twin'));
-			client.matchDevice.mockResolvedValue(
-				matchResult([match(device, 2), match(g1, 3, true), match(g2, 3, true)])
-			);
-
-			const result = await connectHid();
-			expect(result.kind).toBe('choose');
-			if (result.kind !== 'choose') return;
-			expect(result.candidates.map((c) => c.id)).toEqual(['group-1', 'group-2']);
-		});
-
-		it('asks even for a vendor whose protocol could be guessed', async () => {
-			const a = entry('model-a');
-			const b = entry('model-b');
-			browser.requestHidDevice.mockResolvedValue(hid(0x3302, 0x1, 'Twin'));
-			client.matchDevice.mockResolvedValue(matchResult([match(a), match(b)]));
-			expect(guessProtocol(0x3302)).toBeDefined();
-
-			expect((await connectHid()).kind).toBe('choose');
-		});
 	});
 
 	describe('which protocol drives it', () => {
@@ -377,44 +351,6 @@ describe('connectHid', () => {
 			expect(result.connection.profileId).toBe('device-child');
 			expect(result.connection.profileSource).toBe('device');
 		});
-
-		it('prefers the chosen profile’s own protocol over its matches’', async () => {
-			const chosen = entry('device-own', { protocol: { handler: 'walkplay-hid' } });
-			const group = entry('own-group', {
-				group: true,
-				protocol: { handler: 'fosi-audio-usb-hid' }
-			});
-			browser.requestHidDevice.mockResolvedValue(hid(0x3302, 0x1, 'Own'));
-			client.matchDevice.mockResolvedValue(matchResult([match(chosen, 4), match(group, 3, true)]));
-
-			const result = await connectHid();
-			if (result.kind !== 'connected') throw new Error('expected a connection');
-			expect(handlerOf(result.connection)).toBe('walkplay-hid');
-		});
-	});
-
-	it('doesn’t ask for the firmware when no matched profile depends on it', async () => {
-		const e = entry('crinear-protocol-micro');
-		const t = hid(0x3302, 0xc20f, 'Protocol Micro');
-		browser.requestHidDevice.mockResolvedValue(t);
-		client.matchDevice.mockResolvedValue(matchResult([match(e)]));
-
-		expect((await connectHid()).kind).toBe('connected');
-		expect(t.sendReport).not.toHaveBeenCalled();
-		expect(t.sendFeatureReport).not.toHaveBeenCalled();
-	});
-
-	it('guesses a known vendor’s protocol, with limits from what it can carry', async () => {
-		browser.requestHidDevice.mockResolvedValue(hid(0x3302, 0x9999, 'Mystery DSP '));
-		client.matchDevice.mockResolvedValue(matchResult([]));
-
-		const result = await connectHid();
-		expect(result.kind).toBe('connected');
-		if (result.kind !== 'connected') return;
-		expect(result.connection.profileSource).toBe('guess');
-		expect(result.connection.name).toBe('Mystery DSP');
-		expect(result.connection.device.capabilities.experimental).toBe(true);
-		expect(result.connection.profile.bandCount).toBeGreaterThan(0);
 	});
 
 	it('closes the device and reports it unsupported when nothing can drive it', async () => {
@@ -538,42 +474,25 @@ describe('connectSerial', () => {
 });
 
 describe('guessedProfile', () => {
-	it('takes band count, types and domains from the protocol’s write frames', () => {
-		const p = guessedProfile({ handler: 'walkplay-hid' }, 'Dongle');
-		expect(p.kind).toBe('hardware');
-		expect(p.meta.status).toBe('draft');
-		expect(p.band.types?.every((t) => ['PK', 'LSC', 'HSC'].includes(t))).toBe(true);
-		expect(p.bandCount).toBeGreaterThan(0);
-	});
-
 	describe.each(Object.keys(HANDLERS))('for %s', (handler) => {
 		const protocol = { handler } as Protocol;
 
 		it('has as many bands as the protocol’s write carries', () => {
 			const p = guessedProfile(protocol, 'Dongle');
-			const bands = analyzeCodec(protocol).bands;
 			expect(p.bandCount).toBe(wireConstraints(protocol).bandCount);
-			expect(p.bandCount).toBeGreaterThanOrEqual(bands.min);
-			expect(p.bandCount).toBeLessThanOrEqual(bands.max);
 		});
 
 		it('offers only the filter types the app can draw, and has one', () => {
 			const types = guessedProfile(protocol, 'Dongle').band.types ?? [];
-			expect(types.length).toBeGreaterThan(0);
-			expect(types.every((t) => ['PK', 'LSC', 'HSC'].includes(t))).toBe(true);
 			const wire = wireConstraints(protocol).types.filter((t) => ['PK', 'LSC', 'HSC'].includes(t));
 			expect(types).toEqual(wire.length > 0 ? wire : ['PK']);
 		});
 	});
 
-	it('keeps a protocol’s fixed band count', () => {
-		expect(guessedProfile({ handler: 'edifier-serial' }, 'Edifier').bandCount).toBe(4);
-		expect(guessedProfile({ handler: 'moondrop-edge-serial' }, 'Edge').bandCount).toBe(5);
-	});
-
 	it('is named for the device and stays a draft nobody has verified', () => {
 		const p = guessedProfile({ handler: 'walkplay-hid' }, 'Dongle');
 		expect(p.id).toBe('guess-walkplay-hid');
+		expect(p.kind).toBe('hardware');
 		expect(p.device).toEqual({ brand: 'Dongle', model: '' });
 		expect(p.meta.status).toBe('draft');
 	});

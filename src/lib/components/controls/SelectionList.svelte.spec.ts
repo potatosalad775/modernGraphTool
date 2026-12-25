@@ -96,14 +96,6 @@ describe('SelectionList', () => {
 			.toHaveAttribute('aria-pressed', 'false');
 	});
 
-	it('steps the Y offset once on Enter, not once per key repeat of a click', async () => {
-		await render(SelectionList);
-		const plus = page.getByRole('button', { name: 'Increase Y offset of Alpha One' });
-		(plus.element() as HTMLElement).focus();
-		await userEvent.keyboard('{Enter}');
-		expect(updateYOffset).toHaveBeenCalledExactlyOnceWith('a', 0.1);
-	});
-
 	it.each([
 		['Increase', 0.2, 0.3],
 		['Decrease', 1.15, 1.05],

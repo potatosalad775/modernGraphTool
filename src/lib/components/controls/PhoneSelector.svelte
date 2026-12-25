@@ -182,7 +182,6 @@
 	 * what `phone_book.json` parses into.
 	 */
 	type PhoneRow = PhoneMetadata & {
-		brand: string;
 		/** `identifier`, lowercased: what a query is matched against. */
 		searchKey: string;
 		/** The sanitised description markup and its flattened text (the tooltip). */
@@ -198,7 +197,6 @@
 			brand: b.brand,
 			rows: b.phones.map((p) => ({
 				...p,
-				brand: b.brand,
 				searchKey: p.identifier.toLowerCase(),
 				descHtml: p.description ? sanitizeHtml(p.description) : '',
 				descText: p.description ? stripHtml(p.description) : ''
@@ -208,10 +206,9 @@
 
 	const fullPhoneList = $derived(phoneIndex.flatMap((b) => b.rows));
 
-	// The list follows the field a moment behind, so a keystroke repaints the input
-	// first and the filter plus up to ~1500 rows only once typing pauses. Everything
-	// the query decides (rows, brands, the empty state, the announced count) reads
-	// `listQuery`; only the field itself is bound to `searchQuery`.
+	// The list follows the field a moment behind, so a keystroke repaints the input first and
+	// the filter plus up to ~1500 rows only once typing pauses. Rows, brands and the announced
+	// count read `listQuery`; cross-site search reads `searchQuery`.
 	const LIST_DEBOUNCE_MS = 80;
 	let listQuery = $state('');
 
@@ -350,16 +347,9 @@
 	}
 
 	/**
-	 * The rank shown on an expanded row, and where it links.
-	 *
-	 * The ranking sheet wins where it has a row; everything else falls back to
-	 * the `reviewScore` in `phone_book.json`, so a deploy with no sheet — or one
-	 * whose sheet failed to load — shows exactly what it always showed.
-	 *
-	 * The link is built from the **sheet's** brand and model when a row matched.
-	 * Matching exists precisely because the two files spell devices differently,
-	 * so an anchor built from the phone book's spelling would point at a card
-	 * that doesn't exist on the ranking page.
+	 * The rank shown on an expanded row, and where it links. The sheet's row wins where it has
+	 * one, spelling included (see `ResolvedRank.slug`), else `reviewScore` from
+	 * `phone_book.json`.
 	 */
 	function rankOf(phone: PhoneRow): { display: RankDisplay; href: string | null } | null {
 		const row = rankingService.lookup(phone.brand, phone.name);
@@ -380,9 +370,7 @@
 		};
 	}
 
-	// Opt-in and self-guarding: returns immediately unless the operator configured
-	// a ranking sheet. Here rather than in a store because this is also what
-	// revalidates a stale sheet — the panel remounts on every panel switch.
+	// On every mount, so a panel switch revalidates a stale sheet (see `load`).
 	onMount(() => {
 		void rankingService.load();
 	});
@@ -408,6 +396,17 @@
 		{expanded ? m.phone_selector_item_less() : m.phone_selector_item_more()}
 		<ChevronDown class="size-3.5 {expanded ? 'rotate-180' : ''}" aria-hidden="true" />
 	</button>
+{/snippet}
+
+{#snippet metaLink(href: string, text: string)}
+	<a
+		{href}
+		target="_blank"
+		rel="external noopener noreferrer"
+		class="pointer-events-auto text-xs text-info hover:underline"
+	>
+		{text}
+	</a>
 {/snippet}
 
 {#snippet rankIndicator(display: RankDisplay)}
@@ -459,7 +458,6 @@
 			</div>
 		{/if}
 
-		<!-- Search -->
 		<Input
 			type="search"
 			bind:value={searchQuery}
@@ -496,12 +494,7 @@
 			</p>
 			<ul class="flex flex-col gap-2">
 				<li class="flex flex-col gap-1">
-					<!--
-						Examples stay literal in every locale: device names aren't translatable. That makes
-						them the popover's fingerprint in PhoneSelector.svelte.spec.ts, which asserts on
-						`hd 600, u12t`, `lyro // lyrö` and `earphones -pro -max` verbatim — rephrasing a
-						sample here breaks those tests, so update the spec in the same change.
-					-->
+					<!-- Examples stay literal in every locale: device names aren't translatable. -->
 					<code class="ps-help-code">hd 6</code>
 					<span class="text-xs leading-snug text-muted">
 						{m.phone_selector_search_help_substring()}
@@ -553,7 +546,6 @@
 		{/if}
 	</div>
 
-	<!-- Clear brands button -->
 	{#if selectedBrands.size > 0}
 		<div class="shrink-0 p-1.5">
 			<Button
@@ -575,7 +567,6 @@
 	<!-- Panes -->
 	<div class="relative min-h-0 flex-1">
 		<div class="flex h-full flex-row">
-			<!-- Brand list -->
 			<div
 				class={[
 					'ps-brand-pane flex flex-col overflow-y-auto border-r border-line',
@@ -597,7 +588,6 @@
 				{/each}
 			</div>
 
-			<!-- Phone list -->
 			<div
 				class={['ps-phone-pane flex flex-col overflow-y-auto', !showPhonePane && 'ps-phone-hidden']}
 			>
@@ -727,38 +717,17 @@
 								{/if}
 
 								{#if phone.reviewLink}
-									<a
-										href={phone.reviewLink}
-										target="_blank"
-										rel="external noopener noreferrer"
-										class="pointer-events-auto text-xs text-info hover:underline"
-									>
-										{m.phone_selector_item_review()}
-									</a>
+									{@render metaLink(phone.reviewLink, m.phone_selector_item_review())}
 								{/if}
 
 								{#if phone.shopLink}
-									<a
-										href={phone.shopLink}
-										target="_blank"
-										rel="external noopener noreferrer"
-										class="pointer-events-auto text-xs text-info hover:underline"
-									>
-										{m.phone_selector_item_shop()}
-									</a>
+									{@render metaLink(phone.shopLink, m.phone_selector_item_shop())}
 								{/if}
 
 								<!-- Operator-defined extras — several shops, a manufacturer page,
 									     a measurement note. Labels come from phone_book.json as-is. -->
 								{#each phone.links ?? [] as link, i (`${link.url}\0${link.label}${i}`)}
-									<a
-										href={link.url}
-										target="_blank"
-										rel="external noopener noreferrer"
-										class="pointer-events-auto text-xs text-info hover:underline"
-									>
-										{link.label}
-									</a>
+									{@render metaLink(link.url, link.label)}
 								{/each}
 
 								{#if canExpand}
@@ -769,7 +738,6 @@
 					</div>
 				{/each}
 
-				<!-- Cross-site search results -->
 				<CrossSiteSearchResults
 					active={crossSiteActive}
 					hits={crossSiteHits}
@@ -813,14 +781,12 @@
 			display: none;
 		}
 		.ps-brand-pane {
-			display: flex !important;
 			width: 40%;
 			min-width: 10rem;
 			max-width: 15rem;
 			flex-shrink: 0;
 		}
 		.ps-phone-pane {
-			display: flex !important;
 			flex: 1;
 		}
 	}

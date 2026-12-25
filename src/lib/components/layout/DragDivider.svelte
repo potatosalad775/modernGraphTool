@@ -11,10 +11,8 @@
 
 	/** Divider track width, matching the `5px` column AppShell lays out. */
 	const DIVIDER_PX = 5;
-	/** Column min-widths: graph 400px, panel 340px. */
 	const GRAPH_MIN_PX = 400;
 	const PANEL_MIN_PX = 340;
-	/** Distance one arrow-key press moves the divider. */
 	const KEY_STEP_PX = 15;
 
 	let dividerEl = $state<HTMLElement | undefined>(undefined);
@@ -44,7 +42,7 @@
 	// The columns change from outside (the initial 65% split, a window resize, the parent's
 	// own grid string), so watch both the container and the left pane rather than only our moves.
 	$effect(() => {
-		if (!mainEl || !dividerEl || typeof ResizeObserver === 'undefined') return;
+		if (!mainEl || !dividerEl) return;
 		// No measure() of our own here: observing delivers a first callback once layout has
 		// run, while a direct read at mount forces a layout of the whole shell during boot.
 		const observer = new ResizeObserver(measure);
@@ -63,8 +61,7 @@
 		const leftWidthPct = (clamped / cw) * 100;
 		leftPx = clamped;
 		containerPx = cw;
-		// Mirror of the clamp the grid itself applies, so a window resize keeps the limits.
-		// Left column is `leftMin`, the far column keeps `rightMin` plus the divider.
+		// The grid clamps too, so a window resize keeps the limits.
 		ondrag(
 			`clamp(${leftMin}px, ${leftWidthPct}%, calc(100% - ${rightMin + DIVIDER_PX}px)) ${DIVIDER_PX}px minmax(${rightMin}px, 1fr)`
 		);

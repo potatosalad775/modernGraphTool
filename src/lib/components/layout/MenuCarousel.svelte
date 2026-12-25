@@ -3,7 +3,7 @@
 	import { appStore } from '#lib/stores/app-store.svelte.js';
 	import { menuStore, type MenuPanel } from '#lib/stores/menu-store.svelte.js';
 
-	const MIN_W = 96; // px — floor, matches the previous w-24 width
+	const MIN_W = 96; // px
 	const MAX_W = 144; // px — cap so a pathologically long label can't swallow the carousel
 	const GAP = 12; // px — gap-3 between buttons
 
@@ -26,7 +26,6 @@
 
 	let currentIndex = $derived(panels.findIndex((p) => p.id === menuStore.currentPanel));
 
-	// Measured container width — reacts to window resize via bind:clientWidth
 	let containerWidth = $state(0);
 
 	// Drag state. A pointer is "pressed" from pointerdown; it only becomes a drag once it has
@@ -39,8 +38,7 @@
 	let liveOffset = $state(0); // extra px offset during active drag
 	// A drag ends with a click on whatever is under the pointer; swallow that one.
 	let suppressClick = false;
-	// Wheel accumulator
-	let wheelAccumulator = $state(0);
+	let wheelAccumulator = 0;
 	const WHEEL_SENSITIVITY = 0.3;
 	const WHEEL_THRESHOLD = 1.0;
 
@@ -60,8 +58,6 @@
 		pressedPointerId = e.pointerId;
 		startX = e.clientX;
 		dragStartIndex = currentIndex;
-		liveOffset = 0;
-		isDragging = false;
 	}
 
 	function handlePointerMove(e: PointerEvent) {
@@ -159,8 +155,7 @@
 		{/each}
 	</div>
 
-	<!-- Invisible ghost row: measures each label's intrinsic width (incl. px-2 padding) to
-	     size the buttons above. Kept out of flow and hidden from AT/pointer. -->
+	<!-- Ghost row: measures labelWidths. -->
 	<div aria-hidden="true" class="pointer-events-none invisible absolute flex">
 		{#each panels as panel, i (panel.id)}
 			<span

@@ -41,8 +41,7 @@ describe('parseNetworkHost', () => {
 		expect(parseNetworkHost('[::1]:81')).toEqual({
 			ok: true,
 			host: '[::1]:81',
-			hostname: '[::1]',
-			port: 81
+			hostname: '[::1]'
 		});
 	});
 

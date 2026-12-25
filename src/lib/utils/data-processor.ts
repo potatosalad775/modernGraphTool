@@ -39,10 +39,8 @@ export const DataProcessor = {
 	 * Smooth a sample set, then anchor-normalize it so the spread between runs
 	 * survives the user's normalization choice (see anchorAndNormalizeSamples).
 	 *
-	 * One path for every sample set, whatever it's drawn as, and one pooled anchor for all runs:
-	 * normalizing each run on its own would pin them to the same value at the anchor frequency and
-	 * collapse the run-to-run spread there. The pooled anchor is also the offset `normalizeChannels`
-	 * computes for the averaged main channels, so runs and average share a reference.
+	 * One path for every sample set: normalizing each run on its own would erase the run-to-run
+	 * spread at the anchor. The pooled anchor is the offset `normalizeChannels` gives the average.
 	 */
 	processSamples(rawSamples: SampleData[], params: ProcessingParams): SampleData[] {
 		const smoothed: SampleData[] = rawSamples.map((sample) => {

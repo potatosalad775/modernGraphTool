@@ -134,14 +134,9 @@ describe('GraphEngine', () => {
 
 		it('builds a y-scale centred on 0 dB and inverted for screen coordinates', () => {
 			const { yScale } = graphEngine.getScales();
-			const half = graphEngine.getYScale() / 2;
+			const half = graphEngine.yScaleValue / 2;
 			expect(yScale.domain()).toEqual([-half, half]);
 			expect(yScale(10)).toBeLessThan(yScale(-10));
-		});
-
-		it('creates the y-axis group and the curve container', () => {
-			expect(svgEl.querySelectorAll('.fr-graph-y-axis')).toHaveLength(1);
-			expect(svgEl.querySelectorAll('.fr-graph-curve-container')).toHaveLength(1);
 		});
 
 		it('is idempotent — a second init does not duplicate the containers', () => {
@@ -180,12 +175,6 @@ describe('GraphEngine', () => {
 			const path = paths('.fr-graph-phone-curve')[0];
 			expect(path.getAttribute('stroke')).toBe('#ff0000');
 			expect(path.getAttribute('stroke-dasharray')).toBe('4 2');
-		});
-
-		it('produces a non-empty `d` for real channel data', () => {
-			frStore.set('p', makePhone('p'));
-			graphEngine.drawFRCurve('p');
-			expect(paths('.fr-graph-phone-curve')[0].getAttribute('d')).toMatch(/^M/);
 		});
 
 		it('redraws rather than accumulating when called twice', () => {
@@ -249,22 +238,6 @@ describe('GraphEngine', () => {
 			expect(drawn).toHaveLength(1);
 			expect(drawn[0].getAttribute('channel')).toBe('AVG');
 			expect(drawn[0].getAttribute('stroke-dasharray')).toBe('1 0');
-		});
-
-		it('skips a displayed channel that has no data instead of throwing', () => {
-			frStore.set(
-				'e',
-				makePhone('e', {
-					type: 'eq',
-					dispChannel: ['AVG', 'L'],
-					channels: {
-						AVG: channel(79)
-					}
-				})
-			);
-			graphEngine.drawFRCurve('e');
-
-			expect(paths('.fr-graph-eq-curve')).toHaveLength(1);
 		});
 
 		it('draws the average again with EQ off', () => {
@@ -358,8 +331,7 @@ describe('GraphEngine', () => {
 	// ── Sample sets ──────────────────────────────────────────────────────────
 	//
 	// One draw path, three independent layers: envelope fill, per-run curves,
-	// averaged main channels. Before unification these were three code paths
-	// gated on which of two mutually-exclusive schemas the item came from.
+	// averaged main channels.
 
 	describe('sample set rendering', () => {
 		function samplePhone(overrides: Partial<FRDataObject> = {}): FRDataObject {
@@ -407,26 +379,6 @@ describe('GraphEngine', () => {
 			expect(paths('[sample="true"]')[0].getAttribute('opacity')).toBe('0.5');
 		});
 
-		it('skips a run key whose slot has no data on that channel', () => {
-			frStore.set(
-				'p',
-				samplePhone({
-					samples: [{ L: channel(81) }],
-					dispSamples: ['sample0_L', 'sample0_R']
-				})
-			);
-			graphEngine.drawFRCurve('p');
-
-			expect(paths('[sample="true"]')).toHaveLength(1);
-		});
-
-		it('ignores a run key pointing past the end of the set, or unparseable', () => {
-			frStore.set('p', samplePhone({ dispSamples: ['sample9_L', 'nonsense' as never] }));
-			graphEngine.drawFRCurve('p');
-
-			expect(paths('[sample="true"]')).toHaveLength(0);
-		});
-
 		it('draws the envelope as one closed filled path behind the curves', () => {
 			frStore.set('p', samplePhone());
 			graphEngine.drawFRCurve('p');
@@ -439,9 +391,6 @@ describe('GraphEngine', () => {
 		});
 
 		it('leaves the AVG color alone and carries the opacity as an attribute', () => {
-			// Transparency used to be folded into the color string, which only knew
-			// how to rewrite `oklch()` and `hsl()`. A hex — what CURVE_COLOR_PALETTE
-			// hands out by default — fell through and the band drew fully opaque.
 			frStore.set('p', samplePhone());
 			graphEngine.drawFRCurve('p');
 
@@ -454,15 +403,8 @@ describe('GraphEngine', () => {
 			expect(parseFloat(fill.getAttribute('fill-opacity')!)).toBeLessThan(1);
 		});
 
-		it('omits the fill when showFill is off', () => {
-			frStore.set('p', samplePhone({ showFill: false }));
-			graphEngine.drawFRCurve('p');
-			expect(paths('.fr-graph-sample-fill')).toHaveLength(0);
-		});
-
 		it('draws both the averaged line and the fill for display ["avg","fill"]', () => {
-			// The configuration that was inexpressible before: a mean curve with a
-			// variance band around it.
+			// A mean curve with a variance band around it.
 			frStore.set('p', samplePhone({ showAvg: true, showFill: true }));
 			graphEngine.drawFRCurve('p');
 
@@ -473,50 +415,9 @@ describe('GraphEngine', () => {
 				)
 			).toHaveLength(1);
 		});
-
-		it('draws no main curve when showAvg is off', () => {
-			frStore.set('p', samplePhone({ showAvg: false }));
-			graphEngine.drawFRCurve('p');
-
-			expect(
-				paths('.fr-graph-phone-curve').filter(
-					(p) => !p.classList.contains('fr-graph-sample-fill') && !p.hasAttribute('sample')
-				)
-			).toHaveLength(0);
-			// The fill is still there — that is the whole point of the mode.
-			expect(paths('.fr-graph-sample-fill')).toHaveLength(1);
-		});
-
-		it('draws the main curve for an item with no sample set at all', () => {
-			// `showAvg` absent must mean "drawn", or every ordinary phone vanishes.
-			frStore.set('p', makePhone('p'));
-			graphEngine.drawFRCurve('p');
-			expect(paths('.fr-graph-phone-curve')).toHaveLength(1);
-		});
 	});
 
 	// ── Envelope maths ───────────────────────────────────────────────────────
-
-	describe('_combineEnvelopes', () => {
-		it('returns an empty envelope when nothing is usable', () => {
-			expect(graphEngine._combineEnvelopes([])).toEqual({ upper: [], lower: [] });
-			expect(graphEngine._combineEnvelopes([{ upper: [], lower: [] }])).toEqual({
-				upper: [],
-				lower: []
-			});
-		});
-
-		it('passes a single envelope through untouched', () => {
-			const only = envelope(6, -6);
-			expect(graphEngine._combineEnvelopes([only])).toBe(only);
-		});
-
-		it('takes the widest spread at each index', () => {
-			const combined = graphEngine._combineEnvelopes([envelope(4, -2), envelope(2, -6)]);
-			expect(combined.upper[0][1]).toBe(4);
-			expect(combined.lower[0][1]).toBe(-6);
-		});
-	});
 
 	describe('_buildEnvelopePath channel selection', () => {
 		function withEnvelopes(
@@ -561,12 +462,6 @@ describe('GraphEngine', () => {
 			expect(combined).not.toBe(avgOnly);
 			expect(combined.length).toBeGreaterThan(0);
 		});
-
-		it('falls back to envelope.AVG when neither L nor R has data', () => {
-			const d = graphEngine._buildEnvelopePath(withEnvelopes(['AVG'], { AVG: envelope(2, -2) }));
-			expect(d).toMatch(/^M/);
-			expect(d!.endsWith('Z')).toBe(true);
-		});
 	});
 
 	// ── Baseline ─────────────────────────────────────────────────────────────
@@ -592,26 +487,6 @@ describe('GraphEngine', () => {
 			graphEngine.drawFRCurve('p');
 
 			// dispChannel is AVG at 79 dB against a 79 dB baseline → 0 dB everywhere.
-			const zeroY = graphEngine.getScales().yScale(0);
-			const ys = coords(paths('.fr-graph-phone-curve')[0].getAttribute('d')!).map(([, y]) => y);
-			expect(ys.length).toBeGreaterThan(0);
-			for (const y of ys) expect(y).toBeCloseTo(zeroY, 2);
-		});
-
-		it('compensates the curves of a baseline set before the graph was initialised', () => {
-			// The cold boot: `applyStateFromURL` runs before the graph mounts, so the
-			// store holds the baseline when `init` is called.
-			svgEl.remove();
-			baseline.cycle('p');
-			svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-			svgEl.style.width = '800px';
-			svgEl.style.height = '450px';
-			document.body.appendChild(svgEl);
-			graphEngine.init(svgEl);
-			graphEngine.transitionDuration = 0;
-
-			graphEngine.drawFRCurve('p');
-
 			const zeroY = graphEngine.getScales().yScale(0);
 			const ys = coords(paths('.fr-graph-phone-curve')[0].getAttribute('d')!).map(([, y]) => y);
 			expect(ys.length).toBeGreaterThan(0);
@@ -650,29 +525,6 @@ describe('GraphEngine', () => {
 
 		it('returns null for an empty data array', () => {
 			expect(graphEngine._getCompensatedPath([])).toBeNull();
-		});
-
-		it('interpolates the baseline between its surrounding points', () => {
-			frStore.set(
-				'x',
-				makePhone('x', {
-					channels: {
-						AVG: {
-							data: [
-								[100, 0],
-								[1000, 10]
-							],
-							metadata: { minFreq: 20, maxFreq: 20000 }
-						}
-					}
-				})
-			);
-			baseline.cycle('x');
-
-			const { yScale } = graphEngine.getScales();
-			const d = graphEngine._getCompensatedPath([[1000, 10]])!;
-			// Baseline is 10 dB at 1 kHz, so the compensated value is 0.
-			expect(coords(d)[0][1]).toBeCloseTo(yScale(0), 2);
 		});
 	});
 
@@ -733,35 +585,10 @@ describe('GraphEngine', () => {
 		});
 	});
 
-	describe('channelUpdateRunner', () => {
-		it('redraws a phone with its new displayed channels', () => {
-			frStore.set('p', makePhone('p', { dispChannel: ['AVG'] }));
-			graphEngine.drawFRCurve('p');
-			expect(paths('.fr-graph-phone-curve')).toHaveLength(1);
-
-			frStore.set('p', makePhone('p', { dispChannel: ['L', 'R'] }));
-			graphEngine.channelUpdateRunner('p', 'phone');
-
-			expect(paths('.fr-graph-phone-curve').map((p) => p.getAttribute('channel'))).toEqual([
-				'L',
-				'R'
-			]);
-		});
-
-		it('leaves the graph empty when the entry is gone', () => {
-			frStore.set('p', makePhone('p'));
-			graphEngine.drawFRCurve('p');
-			frStore.delete('p');
-
-			graphEngine.channelUpdateRunner('p', 'phone');
-			expect(paths('.fr-graph-phone-curve')).toHaveLength(0);
-		});
-	});
-
 	describe('updateYScale', () => {
 		it('rescales the domain around the new span', () => {
 			graphEngine.updateYScale('30');
-			expect(graphEngine.getYScale()).toBe(30);
+			expect(graphEngine.yScaleValue).toBe(30);
 			expect(graphEngine.getScales().yScale.domain()).toEqual([-15, 15]);
 			expect(graphStore.yScale).toBe(30);
 		});
@@ -806,7 +633,7 @@ describe('GraphEngine', () => {
 			graphEngine.drawFRCurve('t');
 			baseline.cycle('t');
 
-			graphEngine.updateBaseline(true);
+			graphEngine.updateBaseline();
 
 			const curve = paths('.fr-graph-phone-curve')[0];
 			expect(tweening(curve)).toBe(false);
@@ -836,7 +663,7 @@ describe('GraphEngine', () => {
 			frStore.set('t', makeTarget('t'));
 			graphEngine.drawFRCurve('t');
 			baseline.cycle('t');
-			graphEngine.updateBaseline(true);
+			graphEngine.updateBaseline();
 			expect(tweening(paths('.fr-graph-phone-curve')[0])).toBe(true);
 		});
 

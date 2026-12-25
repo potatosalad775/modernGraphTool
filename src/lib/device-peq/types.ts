@@ -20,7 +20,6 @@ import type {
 
 export type { PullResult, PushRequest, PushResult, DeviceIdentity, Slot };
 
-/** Connection type for device communication */
 export type ConnectionType = 'hid' | 'serial' | 'ble' | 'network' | 'link';
 
 /** What a device can do: the bridge's capability flags, minus what only the bridge reads. */
@@ -39,11 +38,8 @@ export type PeqCapabilities = Pick<
 	| 'disconnectOnSave'
 	| 'experimental'
 > &
-	// The device's own settings. Absent where there are none to drive: a network device, one in uniPEQ.
-	// Its other EQs, and whether it says how many bands it has. Absent the same way.
-	// Also whether a push takes the right channel apart from the left (`perChannel`).
-	// And whether it keeps its presets as a list of its own (`listsSlots`) that can be added to,
-	// renamed and deleted from (`editsSlots`).
+	// What only some devices have. A network device has none of it, and one in uniPEQ no `eqs` or
+	// `readsBandCount` (`acceptCapabilities`).
 	Partial<
 		Pick<
 			DeviceCapabilities,

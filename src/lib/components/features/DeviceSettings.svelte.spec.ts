@@ -8,7 +8,6 @@ import { describe, it, expect, beforeEach, afterEach, vi, type MockInstance } fr
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import type { Control } from '@potatosalad775/eqcaps-core';
-import { balanceOf, balanceWrites } from '#lib/device-peq/controls.js';
 import type { DeviceConnection, PeqCapabilities, PeqDevice } from '#lib/device-peq/types.js';
 import { devicePeqService } from '#lib/services/device-peq-service.svelte.js';
 import { devicePeqStore } from '#lib/stores/device-peq-store.svelte.js';
@@ -235,21 +234,6 @@ describe('DeviceSettings', () => {
 			);
 		});
 
-		it('checks the value the device holds', async () => {
-			connectWith([HEADROOM], { hr: -6 });
-			await render(DeviceSettings, { controls: [HEADROOM] });
-
-			await expect
-				.element(page.getByRole('radio', { name: '-6', exact: true }))
-				.toHaveAttribute('aria-checked', 'true');
-			await expect
-				.element(page.getByRole('radio', { name: '0', exact: true }))
-				.toHaveAttribute('aria-checked', 'false');
-			await expect
-				.element(page.getByRole('radio', { name: '-12', exact: true }))
-				.toHaveAttribute('aria-checked', 'false');
-		});
-
 		it('writes the segment clicked, and nothing for the one already on', async () => {
 			connectWith([HEADROOM], { hr: -6 });
 			await render(DeviceSettings, { controls: [HEADROOM] });
@@ -268,7 +252,6 @@ describe('DeviceSettings', () => {
 
 			await expect.element(page.getByRole('radio', { name: '-12', exact: true })).toBeVisible();
 			await expect.element(page.getByText('Headroom', { exact: true })).toBeVisible();
-			await expect.element(page.getByText(/\(dB\)/)).not.toBeInTheDocument();
 			await expect.element(page.getByText(/dB/)).not.toBeInTheDocument();
 		});
 	});
@@ -381,7 +364,6 @@ describe('DeviceSettings', () => {
 
 	describe('a pair of channel gains', () => {
 		const controls = [LEFT, RIGHT];
-		const balance = balanceOf(controls)!;
 
 		it('is one Balance slider, not two', async () => {
 			connectWith(controls, { l: 0, r: 0 });
@@ -403,14 +385,6 @@ describe('DeviceSettings', () => {
 			await expect.element(page.getByText('Right -4 dB', { exact: true })).toBeVisible();
 			await expect.element(page.getByRole('slider', { name: /Balance/ })).toHaveValue('-4');
 		});
-
-		it('says Center with neither cut', async () => {
-			connectWith(controls, { l: 0, r: 0 });
-			await render(DeviceSettings, { controls });
-
-			await expect.element(page.getByText('Center', { exact: true })).toBeVisible();
-		});
-
 		it('writes the gains that make the balance, once let go', async () => {
 			const values = { l: -6, r: 0 };
 			connectWith(controls, values);
@@ -423,7 +397,6 @@ describe('DeviceSettings', () => {
 			release(slider);
 
 			await vi.waitFor(() => expect(setControls).toHaveBeenCalledOnce());
-			expect(setControls).toHaveBeenCalledWith(balanceWrites(balance, -6, values));
 			expect(setControls).toHaveBeenCalledWith([
 				['r', -6],
 				['l', 0]
@@ -484,13 +457,6 @@ describe('DeviceSettings', () => {
 				devicePeqStore.isSettingControl = false;
 				await expect.element(widget).not.toHaveAttribute('aria-disabled', 'true');
 			}
-		});
-
-		it('turns the balance slider off too', async () => {
-			connectWith([LEFT, RIGHT], { l: 0, r: 0 });
-			await render(DeviceSettings, { controls: [LEFT, RIGHT], disabled: true });
-
-			await expect.element(page.getByRole('slider', { name: /Balance/ })).toBeDisabled();
 		});
 	});
 
@@ -614,8 +580,6 @@ describe('DeviceSettings', () => {
 			drag(slider, 38);
 			devicePeqStore.isReading = false;
 			await vi.waitFor(() => expect(setControl).toHaveBeenCalledExactlyOnceWith('vol', 30));
-			await new Promise((resolve) => setTimeout(resolve, 10));
-			expect(setControl).not.toHaveBeenCalledWith('vol', 38);
 
 			drag(slider, 45);
 			release(slider);

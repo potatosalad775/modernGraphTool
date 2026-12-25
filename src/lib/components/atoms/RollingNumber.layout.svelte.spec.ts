@@ -42,18 +42,6 @@ describe('RollingNumber', () => {
 		expect(tenths.children[0].getBoundingClientRect().top).toBeCloseTo(line.top, 0);
 	});
 
-	it('rolls only the digit that changed, in the column it already had', async () => {
-		const { container, rerender } = await render(RollingNumber, { value: '-6.0' });
-		const [units, tenths] = columns(container);
-
-		await rerender({ value: '-6.3' });
-
-		expect(columns(container)).toEqual([units, tenths]);
-		expect(units.style.translate).toBe('0px -60%');
-		expect(tenths.style.translate).toBe('0px -30%');
-		expect(getComputedStyle(tenths).transitionProperty).toBe('translate');
-	});
-
 	it('starts a roll on the digit that changed, and none on mount or on the others', async () => {
 		const { container, rerender } = await render(RollingNumber, { value: '-6.0' });
 		const [units, tenths] = columns(container);

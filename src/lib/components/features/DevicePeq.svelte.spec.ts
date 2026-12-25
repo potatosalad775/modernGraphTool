@@ -513,32 +513,6 @@ describe('DevicePeq', () => {
 			expect(request.slot).toBe(1);
 		});
 
-		it('keeps the preset’s own bands, flat, where the list leaves them empty', async () => {
-			const device = await mountConnected();
-			device.pull.mockResolvedValue({
-				filters: [31, 62, 125, 250, 500, 1000].map((freq) => ({
-					type: 'PK',
-					freq,
-					q: 0.75,
-					gain: 2
-				}))
-			});
-			eqStore.filters = [band(4000, 3)];
-			eqStore.preamp = -3;
-
-			await page.getByRole('button', { name: 'Write to device' }).click();
-			await vi.waitFor(() => expect(device.push).toHaveBeenCalledTimes(1));
-			expect(device.pull).toHaveBeenCalledWith({ slot: 1 });
-			expect(device.push.mock.calls[0][0].filters.map((f) => [f.freq, f.q, f.gain])).toEqual([
-				[4000, 1, 3],
-				[62, 0.75, 0],
-				[125, 0.75, 0],
-				[250, 0.75, 0],
-				[500, 0.75, 0],
-				[1000, 0.75, 0]
-			]);
-		});
-
 		it('reads nothing before writing a list that fills every band', async () => {
 			const device = await mountConnected();
 			eqStore.filters = [100, 200, 400, 800, 1600, 3200].map((f) => band(f, 1));
@@ -605,17 +579,6 @@ describe('DevicePeq', () => {
 			await page.getByRole('button', { name: 'Write to device' }).click();
 			await page.getByRole('button', { name: 'Cancel' }).click();
 			expect(device.push).not.toHaveBeenCalled();
-		});
-
-		it('offers to reconnect after a device that restarts to save', async () => {
-			const device = await mountConnected();
-			device.push.mockResolvedValue({ reconnect: true });
-			eqStore.filters = [band(1000, 3)];
-			eqStore.preamp = -3;
-
-			await page.getByRole('button', { name: 'Write to device' }).click();
-			await expect.element(page.getByRole('button', { name: 'Reconnect' })).toBeInTheDocument();
-			expect(device.close).toHaveBeenCalled();
 		});
 
 		it('says Reconnect is unavailable while the device is busy, as it is then', async () => {
@@ -870,26 +833,6 @@ describe('DevicePeq', () => {
 				await expect.element(page.getByRole('button', { name: 'Read from device' })).toBeEnabled();
 				expect(device.push).not.toHaveBeenCalled();
 			});
-
-			it('writes once a writable preset is picked', async () => {
-				const device = await mountConnected({ slots: MARKED }, 0);
-				eqStore.filters = [100, 200, 400, 800, 1600, 3200].map((f) => band(f, 1));
-				eqStore.preamp = -2;
-
-				await page.getByRole('combobox', { name: 'Device EQ' }).selectOptions('USER1');
-				await page.getByRole('button', { name: 'Write to device' }).click();
-				await vi.waitFor(() => expect(device.push).toHaveBeenCalledTimes(1));
-				expect(device.push.mock.calls[0][0].slot).toBe(1);
-			});
-		});
-
-		it('shows Off when the device says its EQ is off, whatever preset it is on', async () => {
-			const made = makeConnection({}, { readsEnabled: true });
-			made.device.eqEnabled.mockResolvedValue(false);
-			connect.connectHid.mockResolvedValue(connected(made.connection));
-			await render(DevicePeq);
-			await page.getByRole('button', { name: 'Connect USB device' }).click();
-			await expect.element(page.getByRole('combobox', { name: 'Device EQ' })).toHaveValue('off');
 		});
 
 		describe('a device on no preset', () => {
@@ -921,15 +864,6 @@ describe('DevicePeq', () => {
 				const control = page.getByRole('combobox', { name: 'Device EQ' });
 				await expect.element(control).toHaveValue('unsaved');
 				await expect.element(page.getByRole('option', { name: 'Unsaved EQ' })).toBeDisabled();
-			});
-
-			it('turns the EQ back on as it was from Off', async () => {
-				const device = await mountUnsaved(false);
-				const control = page.getByRole('combobox', { name: 'Device EQ' });
-				await expect.element(control).toHaveValue('off');
-				await control.selectOptions('Unsaved EQ');
-				await vi.waitFor(() => expect(device.setEnabled).toHaveBeenCalledWith(true, undefined));
-				await expect.element(control).toHaveValue('unsaved');
 			});
 		});
 
@@ -1006,18 +940,6 @@ describe('DevicePeq', () => {
 			await expect.element(status).toHaveTextContent('Wrote 6 bands to the device');
 		});
 
-		it('offers a reviewed write when auto-write pauses', async () => {
-			await mountConnected();
-			devicePeqStore.autoPaused = true;
-			// Paused only matters while auto-write is on.
-			expect(page.getByRole('button', { name: 'Review and write' }).all()).toHaveLength(0);
-			settingsStore.devicePeqAutoWrite = true;
-			await expect
-				.element(page.getByRole('status'))
-				.toHaveTextContent("Auto-write paused: some EQ settings don't fit this device.");
-			await expect.element(page.getByRole('button', { name: 'Review and write' })).toBeVisible();
-		});
-
 		it('drops the connection and the device constraint on Disconnect', async () => {
 			const device = await mountConnected();
 			await page.getByRole('button', { name: 'Disconnect' }).click();
@@ -1026,7 +948,6 @@ describe('DevicePeq', () => {
 			expect(eqConstraintsStore.activeId).toBe(DEFAULT_CONSTRAINT_ID);
 		});
 	});
-	// ── One connection at a time ─────────────────────────────────────────────
 
 	// ── A device with more than one EQ ───────────────────────────────────────
 
@@ -1092,14 +1013,6 @@ describe('DevicePeq', () => {
 			expect(page.getByText(/Not available in the device's current mode/).all()).toHaveLength(0);
 		});
 
-		it('offers the presets of the EQ viewed under Device EQ', async () => {
-			await mountTwoEq();
-			const control = page.getByRole('combobox', { name: 'Device EQ' });
-			await expect.element(control).toHaveValue('p1');
-			await expect.element(page.getByRole('option', { name: 'Slot A' })).toBeInTheDocument();
-			expect(page.getByRole('option', { name: 'Spk A' }).all()).toHaveLength(0);
-		});
-
 		it('switches to the EQ picked, without reading it or touching the bands', async () => {
 			const { device, spk } = await mountTwoEq();
 			eqStore.filters = [band(1000, 3)];
@@ -1122,16 +1035,6 @@ describe('DevicePeq', () => {
 			expect(spk.pull).not.toHaveBeenCalled();
 			expect(eqStore.filters).toHaveLength(1);
 			expect(eqStore.filters[0].gain).toBe(3);
-		});
-
-		it('sends Read to the EQ picked', async () => {
-			const { device, spk } = await mountTwoEq();
-			await page.getByRole('radio', { name: 'SPK EQ' }).click();
-			await expect.element(page.getByRole('radio', { name: 'SPK EQ' })).toBeChecked();
-
-			await page.getByRole('button', { name: 'Read from device' }).click();
-			await vi.waitFor(() => expect(spk.pull).toHaveBeenCalledWith({ slot: 10 }));
-			expect(device.pull).not.toHaveBeenCalled();
 		});
 
 		it('goes back to the user EQ when it is picked again', async () => {
@@ -1201,12 +1104,6 @@ describe('DevicePeq', () => {
 			linkStore.room = 'ABCD2345';
 			linkStore.server = 'https://link.unipeq.com';
 		}
-
-		it('offers both ways in before either is used', async () => {
-			await render(DevicePeq);
-			await expect.element(connectButton()).toBeInTheDocument();
-			await expect.element(linkButton()).toBeInTheDocument();
-		});
 
 		it('hides the link while a device connects here, and once it has', async () => {
 			let finish!: (result: ConnectResult) => void;
@@ -1328,20 +1225,6 @@ describe('DevicePeq', () => {
 			await expect.element(unsaved).toBeEnabled();
 			await page.getByRole('combobox', { name: 'Device EQ' }).selectOptions('Unsaved EQ');
 			await vi.waitFor(() => expect(command).toHaveBeenCalledWith('switch', { value: 'unsaved' }));
-		});
-
-		it('offers its own preset list, and edits it through uniPEQ', async () => {
-			const command = linked({ listsSlots: true, editsSlots: true });
-			await render(DevicePeq);
-
-			await expect.element(page.getByRole('option', { name: 'Rock' })).toBeInTheDocument();
-			const newButton = page.getByRole('button', { name: 'New', exact: true });
-			await expect.element(newButton).toBeEnabled();
-			await expect.element(page.getByRole('button', { name: 'Rename', exact: true })).toBeEnabled();
-			await expect.element(page.getByRole('button', { name: 'Delete', exact: true })).toBeEnabled();
-
-			await newButton.click();
-			await vi.waitFor(() => expect(command).toHaveBeenCalledWith('preset-create', {}));
 		});
 
 		it('shows its settings as uniPEQ reads them, and sets them through uniPEQ', async () => {

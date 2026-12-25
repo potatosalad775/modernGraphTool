@@ -55,12 +55,6 @@
 		delete anchor['aria-haspopup'];
 		return anchor;
 	}
-
-	/** Focus the field with its text selected, so Ctrl+C is the only step left. */
-	function focusAndSelect(node: HTMLInputElement) {
-		node.focus();
-		node.select();
-	}
 </script>
 
 <PopoverPanel
@@ -93,7 +87,6 @@
 			readonly
 			class="flex-col"
 			onfocus={(e: FocusEvent) => (e.currentTarget as HTMLInputElement).select()}
-			{@attach focusAndSelect}
 		/>
 	</div>
 </PopoverPanel>

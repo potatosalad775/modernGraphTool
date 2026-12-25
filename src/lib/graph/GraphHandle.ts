@@ -59,7 +59,7 @@ class GraphHandle {
 
 	_setupDragBehavior() {
 		const drag = d3
-			.drag()
+			.drag<SVGCircleElement, unknown>()
 			.on('start', () => {
 				this.handle.attr('opacity', '1');
 			})
@@ -82,11 +82,7 @@ class GraphHandle {
 				this._flushRedraw();
 			});
 
-		this.handle.call(
-			drag as unknown as (
-				selection: d3.Selection<SVGCircleElement, unknown, null, undefined>
-			) => void
-		);
+		this.handle.call(drag);
 	}
 
 	_updateGraphPosition() {
@@ -99,7 +95,7 @@ class GraphHandle {
 			.range([this.graphEngine.graphGeometry.yBottom, this.graphEngine.graphGeometry.yTop]);
 
 		this.graphEngine.baseYScale = this.graphEngine.yScale.copy();
-		this.graphEngine.updateYAxis(null, false);
+		this.graphEngine.updateYAxis(false);
 		this.graphEngine.repositionCurves();
 	}
 
@@ -121,10 +117,7 @@ class GraphHandle {
 	}
 
 	resetHandle() {
-		// No `.transition().duration(0)`: even a zero-length transition defers its
-		// write to the next tick. `interrupt()` keeps the old guarantee that nothing
-		// already in flight overwrites this position afterwards.
-		this.handle.interrupt().attr('cy', this.centerY);
+		this.handle.attr('cy', this.centerY);
 		this.yShift = 0;
 		// A drag frame still pending would redraw the same state a second time.
 		if (this._frame !== null) {

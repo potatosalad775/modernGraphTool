@@ -23,7 +23,6 @@ export type ParsedNetworkHost =
 			host: string;
 			/** The name or address alone, IPv6 still bracketed. */
 			hostname: string;
-			port: number | null;
 	  }
 	| { ok: false; problem: NetworkHostProblem };
 
@@ -106,8 +105,7 @@ export function parseNetworkHost(input: string): ParsedNetworkHost {
 	return {
 		ok: true,
 		host: port === null ? hostPart : `${hostPart}:${port}`,
-		hostname: hostPart,
-		port
+		hostname: hostPart
 	};
 }
 

@@ -492,7 +492,6 @@ export function acceptCapabilities(value: unknown, minor: number): PeqCapabiliti
 	return {
 		canRead: flag('canRead'),
 		canWrite: flag('canWrite'),
-		readsPreamp: flag('readsPreamp'),
 		readsSlot: flag('readsSlot'),
 		writesPreamp: flag('writesPreamp'),
 		writesSlot: flag('writesSlot'),

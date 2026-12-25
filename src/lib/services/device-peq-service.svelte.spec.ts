@@ -31,7 +31,6 @@ vi.mock('#lib/device-peq/connect.js', () => connectModule);
 const CAPS: PeqCapabilities = {
 	canRead: true,
 	canWrite: true,
-	readsPreamp: false,
 	readsSlot: false,
 	writesPreamp: true,
 	writesSlot: true,

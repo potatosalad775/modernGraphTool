@@ -26,7 +26,6 @@ export type PeqCapabilities = Pick<
 	DeviceCapabilities,
 	| 'canRead'
 	| 'canWrite'
-	| 'readsPreamp'
 	| 'readsSlot'
 	| 'writesPreamp'
 	| 'writesSlot'

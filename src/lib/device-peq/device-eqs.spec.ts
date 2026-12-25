@@ -7,7 +7,6 @@ import type { DeviceConnection, PeqCapabilities, PeqDevice } from './types.js';
 const CAPS: PeqCapabilities = {
 	canRead: true,
 	canWrite: true,
-	readsPreamp: false,
 	readsSlot: true,
 	writesPreamp: true,
 	writesSlot: true,

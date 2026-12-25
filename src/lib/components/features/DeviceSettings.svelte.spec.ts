@@ -17,7 +17,6 @@ import DeviceSettings from './DeviceSettings.svelte';
 const CAPS: PeqCapabilities = {
 	canRead: true,
 	canWrite: true,
-	readsPreamp: false,
 	readsSlot: false,
 	writesPreamp: true,
 	writesSlot: true,

@@ -139,7 +139,6 @@ function networkProfile(
 const BASE_CAPS: PeqCapabilities = {
 	canRead: true,
 	canWrite: true,
-	readsPreamp: false,
 	readsSlot: false,
 	writesPreamp: false,
 	writesSlot: false,
@@ -289,7 +288,7 @@ function luxsinDevice(ip: string): PeqDevice {
 		return { select, profile: Array.isArray(profiles) ? profiles[select] : undefined };
 	}
 	return {
-		capabilities: { ...BASE_CAPS, readsPreamp: true, writesPreamp: true },
+		capabilities: { ...BASE_CAPS, writesPreamp: true },
 		async pull() {
 			const { select, profile } = await state();
 			const raw = JSON.parse(profile?.filters || '[]') as {

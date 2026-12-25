@@ -6,7 +6,6 @@ import { hardwareProfile } from './eq-profiles.js';
 export const HARDWARE_CAPS: PeqCapabilities = {
 	canRead: true,
 	canWrite: true,
-	readsPreamp: false,
 	readsSlot: false,
 	writesPreamp: true,
 	writesSlot: false,

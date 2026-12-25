@@ -19,7 +19,6 @@ const PLACES: Slot[] = [0, 1, 2, 3, 4].map((id) => ({ id, name: `EQ ${id + 1}` }
 const CAPS: PeqCapabilities = {
 	canRead: true,
 	canWrite: true,
-	readsPreamp: false,
 	readsSlot: true,
 	writesPreamp: true,
 	writesSlot: true,

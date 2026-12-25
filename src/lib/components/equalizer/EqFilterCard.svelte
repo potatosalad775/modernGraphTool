@@ -575,6 +575,8 @@
 								aria-describedby={violation.freq ? noteIds.freq : undefined}
 								onchange={(e) => commitNumberInput(e, 'freq')}
 								onkeydown={(e) => handleInputKeydown(e, 'freq')}
+								onfocus={() => handleInputFocus('freq')}
+								onblur={handleInputBlur}
 								class="w-16 text-right"
 							/>
 							<span class="text-2xs text-muted select-none">Hz</span>
@@ -621,6 +623,8 @@
 								aria-describedby={violation.gain ? noteIds.gain : undefined}
 								onchange={(e) => commitNumberInput(e, 'gain')}
 								onkeydown={(e) => handleInputKeydown(e, 'gain')}
+								onfocus={() => handleInputFocus('gain')}
+								onblur={handleInputBlur}
 								class="w-14 text-right"
 							/>
 							<span class="text-2xs text-muted select-none">dB</span>
@@ -663,6 +667,8 @@
 								aria-describedby={violation.q ? noteIds.q : undefined}
 								onchange={(e) => commitNumberInput(e, 'q')}
 								onkeydown={(e) => handleInputKeydown(e, 'q')}
+								onfocus={() => handleInputFocus('q')}
+								onblur={handleInputBlur}
 								class="w-14 text-right"
 							/>
 						</label>

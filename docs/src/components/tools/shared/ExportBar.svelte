@@ -1,15 +1,13 @@
 <script lang="ts">
-	import { configEditor } from './config-store.svelte';
-	import { formStateToConfigString } from '../../../utils/configConverter';
-	import Icon from '../shared/Icon.svelte';
-	import { copyText, downloadText } from '../shared/export';
+	import Icon from './Icon.svelte';
+	import { copyText, downloadText } from './export';
+
+	let { output, filename, type }: { output: string; filename: string; type: string } = $props();
 
 	let showPreview = $state(false);
 	let copied = $state(false);
 
-	let output = $derived(formStateToConfigString(configEditor.config));
-
-	const handleDownload = () => downloadText(output, 'application/javascript', 'config.js');
+	const handleDownload = () => downloadText(output, type, filename);
 
 	async function handleCopy() {
 		if (!(await copyText(output))) return;
@@ -22,7 +20,7 @@
 	<div class="ceExportBar">
 		<button type="button" class="ceBtn ceBtnPrimary" onclick={handleDownload}>
 			<Icon name="download" />
-			Download config.js
+			Download {filename}
 		</button>
 		<button type="button" class="ceBtn" onclick={handleCopy}>
 			<Icon name={copied ? 'check' : 'copy'} />
@@ -38,7 +36,7 @@
 		<div class="ceExportPreview" {@attach (node) => node.scrollIntoView({ block: 'nearest' })}>
 			<textarea
 				class="ceExportTextarea"
-				aria-label="Generated config.js"
+				aria-label="Generated {filename}"
 				value={output}
 				readonly
 				spellcheck="false"></textarea>

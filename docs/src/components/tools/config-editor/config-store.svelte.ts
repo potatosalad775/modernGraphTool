@@ -1,6 +1,6 @@
 import { createDefaultConfig, type ConfigFormState } from '../../../utils/configDefaults';
 
-/** One editor per page, so ExportBar and the sections share a module-level singleton. */
+/** One editor per page, so ConfigEditor and the sections share a module-level singleton. */
 class ConfigEditorStore {
 	config = $state<ConfigFormState>(createDefaultConfig());
 

@@ -3,7 +3,9 @@
 	// than here: all three tools share one sheet, and the page also needs it for
 	// the `.tool-root` wrapper that sits outside this island.
 	import ImportPanel from './ImportPanel.svelte';
-	import ExportBar from './ExportBar.svelte';
+	import ExportBar from '../shared/ExportBar.svelte';
+	import { configEditor } from './config-store.svelte';
+	import { formStateToConfigString } from '../../../utils/configConverter';
 
 	import InitialSection from './sections/InitialSection.svelte';
 	import NormalizationSection from './sections/NormalizationSection.svelte';
@@ -89,5 +91,9 @@
 		</div>
 	</div>
 
-	<ExportBar />
+	<ExportBar
+		output={formStateToConfigString(configEditor.config)}
+		filename="config.js"
+		type="application/javascript"
+	/>
 </div>

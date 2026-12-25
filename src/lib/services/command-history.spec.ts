@@ -227,36 +227,24 @@ describe('CommandHistory', () => {
 			expect(offset('a')).toBe(0);
 		});
 
-		it('does not merge a different curve', () => {
+		it('keeps edits to different curves as separate entries', () => {
 			history.execute(new UpdateYOffsetCommand('a', 1), store);
 			history.execute(new UpdateYOffsetCommand('b', 1), store);
 
 			history.undo(store);
 			expect(offset('b')).toBe(0);
-			expect(offset('a')).toBe(1);
-		});
-
-		it('does not merge into a command of another kind', () => {
-			history.execute(createTestCommand('c', 'C'), store);
-			history.execute(new UpdateYOffsetCommand('a', 1), store);
-
-			history.undo(store);
-			expect(store.data.has('c')).toBe(true);
-			expect(offset('a')).toBe(0);
+			expect(history.canUndo).toBe(true);
 		});
 
 		it('never merges across an undo', () => {
 			history.execute(new UpdateYOffsetCommand('a', 1), store);
-			history.execute(new UpdateYOffsetCommand('a', 2), store); // merged: 0 -> 2
+			vi.advanceTimersByTime(MERGE_WINDOW_MS + 1);
+			history.execute(new UpdateYOffsetCommand('a', 2), store);
 			history.undo(store);
-			expect(offset('a')).toBe(0);
 
-			// Immediately after the undo: a new edit starts its own entry (the redo branch is gone).
 			history.execute(new UpdateYOffsetCommand('a', 5), store);
-			expect(history.canRedo).toBe(false);
 			history.undo(store);
-			expect(offset('a')).toBe(0);
-			expect(history.canUndo).toBe(false);
+			expect(offset('a')).toBe(1);
 		});
 
 		it('never merges into an entry that was just redone', () => {

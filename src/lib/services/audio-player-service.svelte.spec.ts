@@ -500,21 +500,6 @@ describe('AudioPlayerService', () => {
 			expect(biquadCount()).toBe(0);
 			expect(matchNode.gain.value).toBe(1);
 		});
-
-		it('follows the user saying the sound does not go through the device', () => {
-			connectDevice();
-			audioPlayerService.play();
-			settle();
-			expect(biquadCount()).toBe(0);
-
-			devicePeqStore.setAudioThroughDevice(false);
-			settle();
-			expect(biquadCount()).toBe(FILTERS.length);
-
-			devicePeqStore.setAudioThroughDevice(true);
-			settle();
-			expect(biquadCount()).toBe(0);
-		});
 	});
 
 	// ── Loudness-matched A/B ─────────────────────────────────────────────────

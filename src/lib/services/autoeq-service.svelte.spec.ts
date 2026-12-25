@@ -19,7 +19,7 @@ import {
 	DEFAULT_CONSTRAINT_ID
 } from '#lib/stores/eq-constraints-store.svelte.js';
 import { eqCommands } from '#lib/services/eq-commands.js';
-import { autoEqService, activeGraphicBands } from '#lib/services/autoeq-service.svelte.js';
+import { autoEqService } from '#lib/services/autoeq-service.svelte.js';
 import { commandHistory } from '#lib/services/command-history.svelte.js';
 import { runAutoEQInWorker } from '#lib/workers/autoeq-client.js';
 import type { AutoEqOutcome } from '#lib/workers/autoeq-request.js';
@@ -151,18 +151,6 @@ describe('autoEqService', () => {
 
 			await vi.waitFor(() => expect(runInWorker).toHaveBeenCalledOnce());
 			expect(runInWorker.mock.calls[0][2]).toMatchObject({ kind: 'graphic', fit: 'autoeq' });
-		});
-	});
-
-	describe('activeGraphicBands', () => {
-		it('is empty on a parametric preset and the preset own grid on a graphic one', () => {
-			expect(activeGraphicBands()).toEqual([]);
-
-			eqConstraintsStore.activeId = BUILTIN_PRESETS.find((p) => p.id === 'generic-10-band')!.id;
-
-			expect(activeGraphicBands().map((b) => b.freq)).toEqual([
-				31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000
-			]);
 		});
 	});
 

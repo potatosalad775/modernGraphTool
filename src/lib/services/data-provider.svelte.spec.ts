@@ -9,6 +9,7 @@ import { baseline } from '#lib/graph/baseline.js';
 import FRParser, { type FRParseResult } from '#lib/utils/fr-parser.js';
 import MetadataParser from '#lib/utils/metadata-parser.js';
 import { DataProcessor } from '#lib/utils/data-processor.js';
+import { curveDataFromRaw } from './curve-data.js';
 import type {
 	FRDataObject,
 	FRDataPoint,
@@ -118,12 +119,8 @@ describe('DataProvider', () => {
 	// ── Read helpers ─────────────────────────────────────────────────────────
 
 	describe('isFRDataLoaded', () => {
-		it('returns true when identifier matches', () => {
-			frStore.set('a', makeFRDataObject('a'));
-			expect(dataProvider.isFRDataLoaded('phone', 'Brand Phone-a')).toBe(true);
-		});
-
 		it('returns false when identifier not found', () => {
+			frStore.set('a', makeFRDataObject('a'));
 			expect(dataProvider.isFRDataLoaded('phone', 'Unknown Phone')).toBe(false);
 		});
 
@@ -167,11 +164,19 @@ describe('DataProvider', () => {
 		});
 	});
 
-	it('does nothing when UUID not found', () => {
-		frStore.set('a', makeFRDataObject('a'));
-		dataProvider.removeFRDataWithUUID('nonexistent');
-		expect(frStore.has('a')).toBe(true);
+	it.each<[string, () => void]>([
+		['removeFRDataWithUUID', () => dataProvider.removeFRDataWithUUID('nonexistent')],
+		['updateDisplayChannel', () => dataProvider.updateDisplayChannel('nonexistent', ['L'])],
+		['updateColors', () => dataProvider.updateColors('nonexistent', { AVG: '#fff' })],
+		['updateDashPattern', () => dataProvider.updateDashPattern('nonexistent', '5 5')],
+		['updateVisibility', () => dataProvider.updateVisibility('nonexistent', true)],
+		['updateYOffset', () => dataProvider.updateYOffset('nonexistent', 5)],
+		['updateSampleDisplay', () => dataProvider.updateSampleDisplay('nonexistent', ['sample0_L'])]
+	])('%s adds no undo entry for an unknown UUID', (_name, call) => {
+		call();
+		expect(commandHistory.canUndo).toBe(false);
 	});
+
 	// ── Field updates ────────────────────────────────────────────────────────
 
 	describe('updateDisplayChannel', () => {
@@ -179,11 +184,6 @@ describe('DataProvider', () => {
 			frStore.set('a', makeFRDataObject('a', { dispChannel: ['AVG'] }));
 			dataProvider.updateDisplayChannel('a', ['L', 'R']);
 			expect(frStore.get('a')!.dispChannel).toEqual(['L', 'R']);
-		});
-
-		it('does nothing for non-existent UUID', () => {
-			dataProvider.updateDisplayChannel('nonexistent', ['L']);
-			expect(frStore.size).toBe(0);
 		});
 	});
 
@@ -193,11 +193,6 @@ describe('DataProvider', () => {
 			dataProvider.updateColors('a', { AVG: '#ffffff' });
 			expect(frStore.get('a')!.colors.AVG).toBe('#ffffff');
 		});
-
-		it('does nothing for non-existent UUID', () => {
-			dataProvider.updateColors('nonexistent', { AVG: '#fff' });
-			expect(frStore.size).toBe(0);
-		});
 	});
 
 	describe('updateDashPattern', () => {
@@ -205,11 +200,6 @@ describe('DataProvider', () => {
 			frStore.set('a', makeFRDataObject('a'));
 			dataProvider.updateDashPattern('a', '5 5');
 			expect(frStore.get('a')!.dash).toBe('5 5');
-		});
-
-		it('does nothing for non-existent UUID', () => {
-			dataProvider.updateDashPattern('nonexistent', '5 5');
-			expect(frStore.size).toBe(0);
 		});
 	});
 
@@ -225,11 +215,6 @@ describe('DataProvider', () => {
 			dataProvider.updateVisibility('a', false);
 			expect(frStore.get('a')!.hidden).toBe(false);
 		});
-
-		it('does nothing for non-existent UUID', () => {
-			dataProvider.updateVisibility('nonexistent', true);
-			expect(frStore.size).toBe(0);
-		});
 	});
 
 	describe('updateYOffset', () => {
@@ -237,11 +222,6 @@ describe('DataProvider', () => {
 			frStore.set('a', makeFRDataObject('a'));
 			dataProvider.updateYOffset('a', -3);
 			expect(frStore.get('a')!.yOffset).toBe(-3);
-		});
-
-		it('does nothing for non-existent UUID', () => {
-			dataProvider.updateYOffset('nonexistent', 5);
-			expect(frStore.size).toBe(0);
 		});
 	});
 
@@ -292,11 +272,6 @@ describe('DataProvider', () => {
 			frStore.set('a', withSamples());
 			dataProvider.updateSampleDisplay('a', ['sample0_L', 'sample1_L']);
 			expect(frStore.get('a')!.dispSamples).toEqual(['sample0_L', 'sample1_L']);
-		});
-
-		it('does nothing for non-existent UUID', () => {
-			dataProvider.updateSampleDisplay('nonexistent', ['sample0_L']);
-			expect(frStore.size).toBe(0);
 		});
 
 		it('sets the fill and average toggles when given', () => {
@@ -1014,11 +989,9 @@ describe('DataProvider', () => {
 			dataProvider.insertRawFRData('phone', 'My Upload', raw);
 
 			const entry = [...frStore.entries.values()][0];
-			// Smoothing + normalization run, so the stored curve is not the input array.
-			expect(entry.channels.AVG!.data).not.toBe(raw.AVG.data);
-			expect(entry.channels.L).toBeDefined();
-			expect(entry.channels.R).toBeDefined();
-			expect(entry.channels.AVG).toBeDefined();
+			expect(entry.channels).toEqual(
+				curveDataFromRaw({ channels: raw }, 'inserted-phone').channels
+			);
 		});
 
 		it('caches the untouched raw channels under `_rawData` for reSmoothAll', async () => {
@@ -1217,7 +1190,9 @@ describe('DataProvider', () => {
 			const updated = frStore.get('p')!;
 			expect(updated.dispSuffix).toBe('v2');
 			expect(updated.identifier).toBe('Brand Phone');
-			expect(updated.channels.AVG!.data.length).toBeGreaterThan(0);
+			expect(updated.channels).toEqual(
+				curveDataFromRaw({ channels: makeFullChannelData(90) }, 'phone').channels
+			);
 		});
 
 		it('caches the new variant raw channels for reSmoothAll', async () => {

@@ -4,13 +4,7 @@
 
 export interface ShopLinkEntry {
 	model: string;
-	squiglink_url: string;
-	embed_code: string;
-	type: string;
 	hfg_com: string;
-	hfg_amzus: string;
-	hfg_amzjp: string;
-	hfg_ali: string;
 }
 
 // ── Sponsor Detail (from sponsorDetails in shoplinks.js) ─────────────────────

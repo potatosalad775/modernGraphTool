@@ -17,13 +17,7 @@ import type { ShopLinkEntry } from '#lib/types/squiglink-types.js';
 function makeShopLink(overrides: Partial<ShopLinkEntry> = {}): ShopLinkEntry {
 	return {
 		model: 'Test Model',
-		squiglink_url: 'https://squig.link/test',
-		embed_code: '',
-		type: 'IEM',
 		hfg_com: '',
-		hfg_amzus: '',
-		hfg_amzjp: '',
-		hfg_ali: '',
 		...overrides
 	};
 }
@@ -194,9 +188,7 @@ describe('SquiglinkStore (enabled)', () => {
 			const links = [
 				makeShopLink({
 					model: 'HD 600',
-					hfg_com: 'https://hifigo.com/products/sennheiser-hd600',
-					hfg_amzus: 'https://www.amazon.com/dp/B00004SY4H?tag=x&th=1',
-					hfg_ali: 'http://s.click.aliexpress.com/e/_abc'
+					hfg_com: 'https://hifigo.com/products/sennheiser-hd600'
 				})
 			];
 			fetchMock.mockResolvedValue(jsonResponse(links));
@@ -212,13 +204,7 @@ describe('SquiglinkStore (enabled)', () => {
 		it('empties a shop URL that is not http(s) and keeps the entry', async () => {
 			fetchMock.mockResolvedValue(
 				jsonResponse([
-					makeShopLink({
-						model: 'A',
-						hfg_com: 'javascript:alert(1)',
-						hfg_amzus: 'data:text/html,<script>1</script>',
-						hfg_amzjp: '//evil.test/x',
-						hfg_ali: 'https://ok.test/x'
-					}),
+					makeShopLink({ model: 'A', hfg_com: 'javascript:alert(1)' }),
 					makeShopLink({ model: 'B', hfg_com: 'unavailable' }),
 					makeShopLink({ model: 'C', hfg_com: '  ' })
 				])
@@ -227,8 +213,7 @@ describe('SquiglinkStore (enabled)', () => {
 			await store.fetchShopLinks();
 
 			const [a, b, c] = store.shopLinks;
-			expect([a.hfg_com, a.hfg_amzus, a.hfg_amzjp]).toEqual(['', '', '']);
-			expect(a.hfg_ali).toBe('https://ok.test/x');
+			expect(a.hfg_com).toBe('');
 			expect(b.hfg_com).toBe('');
 			expect(c.hfg_com).toBe('');
 			expect(store.findShopLink('a')?.model).toBe('A');

@@ -5,7 +5,6 @@
 	import FilterListEditor from '../shared/FilterListEditor.svelte';
 	import StringArrayEditor from '../shared/StringArrayEditor.svelte';
 	import {
-		FILTER_TYPES,
 		isGainOutsideRange,
 		resolveFilterRange
 	} from '../../../../utils/filterRange';
@@ -84,7 +83,7 @@
 
 	<div class="ceSubSection">
 		<div class="ceSubSectionTitle">Filters</div>
-		<FilterListEditor bind:filters={tc.FILTERS} types={FILTER_TYPES} />
+		<FilterListEditor bind:filters={tc.FILTERS} />
 	</div>
 
 	<div class="ceSubSection">

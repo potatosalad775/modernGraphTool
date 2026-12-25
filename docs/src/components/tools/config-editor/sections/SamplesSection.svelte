@@ -22,7 +22,7 @@
 		Number.isFinite(raw) ? Math.min(1, Math.max(0, raw)) : 0.3;
 
 	let config = $derived(configEditor.config);
-	let selected = $derived(config.SAMPLES?.DEFAULT_DISPLAY ?? ['avg']);
+	let selected = $derived(config.SAMPLES.DEFAULT_DISPLAY);
 	const id = $props.id();
 
 	/** Keeps the stored order canonical (avg, curves, fill) regardless of click order. */
@@ -48,7 +48,7 @@
 			id="{id}-default-count"
 			type="number"
 			class="ceNumberInline"
-			value={config.SAMPLES?.DEFAULT_COUNT ?? 1}
+			value={config.SAMPLES.DEFAULT_COUNT}
 			oninput={(e) => (config.SAMPLES.DEFAULT_COUNT = clampCount(e.currentTarget.valueAsNumber))}
 			min="1"
 			step="1"
@@ -80,7 +80,7 @@
 				min="0"
 				max="1"
 				step="0.05"
-				value={config.SAMPLES?.FILL_OPACITY ?? 0.3}
+				value={config.SAMPLES.FILL_OPACITY}
 				oninput={(e) => (config.SAMPLES.FILL_OPACITY = clampOpacity(e.currentTarget.valueAsNumber))}
 				aria-label="Fill Opacity"
 			/>
@@ -88,7 +88,7 @@
 				id="{id}-fill-opacity"
 				type="number"
 				class="ceNumberInline"
-				value={config.SAMPLES?.FILL_OPACITY ?? 0.3}
+				value={config.SAMPLES.FILL_OPACITY}
 				oninput={(e) => (config.SAMPLES.FILL_OPACITY = clampOpacity(e.currentTarget.valueAsNumber))}
 				min="0"
 				max="1"

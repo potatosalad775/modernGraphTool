@@ -7,11 +7,9 @@
 
 	interface Props {
 		brand: BrandState | null;
-		/** Called after the selected brand is deleted so the parent can reselect. */
-		onBrandDeleted: () => void;
 	}
 
-	let { brand, onBrandDeleted }: Props = $props();
+	let { brand }: Props = $props();
 
 	const id = $props.id();
 
@@ -35,7 +33,6 @@
 		if (confirm(`Remove brand "${label}" and all its phones?`)) {
 			const i = phoneBook.book.indexOf(brand);
 			if (i !== -1) phoneBook.book.splice(i, 1);
-			onBrandDeleted();
 		}
 	}
 </script>

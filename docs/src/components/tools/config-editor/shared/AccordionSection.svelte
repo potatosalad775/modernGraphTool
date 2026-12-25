@@ -7,8 +7,8 @@
 	interface Props {
 		id: string;
 		title: string;
-		description?: string;
-		learnMoreHref?: string;
+		description: string;
+		learnMoreHref: string;
 		/** Show an enable/disable switch in the header */
 		optional?: boolean;
 		enabled?: boolean;
@@ -45,9 +45,7 @@
 	 * hand-built `/ko/...` href would 404 on every untranslated page instead.
 	 */
 	const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-	let resolvedLearnMoreHref = $derived(
-		learnMoreHref ? `${base}/${learnMoreHref.replace(/^\.?\//, '')}` : undefined
-	);
+	let resolvedLearnMoreHref = $derived(`${base}/${learnMoreHref.replace(/^\.?\//, '')}`);
 </script>
 
 <!--
@@ -70,21 +68,17 @@
 	</div>
 
 	<Collapsible.Content class="ceSectionBody">
-		{#if description}
-			<p class="ceSectionDescription">
-				{description}
-				{#if learnMoreHref}
-					<a
-						href={resolvedLearnMoreHref}
-						target="_blank"
-						rel="noopener noreferrer"
-						class="ceSectionLearnMore"
-					>
-						Learn more
-					</a>
-				{/if}
-			</p>
-		{/if}
+		<p class="ceSectionDescription">
+			{description}
+			<a
+				href={resolvedLearnMoreHref}
+				target="_blank"
+				rel="noopener noreferrer"
+				class="ceSectionLearnMore"
+			>
+				Learn more
+			</a>
+		</p>
 		{#if optional && !enabled}
 			<p class="ceSectionDescription">
 				This section is disabled. Enable it to configure these settings.

@@ -2,7 +2,6 @@
 	import { configEditor } from '../config-store.svelte';
 	import AccordionSection from '../shared/AccordionSection.svelte';
 	import FilterListEditor from '../shared/FilterListEditor.svelte';
-	import { FILTER_TYPES } from '../../../../utils/filterRange';
 
 	/**
 	 * `min` only constrains the spinner arrows — a cleared or pasted field still
@@ -32,7 +31,7 @@
 			id="{id}-band-count"
 			type="number"
 			class="ceNumberInline"
-			value={config.EQUALIZER?.AUTOEQ_DEFAULT_BAND_COUNT ?? 8}
+			value={config.EQUALIZER.AUTOEQ_DEFAULT_BAND_COUNT}
 			oninput={(e) =>
 				(config.EQUALIZER.AUTOEQ_DEFAULT_BAND_COUNT = clampBandCount(
 					e.currentTarget.valueAsNumber
@@ -56,8 +55,7 @@
 			type="url"
 			class="ceInput"
 			placeholder="https://potatosalad775.github.io/eqcaps/v1/"
-			value={config.EQUALIZER?.EQCAPS_URL ?? ''}
-			oninput={(e) => (config.EQUALIZER.EQCAPS_URL = e.currentTarget.value)}
+			bind:value={config.EQUALIZER.EQCAPS_URL}
 		/>
 	</div>
 	<div class="ceSectionDescription">
@@ -72,6 +70,6 @@
 			Named filters visitors add to their EQ from the <strong>Add</strong> menu. Only the gain
 			moves, within <em>Min gain</em> and <em>Max gain</em>. Leave the list empty for none.
 		</div>
-		<FilterListEditor bind:filters={config.EQUALIZER.FILTERS} types={FILTER_TYPES} />
+		<FilterListEditor bind:filters={config.EQUALIZER.FILTERS} />
 	</div>
 </AccordionSection>

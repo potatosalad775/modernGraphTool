@@ -9,15 +9,11 @@
 		 * mutation itself reactive.
 		 */
 		items: string[];
-		placeholder?: string;
-		addLabel?: string;
+		placeholder: string;
+		addLabel: string;
 	}
 
-	let {
-		items = $bindable(),
-		placeholder = 'Enter value...',
-		addLabel = 'Add item'
-	}: Props = $props();
+	let { items = $bindable(), placeholder, addLabel }: Props = $props();
 </script>
 
 <div class="ceArrayEditor">

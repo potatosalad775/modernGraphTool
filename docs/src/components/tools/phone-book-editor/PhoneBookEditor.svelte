@@ -33,7 +33,7 @@
 			without an effect to reset it.
 		-->
 		{#key selectedBrand?.id}
-			<BrandEditor brand={selectedBrand} onBrandDeleted={() => (selectedBrandId = null)} />
+			<BrandEditor brand={selectedBrand} />
 		{/key}
 	</div>
 	<ExportBar />

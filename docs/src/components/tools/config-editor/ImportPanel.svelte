@@ -30,9 +30,6 @@
 	let error = $state<string | null>(null);
 	let warnings = $state<string[]>([]);
 	let success = $state<string | null>(null);
-	let fileInput = $state<HTMLInputElement | null>(null);
-
-	let activePlaceholder = $derived(TABS.find((t) => t.id === activeTab)!.placeholder);
 
 	function clearMessages() {
 		error = null;
@@ -103,7 +100,7 @@
 		};
 		reader.readAsText(file);
 		// Reset file input so re-uploading the same file triggers change
-		if (fileInput) fileInput.value = '';
+		e.currentTarget.value = '';
 	}
 </script>
 
@@ -113,7 +110,7 @@
 	with Left/Right arrow navigation, and each panel is a real `tabpanel` bound
 	to its trigger. The panel holds only the textareas: the action row and the
 	result messages are shared across all three tabs, so duplicating them into
-	every panel would just mean three file inputs racing for one `bind:this`.
+	every panel would just mean three copies of the same file input.
 -->
 <Tabs.Root class="ceImportPanel" value={activeTab} onValueChange={selectTab}>
 	<Tabs.List class="ceTabs">
@@ -126,8 +123,8 @@
 		<Tabs.Content class="ceTabContent" value={tab.id}>
 			<textarea
 				class="ceImportTextarea"
-				placeholder={activePlaceholder}
-				aria-label={activePlaceholder}
+				placeholder={tab.placeholder}
+				aria-label={tab.placeholder}
 				bind:value={input}
 				spellcheck="false"></textarea>
 
@@ -151,7 +148,6 @@
 			<Icon name="upload" />
 			Upload file
 			<input
-				bind:this={fileInput}
 				type="file"
 				accept=".js,.txt"
 				class="ceImportFileInput"

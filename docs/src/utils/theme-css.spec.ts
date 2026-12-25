@@ -44,7 +44,8 @@ describe('renderThemeCss', () => {
 	});
 
 	it('writes no NaN or undefined for extreme inputs', () => {
-		for (const [i, inputs] of EXTREME_INPUTS.entries()) {
+		// A NaN is a variable the browser silently discards.
+		for (const [i, inputs] of [DEFAULT_INPUTS, ...EXTREME_INPUTS].entries()) {
 			const css = renderThemeCss(generateFullPalette(inputs));
 			expect(css, `case${i}`).not.toMatch(/NaN|undefined/);
 		}

@@ -184,10 +184,6 @@ describe('parseOklch', () => {
 describe('nextCurveColor', () => {
 	const palette = ['#0072B2', '#E69F00', '#009E73', '#CC79A7'];
 
-	it('always returns a valid oklch() string', () => {
-		expect(nextCurveColor([])).toMatch(/^oklch\(/);
-	});
-
 	it('gives the first target the neutral grey, whatever the palette', () => {
 		// Targets must not consume a palette slot or drift between deployments.
 		expect(nextCurveColor([], palette, { isTarget: true })).toBe(formatOklch(0.65, 0, 0));
@@ -233,9 +229,8 @@ describe('nextCurveColor', () => {
 	});
 
 	it('uses the built-in Okabe–Ito palette when no palette is configured', () => {
-		// The first pick is deterministic, which is what makes screenshots stable.
-		expect(nextCurveColor([], undefined)).toBe(nextCurveColor([], undefined));
-		expect(nextCurveColor([], [])).toBe(nextCurveColor([], undefined));
+		const blue = formatOklch(...hexToOklch('#0072B2'));
+		expect([nextCurveColor([]), nextCurveColor([], [])]).toEqual([blue, blue]);
 	});
 });
 

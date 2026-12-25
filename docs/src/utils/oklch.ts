@@ -211,6 +211,7 @@ function asWritten({ l, c, h }: OklchColor): OklchColor {
 
 export function withAlpha(oklchCss: string, alpha: number): string {
 	// oklch(59% 0.145 163.225) → oklch(59% 0.145 163.225 / 0.12)
+	// Only for oklch() strings: it splices at the first ')'.
 	return oklchCss.replace(')', ` / ${alpha})`);
 }
 

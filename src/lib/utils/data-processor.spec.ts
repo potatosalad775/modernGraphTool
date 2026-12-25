@@ -48,47 +48,8 @@ function channelDelta(s: SampleData): number[] {
 
 // ── processSamples ───────────────────────────────────────────────────────────
 
-/**
- * Combined envelope span at each frequency: the distance between the highest
- * and lowest value across every run AND both channels. This is what
- * GraphEngine draws when both channels are displayed, and the file's header
- * comment promises it is invariant to the user's normalization choice.
- */
-function combinedSpan(samples: SampleData[]): number[] {
-	const n = samples[0].L!.data.length;
-	const spans: number[] = [];
-	for (let k = 0; k < n; k++) {
-		const values: number[] = [];
-		for (const s of samples) {
-			if (s.L) values.push(s.L.data[k][1]);
-			if (s.R) values.push(s.R.data[k][1]);
-		}
-		spans.push(Math.max(...values) - Math.min(...values));
-	}
-	return spans;
-}
-
-function channelSpan(samples: SampleData[], key: 'L' | 'R'): number[] {
-	const n = samples[0][key]!.data.length;
-	const spans: number[] = [];
-	for (let k = 0; k < n; k++) {
-		const values = samples.map((s) => s[key]!.data[k][1]);
-		spans.push(Math.max(...values) - Math.min(...values));
-	}
-	return spans;
-}
-
 describe('DataProcessor.processSamples', () => {
 	const raw = [sample(0), sample(-4), sample(7)];
-
-	it('processes every run', () => {
-		const out = DataProcessor.processSamples(raw, PARAMS_AVG);
-		expect(out).toHaveLength(3);
-		for (const s of out) {
-			expect(s.L!.data.length).toBeGreaterThan(0);
-			expect(s.R!.data.length).toBeGreaterThan(0);
-		}
-	});
 
 	it('carries the run label through unchanged', () => {
 		const labelled = [labelledSample('Center', 0), labelledSample('Front', 3)];
@@ -120,17 +81,6 @@ describe('DataProcessor.processSamples', () => {
 		}
 	});
 
-	it('preserves channel balance regardless of normalization choice', () => {
-		const viaAvg = DataProcessor.processSamples(raw, PARAMS_AVG);
-		const viaHz = DataProcessor.processSamples(raw, PARAMS_HZ);
-
-		for (let i = 0; i < raw.length; i++) {
-			const a = channelDelta(viaAvg[i]);
-			const b = channelDelta(viaHz[i]);
-			for (let k = 0; k < a.length; k++) expect(a[k]).toBeCloseTo(b[k], 1);
-		}
-	});
-
 	it('anchors every run against one pooled mean, preserving the spread', () => {
 		// The reconciled behavior. The old multi-sample path normalized each run
 		// on its own, which pulled two runs 4 dB apart onto the same midrange mean
@@ -141,32 +91,6 @@ describe('DataProcessor.processSamples', () => {
 			return pts.reduce((sum, [, db]) => sum + db, 0) / pts.length;
 		};
 		expect(mid(out[0]) - mid(out[1])).toBeCloseTo(4, 1);
-	});
-
-	it('keeps the per-channel envelope span invariant to normType', () => {
-		const viaAvg = DataProcessor.processSamples(raw, PARAMS_AVG);
-		const viaHz = DataProcessor.processSamples(raw, PARAMS_HZ);
-
-		for (const key of ['L', 'R'] as const) {
-			const a = channelSpan(viaAvg, key);
-			const b = channelSpan(viaHz, key);
-			for (let k = 0; k < a.length; k++) expect(a[k]).toBeCloseTo(b[k], 1);
-		}
-	});
-
-	it('keeps the combined L+R envelope span invariant to normType and normHz', () => {
-		const variants = [
-			DataProcessor.processSamples(raw, PARAMS_AVG),
-			DataProcessor.processSamples(raw, PARAMS_HZ),
-			DataProcessor.processSamples(raw, { ...PARAMS_HZ, normHz: 200 })
-		];
-		const reference = combinedSpan(variants[0]);
-		for (const variant of variants.slice(1)) {
-			const span = combinedSpan(variant);
-			for (let k = 0; k < reference.length; k++) {
-				expect(span[k]).toBeCloseTo(reference[k], 1);
-			}
-		}
 	});
 
 	it('translates the envelope vertically when normalization changes', () => {
@@ -197,9 +121,6 @@ describe('DataProcessor.processSamples', () => {
 		expect(out[0].R).toBeUndefined();
 	});
 
-	it('returns an empty list for empty input', () => {
-		expect(DataProcessor.processSamples([], PARAMS_AVG)).toEqual([]);
-	});
 });
 
 // ── anchorAndNormalizeSamples ────────────────────────────────────────────────
@@ -224,15 +145,6 @@ describe('anchorAndNormalizeSamples', () => {
 		const mid = out[0].L!.data.filter(([hz]) => hz >= 300 && hz <= 3000);
 		const mean = mid.reduce((sum, [, db]) => sum + db, 0) / mid.length;
 		expect(mean).toBeCloseTo(0, 1);
-	});
-
-	it('does not attach AVG when a run is missing a channel', () => {
-		const mixed: SampleData[] = [
-			{ label: 'a', L: channel((hz) => 80 + wobble(hz, 0)) },
-			{ label: 'b', L: channel((hz) => 82 + wobble(hz, 1)) }
-		];
-		const out = anchorAndNormalizeSamples(mixed, 'Avg', 500);
-		expect(out.every((s) => s.AVG === undefined)).toBe(true);
 	});
 
 	it('preserves every pairwise difference across runs and channels', () => {

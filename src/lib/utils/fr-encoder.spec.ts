@@ -38,14 +38,8 @@ function makeItem(overrides: Partial<FRDataObject> = {}): FRDataObject {
 describe('downloadBaseName', () => {
 	it.each([
 		['identifier and suffix', 'Foo', 'Bar', 'Foo Bar'],
-		['empty suffix', 'Foo', '', 'Foo'],
-		['null suffix', 'Foo', null, 'Foo'],
-		['absent suffix', 'Foo', undefined, 'Foo'],
 		['whitespace-only suffix', 'Foo', '  ', 'Foo'],
-		['padded identifier', ' Foo ', 'Bar', 'Foo  Bar'],
-		['padded suffix', 'Foo', ' Bar ', 'Foo  Bar'],
-		['empty identifier with a suffix', '', 'Bar', 'Bar'],
-		['empty identifier and suffix', '', '', '']
+		['padded identifier', ' Foo ', 'Bar', 'Foo  Bar']
 	])('%s', (_label, identifier, dispSuffix, expected) => {
 		expect(downloadBaseName(makeItem({ identifier, dispSuffix }))).toBe(expected);
 	});

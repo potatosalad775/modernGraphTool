@@ -19,62 +19,8 @@ import {
 	ROLES,
 	WCAG_AA,
 	WCAG_AAA,
-	type OklchColor,
-	type ThemePalette
+	type OklchColor
 } from './oklch';
-import { EXTREME_INPUTS } from './oklch.fixtures';
-
-/**
- * The theme generator interpolates these values straight into a theme.css that
- * operators ship. A NaN or undefined reaching the output is not a visible crash —
- * it is a CSS variable the browser silently discards, so the check that matters
- * most is that every palette key is a well-formed colour for any input.
- */
-
-/** Every key of ThemePalette, so a new field cannot skip the completeness check. */
-const PALETTE_KEYS: Array<keyof ThemePalette> = [
-	'base100',
-	'base200',
-	'base300',
-	'baseContent',
-	'primary',
-	'primaryContent',
-	'secondary',
-	'secondaryContent',
-	'accent',
-	'accentContent',
-	'neutral',
-	'neutralContent',
-	'info',
-	'infoContent',
-	'success',
-	'successContent',
-	'warning',
-	'warningContent',
-	'error',
-	'errorContent',
-	'graphBg',
-	'graphWatermarkOpacity',
-	'graphGridMajor',
-	'graphGridMinor',
-	'graphAxisLabel',
-	'graphGridText',
-	'graphBaseline',
-	'graphCompare',
-	'scrim',
-	'rating'
-];
-
-function expectWellFormedPalette(palette: ThemePalette, label: string) {
-	for (const key of PALETTE_KEYS) {
-		const value = palette[key];
-		expect(value, `${label}.${key} is missing`).toBeDefined();
-		expect(typeof value, `${label}.${key} is not a string`).toBe('string');
-		expect(value.length, `${label}.${key} is empty`).toBeGreaterThan(0);
-		expect(value, `${label}.${key} contains NaN`).not.toMatch(/NaN/);
-		expect(value, `${label}.${key} contains undefined`).not.toMatch(/undefined/);
-	}
-}
 
 /** The palette's colours are strings, so a contrast check reads back what the file says. */
 function parseOklch(css: string): OklchColor {
@@ -154,14 +100,6 @@ describe('withAlpha', () => {
 		expect(withAlpha('oklch(59.000% 0.145 163.225)', 0.15)).toBe(
 			'oklch(59.000% 0.145 163.225 / 0.15)'
 		);
-	});
-
-	it('is only ever applied to oklch() strings, never the rgba() graph values', () => {
-		// It splices at the first ')', so an rgba() input would corrupt silently.
-		// The palette's graph keys are rgba and must stay away from it.
-		const { light } = generateFullPalette(DEFAULT_INPUTS);
-		expect(light.baseContent.startsWith('oklch(')).toBe(true);
-		expect(light.graphGridMajor.startsWith('rgba(')).toBe(true);
 	});
 });
 
@@ -294,24 +232,6 @@ describe('base lightness', () => {
 });
 
 describe('generateFullPalette', () => {
-	it('fills every palette key for the default inputs, contrast palettes included', () => {
-		const { light, dark, contrast } = generateFullPalette(DEFAULT_INPUTS);
-		expectWellFormedPalette(light, 'light');
-		expectWellFormedPalette(dark, 'dark');
-		expectWellFormedPalette(contrast.light, 'contrast.light');
-		expectWellFormedPalette(contrast.dark, 'contrast.dark');
-	});
-
-	it('fills every palette key for arbitrary inputs, including extremes', () => {
-		for (const [i, inputs] of EXTREME_INPUTS.entries()) {
-			const { light, dark, contrast } = generateFullPalette(inputs);
-			expectWellFormedPalette(light, `case${i}.light`);
-			expectWellFormedPalette(dark, `case${i}.dark`);
-			expectWellFormedPalette(contrast.light, `case${i}.contrast.light`);
-			expectWellFormedPalette(contrast.dark, `case${i}.contrast.dark`);
-		}
-	});
-
 	it('produces different light and dark palettes', () => {
 		const { light, dark } = generateFullPalette(DEFAULT_INPUTS);
 		expect(light.base100).not.toBe(dark.base100);

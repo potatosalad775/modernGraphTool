@@ -958,9 +958,6 @@ describe('AudioPlayerService', () => {
 		});
 
 		it('re-spans the sweep when a later band clears the previous one', () => {
-			// Regression: clamping each endpoint independently collapsed the sweep to
-			// a fixed tone as soon as the new band sat entirely above (or below) the
-			// old one — both endpoints landed on the same edge.
 			audioPlayerService.setAudioSource('sweep');
 			audioRangeStore.isFrequencySelectionMode = true;
 			audioRangeStore.setRange(200, 500);

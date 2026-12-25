@@ -392,9 +392,6 @@ describe('GraphEngine', () => {
 		});
 
 		it('leaves the AVG color alone and carries the opacity as an attribute', () => {
-			// Transparency used to be folded into the color string, which only knew
-			// how to rewrite `oklch()` and `hsl()`. A hex — what CURVE_COLOR_PALETTE
-			// hands out by default — fell through and the band drew fully opaque.
 			frStore.set('p', samplePhone());
 			graphEngine.drawFRCurve('p');
 

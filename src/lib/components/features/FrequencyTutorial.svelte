@@ -79,7 +79,6 @@
 </script>
 
 <div class="flex flex-col">
-	<!-- Button row: horizontally scrollable -->
 	<ScrollArea orientation="horizontal" type="always" viewportClasses="flex gap-2 w-full">
 		<div class="flex justify-center gap-1.5 px-3 py-2">
 			{#each FREQ_RANGES as { key } (key)}
@@ -95,7 +94,6 @@
 		</div>
 	</ScrollArea>
 
-	<!-- Description panel: only shown when a range is active -->
 	{#if activeKey !== null}
 		<span class="flex justify-center rounded-md bg-base-300 px-3 py-2 text-xs">
 			{getRangeDesc(activeKey)}

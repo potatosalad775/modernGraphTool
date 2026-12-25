@@ -343,7 +343,6 @@
 					{/if}
 
 					<div class="-mt-1 -mr-1 mb-2 flex items-center justify-end gap-1">
-						<!-- Target Customizer (for target items only) -->
 						{#if isTargetType(item)}
 							<TargetCustomizer {uuid} {item} {name} />
 						{/if}
@@ -405,7 +404,6 @@
 							{/if}
 						</Button>
 
-						<!-- Download button -->
 						{#if downloadEnabled}
 							<DownloadButton {uuid} {item} {name} />
 						{/if}
@@ -492,7 +490,6 @@
 		</div>
 	{/each}
 
-	<!-- Graph Uploader -->
 	<div class="-mb-2 px-2 py-4">
 		<GraphUploader />
 	</div>

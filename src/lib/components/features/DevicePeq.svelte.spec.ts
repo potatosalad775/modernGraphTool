@@ -948,7 +948,6 @@ describe('DevicePeq', () => {
 			expect(eqConstraintsStore.activeId).toBe(DEFAULT_CONSTRAINT_ID);
 		});
 	});
-	// ── One connection at a time ─────────────────────────────────────────────
 
 	// ── A device with more than one EQ ───────────────────────────────────────
 

@@ -60,7 +60,6 @@
 		/>
 	</div>
 	<span class="h-5 w-px bg-line-strong"></span>
-	<!-- Frequency value input -->
 	<NumberField
 		min="20"
 		max="20000"

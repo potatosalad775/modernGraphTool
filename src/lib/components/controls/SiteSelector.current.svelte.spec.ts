@@ -50,8 +50,6 @@ describe('SiteSelector on a listed deployment', () => {
 
 		expect(siteIndexService.currentDbId).toBe('home:iems');
 
-		// `aria-label` stays the generic string, so the site name has to be read off
-		// the trigger's text rather than its accessible name.
 		const trigger = page.getByRole('button', { name: 'Select a site' });
 		await expect.element(trigger).toHaveTextContent('This Deployment');
 	});

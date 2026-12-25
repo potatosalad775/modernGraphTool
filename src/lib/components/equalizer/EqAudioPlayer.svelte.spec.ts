@@ -90,7 +90,6 @@ async function renderWithOptions() {
 
 const addButton = () => page.getByRole('button', { name: 'Add', exact: true });
 
-/** Range inputs report `value` as a string; compare against that directly. */
 function sliderValue(locator: ReturnType<typeof toneSlider>): number {
 	return Number((locator.element() as HTMLInputElement).value);
 }

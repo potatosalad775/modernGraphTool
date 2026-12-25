@@ -13,12 +13,10 @@
 	/** Trailing L/R channel marker: a space, underscore, or dash delimiter + L or R. */
 	const CHANNEL_MARKER = /^(.+?)[\s_-]([LR])$/i;
 
-	/** Strip the file extension (e.g. "Foo L.txt" -> "Foo L"). */
 	function stripExtension(name: string): string {
 		return name.replace(/\.[^/.]+$/, '');
 	}
 
-	/** Split a filename into its device base name and an optional L/R channel marker. */
 	function parseChannelName(name: string): { base: string; channel: 'L' | 'R' | null } {
 		const stem = stripExtension(name);
 		const match = CHANNEL_MARKER.exec(stem);
@@ -52,7 +50,6 @@
 		}
 	}
 
-	/** Parse a file's text into channel data, rejecting files with no usable points. */
 	async function parseFile(file: File): Promise<ChannelData> {
 		if (file.size > MAX_FILE_BYTES) throw new FileTooLargeError(file.name);
 		const parsed = await FRParser.parseFRData(await file.text());
@@ -77,7 +74,6 @@
 		});
 	}
 
-	/** Success toast: keep the device name when only one was loaded. */
 	function reportLoaded(names: string[], kind: 'measurement' | 'target') {
 		if (names.length === 1) toast.success(m.graph_uploader_loaded_one({ name: names[0] }));
 		else if (names.length > 1) {
@@ -136,7 +132,6 @@
 			}
 		}
 
-		// Unmarked files: one mono AVG curve each.
 		for (const { base, file } of standalone) {
 			try {
 				const parsed = await parseFile(file);

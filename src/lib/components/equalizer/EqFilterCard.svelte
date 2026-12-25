@@ -308,7 +308,6 @@
 	</span>
 {/snippet}
 
-<!-- Type badge — disabled where the slot takes a single type -->
 {#snippet typeBadge()}
 	<Button
 		label={typeShortLabels[filter.type]}
@@ -321,7 +320,6 @@
 			e.stopPropagation();
 			const allowed = appTypesOf(slot.types);
 			if (typeLocked || allowed.length === 0) return;
-			// Cycle through the types this slot takes on click
 			const next = allowed[(allowed.indexOf(filter.type) + 1) % allowed.length];
 			onUpdate({ type: next });
 		}}
@@ -332,7 +330,6 @@
 	/>
 {/snippet}
 
-<!-- Freq — read-only chip where the slot locks it (graphic EQs) -->
 {#snippet freqField()}
 	<span class="min-w-0">
 		{#if freqLocked}
@@ -387,7 +384,6 @@
 	</span>
 {/snippet}
 
-<!-- Q — read-only chip where the slot locks it (graphic EQs) -->
 {#snippet qField()}
 	<span class="min-w-0 flex-1">
 		{#if qLocked}
@@ -427,7 +423,6 @@
 			})
 		: undefined}
 >
-	<!-- Switch — hidden while linked: uniPEQ's bands have no on/off -->
 	<span class="flex min-h-8 items-center pl-2">
 		{#if !linked}
 			<Switch
@@ -488,7 +483,6 @@
 			</Button>
 		{/if}
 
-		<!-- Delete button — hidden in graphic mode (band slots are part of the preset template) -->
 		{#if !isGraphic}
 			<Button
 				title={m.equalizer_filter_card_remove({ index: bandNumber })}
@@ -512,7 +506,6 @@
 		{/if}
 	{/each}
 
-	<!-- Expanded content -->
 	{#if expanded}
 		<div
 			id={panelId}
@@ -529,7 +522,6 @@
 				</span>
 			{/if}
 			{#if !typeLocked}
-				<!-- Type selector (segmented control) — only the types this slot takes -->
 				<SegmentedControl
 					bind:value={() => filter.type, (type) => onUpdate({ type })}
 					options={typeOptions.map(([value, label]) => ({ value, label: label() }))}
@@ -557,7 +549,6 @@
 				</div>
 			{/if}
 			{#if !freqLocked}
-				<!-- Frequency slider — hidden where the slot locks it -->
 				<div class="flex flex-col gap-1">
 					<div class="flex items-center justify-between">
 						<span class="text-xs text-muted">
@@ -605,7 +596,6 @@
 			{/if}
 
 			{#if !gainLocked && !gainless && !graphicRow}
-				<!-- Gain slider — in the row itself for a graphic EQ -->
 				<div class="flex flex-col gap-1">
 					<div class="flex items-center justify-between">
 						<span class="text-xs text-muted">
@@ -648,7 +638,6 @@
 			{/if}
 
 			{#if !qLocked}
-				<!-- Q slider — hidden where the slot locks it -->
 				<div class="flex flex-col gap-1">
 					<div class="flex items-center justify-between">
 						<span class="text-xs text-muted">

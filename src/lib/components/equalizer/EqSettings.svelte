@@ -19,7 +19,6 @@
 </script>
 
 <div class="flex flex-col gap-3">
-	<!-- AutoEQ input persistence mode -->
 	<Field label={m.eq_settings_autoeq_persist_label()}>
 		{#snippet children({ labelId })}
 			<NativeSelect
@@ -34,7 +33,6 @@
 		{/snippet}
 	</Field>
 
-	<!-- Link EQ curve to original -->
 	<Field label={m.eq_settings_link_eq_normalization_label()}>
 		{#snippet info()}
 			<InfoPopover

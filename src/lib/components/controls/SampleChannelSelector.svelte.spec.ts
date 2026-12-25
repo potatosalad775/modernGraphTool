@@ -281,10 +281,6 @@ describe('SampleChannelSelector', () => {
 	});
 
 	// ── Per-sample disclosure ────────────────────────────────────────────────
-	//
-	// The run list is collapsed by default and capped in height. An unbounded
-	// list pushed the popover past the viewport on sets with many runs, and most
-	// visitors only ever want the averaged curve.
 
 	describe('per-sample disclosure', () => {
 		const withSamples = (overrides: Partial<FRDataObject> = {}) =>
@@ -324,10 +320,6 @@ describe('SampleChannelSelector', () => {
 	// ── Channel radios vs. the sample toggles ────────────────────────────────
 
 	describe('channel radios stay reachable', () => {
-		// `dispChannel` does not only gate the averaged curve: `_buildEnvelopePath`
-		// picks which side of the deviation fill to draw from it. Hiding the radios
-		// when the average is off would strand a user with a combined L+R band and
-		// no way to narrow it.
 		it('offers the channel radios with the average off and the fill on', async () => {
 			await open(
 				makeItem({

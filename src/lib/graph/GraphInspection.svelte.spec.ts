@@ -272,9 +272,6 @@ describe('GraphInspection', () => {
 		});
 
 		it('reaches both domain endpoints when hovering into the overhang', () => {
-			// Regression: with the tracker flush to the plot the top of the axis read
-			// ~19870 Hz, because one unreachable pixel is a constant ~0.65% of the
-			// frequency on a log scale — 0.13 Hz at 20 Hz, but 130 Hz at 20 kHz.
 			hoverAtX(GEOMETRY.xEnd + 3);
 			expect(frequency()).toBe('20,000 Hz');
 

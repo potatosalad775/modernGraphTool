@@ -24,15 +24,6 @@
  * Map theme.css custom properties to Tailwind color utilities.
  * All auto-switch between light/dark mode via the CSS variables in theme.css.
  *
- * Base:      bg-base-100, bg-base-200, bg-base-300, text-base-content
- * Semantic:  primary, secondary, accent, neutral, info, success, warning, error
- *            + -content suffix for text-on-color (e.g. text-primary-content)
- * Graph:     graph-grid-text (for D3 SVG use)
- *
- * Roles:     text-muted, text-subtle, border-line-subtle, border-line, border-line-strong,
- *            border-line-control, bg-fill, bg-fill-subtle
- *            (steps of base-content, defined at the end of this block)
- *
  * `inline`: a utility reads `var(--color-x)` directly, where the variable is whatever the
  * cascade gives <html> — the operator's theme.css, or the shipped fallback below. Without
  * `inline` each entry would be `--color-x: var(--color-x)`, a cycle that is invalid, so a token

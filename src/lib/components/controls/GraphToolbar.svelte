@@ -11,14 +11,11 @@
 </script>
 
 <div class="flex flex-wrap items-center justify-center gap-2 px-3 py-2">
-	<!-- Data controls: normalization, smoothing, scale -->
 	<NormalizerInput />
 	<SmoothingButton />
 	<YAxisScaleButton />
-	<!-- Graph features: inspection, frequency guide -->
 	<InspectionToggle />
 	<FrequencyTutorialToggle />
-	<!-- Actions: average, screenshot, share, shop -->
 	<AverageButton />
 	<ScreenshotButton />
 	<ShareButton />

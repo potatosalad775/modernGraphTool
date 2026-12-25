@@ -20,7 +20,6 @@ import type {
 
 export type { PullResult, PushRequest, PushResult, DeviceIdentity, Slot };
 
-/** Connection type for device communication */
 export type ConnectionType = 'hid' | 'serial' | 'ble' | 'network' | 'link';
 
 /** What a device can do: the bridge's capability flags, minus what only the bridge reads. */

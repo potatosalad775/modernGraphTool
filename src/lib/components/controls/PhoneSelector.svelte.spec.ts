@@ -510,11 +510,6 @@ describe('PhoneSelector', () => {
 		});
 	});
 
-	/**
-	 * The panel unmounts on every panel switch, so the list is rebuilt scrolled to
-	 * the top. Devices loaded when it opens are pinned to the head of the list —
-	 * and that order then holds for the rest of the panel's life.
-	 */
 	describe('pinned devices', () => {
 		const added: string[] = [];
 

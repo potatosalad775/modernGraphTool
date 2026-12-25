@@ -18,7 +18,6 @@
 		// Joins the load hooks.client.ts started before mount
 		await squiglinkStore.fetchSponsorContent();
 
-		// Open only for a sponsor the visitor has not dismissed yet
 		const sponsor = squiglinkStore.sponsorContent;
 		if (sponsor && !squiglinkStore.isSponsorDismissed(sponsor.sponsorId)) {
 			open = true;

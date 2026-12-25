@@ -126,7 +126,6 @@
 		</p>
 	{/if}
 
-	<!-- Filter settings fieldset -->
 	{#if showFitMode || !isGraphicMode}
 		<FieldGroup legend={m.equalizer_autoeq_filter_setting()} class="flex flex-col gap-1.5">
 			{#if showFitMode}

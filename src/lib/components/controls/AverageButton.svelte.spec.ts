@@ -40,10 +40,6 @@ function seed(...items: FRDataObject[]) {
 	for (const item of items) frStore.set(item.uuid, item);
 }
 
-// `Button` mirrors `title` into `aria-label`, which overrides the visible text as
-// the accessible name — and this button's title changes with its enabled state to
-// explain *why* it is disabled. Both titles contain the word, so match it
-// case-insensitively rather than on the label the user reads.
 const button = () => page.getByRole('button', { name: /average/i });
 
 describe('AverageButton', () => {

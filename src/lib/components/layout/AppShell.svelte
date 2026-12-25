@@ -106,7 +106,6 @@
 	// Default: panel on the left (matches the legacy CrinGraph / vanilla modernGraphTool layout).
 	// Operator must explicitly set INTERFACE.PANEL_POSITION = 'right' to flip it.
 	const panelOnLeft = getConfigValue('INTERFACE.PANEL_POSITION') !== 'right';
-	// When panel is on the left, it gets the 340px min and the graph takes the flexible 65%.
 	let gridCols = $state(
 		panelOnLeft
 			? 'minmax(340px, 1fr) 5px minmax(400px, 65%)'
@@ -154,7 +153,6 @@
 	onMount(() => {
 		disableIOSZoom();
 
-		// Hydrate user preferences (theme, AutoEQ options, EQ-normalization link, …)
 		settingsStore.hydrate();
 
 		// Read PREFERENCE_BOUND config — the initial-selection default has to be
@@ -190,7 +188,6 @@
 			);
 		}
 
-		// Mobile detection
 		const updateMobile = () => {
 			appStore.isMobile = window.innerWidth < 1000;
 		};
@@ -324,7 +321,6 @@
 					</div>
 				{/if}
 			</section>
-			<!-- Panel area fills remaining space -->
 			<section
 				id={CONTROLS_REGION_ID}
 				tabindex="-1"
@@ -351,7 +347,6 @@
 						</div>
 					{/key}
 				</div>
-				<!-- Menu carousel at bottom -->
 				<MenuCarousel />
 			</section>
 		</main>

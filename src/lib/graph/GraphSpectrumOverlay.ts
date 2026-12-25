@@ -41,7 +41,6 @@ export class GraphSpectrumOverlay {
 	constructor(graphEngine: GraphEngine) {
 		this.graphEngine = graphEngine;
 
-		// Create SVG clipPath in defs
 		const clipId = 'spectrum-overlay-clip';
 		const defs = graphEngine.svg.select<SVGDefsElement>('defs');
 		const { xStart, xEnd, yTop, yBottom } = graphEngine.graphGeometry;
@@ -69,9 +68,7 @@ export class GraphSpectrumOverlay {
 		graphEngine.orderOverlayLayers();
 	}
 
-	/** Start the rendering loop with a given AnalyserNode */
 	start(analyserNode: AnalyserNode): void {
-		// If already running with the same node, skip
 		if (this.analyserNode === analyserNode && this.rafId !== null) return;
 
 		this.analyserNode = analyserNode;
@@ -166,8 +163,6 @@ export class GraphSpectrumOverlay {
 		const { yTop, yBottom } = this.graphEngine.graphGeometry;
 		const yRange = yBottom - yTop;
 
-		// Reuse the point tuples: they are overwritten in place every frame, and the
-		// array is resized only when the bin mapping changes length.
 		const points = this.points;
 		if (points.length !== this.binIndices.length) {
 			points.length = this.binIndices.length;

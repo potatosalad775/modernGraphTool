@@ -264,9 +264,6 @@ describe('SiteSelector', () => {
 	});
 
 	it('stays hidden on auto for a deployment the index does not list', async () => {
-		// The spec host is localhost, which neither fixture site claims, and it is
-		// not a squig.link host either — so an unregistered standalone deployment
-		// gets nothing rather than a dropdown of other people's databases.
 		setConfig({ ENABLED: 'auto' });
 
 		await mount();

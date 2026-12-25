@@ -378,8 +378,6 @@
 			eqCommands.toggleBandEnabled(index, partial.enabled);
 			return;
 		}
-		// Number inputs and sliders flow through the coalescer so a slider
-		// drag (60 oninput events/sec) collapses into one undo entry.
 		eqCommands.updateBand(index, partial);
 	}
 
@@ -406,11 +404,6 @@
 			const outcome = importOutcome(await file.text());
 			if (outcome.kind === 'filters') {
 				const { filters, skipped } = outcome;
-				// An imported parametric file is authored without a device
-				// constraint in mind — applying it under a graphic preset
-				// (e.g. Sony 10-band) would fold the filters into the wrong
-				// shape. `importFilters` drops to unlimited PEQ so the import lands
-				// faithfully, and undo brings the restriction back with the bands.
 				eqCommands.importFilters(filters);
 				eqCommands.ensureEnabled();
 				toast.success(m.equalizer_filter_list_import(), {
@@ -543,10 +536,6 @@
 		</Menu>
 	</div>
 
-	<!--
-		Channel scope — above the list because it scopes it: which bands are shown,
-		and which bucket `addBand` fills.
-	-->
 	<EqChannelSelect />
 
 	<!-- Always rendered: a live region has to exist before its text changes. Hidden while empty. -->

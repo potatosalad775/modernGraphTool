@@ -213,7 +213,6 @@
 					{m.selection_list_samples_header()} ({sampleRows.length})
 				</p>
 
-				<!-- Averaged curve -->
 				<label
 					class="flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs hover:bg-base-300 pointer-coarse:min-h-10 pointer-coarse:gap-2"
 				>
@@ -292,7 +291,6 @@
 							{/each}
 						</div>
 
-						<!-- Preset buttons -->
 						<div class="mt-1.5 flex gap-1 px-1">
 							<Button
 								label={m.selection_list_samples_all_l()}

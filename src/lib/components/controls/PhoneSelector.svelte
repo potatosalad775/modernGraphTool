@@ -459,7 +459,6 @@
 			</div>
 		{/if}
 
-		<!-- Search -->
 		<Input
 			type="search"
 			bind:value={searchQuery}
@@ -553,7 +552,6 @@
 		{/if}
 	</div>
 
-	<!-- Clear brands button -->
 	{#if selectedBrands.size > 0}
 		<div class="shrink-0 p-1.5">
 			<Button
@@ -575,7 +573,6 @@
 	<!-- Panes -->
 	<div class="relative min-h-0 flex-1">
 		<div class="flex h-full flex-row">
-			<!-- Brand list -->
 			<div
 				class={[
 					'ps-brand-pane flex flex-col overflow-y-auto border-r border-line',
@@ -597,7 +594,6 @@
 				{/each}
 			</div>
 
-			<!-- Phone list -->
 			<div
 				class={['ps-phone-pane flex flex-col overflow-y-auto', !showPhonePane && 'ps-phone-hidden']}
 			>
@@ -769,7 +765,6 @@
 					</div>
 				{/each}
 
-				<!-- Cross-site search results -->
 				<CrossSiteSearchResults
 					active={crossSiteActive}
 					hits={crossSiteHits}

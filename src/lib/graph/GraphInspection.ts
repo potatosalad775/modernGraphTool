@@ -150,7 +150,6 @@ class GraphInspection {
 		this.rowGroup = this.card.append('g').attr('class', 'inspection-rows');
 	}
 
-	/** Called by GraphPanel component to toggle inspection mode */
 	setEnabled(enabled: boolean) {
 		this.isEnabled = enabled;
 

@@ -193,14 +193,12 @@
 			{/if}
 
 			<div class="flex shrink-0 flex-col gap-2">
-				<!-- Tone controls (only when tone selected) -->
 				{#if audioPlayerService.audioSource === 'tone'}
 					<div>
 						<div class="flex items-baseline justify-between text-xs text-muted">
 							<span>{m.equalizer_player_tone_freq_label()}</span>
 							<span class="font-semibold text-base-content tabular-nums">{toneHzText}</span>
 						</div>
-						<!-- The ends the slider travels between: the whole range, or the selected band. -->
 						<div class={sliderRow}>
 							<span>{formatHzShort(bandMinHz)}</span>
 							<Slider
@@ -226,7 +224,6 @@
 					</div>
 				{/if}
 
-				<!-- Sweep controls (only when sweep selected) -->
 				{#if audioPlayerService.audioSource === 'sweep'}
 					<div class="flex flex-col gap-2">
 						<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
@@ -428,7 +425,6 @@
 					<span class="justify-self-end">{Math.round(audioPlayerService.volume * 100)}%</span>
 				</div>
 
-				<!-- Source select, and beside it the picker for the file source -->
 				<div class="mt-1 flex items-center gap-2">
 					<NativeSelect
 						size="md"

@@ -291,8 +291,6 @@ describe('EqFilterList', () => {
 		});
 	});
 
-	// ── Channel scoping ──────────────────────────────────────────────────────
-
 	describe('the Graphic EQ export', () => {
 		const exportItem = () => menuItem('Export EQ', 'Export as Graphic EQ (Wavelet)');
 
@@ -497,8 +495,6 @@ describe('EqFilterList', () => {
 			expect(eqStore.isEnabled).toBe(true);
 		});
 
-		// The drop is part of the import, so it has to come back with the old bands: undoing only
-		// the bands would leave the user's restriction silently lifted.
 		it('is one undo entry that restores the bands and the restriction it dropped', async () => {
 			eqConstraintsStore.setActive('generic-10-band');
 			eqStore.filters = conformFilters(
@@ -566,8 +562,6 @@ describe('EqFilterList', () => {
 			expect(accept.split(',')).toEqual(expect.arrayContaining(['.txt', '.cfg', '.conf']));
 		});
 
-		// A band the EQ can't model is left out; without a word, the EQ on
-		// screen would quietly differ from the file the user chose.
 		it('warns how many filter lines it had to skip', async () => {
 			await render(EqFilterList);
 			importText(
@@ -604,9 +598,6 @@ describe('EqFilterList', () => {
 				b.textContent!.trim().startsWith(label)
 			)!;
 
-		// The switch lives on the list, not in the panel header: it scopes this
-		// list and decides which bucket `+` fills, and in the header it both read
-		// as part of "what am I equalizing" and wrapped that row on a phone.
 		it('renders the channel switch at the head of the list', async () => {
 			await render(EqFilterList);
 

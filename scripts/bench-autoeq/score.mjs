@@ -37,19 +37,6 @@ const grid = [20];
 while (grid[grid.length - 1] < 20000) grid.push(grid[grid.length - 1] * Math.pow(2, 1 / 48));
 const below10k = grid.map((f) => f <= 10000);
 
-function interp(points) {
-	let i = 0;
-	return grid.map((f) => {
-		while (i < points.length - 2 && points[i + 1][0] < f) i++;
-		const [f0, v0] = points[i];
-		const [f1, v1] = points[i + 1];
-		if (f <= f0) return v0;
-		if (f >= f1) return v1;
-		const t = Math.log(f / f0) / Math.log(f1 / f0);
-		return v0 + t * (v1 - v0);
-	});
-}
-
 /** RMS of `xs` after removing its mean, over the points `mask` keeps. */
 function rmsLevelFree(xs, mask) {
 	const kept = mask ? xs.filter((_, i) => mask[i]) : xs;
@@ -58,6 +45,7 @@ function rmsLevelFree(xs, mask) {
 }
 
 const eq = new Equalizer();
+const interp = (points) => eq._interpolatePoints(grid, points).map(([, v]) => v);
 const response = (filters) =>
 	eq.calculateGainsFromFilter(
 		grid,

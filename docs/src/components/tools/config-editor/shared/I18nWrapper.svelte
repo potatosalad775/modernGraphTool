@@ -16,7 +16,10 @@
 	let currentLang = $state('default');
 
 	let languageList = $derived(configEditor.config.LANGUAGE.LANGUAGE_LIST);
-	let langs = $derived(languageList.map(([code]) => code).filter((c) => c !== 'en'));
+	// One tab per code: a new row has none yet, and a code being typed can match another row's.
+	let langs = $derived([
+		...new Set(languageList.map(([code]) => code).filter((c) => c && c !== 'en'))
+	]);
 
 	/*
 	 * The renderer mutates the list it is given. A language without a list gets

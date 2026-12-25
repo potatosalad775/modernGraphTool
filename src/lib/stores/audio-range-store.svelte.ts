@@ -21,10 +21,7 @@ class AudioRangeStore {
 		// separation is taken out of `lo` instead.
 		if (hi - lo < 1) {
 			if (lo < 20000) hi = lo + 1;
-			else {
-				hi = 20000;
-				lo = 19999;
-			}
+			else lo = 19999;
 		}
 		this.fromHz = lo;
 		this.toHz = hi;

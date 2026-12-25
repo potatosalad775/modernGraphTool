@@ -130,7 +130,7 @@ class EqConstraintsStore {
 
 	constructor() {
 		this.restoreCatalog();
-		this.activeId = this.restoreActiveOrDefault(DEFAULT_CONSTRAINT_ID);
+		this.activeId = this.restoreActive();
 		// A profile without per-ear EQ keeps the band list on the shared bucket. Per-ear bands never
 		// stay under one: `eqChannelConflict` asks to remove them or lift the restriction. Linked, so
 		// does uniPEQ without a device that drives its channels apart: it would take none.
@@ -223,11 +223,10 @@ class EqConstraintsStore {
 	}
 
 	/**
-	 * Add a profile picked from the eqcaps database and select it. Returns its preset id. Picking
-	 * one again replaces the stored copy, so a revised profile takes effect. `select: false` only
-	 * adds it, for a caller that has to ask before the profile takes effect.
+	 * Add a profile picked from the eqcaps database, without selecting it. Returns its preset id.
+	 * Picking one again replaces the stored copy, so a revised profile takes effect.
 	 */
-	addCatalogProfile(profile: Profile, { select = true } = {}): string {
+	addCatalogProfile(profile: Profile): string {
 		const preset: EqConstraintPreset = {
 			id: CATALOG_PREFIX + profile.id,
 			label: profileLabel(profile),
@@ -235,7 +234,6 @@ class EqConstraintsStore {
 			profile
 		};
 		this.upsert(preset);
-		if (select) this.setActive(preset.id);
 		try {
 			localStorage.setItem(CATALOG_LS_KEY, JSON.stringify(preset));
 		} catch {
@@ -287,9 +285,7 @@ class EqConstraintsStore {
 
 	private persistActive(): void {
 		try {
-			if (typeof localStorage !== 'undefined') {
-				localStorage.setItem(ACTIVE_ID_LS_KEY, this.activeId);
-			}
+			localStorage.setItem(ACTIVE_ID_LS_KEY, this.activeId);
 		} catch {
 			/* localStorage unavailable (private mode) — ignore. */
 		}
@@ -297,7 +293,6 @@ class EqConstraintsStore {
 
 	private restoreCatalog(): void {
 		try {
-			if (typeof localStorage === 'undefined') return;
 			const raw = localStorage.getItem(CATALOG_LS_KEY);
 			if (!raw) return;
 			const preset = JSON.parse(raw) as EqConstraintPreset | null;
@@ -327,17 +322,14 @@ class EqConstraintsStore {
 		}
 	}
 
-	private restoreActiveOrDefault(fallback: string): string {
+	private restoreActive(): string {
 		try {
-			if (typeof localStorage !== 'undefined') {
-				const stored = localStorage.getItem(ACTIVE_ID_LS_KEY);
-				if (stored && this.presets.some((p) => p.id === stored)) return stored;
-			}
+			const stored = localStorage.getItem(ACTIVE_ID_LS_KEY);
+			if (stored && this.presets.some((p) => p.id === stored)) return stored;
 		} catch {
 			/* ignore */
 		}
-		if (this.presets.some((p) => p.id === fallback)) return fallback;
-		return this.presets[0]?.id ?? DEFAULT_CONSTRAINT_ID;
+		return DEFAULT_CONSTRAINT_ID;
 	}
 }
 

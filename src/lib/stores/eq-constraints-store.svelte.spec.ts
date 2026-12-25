@@ -104,7 +104,7 @@ describe('eqConstraintsStore catalog picks', () => {
 		localStorage.removeItem('gt-eq-constraint-catalog');
 	});
 
-	it('adds a database profile under its eqcaps id, selects it and remembers it', () => {
+	it('adds a database profile under its eqcaps id and remembers it', () => {
 		const profile = {
 			...deviceProfile('Poweramp'),
 			id: 'poweramp-equalizer',
@@ -112,11 +112,9 @@ describe('eqConstraintsStore catalog picks', () => {
 		};
 		const id = eqConstraintsStore.addCatalogProfile(profile);
 		expect(id).toBe(`${CATALOG_PREFIX}poweramp-equalizer`);
-		expect(eqConstraintsStore.activeId).toBe(id);
-		expect(eqConstraintsStore.active.source).toBe('catalog');
+		expect(eqConstraintsStore.presets.find((p) => p.id === id)?.source).toBe('catalog');
 		const stored = JSON.parse(localStorage.getItem('gt-eq-constraint-catalog') ?? 'null');
 		expect(stored.profile.id).toBe('poweramp-equalizer');
-		expect(localStorage.getItem('gt-eq-constraint-active-id')).toBe(id);
 	});
 
 	it('replaces the stored copy when the same profile is picked again', () => {

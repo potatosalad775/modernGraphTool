@@ -104,14 +104,6 @@
 	/** Every text's measurement, by `probeKey`. A text without one sits in the probe group until measured. */
 	const fits = new SvelteMap<string, TextFit>();
 	/**
-	 * The measurements from before a web font loaded. The pills keep their size
-	 * from these for the frame the texts are measured again in, rather than vanish
-	 * for it. It only changes in the turns `fits` does, so it need not be reactive.
-	 */
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity
-	const staleFits = new Map<string, TextFit>();
-	let fontEpoch = $state(0);
-	/**
 	 * The last legend whose every pill was measured. It stays up for the frame new texts are
 	 * measured in (an item added, a font loaded, a resize with `ENLARGE_ON_PHONE`). Written
 	 * where `legend` is derived, so it need not be reactive.
@@ -119,10 +111,7 @@
 	let measuredLegend: { size: number; layouts: PillLayout[] } | null = null;
 	let legendEl = $state<SVGGElement | undefined>(undefined);
 
-	const fitOf = (probe: TextProbe) => {
-		const key = probeKey(probe);
-		return fits.get(key) ?? staleFits.get(key);
-	};
+	const fitOf = (probe: TextProbe) => fits.get(probeKey(probe));
 
 	/** An ellipsis in each font a text can be cut in: what the cut adds to its width. */
 	const ellipsisProbes = $derived.by((): TextProbe[] => {
@@ -197,14 +186,13 @@
 			const ellipsis = (measured[key] ?? fits.get(key))?.width ?? 0;
 			measured[node.dataset.fit ?? ''] = fitText(node, Number(node.dataset.cap), ellipsis);
 		}
-		staleFits.clear();
 		for (const [key, fit] of Object.entries(measured)) if (fit) fits.set(key, fit);
 		for (const key of Array.from(fits.keys())) if (!keep.has(key)) fits.delete(key);
 	}
 
 	$effect(() => {
 		const group = legendEl;
-		track(fontEpoch, pendingProbes);
+		track(pendingProbes);
 		if (!legend || !group) return;
 		const keep = new Set(legend.probes.map(probeKey));
 		const frame = requestAnimationFrame(() => measureLegend(group, keep));
@@ -217,11 +205,7 @@
 	// already resolved by mount, before the swapped-in face is requested.
 	$effect(() => {
 		const fonts = document.fonts;
-		const remeasure = () => {
-			for (const [key, fit] of fits) staleFits.set(key, fit);
-			fits.clear();
-			fontEpoch++;
-		};
+		const remeasure = () => fits.clear();
 		fonts.addEventListener('loadingdone', remeasure);
 		return () => fonts.removeEventListener('loadingdone', remeasure);
 	});

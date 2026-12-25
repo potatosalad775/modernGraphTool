@@ -318,7 +318,6 @@
 	"equalizer_device_peq_transport_network": "По мережі — пристрої з IP-адресою, такі як стримери WiiM і Luxsin X9.",
 	"graph_uploader_upload_fr": "Завантажити АЧХ",
 	"graph_uploader_upload_target": "Завантажити цільову",
-	"graph_uploader_invalid_format": "Невірний формат",
 	"graph_uploader_no_data": "У файлі не знайдено допустимих точок даних",
 	"graph_uploader_failed": "Не вдалося завантажити {name}",
 	"graph_uploader_loaded_one": "Завантажено {name}",

@@ -219,7 +219,6 @@
 	"equalizer_device_peq_transport_network": "Network — WiiM 스트리머, Luxsin X9 등 IP로 접근 가능한 기기를 지원합니다.",
 	"graph_uploader_upload_fr": "FR 업로드",
 	"graph_uploader_upload_target": "타겟 업로드",
-	"graph_uploader_invalid_format": "잘못된 형식",
 	"graph_uploader_no_data": "파일로부터 유효한 데이터를 찾지 못했습니다",
 	"graph_uploader_failed": "{name} 불러오기 실패",
 	"graph_uploader_loaded_one": "{name} 불러오기 성공",

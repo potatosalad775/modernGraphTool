@@ -291,7 +291,6 @@
 	"equalizer_device_peq_transport_network": "Network — IP-addressable devices such as WiiM streamers and Luxsin X9.",
 	"graph_uploader_upload_fr": "Upload FR",
 	"graph_uploader_upload_target": "Upload Target",
-	"graph_uploader_invalid_format": "Invalid format",
 	"graph_uploader_no_data": "No valid data points found in the file",
 	"graph_uploader_failed": "Failed to load {name}",
 	"graph_uploader_loaded_one": "Loaded {name}",

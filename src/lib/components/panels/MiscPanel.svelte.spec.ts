@@ -48,6 +48,14 @@ describe('MiscPanel', () => {
 	// ── Theme ────────────────────────────────────────────────────────────────
 
 	describe('theme toggle', () => {
+		it('switches to dark on a click, and back to light on a second one', async () => {
+			await render(MiscPanel);
+			await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+			await page.getByRole('button', { name: 'Switch to light mode' }).click();
+
+			await expect.poll(() => settingsStore.theme).toBe('light');
+		});
+
 		it('says so while the theme follows the system', async () => {
 			settingsStore.followsSystem = true;
 			await render(MiscPanel);

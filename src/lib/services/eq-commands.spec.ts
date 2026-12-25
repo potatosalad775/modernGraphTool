@@ -38,6 +38,17 @@ describe('eqCommands', () => {
 			eqCommands.ensureEnabled();
 			expect(eqStore.isEnabled).toBe(true);
 		});
+
+		it('sets what the release restores while the momentary key is held', () => {
+			eqStore.momentaryOverride = 'bypass';
+			eqStore.momentaryRestore = false;
+
+			eqCommands.ensureEnabled();
+			expect(eqStore.isEnabled).toBe(false);
+
+			eqStore.releaseMomentary();
+			expect(eqStore.isEnabled).toBe(true);
+		});
 	});
 
 	describe('addBand', () => {

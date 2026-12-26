@@ -2,10 +2,10 @@ import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
 import type { Plugin } from 'vite';
-import { playwright } from '@vitest/browser-playwright';
 import { sveltekit } from '@sveltejs/kit/vite';
 import adapter from '@sveltejs/adapter-static';
 import defaultsPlugin from './vite-plugin-defaults.js';
+import { playwrightWithCurrentFrame } from './vitest-playwright-provider.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -140,12 +140,9 @@ export default defineConfig({
 				optimizeDeps: { exclude: ['bits-ui'] },
 				test: {
 					name: 'client',
-					// Vitest finds a spec file's iframe by name and can get the previous file's, so a
-					// first click or key press fails (vitest-dev/vitest#11876). Drop this once fixed.
-					retry: { count: 1, condition: /Frame was detached|Cannot find "vitest-iframe"/ },
 					browser: {
 						enabled: true,
-						provider: playwright(),
+						provider: playwrightWithCurrentFrame(),
 						// Browser mode defaults to a 414x896 iframe, which is below the
 						// `appStore.isMobile` threshold (innerWidth < 1000) — so without this
 						// every component test silently runs the mobile layout. Default to

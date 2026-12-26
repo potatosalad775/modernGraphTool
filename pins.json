@@ -48,5 +48,10 @@
     "commit": "3a2e7f2691af686fda3742cf44bc1445c5e1379c",
     "loader_integrity": "sha384-O3CHtWbjRkGkehC5fmiF6imBynjdzYvwcv/FNEqp+gSvKorjUuPEJM4QBPbZsiwS",
     "boot_integrity": "sha384-BEDlcZxYmA91s/yW8JH6GLLYF0nsRhDb3blpHQbgVE3I7IE8LEgaBWbmTWFltKPU"
+  },
+  "2.4.6": {
+    "commit": "d80a1893b2b0054dfe413e2b2ea38bcd20ffe30f",
+    "loader_integrity": "sha384-E7i96BfZUDTFgrcpLGP4uSef1nGPqW3iVlApe1XQ4xUi+ALc9j+8Vfa6RcSFH4y2",
+    "boot_integrity": "sha384-QdjnyfX4cdSzLjSaFwoj2iiv338fRx/eP2aKXOrRQp7Zg2NdWVa6miF5q13JF39n"
   }
 }

@@ -6002,6 +6002,24 @@ Everything that isn’t the app bundle itself (data, config, theme, Preference B
 
 # modernGraphTool v2 Changelog
 
+### v2.4.6
+
+* Feat: A site filter in the Equalizer can now be a tilt: one slider, in dB per octave, for the slope of the whole curve. On the graph it is a lever with a grip at each end, which you drag up or down. See [Site filters](/modernGraphTool/docs/features/equalizer/#site-filters). (#191, #194)
+* Feat: The **−** and **+** buttons beside a curve now move it by 0.1 dB instead of 1 dB. Hold one to speed up to whole dB. See [Y-offset](/modernGraphTool/docs/guide-for-users/working-with-curves/#y-offset). (#189)
+* Feat: The `description` of a filter in `EQUALIZER.FILTERS` or `TARGET_CUSTOMIZER.FILTERS` can now have formatting, links, paragraphs and a text per language. It is read as HTML, so write `&lt;` for a plain `<`. See [Filter descriptions](/modernGraphTool/docs/guide-for-admins/customize-page/#filter-descriptions). (#190)
+* Feat: The shipped `config.js` now offers four site filters (Tilt, Bass, Ear gain and Treble) and adds the Harman MoA 2025 filters to the target customizer. A `config.js` of your own is not affected. See [`FILTERS`](/modernGraphTool/docs/guide-for-admins/customize-page/#filters).
+* Feat: Hardware EQ is updated to eqcaps 0.7, which adds support for devices with a Walkplay CX31993 or a KT0210 chip.
+* Fix: `LANGUAGE_LIST`, `ENABLE_I18N: false` and `ENABLE_SYSTEM_LANG_DETECTION: false` now work as documented. If your `LANGUAGE_LIST` names only some languages, the others are no longer offered. See [`LANGUAGE`](/modernGraphTool/docs/guide-for-admins/customize-page/#language). (#198)
+* Fix: A target in a share link or in `INITIAL_TARGETS` is now matched by its whole name. Before, part of a name could load a different target. See [`INITIAL_TARGETS`](/modernGraphTool/docs/guide-for-admins/customize-page/#initial_targets). (#198)
+* Fix: A device with `samples: N` in `phone_book.json` now follows `SAMPLES.DEFAULT_DISPLAY` and its brand’s `defaultSamples`, so it may be drawn differently than before. See [`SAMPLES`](/modernGraphTool/docs/guide-for-admins/customize-page/#samples). (#198)
+* Fix: The tool now starts in a browser that blocks site storage, and the device list no longer stays empty when `phone_book.json` is slow to load. (#198)
+* Fix: A measurement file that is missing or has no data now shows an error instead of adding an empty curve, and a device’s variant without a suffix now always loads its own file. (#198)
+* Fix: The channel you picked for a device, the graph’s pan and its Y scale no longer reset when you change something else, such as an EQ band. (#198)
+* Fix: EQ bookmarks saved in another tab are no longer overwritten, and an EQ constraint picked while a device is connected stays after you disconnect it. (#198)
+* Fix: In the audio player, a narrow listening range no longer plays louder than it should. (#198)
+* Fix: The [Config Editor](/modernGraphTool/docs/config-generator/) and the [phone_book.json Editor](/modernGraphTool/docs/phone-book-editor/) no longer drop or add settings when you import a file and export it again, such as `PANEL_POSITION` or a brand’s `defaultSamples`. (#199)
+* Fix: The number boxes of the [Theme Generator](/modernGraphTool/docs/theme-generator/) now take two-digit and decimal values as you type them. (#199)
+
 ### v2.4.5
 
 * Feat: A curve’s line style is now picked from drawn samples, such as dotted or dash and dot, in place of the Tick and Space numbers. Targets start with one of these styles, so a changed one can be set back. See [Per-curve color and line style](/modernGraphTool/docs/guide-for-users/appearance-and-language/#per-curve-color). (#179)

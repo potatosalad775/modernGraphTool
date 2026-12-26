@@ -12,6 +12,23 @@ pagefind: true
 draft: false
 ---
 
+### v2.4.6
+- Feat: Equalizer의 사이트 필터로 이제 틸트를 쓸 수 있습니다. 슬라이더 하나로 곡선 전체의 기울기를 dB/oct 단위로 조절합니다. 그래프에서는 지렛대로 표시되며, 양 끝의 손잡이를 위아래로 끌어 조절합니다. 자세한 내용은 [사이트 필터](./features/equalizer.mdx#site-filters) 참조. (#191, #194)
+- Feat: 커브 옆의 **−**, **+** 버튼이 이제 커브를 1 dB가 아니라 0.1 dB씩 움직입니다. 길게 누르면 1 dB 단위로 빨라집니다. 자세한 내용은 [세로 축 위치 제어](./guide-for-users/working-with-curves.mdx#세로-축-위치-제어) 참조. (#189)
+- Feat: `EQUALIZER.FILTERS`와 `TARGET_CUSTOMIZER.FILTERS`에 있는 필터의 `description`에 이제 서식, 링크, 문단, 언어별 문구를 넣을 수 있습니다. HTML로 읽으므로 `<` 문자 자체는 `&lt;`로 적어야 합니다. 자세한 내용은 [필터 설명](./guide-for-admins/customize-page.mdx#filter-descriptions) 참조. (#190)
+- Feat: 기본 `config.js`가 이제 사이트 필터 네 개(Tilt, Bass, Ear gain, Treble)를 제공하고, 타겟 커스터마이저에 Harman MoA 2025 필터를 추가합니다. 직접 작성한 `config.js`에는 영향이 없습니다. 자세한 내용은 [`FILTERS`](./guide-for-admins/customize-page.mdx#filters) 참조.
+- Feat: Hardware EQ가 eqcaps 0.7로 업데이트되어, Walkplay CX31993 또는 KT0210 칩을 쓰는 기기를 지원합니다.
+- Fix: `LANGUAGE_LIST`, `ENABLE_I18N: false`, `ENABLE_SYSTEM_LANG_DETECTION: false`가 이제 문서에 적힌 대로 작동합니다. `LANGUAGE_LIST`에 일부 언어만 적었다면 나머지 언어는 더 이상 표시되지 않습니다. 자세한 내용은 [`LANGUAGE`](./guide-for-admins/customize-page.mdx#language) 참조. (#198)
+- Fix: 공유 링크와 `INITIAL_TARGETS`의 타겟을 이제 전체 이름으로 찾습니다. 전에는 이름의 일부만 맞아도 다른 타겟이 불러와질 수 있었습니다. 자세한 내용은 [`INITIAL_TARGETS`](./guide-for-admins/customize-page.mdx#initial_targets) 참조. (#198)
+- Fix: `phone_book.json`에서 `samples: N`을 쓰는 기기가 이제 `SAMPLES.DEFAULT_DISPLAY`와 브랜드의 `defaultSamples`를 따릅니다. 그래서 전과 다르게 그려질 수 있습니다. 자세한 내용은 [`SAMPLES`](./guide-for-admins/customize-page.mdx#samples) 참조. (#198)
+- Fix: 사이트 저장소를 차단한 브라우저에서도 이제 도구가 시작되고, `phone_book.json`이 늦게 불러와져도 기기 목록이 비어 있지 않습니다. (#198)
+- Fix: 측정 파일이 없거나 데이터가 없으면 이제 빈 커브를 추가하는 대신 오류를 표시합니다. 접미사가 없는 variant도 이제 항상 자신의 파일을 불러옵니다. (#198)
+- Fix: 기기에서 고른 채널, 그래프를 옮긴 위치와 Y축 스케일이 이제 EQ 밴드 같은 다른 항목을 바꿔도 초기화되지 않습니다. (#198)
+- Fix: 다른 탭에서 저장한 EQ 북마크를 더 이상 덮어쓰지 않고, 기기가 연결된 동안 고른 EQ 제약 조건이 연결을 끊은 뒤에도 유지됩니다. (#198)
+- Fix: 오디오 플레이어에서 좁은 청취 범위가 더 이상 필요 이상으로 크게 재생되지 않습니다. (#198)
+- Fix: [Config Editor](/config-generator)와 [phone_book.json 편집기](/phone-book-editor)에서 파일을 불러왔다가 다시 내보낼 때 `PANEL_POSITION`이나 브랜드의 `defaultSamples` 같은 설정이 더 이상 빠지거나 추가되지 않습니다. (#199)
+- Fix: [Theme Generator](/theme-generator)의 숫자 입력란에 이제 두 자리 수와 소수를 그대로 입력할 수 있습니다. (#199)
+
 ### v2.4.5
 - Feat: 커브의 선 스타일을 이제 선 길이와 간격 숫자 대신 점선, 일점쇄선 같은 선 샘플에서 고릅니다. 타겟도 이 스타일 중 하나로 시작하므로, 바꾼 뒤에도 원래대로 되돌릴 수 있습니다. 자세한 내용은 [개별 곡선 색상과 선 스타일](./guide-for-users/appearance-and-language.mdx#per-curve-color) 참조. (#179)
 - Feat: iPhone과 iPad에서 **스크린샷** 버튼을 누르면 이제 공유 시트가 열려, 이미지를 사진 앱에 저장하거나 다른 앱으로 보낼 수 있습니다. 이전에는 Safari의 **보기**를 눌러도 아무 동작이 없었습니다. 자세한 내용은 [스크린샷](./guide-for-users/sharing-and-exporting.mdx#스크린샷) 참조. (#183)

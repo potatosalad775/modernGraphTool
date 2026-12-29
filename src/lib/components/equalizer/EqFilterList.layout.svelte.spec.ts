@@ -57,6 +57,7 @@ describe('EqFilterList site filter rows', () => {
 		const slider = box(siteGroup().getByRole('slider').first().element());
 
 		expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+		expect(name.scrollHeight).toBeLessThanOrEqual(name.clientHeight);
 		expect(box(name).right).toBeLessThan(field.left);
 		expect(box(name).bottom).toBeLessThanOrEqual(slider.top);
 	});

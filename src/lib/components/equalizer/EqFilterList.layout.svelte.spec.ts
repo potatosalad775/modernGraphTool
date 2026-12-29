@@ -50,6 +50,17 @@ describe('EqFilterList site filter rows', () => {
 		expect(field.left).toBeGreaterThan(box(name).right);
 	});
 
+	it('keeps the whole name above the slider when the gain box leaves little room', async () => {
+		await page.viewport(320, 640);
+		const name = siteGroup().getByText(LONG.name).element();
+		const field = box(siteGroup().getByRole('spinbutton').first().element());
+		const slider = box(siteGroup().getByRole('slider').first().element());
+
+		expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+		expect(box(name).right).toBeLessThan(field.left);
+		expect(box(name).bottom).toBeLessThanOrEqual(slider.top);
+	});
+
 	it('puts the slider on a second line, from under the name to the end of the row', () => {
 		const name = box(siteGroup().getByText(LONG.name).element());
 		const slider = box(siteGroup().getByRole('slider').first().element());

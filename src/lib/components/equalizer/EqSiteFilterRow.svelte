@@ -29,10 +29,8 @@
 	 * change; its type, frequency and Q are the admin's. A tilt is one row too, in dB/oct, though it
 	 * is two shelves in the list.
 	 *
-	 * Two lines at every width, so the name has the first to itself beside the fixed controls: on
-	 * one line with the slider it was always cut. The second line, from under the name to the row's
-	 * end, is the gain slider, as a graphic EQ's band has one. The box on the first line takes an
-	 * exact value.
+	 * The name can wrap beside the fixed controls. The gain slider runs from under the name
+	 * to the end of the row, so its width stays the same for every filter.
 	 */
 	let {
 		def,
@@ -181,14 +179,14 @@
 
 	<span class="flex min-w-0 items-center gap-0.5">
 		<!--
-			Only a name longer than the line truncates; the tooltip reads it whole, over what it is.
+			Keep the name readable on touchscreens without relying on the tooltip.
 			The empty `title` keeps the row's native one from showing over the tooltip.
 		-->
 		<Tooltip text={def.name} hint={summaries.join(' + ') || undefined}>
 			{#snippet trigger({ props })}
 				<span
 					{...mergeTooltipProps(
-						{ class: 'truncate text-sm font-medium text-base-content', title: '' },
+						{ class: 'min-w-0 text-sm font-medium wrap-break-word text-base-content', title: '' },
 						props
 					)}
 				>
@@ -263,7 +261,7 @@
 		</Button>
 	</span>
 
-	<span class="col-[2/-1] -mt-0.5 flex min-w-0 items-center pr-2.5">
+	<span class="col-[2/-1] flex min-w-0 items-center pr-2.5">
 		<Slider
 			roomy
 			min={range.min}

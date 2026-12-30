@@ -341,7 +341,8 @@ And `samples`, in object form:
   `SAMPLES.DEFAULT_DISPLAY` in `config.js`.
 - `fillRange` (String, Optional): How much of the set the `fill` band covers: `"minmax"`
   for every run, or `"percentile"` for the 5th to 95th percentile, which one odd run
-  widens less. Defaults to `SAMPLES.FILL_RANGE` in `config.js`.
+  widens less. Defaults to the brand's `defaultSamples`, then to `SAMPLES.FILL_RANGE` in
+  `config.js`.
 - `description` (String, Optional): A short caption for the set, describing what varies,
   e.g. `"(Fit Position)"`, `"(Rig Variance)"`, `"(Insertion Depth)"`. It is shown beside
   the device name and added to the graph label while the deviation fill is on, so keep it

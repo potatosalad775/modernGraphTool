@@ -338,7 +338,8 @@ Variation 파일들이 같은 접두사를 공유하지만 뒷부분이 명확�
   `SAMPLES.DEFAULT_DISPLAY`를 따릅니다.
 - `fillRange` (문자열, 선택) — `fill` 밴드가 세트를 어디까지 덮을지 정합니다. `"minmax"`는
   모든 측정을, `"percentile"`은 5~95 백분위수 구간을 덮으며, 후자는 유독 튀는 측정 하나에
-  밴드가 덜 넓어집니다. 생략하면 `config.js`의 `SAMPLES.FILL_RANGE`를 따릅니다.
+  밴드가 덜 넓어집니다. 생략하면 브랜드의 `defaultSamples`를, 그것도 없으면
+  `config.js`의 `SAMPLES.FILL_RANGE`를 따릅니다.
 - `description` (문자열, 선택) — 무엇이 달라지는지 나타내는 세트의 짧은 캡션입니다(예:
   `"(Fit Position)"`, `"(Rig Variance)"`, `"(Insertion Depth)"`). 기기 이름 옆에 표시되고,
   편차 음영이 켜져 있으면 그래프 라벨에도 붙으므로 짧게 쓰세요. 작성한 그대로 표시되므로,

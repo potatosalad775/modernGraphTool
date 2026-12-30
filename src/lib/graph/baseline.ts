@@ -123,10 +123,9 @@ class Baseline {
 	/**
 	 * One click on an item's baseline button.
 	 *
-	 * - A phone, or any item without unadjusted channels: this item is the baseline →
-	 *   off; otherwise it becomes the baseline in `withoutAdjustment`, replacing any
-	 *   other.
-	 * - A target (the only items with `unadjustedChannels`): not the baseline → `withoutAdjustment`;
+	 * - A phone, or a target with no adjustment applied: this item is the baseline → off;
+	 *   otherwise it becomes the baseline in `withoutAdjustment`, replacing any other.
+	 * - A target with an adjustment applied: not the baseline → `withoutAdjustment`;
 	 *   → `withAdjustment`; → off.
 	 */
 	cycle(uuid: string): void {
@@ -134,10 +133,11 @@ class Baseline {
 		if (!item) return;
 
 		const current = this.modeFor(uuid);
-		const adjustable = !!item.unadjustedChannels;
+		// Every target has `unadjustedChannels`; the label is set only while a filter moves the curve.
+		const adjusted = !!item.adjustmentLabel;
 
 		if (current === 'off') this.#set(uuid, 'withoutAdjustment');
-		else if (adjustable && current === 'withoutAdjustment') this.#set(uuid, 'withAdjustment');
+		else if (adjusted && current === 'withoutAdjustment') this.#set(uuid, 'withAdjustment');
 		else this.#set(null, 'off');
 	}
 

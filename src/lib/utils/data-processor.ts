@@ -78,9 +78,8 @@ function placeOnPooledMean(
  *
  * Because all runs share the same vertical shift, every pairwise difference
  * (run-to-run within a channel AND L-to-R across channels) is preserved
- * exactly. The per-channel envelope span AND the combined L+R envelope span
- * (max upper / min lower across both channels, used by GraphEngine when both
- * channels are displayed) are both invariant to the user's normalization choice.
+ * exactly. The span of each channel's envelope, and of the mean of the L and R
+ * envelopes drawn for AVG, is invariant to the user's normalization choice.
  * Only the envelope's vertical position translates with the normalized mean.
  *
  * AVG is recomputed per run from the resulting L and R.

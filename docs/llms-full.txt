@@ -2186,6 +2186,7 @@ SAMPLES: {
   DEFAULT_COUNT: 1,
   DEFAULT_DISPLAY: ["avg"],
   FILL_OPACITY: 0.3,
+  FILL_RANGE: "minmax",
 },
 ```
 
@@ -2197,9 +2198,14 @@ Site-wide defaults for **sample sets** — variants measured more than once (rep
 
   * `"avg"` — the averaged curve across every run.
   * `"curves"` — each run as its own toggleable curve.
-  * `"fill"` — a shaded min/max band across the runs. `["avg", "fill"]` gives an averaged line with a variance band around it.
+  * `"fill"` — a shaded band showing how far the runs vary. `["avg", "fill"]` gives an averaged line with a variance band around it.
 
 * `FILL_OPACITY`: Opacity of the fill band (0 to 1).
+
+* `FILL_RANGE`: How much of a set the fill band covers at each frequency. A set can override it with [`fillRange`](/modernGraphTool/docs/guide-for-admins/manage-data/#sample-sets) in `phone_book.json`.
+
+  * `"minmax"` (default) — from the lowest run to the highest.
+  * `"percentile"` — from the 5th to the 95th percentile, so one odd run widens the band less. It suits sets of about 10 runs or more; with 3 it looks nearly the same as `"minmax"`. A run’s own curve can sit slightly outside the band.
 
 Deprecated: `MULTI_SAMPLE` and `HPTF`
 
@@ -3756,7 +3762,7 @@ A **sample set** is a variant that was measured more than once: repeat runs of t
 | -------- | ------------------------------------------------------------------ |
 | `avg`    | One averaged curve across every run — the device’s “main” line.    |
 | `curves` | Each run as its own thin curve, individually toggleable in the UI. |
-| `fill`   | A shaded min/max band spanning every run — the variance envelope.  |
+| `fill`   | A shaded band showing how far the runs vary at each frequency.     |
 
 Sample sets are declared per variant, inside a `variants` array:
 
@@ -3810,6 +3816,7 @@ And `samples`, in object form:
 * `files` (Array of Strings): Explicit base filename per run, loaded as `{name} L.txt` and `{name} R.txt`. Use this **or** `count`, not both.
 * `labels` (Array of Strings, Optional): A human-readable name per run — shown in the sample picker and on the graph label, e.g. `HD 600 Leather Pad (Center, R)`. Defaults to the `files` values, or to “Sample 1”, “Sample 2”… for the `count` form.
 * `display` (Array of Strings, Optional): Any combination of `avg`, `curves` and `fill`. Seeds the toggles; the user can still change them per curve. Defaults to `SAMPLES.DEFAULT_DISPLAY` in `config.js`.
+* `fillRange` (String, Optional): How much of the set the `fill` band covers: `"minmax"` for every run, or `"percentile"` for the 5th to 95th percentile, which one odd run widens less. Defaults to the brand’s `defaultSamples`, then to `SAMPLES.FILL_RANGE` in `config.js`.
 * `description` (String, Optional): A short caption for the set, describing what varies, e.g. `"(Fit Position)"`, `"(Rig Variance)"`, `"(Insertion Depth)"`. It is shown beside the device name and added to the graph label while the deviation fill is on, so keep it short. It is shown as written: put it in parentheses if you want them.
 
 Two descriptions, two places
@@ -3869,7 +3876,7 @@ With the `count` form, if `{file} L1.txt` / `{file} R1.txt` are missing the tool
 
 Site-wide defaults
 
-`SAMPLES.DEFAULT_COUNT` and `SAMPLES.DEFAULT_DISPLAY` in `config.js` apply to every variant that declares no set of its own, so a database where every device is measured five times needs no per-entry `samples` at all. A brand can also set `defaultSamples` next to its `name` to override the site default for its own devices. See the [`SAMPLES`](/modernGraphTool/docs/guide-for-admins/customize-page/#samples) config section.
+`SAMPLES.DEFAULT_COUNT` and `SAMPLES.DEFAULT_DISPLAY` in `config.js` apply to every variant that declares no set of its own, so a database where every device is measured five times needs no per-entry `samples` at all. A brand can also set `defaultSamples` next to its `name` (a number, or an object with `count`, `display` and `fillRange`) to override the site default for its own devices. See the [`SAMPLES`](/modernGraphTool/docs/guide-for-admins/customize-page/#samples) config section.
 
 ##### The terse form: phone-level `samples: N`
 
@@ -5722,12 +5729,12 @@ The vertical gap you see between `L` and `R` is the device’s true channel imba
 Some variants are a **sample set** — the same thing measured several times, whether that’s repeat runs, a sweep of seating positions, or one measurement per ear pad. For those, a **Samples** section appears below the channel options with three independent toggles:
 
 * **Show all-sample average** — the single averaged curve across every run.
-* **Show Deviation Fill** — a shaded band spanning the highest and lowest run at each frequency.
+* **Show Deviation Fill** — a shaded band showing how far the runs vary at each frequency. It spans the highest and lowest run, unless the site is set to leave out the extremes.
 * **Per-sample curves** — a collapsible list of every run by name (e.g. “Center”, “Front”), each with its own **L**, **R** and **AVG** boxes so you can pull out exactly the curve you want. `Select All L` / `Select All R` / `Select All` / `Deselect All` do the obvious thing. The list starts closed unless individual runs are already on the graph, and the number beside it counts how many are drawn. Runs share the curve’s color in graded shades, the first run darkest. They are drawn faint behind the average, and solid once the average is hidden.
 
 They compose freely: an averaged line with a variance band around it, or the band alone with no main curve, or every individual run and nothing else.
 
-The **Channel** options above still apply throughout — with the average switched off they steer which side the deviation band covers, so `L` narrows the band to the left ear alone while `AVG` and `L+R` span both.
+The **Channel** options above also choose the band. `L` or `R` shows that side’s band, and `L+R` shows one band per side, each in its curve’s color. `Average` shows the mean of the two bands: how much the runs vary, without counting the gap between left and right.
 
 This is how you drill into “is this headphone a consistent performer across units or does it vary a lot”. A narrow band is consistent; a wide band shifts around. When a run is drawn on its own, the on-graph label names it — `HD 600 Leather Pad (Center, R)`.
 

@@ -198,7 +198,7 @@
 </tr>
 <tr>
 <td><code dir="auto">fill</code></td>
-<td>모든 측정을 감싸는 최소/최대 음영 밴드 — 편차 포락선입니다.</td>
+<td>주파수마다 측정값이 얼마나 달라지는지 보여주는 음영 밴드.</td>
 </tr>
 </tbody>
 </table>
@@ -237,6 +237,10 @@ suffix 아래에 표시됩니다(예: <code dir="auto">"Foam tips, deep insertio
 <li><code dir="auto">display</code> (문자열 배열, 선택) — <code dir="auto">avg</code>, <code dir="auto">curves</code>, <code dir="auto">fill</code>의 조합. 초기 토글 상태를
 정할 뿐이고 사용자는 여전히 곡선별로 바꿀 수 있습니다. 생략하면 <code dir="auto">config.js</code>의
 <code dir="auto">SAMPLES.DEFAULT_DISPLAY</code>를 따릅니다.</li>
+<li><code dir="auto">fillRange</code> (문자열, 선택) — <code dir="auto">fill</code> 밴드가 세트를 어디까지 덮을지 정합니다. <code dir="auto">"minmax"</code>는
+모든 측정을, <code dir="auto">"percentile"</code>은 5~95 백분위수 구간을 덮으며, 후자는 유독 튀는 측정 하나에
+밴드가 덜 넓어집니다. 생략하면 브랜드의 <code dir="auto">defaultSamples</code>를, 그것도 없으면
+<code dir="auto">config.js</code>의 <code dir="auto">SAMPLES.FILL_RANGE</code>를 따릅니다.</li>
 <li><code dir="auto">description</code> (문자열, 선택) — 무엇이 달라지는지 나타내는 세트의 짧은 캡션입니다(예:
 <code dir="auto">"(Fit Position)"</code>, <code dir="auto">"(Rig Variance)"</code>, <code dir="auto">"(Insertion Depth)"</code>). 기기 이름 옆에 표시되고,
 편차 음영이 켜져 있으면 그래프 라벨에도 붙으므로 짧게 쓰세요. 작성한 그대로 표시되므로,
@@ -286,7 +290,7 @@ variant도 오류 없이 로드됩니다.</p></div></aside>
 <aside aria-label="사이트 전역 기본값" class="starlight-aside starlight-aside--tip"><p class="starlight-aside__title" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="starlight-aside__icon"><path fill-rule="evenodd" d="M1.44 8.855v-.001l3.527-3.516c.34-.344.802-.541 1.285-.548h6.649l.947-.947c3.07-3.07 6.207-3.072 7.62-2.868a1.821 1.821 0 0 1 1.557 1.557c.204 1.413.203 4.55-2.868 7.62l-.946.946v6.649a1.845 1.845 0 0 1-.549 1.286l-3.516 3.528a1.844 1.844 0 0 1-3.11-.944l-.858-4.275-4.52-4.52-2.31-.463-1.964-.394A1.847 1.847 0 0 1 .98 10.693a1.843 1.843 0 0 1 .46-1.838Zm5.379 2.017-3.873-.776L6.32 6.733h4.638l-4.14 4.14Zm8.403-5.655c2.459-2.46 4.856-2.463 5.89-2.33.134 1.035.13 3.432-2.329 5.891l-6.71 6.71-3.561-3.56 6.71-6.711Zm-1.318 15.837-.776-3.873 4.14-4.14v4.639l-3.364 3.374Z" clip-rule="evenodd"></path><path d="M9.318 18.345a.972.972 0 0 0-1.86-.561c-.482 1.435-1.687 2.204-2.934 2.619a8.22 8.22 0 0 1-1.23.302c.062-.365.157-.79.303-1.229.415-1.247 1.184-2.452 2.62-2.935a.971.971 0 1 0-.62-1.842c-.12.04-.236.084-.35.13-2.02.828-3.012 2.588-3.493 4.033a10.383 10.383 0 0 0-.51 2.845l-.001.016v.063c0 .536.434.972.97.972H2.24a7.21 7.21 0 0 0 .878-.065c.527-.063 1.248-.19 2.02-.447 1.445-.48 3.205-1.472 4.033-3.494a5.828 5.828 0 0 0 .147-.407Z"></path></svg>사이트 전역 기본값</p><div class="starlight-aside__content"><p><code dir="auto">config.js</code>의 <code dir="auto">SAMPLES.DEFAULT_COUNT</code>와 <code dir="auto">SAMPLES.DEFAULT_DISPLAY</code>는 자체 세트를
 선언하지 않은 모든 variant에 적용됩니다. 모든 기기를 다섯 번씩 측정하는
 데이터베이스라면 항목마다 <code dir="auto">samples</code>를 적을 필요가 전혀 없습니다. 브랜드 단위로는 <code dir="auto">name</code> 옆에
-<code dir="auto">defaultSamples</code>를 두어 그 브랜드의 기기에만 다른 기본값을 줄 수 있습니다.
+<code dir="auto">defaultSamples</code>(숫자 또는 <code dir="auto">count</code>, <code dir="auto">display</code>, <code dir="auto">fillRange</code>를 담은 객체)를 두어 그 브랜드의 기기에만 다른 기본값을 줄 수 있습니다.
 <a href="/modernGraphTool/docs/ko/guide-for-admins/customize-page/#samples"><code dir="auto">SAMPLES</code></a> 설정 섹션을 참고하세요.</p></div></aside>
 <div class="sl-heading-wrapper level-h5"><h5 id="간략-형식-phone-레벨-samples-n">간략 형식: phone 레벨 <code dir="auto">samples: N</code></h5><a class="sl-anchor-link" href="#간략-형식-phone-레벨-samples-n"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>섹션 제목: “간략 형식: phone 레벨 samples: N”</span></a></div>
 <p><code dir="auto">variants</code> 배열 없이, phone의 모든 <code dir="auto">file[]</code> variant에 같은 측정 횟수를 한 번에

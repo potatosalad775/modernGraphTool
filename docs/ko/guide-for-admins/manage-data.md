@@ -275,7 +275,7 @@ Variation 파일들이 같은 접두사를 공유하지만 뒷부분이 명확�
 | -------- | ----------------------------------------------------------- |
 | `avg`    | 모든 측정의 평균 곡선 하나 — 기기의 "대표" 선입니다.        |
 | `curves` | 각 측정을 개별 곡선으로. UI에서 하나씩 켜고 끌 수 있습니다. |
-| `fill`   | 모든 측정을 감싸는 최소/최대 음영 밴드 — 편차 포락선입니다. |
+| `fill`   | 주파수마다 측정값이 얼마나 달라지는지 보여주는 음영 밴드.   |
 
 샘플 세트는 `variants` 배열 안에서 variant별로 선언합니다.
 
@@ -343,6 +343,10 @@ Variation 파일들이 같은 접두사를 공유하지만 뒷부분이 명확�
 - `display` (문자열 배열, 선택) — `avg`, `curves`, `fill`의 조합. 초기 토글 상태를
   정할 뿐이고 사용자는 여전히 곡선별로 바꿀 수 있습니다. 생략하면 `config.js`의
   `SAMPLES.DEFAULT_DISPLAY`를 따릅니다.
+- `fillRange` (문자열, 선택) — `fill` 밴드가 세트를 어디까지 덮을지 정합니다. `"minmax"`는
+  모든 측정을, `"percentile"`은 5~95 백분위수 구간을 덮으며, 후자는 유독 튀는 측정 하나에
+  밴드가 덜 넓어집니다. 생략하면 브랜드의 `defaultSamples`를, 그것도 없으면
+  `config.js`의 `SAMPLES.FILL_RANGE`를 따릅니다.
 - `description` (문자열, 선택) — 무엇이 달라지는지 나타내는 세트의 짧은 캡션입니다(예:
   `"(Fit Position)"`, `"(Rig Variance)"`, `"(Insertion Depth)"`). 기기 이름 옆에 표시되고,
   편차 음영이 켜져 있으면 그래프 라벨에도 붙으므로 짧게 쓰세요. 작성한 그대로 표시되므로,
@@ -444,7 +448,7 @@ variant도 오류 없이 로드됩니다.
 `config.js`의 `SAMPLES.DEFAULT_COUNT`와 `SAMPLES.DEFAULT_DISPLAY`는 자체 세트를
 선언하지 않은 모든 variant에 적용됩니다. 모든 기기를 다섯 번씩 측정하는
 데이터베이스라면 항목마다 `samples`를 적을 필요가 전혀 없습니다. 브랜드 단위로는 `name` 옆에
-`defaultSamples`를 두어 그 브랜드의 기기에만 다른 기본값을 줄 수 있습니다.
+`defaultSamples`(숫자 또는 `count`, `display`, `fillRange`를 담은 객체)를 두어 그 브랜드의 기기에만 다른 기본값을 줄 수 있습니다.
 [`SAMPLES`](./customize-page.mdx#samples) 설정 섹션을 참고하세요.
 :::
 

@@ -726,6 +726,7 @@ SAMPLES: {
   DEFAULT_COUNT: 1,
   DEFAULT_DISPLAY: ["avg"],
   FILL_OPACITY: 0.3,
+  FILL_RANGE: "minmax",
 },
 ```
 
@@ -740,9 +741,15 @@ runs, seating positions, one measurement per ear pad). See
   combination of:
   - `"avg"` — the averaged curve across every run.
   - `"curves"` — each run as its own toggleable curve.
-  - `"fill"` — a shaded min/max band across the runs.
+  - `"fill"` — a shaded band showing how far the runs vary.
     `["avg", "fill"]` gives an averaged line with a variance band around it.
 - `FILL_OPACITY`: Opacity of the fill band (0 to 1).
+- `FILL_RANGE`: How much of a set the fill band covers at each frequency. A set can
+  override it with [`fillRange`](./manage-data.mdx#sample-sets) in `phone_book.json`.
+  - `"minmax"` (default) — from the lowest run to the highest.
+  - `"percentile"` — from the 5th to the 95th percentile, so one odd run widens the band
+    less. It suits sets of about 10 runs or more; with 3 it looks nearly the same as
+    `"minmax"`. A run's own curve can sit slightly outside the band.
 
 :::note[Deprecated: `MULTI_SAMPLE` and `HPTF`]
 `SAMPLES` replaces both, and the old sections **will be removed in a future release**.

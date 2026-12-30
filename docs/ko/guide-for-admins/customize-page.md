@@ -718,6 +718,7 @@ SAMPLES: {
   DEFAULT_COUNT: 1,
   DEFAULT_DISPLAY: ["avg"],
   FILL_OPACITY: 0.3,
+  FILL_RANGE: "minmax",
 },
 ```
 
@@ -731,9 +732,15 @@ SAMPLES: {
 - `DEFAULT_DISPLAY`: `display`를 선언하지 않은 샘플 세트를 그리는 방식. 다음의 조합:
   - `"avg"` — 모든 측정의 평균 곡선.
   - `"curves"` — 각 측정을 개별 곡선으로.
-  - `"fill"` — 측정 범위를 감싸는 음영 밴드.
+  - `"fill"` — 측정값이 얼마나 달라지는지 보여주는 음영 밴드.
     `["avg", "fill"]`은 평균선과 그 주위의 편차 밴드를 함께 그립니다.
 - `FILL_OPACITY`: 음영 밴드의 투명도 (0 ~ 1).
+- `FILL_RANGE`: 주파수마다 음영 밴드가 세트를 어디까지 덮을지 정합니다. 세트별로는
+  `phone_book.json`의 [`fillRange`](./manage-data.mdx#sample-sets)로 바꿀 수 있습니다.
+  - `"minmax"`(기본값) — 가장 낮은 측정부터 가장 높은 측정까지.
+  - `"percentile"` — 5~95 백분위수 구간. 유독 튀는 측정 하나에 밴드가 덜 넓어집니다.
+    측정이 10회 안팎 이상인 세트에 알맞고, 3회라면 `"minmax"`와 거의 같아 보입니다.
+    개별 측정 곡선이 밴드 밖으로 살짝 나갈 수 있습니다.
 
 :::note[더 이상 사용되지 않음: `MULTI_SAMPLE`, `HPTF`]
 `SAMPLES`가 두 섹션을 모두 대체하며, 예전 섹션은 **향후 릴리스에서 제거될

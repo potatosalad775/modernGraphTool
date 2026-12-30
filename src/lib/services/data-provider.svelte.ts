@@ -41,7 +41,7 @@ import {
 } from './commands.js';
 import FRParser from '#lib/utils/fr-parser.js';
 import { randomUuid } from '#lib/utils/uuid.js';
-import { curveVariant, variantName } from '#lib/utils/curve-name.js';
+import { curveVariant, deviceName, variantName } from '#lib/utils/curve-name.js';
 import { sampleRunLabel } from '#lib/utils/eq-source.js';
 import { sampleKey } from '#lib/utils/sample-key.js';
 import type { FRParseResult } from '#lib/utils/fr-parser.js';
@@ -116,6 +116,7 @@ class DataProvider {
 			uuid: randomUuid(),
 			type: sourceType,
 			identifier: metaData.identifier,
+			...('dispName' in metaData && { dispName: metaData.dispName }),
 			channels: curve.channels,
 			...(curve.unadjustedChannels && { unadjustedChannels: curve.unadjustedChannels }),
 			dispChannel: getChannelValue(sourceType, channels),
@@ -345,7 +346,7 @@ class DataProvider {
 		try {
 			rawData = await FRParser.getFRDataFromMetadata('phone', data.meta, dispSuffix);
 		} catch {
-			const label = variantName(curveVariant({ ...data, dispSuffix })) || data.identifier;
+			const label = variantName(curveVariant({ ...data, dispSuffix })) || deviceName(data);
 			toast.error(m.selection_list_load_failed_variant({ label }));
 			return;
 		}

@@ -5,7 +5,7 @@ import {
 	type FRDataObject,
 	type FRDataPoint
 } from '#lib/types/data-types.js';
-import { curveVariant, variantName, wrapNote } from '#lib/utils/curve-name.js';
+import { curveVariant, deviceName, variantName, wrapNote } from '#lib/utils/curve-name.js';
 import type { EqSourceSample } from '#lib/utils/eq-source.js';
 import { sampleKeyParts } from './curve-label.js';
 import {
@@ -315,7 +315,7 @@ function targetPill(e: Entry, style: TraceStyle): LegendPill {
 		key: e.obj.uuid,
 		tint: null,
 		lead: summary ? null : sample,
-		name: e.obj.identifier,
+		name: deviceName(e.obj),
 		variant: shownVariant(e),
 		muted: false,
 		caption: null,
@@ -328,7 +328,7 @@ function header(e: Entry, sample: RowSample, suffix: string | null): LegendRow {
 	return {
 		key: 'item',
 		sample,
-		name: e.obj.identifier,
+		name: deviceName(e.obj),
 		variant: shownVariant(e),
 		suffix,
 		child: false,
@@ -449,7 +449,7 @@ function phonePill(e: Entry, style: TraceStyle): LegendPill {
 		key: e.obj.uuid,
 		tint: [...keys, ...groups.flatMap((group) => group.keys)].at(0)?.sample.color ?? null,
 		lead: null,
-		name: e.obj.identifier,
+		name: deviceName(e.obj),
 		variant: shownVariant(e),
 		muted: false,
 		caption: joined([caption, ...notes]),

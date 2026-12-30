@@ -2,6 +2,7 @@
 	import { Info } from '@lucide/svelte';
 	import * as m from '#lib/paraglide/messages.js';
 	import type { PhoneMetadata } from '#lib/types/data-types.js';
+	import { deviceName } from '#lib/utils/curve-name.js';
 	import { sanitizeHtml } from '#lib/utils/html-sanitizer.js';
 	import { trustedHtml } from '#lib/utils/trusted-types.js';
 	import InfoPopover from '../atoms/InfoPopover.svelte';
@@ -29,7 +30,7 @@
 	{#snippet icon()}
 		<Info class="size-4" aria-hidden="true" />
 	{/snippet}
-	<span class="text-sm font-semibold wrap-break-word">{phone.identifier}</span>
+	<span class="text-sm font-semibold wrap-break-word">{deviceName(phone)}</span>
 	<!-- The links come out of `{@html}`, so they carry no classes of their own. -->
 	<div class="leading-snug wrap-break-word [&_a]:text-info [&_a:hover]:underline">
 		{@html trustedHtml(descHtml)}

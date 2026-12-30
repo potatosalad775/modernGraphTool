@@ -136,6 +136,7 @@ export function insertRawCurve(
 		uuid: randomUuid(),
 		type,
 		identifier,
+		...(inputMetadata.dispName && { dispName: inputMetadata.dispName }),
 		channels: processed,
 		...(unadjustedChannels && { unadjustedChannels }),
 		dispChannel: inputMetadata.dispChannel ?? getChannelValue(sourceType, channels),

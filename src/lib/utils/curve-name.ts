@@ -8,9 +8,10 @@ import type { FRDataObject, PhoneFileVariant } from '#lib/types/data-types.js';
  *   carries its counter there ("HD600 Foam 2").
  * - `curveName` is what a person reads: graph labels, the selection list, the EQ pickers and
  *   download file names. A repeated suffix reads as authored, with the note that tells the
- *   variant apart ("HD600 Foam (deep insertion)").
+ *   variant apart ("HD600 Foam (deep insertion)"), and a brand's `suffix` is left out unless the
+ *   site shows it (`deviceName`).
  *
- * A device with no variants has an empty `dispSuffix`; both then give the identifier alone, with
+ * A device with no variants has an empty `dispSuffix`; both then give the device alone, with
  * no trailing space.
  */
 
@@ -69,8 +70,15 @@ export function curveAddress(item: Pick<FRDataObject, 'identifier' | 'dispSuffix
 	return item.dispSuffix ? `${item.identifier} ${item.dispSuffix}` : item.identifier;
 }
 
-/** `identifier` plus the variant as the UI shows it, "HD600 Foam (deep insertion)". */
-export function curveName(item: Pick<FRDataObject, 'identifier' | 'dispSuffix' | 'meta'>): string {
+/** The device as the UI shows it, no variant: `identifier`, less a brand suffix the site hides. */
+export function deviceName(item: { identifier: string; dispName?: string }): string {
+	return item.dispName ?? item.identifier;
+}
+
+/** `deviceName` plus the variant as the UI shows it, "HD600 Foam (deep insertion)". */
+export function curveName(
+	item: Pick<FRDataObject, 'identifier' | 'dispName' | 'dispSuffix' | 'meta'>
+): string {
 	const shown = variantName(curveVariant(item));
-	return shown ? `${item.identifier} ${shown}` : item.identifier;
+	return shown ? `${deviceName(item)} ${shown}` : deviceName(item);
 }

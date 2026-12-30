@@ -44,6 +44,7 @@ const CONFIG = {
 		PANEL_POSITION: 'left', // ("left" or "right") — which side the menu+panel column sits on in desktop UI. Mobile UI is unaffected.
 		ALLOW_REMOVING_PHONE_FROM_SELECTOR: true, // Setting it to false will prevent user from removing phone from selector.
 		SWITCH_PHONE_PANEL_ON_BRAND_CLICK: true, // Switch to phone list when brand button is clicked (in mobile UI)
+		SHOW_BRAND_SUFFIX_IN_DEVICE_NAME: false, // Show a brand's `suffix` from phone_book.json in device names too, not only in the brand list.
 		HIDE_DEV_DONATE_BUTTON: false, // This option determines whether to hide "Donate" button on Misc Panel or not.
 		// SHOW_FREQUENCY_TUTORIAL_ON_INITIAL_LOAD: false, // Show the Frequency Tutorial strip to first-time visitors
 		TARGET: {

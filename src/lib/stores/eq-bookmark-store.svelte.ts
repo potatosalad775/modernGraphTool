@@ -155,7 +155,12 @@ export function bookmarkDeviceName(device: EqBookmarkDevice): string {
 		meta = brand.phones.find((phone) => phone.identifier === device.identifier);
 		if (meta) break;
 	}
-	return curveName({ identifier: device.identifier, dispSuffix: device.variant ?? '', meta });
+	return curveName({
+		identifier: device.identifier,
+		dispName: meta?.dispName,
+		dispSuffix: device.variant ?? '',
+		meta
+	});
 }
 
 function isSameDevice(a: EqBookmarkDevice | null, b: EqBookmarkDevice | null): boolean {

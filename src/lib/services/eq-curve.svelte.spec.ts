@@ -272,6 +272,19 @@ describe('eqCurve', () => {
 				expect(eqStore.eqCurveUUID).toBeNull();
 			});
 
+			it('names the EQ and frozen curves without a brand suffix the source hides', () => {
+				seedEqSource();
+				frStore.set('src', { ...frStore.get('src')!, dispName: 'Sivga Luan' });
+				eqStore.filters = [band(6)];
+
+				eqCurve.rebuild();
+				eqCurve.insertFrozen([band(6)], 'x');
+
+				expect(frStore.get(eqStore.eqCurveUUID!)!.dispName).toBe('Sivga Luan');
+				const frozen = [...frStore.entries.values()].find((o) => o.type === 'inserted-phone')!;
+				expect(frozen.dispName).toBe('Sivga Luan');
+			});
+
 			describe('smoothing', () => {
 				afterEach(() => {
 					graphStore.smoothValue = '1/48';

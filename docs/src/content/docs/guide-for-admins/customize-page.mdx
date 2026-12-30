@@ -369,6 +369,7 @@ INTERFACE: {
   PANEL_POSITION: "left",
   ALLOW_REMOVING_PHONE_FROM_SELECTOR: true,
   SWITCH_PHONE_PANEL_ON_BRAND_CLICK: true,
+  SHOW_BRAND_SUFFIX_IN_DEVICE_NAME: false,
   SHOW_FREQUENCY_TUTORIAL_ON_INITIAL_LOAD: false,
   TARGET: {
     ALLOW_MULTIPLE_LINE_PER_TYPE: true,
@@ -404,6 +405,13 @@ Sets whether to remove an already added item from the graph when reselected in t
 Sets whether to automatically switch to the phone list when a brand button is clicked in the mobile UI.
 
 - Choose `true` or `false`.
+
+#### `SHOW_BRAND_SUFFIX_IN_DEVICE_NAME`
+
+Sets whether a [brand's `suffix`](./manage-data.mdx#brand-object-keys) from `phone_book.json` is also shown in device names: the device list, the graph legend, download file names and so on.
+
+- Choose `true` or `false` (default `false` — shown only in the brand list, as in CrinGraph).
+- Either way, visitors can search by the suffix, and existing share links keep working.
 
 #### `SHOW_FREQUENCY_TUTORIAL_ON_INITIAL_LOAD`
 

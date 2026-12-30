@@ -292,6 +292,19 @@ describe('bookmarkDeviceName', () => {
 		expect(bookmarkDeviceName({ identifier: 'Upload' })).toBe('Upload');
 	});
 
+	it('leaves out a brand suffix the site hides', () => {
+		const identifier = 'Sivga Audio Luan';
+		MetadataParser.phoneMetadata = [
+			{
+				brand: 'Sivga Audio',
+				phones: [
+					{ brand: 'Sivga Audio', name: 'Luan', identifier, dispName: 'Sivga Luan', files: [] }
+				]
+			}
+		];
+		expect(bookmarkDeviceName({ identifier })).toBe('Sivga Luan');
+	});
+
 	it('names a repeated suffix as the rest of the UI does', () => {
 		MetadataParser.phoneMetadata = [
 			{

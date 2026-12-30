@@ -11,6 +11,7 @@
 	import { getConfigValue } from '#lib/utils/config.js';
 	import {
 		curveName,
+		deviceName,
 		curveVariant,
 		variantName,
 		variantNote,
@@ -212,7 +213,7 @@
 										<span
 											class="line-clamp-2 text-sm font-medium wrap-break-word text-base-content"
 										>
-											{item.identifier}
+											{deviceName(item)}
 										</span>
 										<!-- Suffixes can run long and either end may carry the meaning, so
 										 clamp to two lines rather than cutting one end off. -->
@@ -309,7 +310,7 @@
 					{:else}
 						<div class="flex min-w-0 flex-1 flex-col">
 							<span class="line-clamp-2 text-sm font-medium wrap-break-word text-base-content">
-								{item.identifier}
+								{deviceName(item)}
 							</span>
 							{#if shown.suffix}
 								<span class="truncate text-xs text-muted">{shown.suffix}</span>

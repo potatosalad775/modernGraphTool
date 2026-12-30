@@ -11,6 +11,7 @@
 	import { getConfigValue } from '#lib/utils/config.js';
 	import { buildRankingUrl } from '#lib/utils/url-template.js';
 	import { sanitizeHtml, stripHtml } from '#lib/utils/html-sanitizer.js';
+	import { deviceName } from '#lib/utils/curve-name.js';
 	import { matchesQueryGroup, splitQueryGroups } from '#lib/utils/search-query.js';
 	import { rankingService } from '#lib/services/ranking-service.svelte.js';
 	import {
@@ -177,7 +178,10 @@
 	 * what `phone_book.json` parses into.
 	 */
 	type PhoneRow = PhoneMetadata & {
-		/** `identifier`, lowercased: what a query is matched against. */
+		/**
+		 * What a query is matched against, lowercased: `identifier`, and on a line of its own the
+		 * shown name, so a device is found with its brand's suffix and without.
+		 */
 		searchKey: string;
 		/** The sanitised description markup and its flattened text (the tooltip). */
 		descHtml: string;
@@ -192,7 +196,7 @@
 			brand: b.brand,
 			rows: b.phones.map((p) => ({
 				...p,
-				searchKey: p.identifier.toLowerCase(),
+				searchKey: [p.identifier, p.dispName].filter(Boolean).join('\n').toLowerCase(),
 				descHtml: p.description ? sanitizeHtml(p.description) : '',
 				descText: p.description ? stripHtml(p.description) : ''
 			}))
@@ -378,8 +382,8 @@
 		type="button"
 		data-ps-more
 		aria-label={expanded
-			? m.phone_selector_item_less_named({ name: phone.identifier })
-			: m.phone_selector_item_more_named({ name: phone.identifier })}
+			? m.phone_selector_item_less_named({ name: deviceName(phone) })
+			: m.phone_selector_item_more_named({ name: deviceName(phone) })}
 		aria-expanded={expanded}
 		aria-controls={descId}
 		onclick={() => toggleDescription(phone.identifier, descId)}
@@ -645,7 +649,7 @@
 								cursor-pointer disabled:cursor-default"
 						>
 							<span class="min-w-0 flex-1 truncate leading-snug">
-								{phone.identifier}
+								{deviceName(phone)}
 							</span>
 						</button>
 

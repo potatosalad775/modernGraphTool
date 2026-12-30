@@ -132,6 +132,7 @@ class EqCurve {
 			frStore.set(existingUUID, {
 				...existing,
 				identifier: sourceData.identifier,
+				dispName: sourceData.dispName,
 				channels: pickChannels(processed),
 				dispSuffix,
 				dispChannel: this.#dispChannel(sourceUUID, sourceData, existing, processed),
@@ -144,6 +145,7 @@ class EqCurve {
 				uuid,
 				type: 'eq',
 				identifier: sourceData.identifier,
+				dispName: sourceData.dispName,
 				dispSuffix,
 				channels: pickChannels(processed),
 				dispChannel: this.#dispChannel(sourceUUID, sourceData, null, processed),
@@ -203,6 +205,7 @@ class EqCurve {
 		const channels = Object.keys(raw) as Channel[];
 		if (channels.length === 0) return false;
 		insertRawCurve('phone', sourceData.identifier, raw, {
+			dispName: sourceData.dispName,
 			dispChannel: sourceData.dispChannel.filter((ch) => channels.includes(ch)),
 			dispSuffix: `(EQ · ${name})`
 		});

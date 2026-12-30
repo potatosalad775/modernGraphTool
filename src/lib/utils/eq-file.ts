@@ -25,7 +25,7 @@ const FORBIDDEN_FILENAME_CHARS = /[\\/:*?"<>|]/g;
  * `runLabel` is the picked run's display name, `null` or empty when the average applies.
  */
 export function eqFileLabel(
-	source: Pick<FRDataObject, 'identifier' | 'dispSuffix' | 'meta'> | null,
+	source: Pick<FRDataObject, 'identifier' | 'dispName' | 'dispSuffix' | 'meta'> | null,
 	runLabel: string | null
 ): string | null {
 	if (!source) return null;

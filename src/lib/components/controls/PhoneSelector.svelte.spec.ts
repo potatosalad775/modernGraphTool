@@ -113,6 +113,34 @@ describe('PhoneSelector', () => {
 		});
 	});
 
+	describe("a brand's suffix", () => {
+		it.each(['sivga audio luan', 'sivga luan'])(
+			'is left out of the device name and searchable: "%s"',
+			async (query) => {
+				window.GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };
+				stubBook(
+					makePhone({
+						brand: 'Sivga Audio',
+						name: 'Luan',
+						identifier: 'Sivga Audio Luan',
+						dispName: 'Sivga Luan'
+					})
+				);
+				await render(PhoneSelector);
+
+				await expect
+					.element(page.getByRole('button', { name: 'Sivga Audio', exact: true }))
+					.toBeInTheDocument();
+				await page.getByRole('searchbox', { name: 'Search devices' }).fill(query);
+				// The list follows the field after a short debounce.
+				await new Promise((resolve) => setTimeout(resolve, 200));
+				await expect
+					.element(page.getByRole('button', { name: 'Sivga Luan', exact: true }))
+					.toBeInTheDocument();
+			}
+		);
+	});
+
 	describe('pressed state', () => {
 		it('exposes a loaded device and a selected brand through aria-pressed', async () => {
 			window.GRAPHTOOL_CONFIG = { CROSS_SITE_SEARCH: { ENABLED: false } };

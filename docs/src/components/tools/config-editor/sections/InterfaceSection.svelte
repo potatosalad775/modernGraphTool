@@ -49,6 +49,11 @@
 	/>
 
 	<Checkbox
+		bind:checked={config.INTERFACE.SHOW_BRAND_SUFFIX_IN_DEVICE_NAME}
+		label="Show brand suffix in device names"
+	/>
+
+	<Checkbox
 		bind:checked={config.INTERFACE.SHOW_FREQUENCY_TUTORIAL_ON_INITIAL_LOAD}
 		label="Show Frequency Tutorial on first load"
 	/>

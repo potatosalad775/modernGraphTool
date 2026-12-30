@@ -859,6 +859,64 @@ describe('MetadataParser', () => {
 		});
 	});
 
+	describe("a brand's suffix", () => {
+		const load = async (book: unknown, show?: boolean) => {
+			vi.mocked(getConfigValue).mockImplementation((path) =>
+				path === 'INTERFACE.SHOW_BRAND_SUFFIX_IN_DEVICE_NAME' ? show : undefined
+			);
+			mockFetch(book);
+			MetadataParser.phoneMetadata = await MetadataParser._fetchBookObject();
+			return MetadataParser.phoneMetadata;
+		};
+		const book = [
+			{
+				name: 'Sivga',
+				suffix: 'Audio',
+				phones: ['Luan', { name: 'Oriole', file: ['A', 'B'], suffix: ['', 'Foam'] }]
+			},
+			{ name: 'Grell', phones: ['OAE2'] }
+		];
+
+		afterEach(() => {
+			MetadataParser.phoneMetadata = null;
+			vi.mocked(getConfigValue).mockReset();
+		});
+
+		it('is in the brand and the identifier, and left out of the shown name by default', async () => {
+			const [sivga, grell] = await load(book);
+			expect(sivga.brand).toBe('Sivga Audio');
+			expect(sivga.phones[0]).toMatchObject({
+				identifier: 'Sivga Audio Luan',
+				dispName: 'Sivga Luan'
+			});
+			expect(grell.phones[0]).not.toHaveProperty('dispName');
+		});
+
+		it('stays in the shown name with SHOW_BRAND_SUFFIX_IN_DEVICE_NAME', async () => {
+			const [sivga] = await load(book, true);
+			expect(sivga.phones[0].identifier).toBe('Sivga Audio Luan');
+			expect(sivga.phones[0]).not.toHaveProperty('dispName');
+		});
+
+		it.each([
+			['Sivga Audio Oriole', ''],
+			['Sivga Audio Oriole Foam', 'Foam'],
+			['sivga oriole', ''],
+			['Sivga Oriole Foam', 'Foam']
+		])('finds a device by "%s"', async (name, dispSuffix) => {
+			await load(book);
+			expect(MetadataParser.searchFRInfoWithFullName(name)).toMatchObject({
+				identifier: 'Sivga Audio Oriole',
+				dispSuffix
+			});
+		});
+
+		it('prefers a full name over another device shown by that name', async () => {
+			await load([...book, { name: 'Sivga', phones: ['Luan'] }]);
+			expect(MetadataParser.searchFRInfoWithFullName('Sivga Luan').identifier).toBe('Sivga Luan');
+		});
+	});
+
 	// ── _fetchBookObject — invalid entry tolerance ────────────────────────
 
 	describe('_fetchBookObject — invalid entry tolerance', () => {

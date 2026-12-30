@@ -87,6 +87,8 @@ export interface FRDataObject {
 	uuid: string;
 	type: FRDataType;
 	identifier: string;
+	/** The device name to show where it is not `identifier` (see `PhoneMetadata.dispName`). */
+	dispName?: string;
 	channels: ParsedFRData;
 	dispChannel: Channel[];
 	dispSuffix?: string | null;
@@ -119,6 +121,7 @@ export interface FRDataObject {
 }
 
 export interface FRInputMetadata {
+	dispName?: string;
 	dispSuffix?: string;
 	dispChannel?: Channel[];
 }
@@ -280,7 +283,13 @@ export interface RawBrandData {
 export interface PhoneMetadata {
 	brand: string;
 	name: string;
+	/** Brand, brand suffix and name. What share links, bookmarks and loading go by. */
 	identifier: string;
+	/**
+	 * The device name without the brand's `suffix`. Set only when the brand has one and
+	 * `INTERFACE.SHOW_BRAND_SUFFIX_IN_DEVICE_NAME` is off; read it through `deviceName`.
+	 */
+	dispName?: string;
 	files: PhoneFileVariant[];
 	reviewScore?: number | string;
 	reviewLink?: string;

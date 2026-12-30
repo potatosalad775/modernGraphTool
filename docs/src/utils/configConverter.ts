@@ -159,6 +159,7 @@ export function convertV1ToV2(
 		PREFERRED_DARK_MODE_THEME: 'light',
 		ALLOW_REMOVING_PHONE_FROM_SELECTOR: true,
 		SWITCH_PHONE_PANEL_ON_BRAND_CLICK: true,
+		SHOW_BRAND_SUFFIX_IN_DEVICE_NAME: false,
 		SHOW_FREQUENCY_TUTORIAL_ON_INITIAL_LOAD: false,
 		TARGET: {
 			ALLOW_MULTIPLE_LINE_PER_TYPE: true,
@@ -316,6 +317,7 @@ export function convertCrinGraphToV2(crin: Record<string, any>): ConversionResul
 		PREFERRED_DARK_MODE_THEME: crin.darkModeButton === true ? 'system' : 'light',
 		ALLOW_REMOVING_PHONE_FROM_SELECTOR: true,
 		SWITCH_PHONE_PANEL_ON_BRAND_CLICK: true,
+		SHOW_BRAND_SUFFIX_IN_DEVICE_NAME: false,
 		SHOW_FREQUENCY_TUTORIAL_ON_INITIAL_LOAD: false,
 		TARGET: {
 			ALLOW_MULTIPLE_LINE_PER_TYPE: true,

@@ -10,6 +10,7 @@
 	import { GraphCompareOverlay } from '#lib/graph/GraphCompareOverlay.js';
 	import { eqHistoryStore } from '#lib/stores/eq-history-store.svelte.js';
 	import { eqCurve } from '#lib/services/eq-curve.svelte.js';
+	import { deviceName } from '#lib/utils/curve-name.js';
 	import { compareGhostSide } from '#lib/utils/eq-snapshot.js';
 	import { frStore } from '#lib/stores/fr-store.svelte.js';
 	import { appStore } from '#lib/stores/app-store.svelte.js';
@@ -277,11 +278,11 @@
 		if (!blAnchor || !uuid) return null;
 		const data = frStore.get(uuid);
 		if (!data) return null;
-		const identifier = data.identifier;
+		const name = deviceName(data);
 		const text =
 			baseline.mode === 'withAdjustment'
-				? `${identifier} (with Adjustment) Compensated`
-				: `${identifier} Compensated`;
+				? `${name} (with Adjustment) Compensated`
+				: `${name} Compensated`;
 		return { x: blAnchor.x, y: blAnchor.y, anchor: blAnchor.anchor, text };
 	});
 

@@ -129,6 +129,12 @@ describe('legendPills', () => {
 		expect(readoutItems(input([obj]))[0].rows[0].name).toBe('Phone A');
 	});
 
+	it('names a device without the brand suffix its site hides', () => {
+		const obj = phone({ identifier: 'Sivga Audio Luan', dispName: 'Sivga Luan' });
+		expect(legendPills(input([obj]))[0].name).toBe('Sivga Luan');
+		expect(readoutItems(input([obj]))[0].rows[0].name).toBe('Sivga Luan');
+	});
+
 	it("keeps what tells a device's curves apart out of its name", () => {
 		const foam = phone({ dispSuffix: 'Foam' });
 		expect(legendPills(input([foam]))[0]).toMatchObject({ name: 'Phone A', variant: 'Foam' });

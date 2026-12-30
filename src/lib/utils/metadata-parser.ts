@@ -80,6 +80,17 @@ const MetadataParser = {
 				}
 			}
 		}
+		// The shown name, without the brand's suffix. Only once no full name or file matched, since
+		// brands that differ by suffix alone share it.
+		for (const phone of this.phoneMetadata.flatMap((b) => b.phones)) {
+			const { dispName } = phone;
+			if (dispName === undefined) continue;
+			const file =
+				phone.files.find(
+					(f) => `${dispName} ${f.suffix}`.trim().toLowerCase() === inputStr.toLowerCase()
+				) ?? (dispName.toLowerCase() === inputStr.toLowerCase() ? phone.files.at(0) : undefined);
+			if (file) return { ...phone, dispSuffix: file.suffix };
+		}
 		throw new Error(`No such data found: ${inputStr}`);
 	},
 
@@ -118,6 +129,7 @@ const MetadataParser = {
 			return [];
 		}
 
+		const showBrandSuffix = getConfigValue('INTERFACE.SHOW_BRAND_SUFFIX_IN_DEVICE_NAME') === true;
 		const out: BrandMetadata[] = [];
 
 		rawData.forEach((brand, brandIdx) => {
@@ -152,7 +164,10 @@ const MetadataParser = {
 			const phoneEntries: PhoneMetadata[] = [];
 			b.phones.forEach((phone, phoneIdx) => {
 				const entry = this._parsePhone(brandName, brandDefaults, phone, phoneIdx);
-				if (entry) phoneEntries.push(entry);
+				if (!entry) return;
+				// `identifier` keeps the suffix either way: links and bookmarks out there name it.
+				if (b.name && b.suffix && !showBrandSuffix) entry.dispName = `${b.name} ${entry.name}`;
+				phoneEntries.push(entry);
 			});
 
 			out.push({

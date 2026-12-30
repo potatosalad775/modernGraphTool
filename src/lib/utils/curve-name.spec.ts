@@ -51,6 +51,15 @@ describe.each([
 	});
 });
 
+describe('a device shown without its brand suffix', () => {
+	const item = obj({ identifier: 'Sivga Audio Luan', dispName: 'Sivga Luan', dispSuffix: 'Foam' });
+
+	it('keeps the brand suffix in its address, not in its name', () => {
+		expect(curveAddress(item)).toBe('Sivga Audio Luan Foam');
+		expect(curveName(item)).toBe('Sivga Luan Foam');
+	});
+});
+
 describe('a variant whose suffix repeats another', () => {
 	it('is addressed by its counter', () => {
 		expect(curveAddress(obj({ dispSuffix: 'Foam 2', meta: foamTwice }))).toBe('Phone A Foam 2');

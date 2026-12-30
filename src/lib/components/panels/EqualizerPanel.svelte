@@ -121,8 +121,12 @@
 		</Button>
 	</div>
 
+	<!--
+		Clipped: a scroller can't be shorter than its `--player-sheet` padding, so under a tall
+		sheet it runs past this row, and its switches and button groups would paint over the bar.
+	-->
 	<div
-		class="flex min-h-0 flex-1"
+		class="flex min-h-0 flex-1 overflow-clip"
 		inert={bodyCovered}
 		bind:clientHeight={bodyHeight}
 		onfocusin={revealFocused}

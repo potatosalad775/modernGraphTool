@@ -224,6 +224,13 @@ describe('legendPills', () => {
 			expect(pill.keys[0].sample).toEqual({ kind: 'band', color: '#00ff00', opacity: 0.3 });
 		});
 
+		it('keys each band of a set that draws only its left and right bands', () => {
+			const bands = sampleSet({ showFill: true, showAvg: false, dispChannel: ['L', 'R'] });
+			const [pill] = legendPills(input([bands]));
+			expect(reads(pill)).toEqual(['Phone A', 'Left range | Right range']);
+			expect(pill.keys.map((k) => k.sample.color)).toEqual(['#ff0000', '#0000ff']);
+		});
+
 		it('captions the name while the band is drawn, as the caption is written', () => {
 			const obj = (caption: string, showFill = true) =>
 				sampleSet({ showFill, sampleDescription: caption });

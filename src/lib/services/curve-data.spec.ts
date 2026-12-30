@@ -12,7 +12,8 @@ import type {
 	FRDataObject,
 	FRDataPoint,
 	ParsedFRData,
-	SampleData
+	SampleData,
+	SampleFillRange
 } from '#lib/types/data-types.js';
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
@@ -162,6 +163,34 @@ describe('curve-data', () => {
 			expect(at3.samples![0].L!.metadata.smoothing).toBe('1/3');
 			expect(at3.envelope!.L.upper).not.toEqual(at12.envelope!.L.upper);
 			expectEnvelopeBounds(at3.samples!, at3.envelope!);
+		});
+	});
+
+	describe('the fill range', () => {
+		/** One run far above ten that agree. */
+		const runs = Array.from({ length: 11 }, (_, i) => ({ L: channel(() => (i === 10 ? 90 : 80)) }));
+		const spread = (sampleFillRange?: SampleFillRange) => {
+			const raw = { channels: rawChannels(), samples: runs, sampleFillRange };
+			const { upper, lower } = curveDataFromRaw(raw, 'phone').envelope!.L;
+			return upper[200][1] - lower[200][1];
+		};
+
+		it('covers every run by default, and the 5th to 95th percentile when asked', () => {
+			expect(spread()).toBeCloseTo(10, 5);
+			expect(spread('minmax')).toBeCloseTo(10, 5);
+			// 95% of the way through 11 runs is halfway between the 10th and the 11th.
+			expect(spread('percentile')).toBeCloseTo(5, 5);
+		});
+
+		it('is kept when the item is normalized again', () => {
+			const _rawData = {
+				channels: rawChannels(),
+				samples: runs,
+				sampleFillRange: 'percentile' as const
+			};
+			const drawn = item({ ...curveDataFromRaw(_rawData, 'phone'), _rawData });
+			const { upper, lower } = renormalizedCurveData(drawn).envelope!.L;
+			expect(upper[200][1] - lower[200][1]).toBeCloseTo(5, 5);
 		});
 	});
 

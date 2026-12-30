@@ -3,7 +3,7 @@ import * as d3 from 'd3';
 // `sideEffects: false`, so the production bundle drops its `export * from 'd3-transition'`.
 import 'd3-transition';
 import { untrack } from 'svelte';
-import type { FRDataObject, FRDataPoint, SampleEnvelope } from '#lib/types/data-types.js';
+import type { Channel, FRDataObject, FRDataPoint, SampleEnvelope } from '#lib/types/data-types.js';
 import GraphHandle from './GraphHandle.js';
 import GraphInspection from './GraphInspection.js';
 import { getConfigValue } from '#lib/utils/config.js';
@@ -215,9 +215,9 @@ class GraphEngine {
 		return lineGenerator(originalData);
 	}
 
-	/** Build closed SVG path for a sample set's min/max envelope */
-	_buildEnvelopePath(obj: FRDataObject): string | null {
-		return this._envelopePath(selectEnvelope(obj));
+	/** Build closed SVG path for the band a sample set draws for one channel */
+	_buildEnvelopePath(obj: FRDataObject, channel: Channel): string | null {
+		return this._envelopePath(selectEnvelope(obj, channel));
 	}
 
 	/** Closed SVG path for one envelope, baseline-compensated; null when it is empty. */
@@ -229,7 +229,7 @@ class GraphEngine {
 			this.yScale(compensateAt(point[1], point[0], baselineData));
 
 		// Use curveMonotoneX instead of curveNatural to prevent overshoot —
-		// the envelope represents strict min/max bounds and must not extend beyond data points.
+		// the envelope's edges are strict bounds and must not extend beyond data points.
 		const lineGen = d3
 			.line()
 			.x((d) => this.xScale(d[0]))
@@ -257,7 +257,7 @@ class GraphEngine {
 				if (!uuid) return;
 				const obj = frStore.get(uuid);
 				if (!obj) return;
-				const newPath = self._buildEnvelopePath(obj);
+				const newPath = self._buildEnvelopePath(obj, el.attr('band') as Channel);
 				if (!newPath) return;
 				if (duration > 0) {
 					const oldPath = this.getAttribute('d') ?? '';
@@ -391,6 +391,7 @@ class GraphEngine {
 					.attr('class', `${itemClass} fr-graph-sample-fill`)
 					.attr('uuid', obj.uuid)
 					.attr('type', obj.type)
+					.attr('band', trace.channel)
 					.attr('identifier', obj.identifier)
 					.attr('d', fillPath)
 					.attr('fill', trace.color)

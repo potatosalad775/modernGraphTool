@@ -46,7 +46,7 @@ export interface LineSample {
 	opacity: number;
 }
 
-/** A set's min/max band, drawn as a small filled block at the band's opacity. */
+/** A set's band, drawn as a small filled block at the band's opacity. */
 export interface BandSample {
 	kind: 'band';
 	color: string;
@@ -482,10 +482,13 @@ function phonePill(e: Entry, style: TraceStyle): LegendPill {
 		.filter((t) => t.kind === 'main')
 		.sort((a, b) => CHANNELS.indexOf(a.channel) - CHANNELS.indexOf(b.channel))
 		.map((t) => ({ key: t.key, sample: lineSample(e, t, style), word: CHANNEL_WORD[t.channel] }));
-	// A set drawing its band alone still gets a key.
-	const fill = e.traces.find((t): t is FillTrace => t.kind === 'fill');
-	if (keys.length === 0 && fill) {
-		keys.push({ key: 'fill', sample: bandSample(e, fill, style), word: 'Range' });
+	// A set drawing its bands alone still gets a key for each.
+	if (keys.length === 0) {
+		const fills = e.traces.filter((t): t is FillTrace => t.kind === 'fill');
+		for (const fill of fills) {
+			const word = fills.length > 1 ? `${CHANNEL_WORD[fill.channel]} range` : 'Range';
+			keys.push({ key: fill.key, sample: bandSample(e, fill, style), word });
+		}
 	}
 	return pill({ keys, groups: [] }, []);
 }

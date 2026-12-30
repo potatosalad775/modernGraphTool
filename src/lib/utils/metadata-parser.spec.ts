@@ -449,6 +449,29 @@ describe('MetadataParser', () => {
 			expect(variant.sampleDisplay).toEqual(['avg', 'curves']);
 		});
 
+		it('takes the fill range from the variant, else the brand, else min/max', async () => {
+			const variants = [
+				{ suffix: 'A', file: 'X A', samples: { count: 2, fillRange: 'minmax' } },
+				{ suffix: 'B', file: 'X B', samples: { count: 2, fillRange: 'widest' } },
+				{ suffix: 'C', file: 'X C', samples: 2 }
+			];
+			const phones = [
+				{ name: ['X'], variants },
+				{ name: ['Y'], samples: 2 }
+			];
+			const ranges = async (defaultSamples?: object) => {
+				const [brand] = await parse([{ name: 'Demo', defaultSamples, phones }]);
+				return brand.phones.flatMap((phone) => phone.files.map((file) => file.sampleFillRange));
+			};
+			expect(await ranges({ fillRange: 'percentile' })).toEqual([
+				'minmax',
+				'percentile',
+				'percentile',
+				'percentile'
+			]);
+			expect(await ranges()).toEqual(['minmax', 'minmax', 'minmax', 'minmax']);
+		});
+
 		it('lets a variant override the brand default', async () => {
 			const result = await parse([
 				{

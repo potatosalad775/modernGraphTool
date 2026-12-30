@@ -207,8 +207,9 @@ const CONFIG = {
 	// sets the defaults. → docs: SAMPLES
 	// SAMPLES: {
 	//   DEFAULT_COUNT: 1,               // Runs per variant when the phone book declares none
-	//   DEFAULT_DISPLAY: ['avg'],       // Any of 'avg', 'curves' (per-run), 'fill' (min/max band)
+	//   DEFAULT_DISPLAY: ['avg'],       // Any of 'avg', 'curves' (per-run), 'fill' (shaded band)
 	//   FILL_OPACITY: 0.3,
+	//   FILL_RANGE: 'minmax',           // Band covers every run; 'percentile' = 5th to 95th
 	// },
 
 	// Search other measurement databases from the device search box. On by

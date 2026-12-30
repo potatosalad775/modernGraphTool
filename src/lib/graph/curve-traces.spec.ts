@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-	combineEnvelopes,
 	curveTraces,
 	dashPeriod,
 	wholeDashLength,
@@ -105,9 +104,9 @@ describe('curveTraces', () => {
 		it('draws only the fill for a fill-only set', () => {
 			const traces = curveTraces(sampleSet({ showFill: true, showAvg: false }), null);
 
-			expect(summary(traces)).toEqual(['fill:fill']);
+			expect(summary(traces)).toEqual(['fill:fill_AVG']);
 			const fill = traces[0];
-			expect(fill.kind === 'fill' && fill.channel).toBeNull();
+			expect(fill.kind === 'fill' && fill.channel).toBe('AVG');
 			expect(fill.color).toBe('#00ff00');
 			expect(fill.kind === 'fill' && fill.envelope.upper.length).toBeGreaterThan(0);
 		});
@@ -129,7 +128,7 @@ describe('curveTraces', () => {
 				null
 			);
 			expect(summary(traces)).toEqual([
-				'fill:fill',
+				'fill:fill_AVG',
 				'run:sample1_AVG',
 				'run:sample0_AVG',
 				'main:AVG'
@@ -181,6 +180,13 @@ describe('curveTraces', () => {
 			expect(summary(curveTraces(bare, null))).toEqual(['main:AVG']);
 		});
 
+		it('draws one fill per channel shown, each in its own colour', () => {
+			const phone = sampleSet({ showFill: true, showAvg: false, dispChannel: ['L', 'R'] });
+			const traces = curveTraces(phone, null);
+			expect(summary(traces)).toEqual(['fill:fill_L', 'fill:fill_R']);
+			expect(traces.map((t) => t.color)).toEqual(['#ff0000', '#0000ff']);
+		});
+
 		it('draws the fill only while showFill is on', () => {
 			expect(summary(curveTraces(sampleSet({ showFill: false }), null))).toEqual(['main:AVG']);
 		});
@@ -211,7 +217,7 @@ describe('curveTraces', () => {
 		it('does not let an undrawable key stand in for a drawn trace', () => {
 			const phone = sampleSet({ showFill: true, showAvg: false });
 			phone.dispSamples = ['sample9_L'];
-			expect(summary(curveTraces(phone, null))).toEqual(['fill:fill']);
+			expect(summary(curveTraces(phone, null))).toEqual(['fill:fill_AVG']);
 		});
 	});
 
@@ -224,7 +230,7 @@ describe('curveTraces', () => {
 				eqAvg
 			);
 
-			expect(summary(traces)).toEqual(['fill:fill', 'run:sample0_AVG', 'main:AVG']);
+			expect(summary(traces)).toEqual(['fill:fill_AVG', 'run:sample0_AVG', 'main:AVG']);
 			expect(traces.map((t) => t.ghost)).toEqual([true, false, true]);
 			const main = traces[2];
 			expect(named(main)).toBe('AVG');
@@ -431,43 +437,45 @@ describe('listedTraces', () => {
 });
 
 describe('selectEnvelope', () => {
+	const empty = { upper: [], lower: [] };
+
 	it('is empty without an envelope', () => {
-		expect(selectEnvelope(item())).toEqual({ upper: [], lower: [] });
+		expect(selectEnvelope(item(), 'AVG')).toEqual(empty);
 	});
 
-	it('uses one channel alone when it is the only one displayed', () => {
-		const phone = sampleSet({ dispChannel: ['R'] });
-		expect(selectEnvelope(phone)).toBe(phone.envelope!.R);
+	it("uses a side's own band", () => {
+		const phone = sampleSet();
+		expect(selectEnvelope(phone, 'L')).toBe(phone.envelope!.L);
+		expect(selectEnvelope(phone, 'R')).toBe(phone.envelope!.R);
 	});
 
-	it('combines L and R for an AVG display, not envelope.AVG', () => {
-		const picked = selectEnvelope(sampleSet({ dispChannel: ['AVG'] }));
-		expect(picked.upper[0][1]).toBe(83);
-		expect(picked.lower[0][1]).toBe(77);
+	it('averages the L and R bands for AVG, so a channel imbalance does not widen it', () => {
+		// Both sides vary by 2 dB, 20 dB apart.
+		const phone = sampleSet({
+			envelope: { L: envelope(91, 89), R: envelope(71, 69), AVG: envelope(80, 80) }
+		});
+		const picked = selectEnvelope(phone, 'AVG');
+		expect(picked.upper[0][1]).toBe(81);
+		expect(picked.lower[0][1]).toBe(79);
 	});
 
-	it('falls back to envelope.AVG when neither L nor R has data', () => {
-		const empty = { upper: [], lower: [] };
-		const phone = sampleSet({ envelope: { L: empty, R: empty, AVG: envelope(2, -2) } });
-		expect(selectEnvelope(phone)).toBe(phone.envelope!.AVG);
-	});
-});
-
-describe('combineEnvelopes', () => {
-	it('takes the widest spread at each index', () => {
-		const combined = combineEnvelopes([envelope(4, -2), envelope(2, -6)]);
-		expect(combined.upper[0][1]).toBe(4);
-		expect(combined.lower[0][1]).toBe(-6);
+	it('is empty for AVG when only one of two measured sides has a band', () => {
+		const phone = sampleSet({ envelope: { L: envelope(91, 89), R: empty, AVG: empty } });
+		expect(selectEnvelope(phone, 'AVG')).toEqual(empty);
+		expect(selectEnvelope(phone, 'L')).toBe(phone.envelope!.L);
 	});
 
-	it('passes a single envelope through untouched', () => {
-		const only = envelope(6, -6);
-		expect(combineEnvelopes([only])).toBe(only);
-	});
-
-	it('is empty when nothing is usable', () => {
-		expect(combineEnvelopes([])).toEqual({ upper: [], lower: [] });
-		expect(combineEnvelopes([{ upper: [], lower: [] }])).toEqual({ upper: [], lower: [] });
+	it('falls back for AVG to the one band there is, in a set with one side', () => {
+		const right = sampleSet({
+			channels: { R: channel(0) },
+			envelope: { L: empty, R: envelope(2, -2), AVG: empty }
+		});
+		expect(selectEnvelope(right, 'AVG')).toBe(right.envelope!.R);
+		const avg = sampleSet({
+			channels: { AVG: channel(0) },
+			envelope: { L: empty, R: empty, AVG: envelope(2, -2) }
+		});
+		expect(selectEnvelope(avg, 'AVG')).toBe(avg.envelope!.AVG);
 	});
 });
 
@@ -512,7 +520,7 @@ describe('traceStroke', () => {
 	it('dims the EQ "before" curve and its fill', () => {
 		const set = sampleSet({ showFill: true });
 		expect(strokes(set, { sample: null })).toEqual([
-			{ key: 'fill', width: 1, dash: '1 0', opacity: 0.35 },
+			{ key: 'fill_AVG', width: 1, dash: '1 0', opacity: 0.35 },
 			{ key: 'AVG', width: 2, dash: '1 0', opacity: 0.35 }
 		]);
 	});

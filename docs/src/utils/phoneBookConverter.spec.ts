@@ -283,6 +283,14 @@ describe('sample display', () => {
 		});
 	});
 
+	it('keeps a fill range, and writes none where none was declared', () => {
+		expect(exported({ count: 5, fillRange: 'percentile' })).toEqual({
+			count: 5,
+			fillRange: 'percentile'
+		});
+		expect(exported({ count: 5 })).toBe(5);
+	});
+
 	it('writes no display where none was declared', () => {
 		expect(exported(5)).toBe(5);
 		expect(exported({ files: ['A', 'B'] })).toEqual({ files: ['A', 'B'] });

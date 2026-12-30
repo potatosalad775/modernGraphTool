@@ -557,6 +557,15 @@ describe('the legacy MULTI_SAMPLE and HPTF sections', () => {
 	});
 });
 
+describe('SAMPLES.FILL_RANGE', () => {
+	it('keeps a range the app knows, and reads any other as the default', () => {
+		const range = (FILL_RANGE: string) =>
+			configToFormState({ SAMPLES: { FILL_RANGE } }).SAMPLES.FILL_RANGE;
+		expect(range('percentile')).toBe('percentile');
+		expect(range('percentiles')).toBe('minmax');
+	});
+});
+
 describe('keys the imported config does not set', () => {
 	it('stay absent', () => {
 		const raws: Record<string, unknown>[] = [

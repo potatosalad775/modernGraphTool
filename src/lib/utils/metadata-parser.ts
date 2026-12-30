@@ -13,16 +13,19 @@ import type {
 	PhoneFileReference,
 	PhoneFileVariant,
 	PhoneLink,
-	SampleDisplayMode
+	SampleDisplayMode,
+	SampleFillRange
 } from '#lib/types/data-types.js';
 import { foldTargetManifest, getConfigValue, withTargetSuffix } from './config.js';
 import { variantName, variantNote, wrapNote } from './curve-name.js';
 import { sanitizeUrl, stripHtml } from './html-sanitizer.js';
 import {
+	defaultFillRange,
 	defaultSampleCount,
 	defaultSampleDisplay,
 	legacyHptfDisplay,
-	normalizeDisplayModes
+	normalizeDisplayModes,
+	normalizeFillRange
 } from './sample-config.js';
 
 const MetadataParser = {
@@ -392,21 +395,26 @@ const MetadataParser = {
 	},
 
 	/**
-	 * Resolve a variant's run count and display set.
+	 * Resolve a variant's run count, display set and fill range.
 	 *
 	 * Count:   `variant.samples.count` → `brand.defaultSamples` → `SAMPLES.DEFAULT_COUNT` → 1
 	 * Display: `variant.samples.display` → `brand.defaultSamples.display` → `SAMPLES.DEFAULT_DISPLAY`
+	 * Fill:    `variant.samples.fillRange` → `brand.defaultSamples.fillRange` → `SAMPLES.FILL_RANGE`
 	 */
 	_resolveSampleDefaults(
 		raw: RawSampleSet | null,
 		brandDefaults: RawSampleSet | null
-	): { count: number; display: SampleDisplayMode[] } {
+	): { count: number; display: SampleDisplayMode[]; fillRange: SampleFillRange } {
 		const count = raw?.count ?? brandDefaults?.count ?? defaultSampleCount();
 		const display =
 			normalizeDisplayModes(raw?.display) ??
 			normalizeDisplayModes(brandDefaults?.display) ??
 			defaultSampleDisplay();
-		return { count, display };
+		const fillRange =
+			normalizeFillRange(raw?.fillRange) ??
+			normalizeFillRange(brandDefaults?.fillRange) ??
+			defaultFillRange();
+		return { count, display, fillRange };
 	},
 
 	/**
@@ -470,7 +478,7 @@ const MetadataParser = {
 		explicitFiles: string[] | null,
 		brandDefaults: RawSampleSet | null
 	): void {
-		const { count, display } = this._resolveSampleDefaults(raw, brandDefaults);
+		const { count, display, fillRange } = this._resolveSampleDefaults(raw, brandDefaults);
 
 		if (explicitFiles) {
 			variant.sampleFiles = this._generateExplicitSampleFiles(explicitFiles);
@@ -484,6 +492,7 @@ const MetadataParser = {
 
 		if (variant.sampleFiles) {
 			variant.sampleDisplay = display;
+			variant.sampleFillRange = fillRange;
 			if (raw?.description) variant.sampleDescription = raw.description;
 		}
 	},
@@ -611,7 +620,7 @@ const MetadataParser = {
 		allowNameFallback: boolean
 	): PhoneFileVariant[] {
 		const sampleCount = phone.samples;
-		const { display } = this._resolveSampleDefaults(null, brandDefaults);
+		const { display, fillRange } = this._resolveSampleDefaults(null, brandDefaults);
 
 		const buildFileVariant = (file: string, index: number): PhoneFileVariant => {
 			const suffix = this._getSuffix(phone, index);
@@ -624,6 +633,7 @@ const MetadataParser = {
 			if (sampleCount && sampleCount > 0) {
 				variant.sampleFiles = this._generateSampleFiles(file, sampleCount);
 				variant.sampleDisplay = display;
+				variant.sampleFillRange = fillRange;
 			}
 			return variant;
 		};
@@ -663,6 +673,7 @@ const MetadataParser = {
 					sampleFiles: this._generateExplicitSampleFiles(files),
 					sampleLabels: entry.labels ?? files,
 					sampleDisplay: legacyHptfDisplay(entry.fillOnly ?? true),
+					sampleFillRange: fillRange,
 					...(entry.description && { sampleDescription: entry.description })
 				};
 			});

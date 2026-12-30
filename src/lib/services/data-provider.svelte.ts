@@ -536,6 +536,7 @@ class DataProvider {
 			cache.samples = rawData._samples;
 			if (rawData._sampleLabels) cache.sampleLabels = rawData._sampleLabels;
 			if (rawData._sampleDisplay) cache.sampleDisplay = rawData._sampleDisplay;
+			if (rawData._sampleFillRange) cache.sampleFillRange = rawData._sampleFillRange;
 			if (rawData._sampleDescription) cache.sampleDescription = rawData._sampleDescription;
 		}
 		return cache;

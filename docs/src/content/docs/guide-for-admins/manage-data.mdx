@@ -267,7 +267,7 @@ compose freely:
 | -------- | ------------------------------------------------------------------ |
 | `avg`    | One averaged curve across every run — the device's "main" line.    |
 | `curves` | Each run as its own thin curve, individually toggleable in the UI. |
-| `fill`   | A shaded min/max band spanning every run — the variance envelope.  |
+| `fill`   | A shaded band showing how far the runs vary at each frequency.     |
 
 Sample sets are declared per variant, inside a `variants` array:
 
@@ -339,6 +339,10 @@ And `samples`, in object form:
 - `display` (Array of Strings, Optional): Any combination of `avg`, `curves` and `fill`.
   Seeds the toggles; the user can still change them per curve. Defaults to
   `SAMPLES.DEFAULT_DISPLAY` in `config.js`.
+- `fillRange` (String, Optional): How much of the set the `fill` band covers: `"minmax"`
+  for every run, or `"percentile"` for the 5th to 95th percentile, which one odd run
+  widens less. Defaults to the brand's `defaultSamples`, then to `SAMPLES.FILL_RANGE` in
+  `config.js`.
 - `description` (String, Optional): A short caption for the set, describing what varies,
   e.g. `"(Fit Position)"`, `"(Rig Variance)"`, `"(Insertion Depth)"`. It is shown beside
   the device name and added to the graph label while the deviation fill is on, so keep it
@@ -441,7 +445,8 @@ still loads without error.
 `SAMPLES.DEFAULT_COUNT` and `SAMPLES.DEFAULT_DISPLAY` in `config.js` apply to every
 variant that declares no set of its own, so a database where every device is measured
 five times needs no per-entry `samples` at all. A brand can also set `defaultSamples`
-next to its `name` to override the site default for its own devices. See the
+next to its `name` (a number, or an object with `count`, `display` and `fillRange`) to
+override the site default for its own devices. See the
 [`SAMPLES`](./customize-page.mdx#samples) config section.
 :::
 

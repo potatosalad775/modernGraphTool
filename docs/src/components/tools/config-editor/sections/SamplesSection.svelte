@@ -8,7 +8,7 @@
 	const MODES: Array<{ value: DisplayMode; label: string; hint: string }> = [
 		{ value: 'avg', label: 'Averaged curve', hint: 'One line, the mean of every run' },
 		{ value: 'curves', label: 'Individual runs', hint: 'One toggleable curve per run' },
-		{ value: 'fill', label: 'Deviation fill', hint: 'Shaded min/max band across runs' }
+		{ value: 'fill', label: 'Deviation fill', hint: 'Shaded band across runs' }
 	];
 
 	/**
@@ -96,5 +96,16 @@
 				step="0.05"
 			/>
 		</div>
+	</div>
+
+	<div class="ceFieldGroup">
+		<label class="ceLabel" for="{id}-fill-range">
+			Fill Range
+			<span class="ceLabelHint">how much of the runs the deviation fill covers</span>
+		</label>
+		<select id="{id}-fill-range" class="ceSelect" bind:value={config.SAMPLES.FILL_RANGE}>
+			<option value="minmax">Every run (min/max)</option>
+			<option value="percentile">5th to 95th percentile</option>
+		</select>
 	</div>
 </AccordionSection>

@@ -61,6 +61,7 @@ export interface ConfigFormState {
 		/** Any of 'avg' | 'curves' | 'fill'. A set, not an enum — they compose. */
 		DEFAULT_DISPLAY: string[];
 		FILL_OPACITY: number;
+		FILL_RANGE: 'minmax' | 'percentile';
 	};
 	/**
 	 * The sections `SAMPLES` replaced. The editor has no fields for them and keeps imported ones:
@@ -347,7 +348,8 @@ export function createDefaultConfig(): ConfigFormState {
 		SAMPLES: {
 			DEFAULT_COUNT: 1,
 			DEFAULT_DISPLAY: ['avg'],
-			FILL_OPACITY: 0.3
+			FILL_OPACITY: 0.3,
+			FILL_RANGE: 'minmax'
 		},
 		TRACE_STYLING: {
 			PHONE_TRACE_THICKNESS: 2,

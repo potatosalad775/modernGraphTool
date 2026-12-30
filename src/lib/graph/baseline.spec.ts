@@ -52,10 +52,11 @@ function resetStores() {
 	graphStore.baselineMode = 'off';
 }
 
-/** A target carrying unadjusted channels, as every target the app loads does. */
-function addCustomizableTarget(uuid: string) {
+/** A target with an adjustment applied: drawn channels that differ from its unadjusted ones. */
+function addAdjustedTarget(uuid: string) {
 	frStore.set(uuid, {
 		...makeTarget(uuid, ADJUSTED),
+		adjustmentLabel: 'Bass +2.0 dB',
 		unadjustedChannels: { AVG: { data: ORIGINAL, metadata: META } }
 	});
 }
@@ -66,8 +67,8 @@ describe('baseline.cycle', () => {
 		frStore.set('p', makePhone('p', ADJUSTED));
 		frStore.set('q', makePhone('q', ORIGINAL));
 		frStore.set('plain', makeTarget('plain', ADJUSTED));
-		addCustomizableTarget('t');
-		addCustomizableTarget('u');
+		addAdjustedTarget('t');
+		addAdjustedTarget('u');
 	});
 
 	it('starts with no baseline', () => {
@@ -107,7 +108,7 @@ describe('baseline.cycle', () => {
 			expect(baseline.modeFor('q')).toBe('off');
 		});
 
-		it('replaces a customizable target that is in withAdjustment', () => {
+		it('replaces an adjusted target that is in withAdjustment', () => {
 			baseline.cycle('t');
 			baseline.cycle('t');
 			expect(graphStore.baselineMode).toBe('withAdjustment');
@@ -118,7 +119,7 @@ describe('baseline.cycle', () => {
 	});
 
 	describe('a target', () => {
-		it('built from raw data, never shown in a customizer, cycles through all three modes', () => {
+		it('built from raw data, with no adjustment, is a plain on/off toggle', () => {
 			const smoothing = graphStore.smoothValue;
 			graphStore.smoothValue = 'none';
 			try {
@@ -134,12 +135,20 @@ describe('baseline.cycle', () => {
 			baseline.cycle('fresh');
 			expect(baseline.mode).toBe('withoutAdjustment');
 			baseline.cycle('fresh');
-			expect(baseline.mode).toBe('withAdjustment');
-			baseline.cycle('fresh');
 			expect(baseline.mode).toBe('off');
 		});
 
-		it('cycles off → withoutAdjustment → withAdjustment → off', () => {
+		it('whose adjustment is taken off while it is the baseline goes to off, from either mode', () => {
+			for (const clicks of [1, 2]) {
+				addAdjustedTarget('t');
+				for (let i = 0; i < clicks; i++) baseline.cycle('t');
+				frStore.set('t', { ...frStore.get('t')!, adjustmentLabel: null });
+				baseline.cycle('t');
+				expect(baseline.mode).toBe('off');
+			}
+		});
+
+		it('with an adjustment cycles off → withoutAdjustment → withAdjustment → off', () => {
 			baseline.cycle('t');
 			expect([graphStore.baselineUUID, graphStore.baselineMode]).toEqual([
 				't',
@@ -325,7 +334,7 @@ describe('baseline.channelData', () => {
 	}
 
 	it('follows an unadjustedChannels edit immediately', () => {
-		addCustomizableTarget('t');
+		addAdjustedTarget('t');
 		baseline.cycle('t');
 		expect(baseline.channelData).toBe(ORIGINAL);
 
@@ -346,7 +355,7 @@ describe('baseline.channelData', () => {
 	});
 
 	it('follows a mode change immediately', () => {
-		addCustomizableTarget('t');
+		addAdjustedTarget('t');
 		baseline.cycle('t');
 		expect(baseline.channelData).toBe(ORIGINAL);
 		baseline.cycle('t');

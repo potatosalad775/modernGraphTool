@@ -393,14 +393,22 @@ describe('GraphEngine', () => {
 		it('draws a band per channel for an L+R display, each kept through a rescale', () => {
 			frStore.set('p', samplePhone({ dispChannel: ['L', 'R'], showAvg: false }));
 			graphEngine.drawFRCurve('p');
-			graphEngine.repositionCurves();
 
-			const top = (band: string) =>
-				coords(paths(`.fr-graph-sample-fill[band="${band}"]`)[0].getAttribute('d')!)[0][1];
-			expect(paths('.fr-graph-sample-fill')).toHaveLength(2);
-			const y = graphEngine.getScales().yScale;
-			expect(top('L')).toBeCloseTo(y(83), 2);
-			expect(top('R')).toBeCloseTo(y(81), 2);
+			const expectTops = () => {
+				const y = graphEngine.getScales().yScale;
+				const top = (band: string) =>
+					coords(paths(`.fr-graph-sample-fill[band="${band}"]`)[0].getAttribute('d')!)[0][1];
+				expect(paths('.fr-graph-sample-fill')).toHaveLength(2);
+				expect(top('L')).toBeCloseTo(y(83), 2);
+				expect(top('R')).toBeCloseTo(y(81), 2);
+				return y(83);
+			};
+			const before = expectTops();
+
+			motion.reduced = true;
+			graphEngine.updateYScale('30');
+			motion.reduced = false;
+			expect(expectTops()).not.toBeCloseTo(before, 0);
 		});
 
 		it('leaves the AVG color alone and carries the opacity as an attribute', () => {

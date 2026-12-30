@@ -459,10 +459,22 @@ describe('selectEnvelope', () => {
 		expect(picked.lower[0][1]).toBe(79);
 	});
 
-	it('falls back for AVG to the one band there is', () => {
-		const right = sampleSet({ envelope: { L: empty, R: envelope(2, -2), AVG: empty } });
+	it('is empty for AVG when only one of two measured sides has a band', () => {
+		const phone = sampleSet({ envelope: { L: envelope(91, 89), R: empty, AVG: empty } });
+		expect(selectEnvelope(phone, 'AVG')).toEqual(empty);
+		expect(selectEnvelope(phone, 'L')).toBe(phone.envelope!.L);
+	});
+
+	it('falls back for AVG to the one band there is, in a set with one side', () => {
+		const right = sampleSet({
+			channels: { R: channel(0) },
+			envelope: { L: empty, R: envelope(2, -2), AVG: empty }
+		});
 		expect(selectEnvelope(right, 'AVG')).toBe(right.envelope!.R);
-		const avg = sampleSet({ envelope: { L: empty, R: empty, AVG: envelope(2, -2) } });
+		const avg = sampleSet({
+			channels: { AVG: channel(0) },
+			envelope: { L: empty, R: empty, AVG: envelope(2, -2) }
+		});
 		expect(selectEnvelope(avg, 'AVG')).toBe(avg.envelope!.AVG);
 	});
 });

@@ -212,6 +212,9 @@ export function meanEnvelope(a: SampleEnvelope, b: SampleEnvelope): SampleEnvelo
  * extremes is wide for a device with a channel imbalance even when every run agrees.
  * Each run's AVG curve lies inside it (with the `minmax` range). Not `envelope.AVG`,
  * where a run that rises on the left and falls on the right cancels out and looks steady.
+ *
+ * With both sides measured but only one of them more than once, `AVG` has no band: that
+ * side's own sits at its level, off the average curve by half the left-right gap.
  */
 export function selectEnvelope(obj: FRDataObject, channel: Channel): SampleEnvelope {
 	const envelope = obj.envelope;
@@ -219,6 +222,7 @@ export function selectEnvelope(obj: FRDataObject, channel: Channel): SampleEnvel
 	if (channel !== 'AVG') return envelope[channel];
 	const { L, R, AVG } = envelope;
 	if (L.upper.length && R.upper.length) return meanEnvelope(L, R);
+	if (obj.channels.L && obj.channels.R) return NO_ENVELOPE;
 	return [L, R, AVG].find((e) => e.upper.length) ?? NO_ENVELOPE;
 }
 

@@ -370,6 +370,7 @@ INTERFACE: {
   PANEL_POSITION: "left",
   ALLOW_REMOVING_PHONE_FROM_SELECTOR: true,
   SWITCH_PHONE_PANEL_ON_BRAND_CLICK: true,
+  SHOW_BRAND_SUFFIX_IN_DEVICE_NAME: false,
   SHOW_FREQUENCY_TUTORIAL_ON_INITIAL_LOAD: false,
   TARGET: {
     ALLOW_MULTIPLE_LINE_PER_TYPE: true,
@@ -405,6 +406,13 @@ Phone(측정 데이터) 선택기에서 이미 추가된 항목을 다시 선택
 모바일 UI에서 브랜드 버튼 클릭 시 자동으로 기기 목록으로 전환할지 여부를 설정합니다.
 
 - `true`, `false` 중 선택.
+
+#### `SHOW_BRAND_SUFFIX_IN_DEVICE_NAME`
+
+`phone_book.json`에 적은 [브랜드 `suffix`](./manage-data.mdx#brand-객체-키)를 기기 목록, 그래프 범례, 다운로드 파일 이름 등의 기기 이름에도 표시할지 여부를 설정합니다.
+
+- `true`, `false` 중 선택 (기본값 `false` — CrinGraph처럼 브랜드 목록에만 표시).
+- 어느 쪽이든 접미사로 기기를 검색할 수 있고, 기존 공유 링크도 그대로 열립니다.
 
 #### `SHOW_FREQUENCY_TUTORIAL_ON_INITIAL_LOAD`
 

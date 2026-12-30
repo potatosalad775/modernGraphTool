@@ -93,7 +93,7 @@ JSON(JavaScript Object Notation)은 데이터를 구조적으로 표현하는 �
 ### Brand 객체 키
 
 - **`name` (문자열, 필수)** — 브랜드 이름.
-- **`suffix` (문자열, 선택)** — 브랜드 이름 뒤에 붙어 UI에 표시되는 접미사.
+- **`suffix` (문자열, 선택)** — 브랜드 목록에서 브랜드 이름 뒤에 표시되고 검색에도 쓰이는 접미사. 기기 이름에도 표시하려면 [`SHOW_BRAND_SUFFIX_IN_DEVICE_NAME`](./customize-page.mdx#show_brand_suffix_in_device_name)를 켜세요.
 - **`phones` (배열, 필수)** — 해당 브랜드의 모든 Phone 정보를 담는 배열. 각 모델은 단순 문자열 또는 상세 객체로 정의합니다.
 
 ### Phone 정의 형태

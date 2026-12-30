@@ -1842,6 +1842,7 @@ INTERFACE: {
   PANEL_POSITION: "left",
   ALLOW_REMOVING_PHONE_FROM_SELECTOR: true,
   SWITCH_PHONE_PANEL_ON_BRAND_CLICK: true,
+  SHOW_BRAND_SUFFIX_IN_DEVICE_NAME: false,
   SHOW_FREQUENCY_TUTORIAL_ON_INITIAL_LOAD: false,
   TARGET: {
     ALLOW_MULTIPLE_LINE_PER_TYPE: true,
@@ -1877,6 +1878,13 @@ Sets whether to remove an already added item from the graph when reselected in t
 Sets whether to automatically switch to the phone list when a brand button is clicked in the mobile UI.
 
 * Choose `true` or `false`.
+
+#### `SHOW_BRAND_SUFFIX_IN_DEVICE_NAME`
+
+Sets whether a [brand’s `suffix`](/modernGraphTool/docs/guide-for-admins/manage-data/#brand-object-keys) from `phone_book.json` is also shown in device names: the device list, the graph legend, download file names and so on.
+
+* Choose `true` or `false` (default `false` — shown only in the brand list, as in CrinGraph).
+* Either way, visitors can search by the suffix, and existing share links keep working.
 
 #### `SHOW_FREQUENCY_TUTORIAL_ON_INITIAL_LOAD`
 
@@ -3587,7 +3595,7 @@ The value of the `phones` key is an array containing phone definitions for each 
 ### Brand Object Keys
 
 * `name` (String, Required): The name of the brand.
-* `suffix` (String, Optional): An optional suffix that will be appended to the brand name in the UI.
+* `suffix` (String, Optional): An optional suffix shown after the brand name in the brand list, and matched by search. To show it in device names too, turn on [`SHOW_BRAND_SUFFIX_IN_DEVICE_NAME`](/modernGraphTool/docs/guide-for-admins/customize-page/#show_brand_suffix_in_device_name).
 * `phones` (Array, Required): An array of phone definitions. Each element can be a string (for simple cases) or a phone object (for detailed configuration or variations).
 
 ### Phone Definition Types

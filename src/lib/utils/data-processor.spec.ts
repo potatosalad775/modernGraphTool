@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { DataProcessor, anchorAndNormalizeSamples } from './data-processor.js';
+import { normalizeChannels } from './fr-normalizer.js';
 import FRSmoother from './fr-smoother.js';
 import type { ChannelData, FRDataPoint, SampleData } from '#lib/types/data-types.js';
 
@@ -120,6 +121,22 @@ describe('DataProcessor.processSamples', () => {
 // ── anchorAndNormalizeSamples ────────────────────────────────────────────────
 
 describe('anchorAndNormalizeSamples', () => {
+	it.each(['Avg', 'Hz'])('keeps the runs on the main curves with fewer R runs (%s)', (type) => {
+		// L sits 10 dB above R, and one R file is missing.
+		const run = (db: number) => channel((hz) => db + wobble(hz, 0));
+		const samples: SampleData[] = [
+			{ L: run(89), R: run(79) },
+			{ L: run(90), R: run(81) },
+			{ L: run(91) }
+		];
+		const main = normalizeChannels({ L: run(90), R: run(80), AVG: run(85) }, type, 1000);
+
+		const out = anchorAndNormalizeSamples(samples, type, 1000);
+
+		out[1].L!.data.forEach(([, db], i) => expect(db).toBeCloseTo(main.L!.data[i][1], 1));
+		out[1].R!.data.forEach(([, db], i) => expect(db).toBeCloseTo(main.R!.data[i][1] + 1, 1));
+	});
+
 	it('returns an empty list for empty input', () => {
 		expect(anchorAndNormalizeSamples([], 'Avg', 500)).toEqual([]);
 	});

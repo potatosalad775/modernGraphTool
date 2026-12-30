@@ -747,7 +747,11 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 				raw.SAMPLES?.DEFAULT_DISPLAY ?? legacyDisplayModes(raw) ?? defaults.SAMPLES.DEFAULT_DISPLAY,
 			FILL_OPACITY:
 				raw.SAMPLES?.FILL_OPACITY ?? raw.HPTF?.FILL_OPACITY ?? defaults.SAMPLES.FILL_OPACITY,
-			FILL_RANGE: raw.SAMPLES?.FILL_RANGE ?? defaults.SAMPLES.FILL_RANGE
+			// The app draws an unknown value as the default, and the select has no option for it.
+			FILL_RANGE:
+				raw.SAMPLES?.FILL_RANGE === 'minmax' || raw.SAMPLES?.FILL_RANGE === 'percentile'
+					? raw.SAMPLES.FILL_RANGE
+					: defaults.SAMPLES.FILL_RANGE
 		},
 		...(raw.MULTI_SAMPLE ? { MULTI_SAMPLE: raw.MULTI_SAMPLE } : {}),
 		...(raw.HPTF ? { HPTF: raw.HPTF } : {}),

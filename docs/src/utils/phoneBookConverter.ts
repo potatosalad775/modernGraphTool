@@ -47,6 +47,9 @@ export interface BrandState {
 /** How a sample set is drawn. A set, not an enum — the three compose. */
 export type SampleDisplayMode = 'avg' | 'curves' | 'fill';
 
+/** `SampleFillRange` in modernGraphTool's data-types.ts. */
+export type SampleFillRange = 'minmax' | 'percentile';
+
 /**
  * One entry of `variants[]`. A variant is either a plain L/R pair (`file` alone),
  * a numbered sample set (`file` + `count`), or an explicitly-named one (`rows`).
@@ -68,6 +71,8 @@ export interface VariantEntry {
 	countlessLabels?: boolean;
 	/** Absent means the brand's or the site's default; `[]` draws no layer. */
 	display?: SampleDisplayMode[];
+	/** Absent means the brand's or the site's default. */
+	fillRange?: SampleFillRange;
 	/** Short set caption (`samples.description`) — also lands on the graph label. */
 	sampleDescription?: string;
 	/** Plain-text note about the variant itself (`variants[].description`). */
@@ -699,6 +704,8 @@ function parseVariant(v: Record<string, unknown>): VariantEntry {
 		countlessLabels:
 			files.length === 0 && Array.isArray(set.labels) && !set.count ? true : undefined,
 		display,
+		fillRange:
+			set.fillRange === 'minmax' || set.fillRange === 'percentile' ? set.fillRange : undefined,
 		sampleDescription: typeof set.description === 'string' ? set.description : undefined,
 		description: typeof v.description === 'string' ? v.description : undefined
 	};
@@ -708,7 +715,7 @@ function parseVariant(v: Record<string, unknown>): VariantEntry {
  * Emit one `variants[]` entry. A variant that says nothing about its runs writes
  * no `samples` key, and one that only needs a count writes the number shorthand —
  * the object form appears only when labels, an explicit file list, a declared
- * display or a description actually need saying. Without a count or runs, those
+ * display, a fill range or a description actually need saying. Without a count or runs, those
  * apply to the set a brand's or the site's default count makes.
  */
 function serializeVariant(entry: VariantEntry): Record<string, unknown> {
@@ -723,7 +730,8 @@ function serializeVariant(entry: VariantEntry): Record<string, unknown> {
 	const rowsLabelled = rows.some((r) => r.label && r.label !== r.file);
 	const countLabelled = entry.labels.some((l) => l);
 
-	if (hasCount && !entry.display && !countLabelled && !entry.sampleDescription) {
+	const plain = !entry.display && !entry.fillRange && !entry.sampleDescription;
+	if (hasCount && plain && !countLabelled) {
 		out.samples = entry.count;
 		return out;
 	}
@@ -737,6 +745,7 @@ function serializeVariant(entry: VariantEntry): Record<string, unknown> {
 		if (countLabelled && (hasCount || entry.countlessLabels)) set.labels = entry.labels;
 	}
 	if (entry.display) set.display = entry.display;
+	if (entry.fillRange) set.fillRange = entry.fillRange;
 	if (entry.sampleDescription) set.description = entry.sampleDescription;
 	if (Object.keys(set).length > 0) out.samples = set;
 	return out;

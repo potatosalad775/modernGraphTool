@@ -32,6 +32,7 @@ export interface RawFRCache {
 	samples?: SampleData[];
 	sampleLabels?: string[];
 	sampleDisplay?: SampleDisplayMode[];
+	sampleFillRange?: SampleFillRange;
 	sampleDescription?: string;
 }
 
@@ -48,7 +49,7 @@ export interface SampleData {
 	AVG?: ChannelData;
 }
 
-/** Min/max envelope computed across every run in a sample set */
+/** Where a sample set's runs lie at each frequency, over the range `SampleFillRange` names. */
 export interface SampleEnvelope {
 	upper: FRDataPoint[];
 	lower: FRDataPoint[];
@@ -60,9 +61,15 @@ export interface SampleEnvelope {
  *
  *  - `avg`    — draw the averaged main channels
  *  - `curves` — expose per-run curves (seeds `dispSamples`)
- *  - `fill`   — draw the min/max envelope as a filled band
+ *  - `fill`   — draw the envelope as a filled band
  */
 export type SampleDisplayMode = 'avg' | 'curves' | 'fill';
+
+/**
+ * How much of a set the deviation fill covers at each frequency: every run
+ * (`minmax`), or the 5th to 95th percentile (`percentile`).
+ */
+export type SampleFillRange = 'minmax' | 'percentile';
 
 /** Display key for one run's curve, e.g. "sample0_AVG", "sample1_L".
  *  Zero-based to match the keys already present in legacy `?state=` URLs. */
@@ -110,9 +117,9 @@ export interface FRDataObject {
 	dispSamples?: SampleDisplayKey[];
 	/** Whether the averaged main channels are drawn. Absent means "yes" (plain curve). */
 	showAvg?: boolean;
-	/** Whether the min/max envelope fill is drawn. */
+	/** Whether the envelope fill is drawn. */
 	showFill?: boolean;
-	/** Min/max envelope across the set, per channel. Present when the set can be filled. */
+	/** Envelope across the set, per channel. Present when the set can be filled. */
 	envelope?: Record<Channel, SampleEnvelope>;
 	/** Curator caption describing what the set's deviation represents. */
 	sampleDescription?: string;
@@ -157,6 +164,8 @@ export interface PhoneFileVariant {
 	sampleLabels?: string[];
 	/** How the set is drawn. Seeds the runtime toggles; the user can change them. */
 	sampleDisplay?: SampleDisplayMode[];
+	/** How much of the set the fill covers. */
+	sampleFillRange?: SampleFillRange;
 	/** Curator caption shown with the set (e.g. "(Positional Variance)"). */
 	sampleDescription?: string;
 	/** Plain-text note about the variant itself, shown in the variant picker. */
@@ -176,6 +185,8 @@ export interface RawSampleSet {
 	labels?: string[];
 	/** Which of avg / curves / fill to draw. Defaults resolve through the config chain. */
 	display?: SampleDisplayMode[];
+	/** How much of the set the fill covers. Defaults resolve through the config chain. */
+	fillRange?: SampleFillRange;
 	/** Curator caption shown under the device name (e.g. "(Positional Variance)"). */
 	description?: string;
 }
@@ -271,11 +282,11 @@ export interface RawBrandData {
 	/**
 	 * Per-brand defaults for variants that declare no sample set of their own.
 	 *
-	 * A bare number is shorthand for `{ count: n }`. Only `count` and `display`
-	 * are honored (`_resolveSampleDefaults`) — `files`, `labels` and `description`
+	 * A bare number is shorthand for `{ count: n }`. Only `count`, `display` and
+	 * `fillRange` are honored (`_resolveSampleDefaults`) — `files`, `labels` and `description`
 	 * describe one specific set and are ignored at brand level.
 	 */
-	defaultSamples?: number | Pick<RawSampleSet, 'count' | 'display'>;
+	defaultSamples?: number | Pick<RawSampleSet, 'count' | 'display' | 'fillRange'>;
 	phones: Unchecked<string | RawPhoneData>[];
 }
 

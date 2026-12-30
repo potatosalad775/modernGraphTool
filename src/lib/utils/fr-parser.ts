@@ -10,7 +10,8 @@ import type {
 	PhoneMetadata,
 	TargetMetadata,
 	SampleData,
-	SampleDisplayMode
+	SampleDisplayMode,
+	SampleFillRange
 } from '#lib/types/data-types.js';
 
 /** Return type for getFRDataFromMetadata, carrying an optional sample set */
@@ -18,6 +19,7 @@ export interface FRParseResult extends ParsedFRData {
 	_samples?: SampleData[];
 	_sampleLabels?: string[];
 	_sampleDisplay?: SampleDisplayMode[];
+	_sampleFillRange?: SampleFillRange;
 	_sampleDescription?: string;
 }
 
@@ -100,6 +102,7 @@ const FRParser = {
 				_samples: samples,
 				...(variant.sampleLabels && { _sampleLabels: variant.sampleLabels }),
 				...(variant.sampleDisplay && { _sampleDisplay: variant.sampleDisplay }),
+				...(variant.sampleFillRange && { _sampleFillRange: variant.sampleFillRange }),
 				...(variant.sampleDescription && { _sampleDescription: variant.sampleDescription })
 			};
 		}

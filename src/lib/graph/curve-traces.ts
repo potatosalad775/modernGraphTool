@@ -29,19 +29,18 @@ export interface EqSourceContext {
 }
 
 interface TraceBase {
-	/** Unique within the item: `'fill'`, a run key (`sample1_L`), or a main channel. */
+	/** Unique within the item: a band (`fill_L`), a run key (`sample1_L`), or a main channel. */
 	key: string;
 	color: string;
 	/** Drawn dimmed as the EQ's "before" curve. */
 	ghost: boolean;
 }
 
-/** The min/max band of a sample set. */
+/** The band of a sample set, one per channel displayed. */
 export interface FillTrace extends TraceBase {
 	kind: 'fill';
-	/** A band spans channels, so it has none of its own. */
-	channel: null;
-	/** Already picked and combined by `dispChannel`; never empty. */
+	channel: Channel;
+	/** As `selectEnvelope` picked it for `channel`; never empty. */
 	envelope: SampleEnvelope;
 }
 
@@ -196,58 +195,31 @@ export function wholeDashLength(dash: string, min: number, max: number): number 
 	return most >= 1 ? most * period - trailing : max;
 }
 
-/**
- * Merge several per-channel envelopes into one by taking the widest spread at
- * each frequency index, so a fill over L+R reflects every run's extremes.
- */
-export function combineEnvelopes(envelopes: SampleEnvelope[]): SampleEnvelope {
-	const valid = envelopes.filter((e) => e.upper.length && e.lower.length);
-	if (valid.length === 0) return { upper: [], lower: [] };
-	if (valid.length === 1) return valid[0];
-	const base = valid[0];
-	const upper: FRDataPoint[] = base.upper.map(([freq], i) => {
-		let max = -Infinity;
-		for (const e of valid) {
-			const v = e.upper.at(i)?.[1];
-			if (v !== undefined && v > max) max = v;
-		}
-		return [freq, max] as FRDataPoint;
-	});
-	const lower: FRDataPoint[] = base.lower.map(([freq], i) => {
-		let min = Infinity;
-		for (const e of valid) {
-			const v = e.lower.at(i)?.[1];
-			if (v !== undefined && v < min) min = v;
-		}
-		return [freq, min] as FRDataPoint;
-	});
-	return { upper, lower };
+const NO_ENVELOPE: SampleEnvelope = { upper: [], lower: [] };
+
+/** The point-by-point mean of two bands: its upper edge is the mean of theirs, and so its lower. */
+export function meanEnvelope(a: SampleEnvelope, b: SampleEnvelope): SampleEnvelope {
+	const mean = (p: FRDataPoint[], q: FRDataPoint[]): FRDataPoint[] =>
+		p.map(([freq, db], i) => [freq, (db + q[i][1]) / 2]);
+	return { upper: mean(a.upper, b.upper), lower: mean(a.lower, b.lower) };
 }
 
 /**
- * The envelope a fill draws, chosen by `dispChannel`. Empty when there is none.
+ * The band a fill draws for one displayed channel. Empty when there is none.
  *
- *   dispChannel = ['L']         → envelope.L only
- *   dispChannel = ['R']         → envelope.R only
- *   dispChannel = ['AVG']       → combined L+R envelope (NOT envelope.AVG — that hides true spread)
- *   dispChannel = ['L','R'] etc → combined L+R envelope
+ * `L` and `R` take their own. `AVG` takes the mean of the two, which shows how far
+ * the runs vary and not how far left sits from right: a band over both channels'
+ * extremes is wide for a device with a channel imbalance even when every run agrees.
+ * Each run's AVG curve lies inside it (with the `minmax` range). Not `envelope.AVG`,
+ * where a run that rises on the left and falls on the right cancels out and looks steady.
  */
-export function selectEnvelope(obj: FRDataObject): SampleEnvelope {
+export function selectEnvelope(obj: FRDataObject, channel: Channel): SampleEnvelope {
 	const envelope = obj.envelope;
-	if (!envelope) return { upper: [], lower: [] };
-	let pick: Channel[];
-	const single = obj.dispChannel.length === 1 ? obj.dispChannel[0] : null;
-	if (single === 'L') {
-		pick = ['L'];
-	} else if (single === 'R') {
-		pick = ['R'];
-	} else {
-		const available: ('L' | 'R')[] = [];
-		if (envelope.L.upper.length) available.push('L');
-		if (envelope.R.upper.length) available.push('R');
-		pick = available.length > 0 ? available : envelope.AVG.upper.length ? ['AVG'] : [];
-	}
-	return combineEnvelopes(pick.map((c) => envelope[c]));
+	if (!envelope) return NO_ENVELOPE;
+	if (channel !== 'AVG') return envelope[channel];
+	const { L, R, AVG } = envelope;
+	if (L.upper.length && R.upper.length) return meanEnvelope(L, R);
+	return [L, R, AVG].find((e) => e.upper.length) ?? NO_ENVELOPE;
 }
 
 /**
@@ -256,8 +228,8 @@ export function selectEnvelope(obj: FRDataObject): SampleEnvelope {
  *
  * - **Targets** (`target` and uploaded `inserted-target`): one AVG main trace,
  *   whatever `dispChannel` says.
- * - **Everything else** follows the phone rule: a fill when `showFill` and there
- *   is an envelope to draw; one run per `dispSamples` key that parses and whose
+ * - **Everything else** follows the phone rule: a fill per `dispChannel` entry when
+ *   `showFill` and it has an envelope to draw; one run per `dispSamples` key that parses and whose
  *   run has that channel; main traces when `showAvg !== false` or the EQ source
  *   is a run, one per `dispChannel` entry with data in the main channels.
  * - **Main channels** are the EQ source run's when `eqSource` picks a run, else
@@ -300,18 +272,12 @@ function targetTraces(obj: FRDataObject): MainTrace[] {
 
 function fillTraces(obj: FRDataObject, ghost: boolean): FillTrace[] {
 	if (!obj.showFill || !obj.envelope) return [];
-	const envelope = selectEnvelope(obj);
-	if (!envelope.upper.length) return [];
-	return [
-		{
-			kind: 'fill',
-			key: 'fill',
-			channel: null,
-			envelope,
-			color: obj.colors.AVG || FALLBACK_COLOR,
-			ghost
-		}
-	];
+	return obj.dispChannel.flatMap((channel): FillTrace[] => {
+		const envelope = selectEnvelope(obj, channel);
+		if (!envelope.upper.length) return [];
+		const color = obj.colors[channel] || obj.colors.AVG || FALLBACK_COLOR;
+		return [{ kind: 'fill', key: `fill_${channel}`, channel, envelope, color, ghost }];
+	});
 }
 
 function runTraces(obj: FRDataObject): RunTrace[] {

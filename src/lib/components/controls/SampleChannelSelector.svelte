@@ -151,8 +151,8 @@
 				Section 1: Channel display.
 
 				Governs more than the averaged curve, so it stays visible whatever the
-				sample toggles below are set to: `_buildEnvelopePath` picks which side
-				of the deviation fill to draw off `dispChannel`, and so do the baseline,
+				sample toggles below are set to: `curveTraces` draws a deviation fill for
+				each channel in `dispChannel`, and it also picks for the baseline,
 				the hover readout and the EQ overlay.
 			-->
 		<fieldset class="mb-0">

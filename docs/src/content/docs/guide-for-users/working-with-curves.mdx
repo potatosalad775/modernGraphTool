@@ -95,12 +95,12 @@ The vertical gap you see between `L` and `R` is the device's true channel imbala
 Some variants are a **sample set** — the same thing measured several times, whether that's repeat runs, a sweep of seating positions, or one measurement per ear pad. For those, a **Samples** section appears below the channel options with three independent toggles:
 
 - **Show all-sample average** — the single averaged curve across every run.
-- **Show Deviation Fill** — a shaded band spanning the highest and lowest run at each frequency.
+- **Show Deviation Fill** — a shaded band showing how far the runs vary at each frequency. It spans the highest and lowest run, unless the site is set to leave out the extremes.
 - **Per-sample curves** — a collapsible list of every run by name (e.g. "Center", "Front"), each with its own **L**, **R** and **AVG** boxes so you can pull out exactly the curve you want. `Select All L` / `Select All R` / `Select All` / `Deselect All` do the obvious thing. The list starts closed unless individual runs are already on the graph, and the number beside it counts how many are drawn. Runs share the curve's color in graded shades, the first run darkest. They are drawn faint behind the average, and solid once the average is hidden.
 
 They compose freely: an averaged line with a variance band around it, or the band alone with no main curve, or every individual run and nothing else.
 
-The **Channel** options above still apply throughout — with the average switched off they steer which side the deviation band covers, so `L` narrows the band to the left ear alone while `AVG` and `L+R` span both.
+The **Channel** options above also choose the band. `L` or `R` shows that side's band, and `L+R` shows one band per side, each in its curve's color. `Average` shows the mean of the two bands: how much the runs vary, without counting the gap between left and right.
 
 This is how you drill into "is this headphone a consistent performer across units or does it vary a lot". A narrow band is consistent; a wide band shifts around. When a run is drawn on its own, the on-graph label names it — `HD 600 Leather Pad (Center, R)`.
 

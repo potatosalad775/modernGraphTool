@@ -20,7 +20,7 @@
 	const DISPLAY_MODES: Array<{ value: SampleDisplayMode; label: string; hint: string }> = [
 		{ value: 'avg', label: 'Averaged curve', hint: 'the mean of every run' },
 		{ value: 'curves', label: 'Individual runs', hint: 'one toggleable curve per run' },
-		{ value: 'fill', label: 'Deviation fill', hint: 'shaded min/max band' }
+		{ value: 'fill', label: 'Deviation fill', hint: 'shaded band across runs' }
 	];
 
 	/** Keeps the stored order canonical (avg, curves, fill) regardless of click order. */
@@ -200,6 +200,18 @@
 						/>
 					{/each}
 				{/if}
+			</div>
+
+			<div class="ceFieldGroup">
+				<label class="ceLabel" for="{id}-{index}-fill-range">
+					Fill Range
+					<span class="ceLabelHint">(how much of the runs the deviation fill covers)</span>
+				</label>
+				<select id="{id}-{index}-fill-range" class="ceSelect" bind:value={variant.fillRange}>
+					<option value={undefined}>Use the default</option>
+					<option value="minmax">Every run (min/max)</option>
+					<option value="percentile">5th to 95th percentile</option>
+				</select>
 			</div>
 
 			<div class="ceFieldGroup">

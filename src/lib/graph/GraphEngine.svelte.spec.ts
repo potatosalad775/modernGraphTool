@@ -390,6 +390,19 @@ describe('GraphEngine', () => {
 			expect(fill[0].previousElementSibling).toBeNull();
 		});
 
+		it('draws a band per channel for an L+R display, each kept through a rescale', () => {
+			frStore.set('p', samplePhone({ dispChannel: ['L', 'R'], showAvg: false }));
+			graphEngine.drawFRCurve('p');
+			graphEngine.repositionCurves();
+
+			const top = (band: string) =>
+				coords(paths(`.fr-graph-sample-fill[band="${band}"]`)[0].getAttribute('d')!)[0][1];
+			expect(paths('.fr-graph-sample-fill')).toHaveLength(2);
+			const y = graphEngine.getScales().yScale;
+			expect(top('L')).toBeCloseTo(y(83), 2);
+			expect(top('R')).toBeCloseTo(y(81), 2);
+		});
+
 		it('leaves the AVG color alone and carries the opacity as an attribute', () => {
 			frStore.set('p', samplePhone());
 			graphEngine.drawFRCurve('p');
@@ -420,12 +433,8 @@ describe('GraphEngine', () => {
 	// ── Envelope maths ───────────────────────────────────────────────────────
 
 	describe('_buildEnvelopePath channel selection', () => {
-		function withEnvelopes(
-			dispChannel: Channel[],
-			env: Partial<Record<Channel, SampleEnvelope>>
-		): FRDataObject {
+		function withEnvelopes(env: Partial<Record<Channel, SampleEnvelope>>): FRDataObject {
 			return makePhone('p', {
-				dispChannel,
 				envelope: {
 					L: { upper: [], lower: [] },
 					R: { upper: [], lower: [] },
@@ -436,31 +445,25 @@ describe('GraphEngine', () => {
 		}
 
 		it('returns null without an envelope', () => {
-			expect(graphEngine._buildEnvelopePath(makePhone('p'))).toBeNull();
+			expect(graphEngine._buildEnvelopePath(makePhone('p'), 'AVG')).toBeNull();
 		});
 
 		it('returns null when the picked envelope is empty', () => {
-			expect(graphEngine._buildEnvelopePath(withEnvelopes(['AVG'], {}))).toBeNull();
+			expect(graphEngine._buildEnvelopePath(withEnvelopes({}), 'AVG')).toBeNull();
 		});
 
-		it('uses only L when L is the sole displayed channel', () => {
-			const obj = withEnvelopes(['L'], { L: envelope(3, -3), R: envelope(9, -9) });
-			const d = graphEngine._buildEnvelopePath(obj)!;
+		it("uses a side's own envelope", () => {
+			const obj = withEnvelopes({ L: envelope(3, -3), R: envelope(9, -9) });
+			const d = graphEngine._buildEnvelopePath(obj, 'L')!;
 			// Upper edge is L's +3 dB, not R's +9 dB.
 			expect(coords(d)[0][1]).toBeCloseTo(graphEngine.getScales().yScale(3), 2);
 		});
 
-		it('combines L and R for an AVG display rather than using envelope.AVG', () => {
-			const combined = graphEngine._buildEnvelopePath(
-				withEnvelopes(['AVG'], { L: envelope(3, -1), R: envelope(1, -3), AVG: envelope(2, -2) })
-			)!;
-			const avgOnly = graphEngine._buildEnvelopePath(
-				withEnvelopes(['AVG'], { AVG: envelope(2, -2) })
-			)!;
-			// The true spread (+3/-3) is wider than envelope.AVG (+2/-2), so the
-			// paths must differ — this is the case the comment in the source guards.
-			expect(combined).not.toBe(avgOnly);
-			expect(combined.length).toBeGreaterThan(0);
+		it('draws the mean of the L and R envelopes for AVG', () => {
+			const obj = withEnvelopes({ L: envelope(9, 7), R: envelope(-7, -9) });
+			const d = graphEngine._buildEnvelopePath(obj, 'AVG')!;
+			expect(coords(d)[0][1]).toBeCloseTo(graphEngine.getScales().yScale(1), 2);
+			expect(coords(d).at(-1)![1]).toBeCloseTo(graphEngine.getScales().yScale(-1), 2);
 		});
 	});
 

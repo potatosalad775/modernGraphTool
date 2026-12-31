@@ -74,7 +74,7 @@ export function curveDataFromRaw(raw: RawFRCache, type: FRDataType): CurveData {
 
 /**
  * Normalize only: a changed normalization on what is already drawn. The channels are not smoothed
- * again, and the runs are re-anchored against the same pooled reference the channels use. An item
+ * again, and the runs are re-anchored against the same reference the channels use. An item
  * with no runs keeps its `samples` / `envelope` as they are. A target's unadjusted channels are
  * normalized the same way as its drawn ones, so the two stay on one reference.
  */

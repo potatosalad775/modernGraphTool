@@ -62,7 +62,7 @@ export function encodeFRDataForDownload(item: FRDataObject): DownloadPayload[] {
 /**
  * One payload per run of a sample set, on the same displayed channels as the
  * average — the channel picker decides channels, not which runs are drawn.
- * Runs are processed alongside the average (one pooled normalization offset),
+ * Runs are processed alongside the average (one shared normalization offset),
  * so they line up with it. A run is named by its curator `label`, else by
  * `fallbackLabel(index)`: "Name Suffix - Pad A L.txt".
  */

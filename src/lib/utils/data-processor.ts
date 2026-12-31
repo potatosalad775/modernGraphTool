@@ -1,6 +1,6 @@
 import type { ChannelData, ParsedFRData, FRDataPoint, SampleData } from '#lib/types/data-types.js';
 import FRSmoother from './fr-smoother.js';
-import { normalizeChannels, normalize, clampDB } from './fr-normalizer.js';
+import { normalizeAgainst, normalizeChannels } from './fr-normalizer.js';
 
 interface ProcessingParams {
 	smoothValue: string;
@@ -21,7 +21,7 @@ export const DataProcessor = {
 	/**
 	 * Smooth a sample set, then anchor-normalize it (see anchorAndNormalizeSamples). One path for
 	 * every sample set, because normalizing each run on its own would pin them all to one value at
-	 * the anchor frequency. The pooled anchor is also the offset `normalizeChannels` computes for the
+	 * the anchor frequency. The anchor is also the offset `normalizeChannels` computes for the
 	 * averaged main channels, so runs and average share a reference.
 	 */
 	processSamples(rawSamples: SampleData[], params: ProcessingParams): SampleData[] {
@@ -36,45 +36,23 @@ export const DataProcessor = {
 	}
 };
 
-/**
- * Normalize the mean of `pooled` and return the function that places a run on it: the
- * normalized mean plus the run's own delta from the raw mean.
- */
-function placeOnPooledMean(
-	pooled: ChannelData[],
-	normType: string,
-	normHz: number
-): (src: ChannelData) => ChannelData {
-	// Every run is on the parser's 1/48oct grid and smoothing keeps it, so index-wise averaging is
-	// safe.
-	const n = pooled[0].data.length;
-	const meanPoints = new Array<FRDataPoint>(n);
-	for (let k = 0; k < n; k++) {
+/** Index-wise mean. Every run is on the parser's 1/48oct grid and smoothing keeps it. */
+function meanChannel(channels: ChannelData[]): ChannelData {
+	const data = channels[0].data.map(([freq], k): FRDataPoint => {
 		let sum = 0;
-		for (const c of pooled) sum += c.data[k][1];
-		meanPoints[k] = [pooled[0].data[k][0], sum / pooled.length];
-	}
-	const mean: ChannelData = {
-		data: meanPoints,
-		metadata: { ...pooled[0].metadata }
-	};
-	const meanNorm = normalize(mean, normType, normHz);
-
-	return (src) => {
-		const out = new Array<FRDataPoint>(n);
-		for (let k = 0; k < n; k++) {
-			const v = meanNorm.data[k][1] + (src.data[k][1] - mean.data[k][1]);
-			out[k] = [src.data[k][0], clampDB(v)];
-		}
-		return { data: out, metadata: { ...src.metadata } };
-	};
+		for (const c of channels) sum += c.data[k][1];
+		return [freq, sum / channels.length];
+	});
+	return { data, metadata: { ...channels[0].metadata } };
 }
 
 /**
- * Anchor a sample set to a single shared "pooled mean" computed across every
- * L and R run at each frequency, then normalize that pooled mean using the
- * user's normType/normHz. Every run value — L and R alike — is placed by
- * adding its raw delta from the pooled mean onto the normalized pooled mean.
+ * Normalize a sample set by one shared offset: the one that normalizes the set's
+ * mean using the user's normType/normHz. Every run, L and R alike, is shifted by it.
+ *
+ * The mean is that of the L runs' mean and the R runs' mean, as the main AVG is. Over
+ * all runs at once, the side with more of them would weigh more, and every run would
+ * sit off the main curves by a share of the left-right gap.
  *
  * Because all runs share the same vertical shift, every pairwise difference
  * (run-to-run within a channel AND L-to-R across channels) is preserved
@@ -91,14 +69,13 @@ export function anchorAndNormalizeSamples(
 ): SampleData[] {
 	const result: SampleData[] = samples.map((s) => (s.label ? { label: s.label } : {}));
 
-	const pooled: ChannelData[] = [];
-	for (const s of samples) {
-		if (s.L) pooled.push(s.L);
-		if (s.R) pooled.push(s.R);
-	}
+	const sides = [samples.flatMap((s) => s.L ?? []), samples.flatMap((s) => s.R ?? [])]
+		.filter((runs) => runs.length > 0)
+		.map(meanChannel);
 
-	if (pooled.length === 0) return result;
-	const place = placeOnPooledMean(pooled, normType, normHz);
+	if (sides.length === 0) return result;
+	const reference = meanChannel(sides);
+	const place = (run: ChannelData) => normalizeAgainst(run, reference, normType, normHz);
 	for (let i = 0; i < samples.length; i++) {
 		const s = samples[i];
 		if (s.L) result[i].L = place(s.L);

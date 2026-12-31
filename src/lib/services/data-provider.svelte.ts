@@ -409,7 +409,7 @@ class DataProvider {
 			if (settingsStore.linkEqNormalization && uuid === eqUUID) continue;
 
 			// Channels, a target's unadjusted channels (so `withoutAdjustment` baselines stay on
-			// the same reference) and the sample set (re-anchored against the same pooled
+			// the same reference) and the sample set (re-anchored against the same
 			// reference, envelope rebuilt from the shifted runs) are normalized, never re-smoothed.
 			frStore.set(uuid, { ...data, ...renormalizedCurveData(data) });
 		}

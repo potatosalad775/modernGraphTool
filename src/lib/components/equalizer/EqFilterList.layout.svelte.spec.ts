@@ -1,7 +1,7 @@
 /**
  * The site filter rows' layout in `EqFilterList`. The other component specs render without the
  * app's stylesheet; this one loads it, since what it pins is where the row's parts land: the name
- * on a line of its own beside the fixed controls, and the sliders lined up under it.
+ * beside the switch and remove button, with the slider and gain field below it.
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -22,14 +22,21 @@ const LONG: EqSiteFilterDef = {
 };
 const AIR: EqSiteFilterDef = { id: 'air', name: 'Air', type: 'HSQ', freq: 12000, q: 0.7 };
 
+const EXTRA_LONG: EqSiteFilterDef = {
+	...AIR,
+	id: 'extended',
+	name: 'A very long name for a custom filter with extra details that would fill several lines on a phone'
+};
+const filters = [LONG, AIR, EXTRA_LONG];
+
 const siteGroup = () => page.getByRole('group', { name: 'Site filters' });
 const box = (el: Element) => el.getBoundingClientRect();
 
 describe('EqFilterList site filter rows', () => {
 	beforeEach(async () => {
 		await page.viewport(390, 844);
-		setSiteFilters([LONG, AIR]);
-		eqStore.filters = [LONG, AIR].flatMap(siteFilterBands);
+		setSiteFilters(filters);
+		eqStore.filters = filters.flatMap(siteFilterBands);
 		await render(EqFilterList);
 		await expect.element(siteGroup().getByText(AIR.name, { exact: true })).toBeVisible();
 	});
@@ -40,41 +47,44 @@ describe('EqFilterList site filter rows', () => {
 		await page.viewport(1280, 800);
 	});
 
-	// On one line with the slider, the name was always cut on a phone.
-	it('gives the name the first line, whole on a phone, up to the gain box', () => {
-		const name = siteGroup().getByText(LONG.name).element();
-		const field = box(siteGroup().getByRole('spinbutton').first().element());
-
-		expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
-		expect(field.top).toBeLessThan(box(name).bottom);
-		expect(field.left).toBeGreaterThan(box(name).right);
-	});
-
-	it('keeps the whole name above the slider when the gain box leaves little room', async () => {
+	it('fits the shelf name on one line at 320 px, beside the remove button', async () => {
 		await page.viewport(320, 640);
 		const name = siteGroup().getByText(LONG.name).element();
-		const field = box(siteGroup().getByRole('spinbutton').first().element());
-		const slider = box(siteGroup().getByRole('slider').first().element());
-
-		expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
-		expect(name.scrollHeight).toBeLessThanOrEqual(name.clientHeight);
-		expect(box(name).right).toBeLessThan(field.left);
-		expect(box(name).bottom).toBeLessThanOrEqual(slider.top);
-	});
-
-	it('puts the slider on a second line, from under the name to the end of the row', () => {
-		const name = box(siteGroup().getByText(LONG.name).element());
-		const slider = box(siteGroup().getByRole('slider').first().element());
 		const remove = box(
 			siteGroup()
 				.getByRole('button', { name: `Remove ${LONG.name}` })
 				.element()
 		);
 
+		expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+		expect(name.scrollHeight).toBeLessThanOrEqual(name.clientHeight);
+		expect(box(name).height).toBeCloseTo(parseFloat(getComputedStyle(name).lineHeight));
+		expect(box(name).right).toBeLessThan(remove.left);
+		expect(box(name).bottom).toBeGreaterThan(remove.top);
+	});
+
+	it('limits a longer name to two lines above the controls', async () => {
+		await page.viewport(320, 640);
+		const name = siteGroup().getByText(EXTRA_LONG.name).element();
+		const slider = box(siteGroup().getByRole('slider').last().element());
+
+		expect(box(name).height).toBeCloseTo(2 * parseFloat(getComputedStyle(name).lineHeight));
+		expect(name.scrollHeight).toBeGreaterThan(name.clientHeight);
+		expect(box(name).bottom).toBeLessThanOrEqual(slider.top);
+	});
+
+	it('places the gain box to the right of the slider below the name', async () => {
+		await page.viewport(320, 640);
+		const name = box(siteGroup().getByText(LONG.name).element());
+		const slider = box(siteGroup().getByRole('slider').first().element());
+		const field = box(siteGroup().getByRole('spinbutton').first().element());
+
 		expect(slider.top).toBeGreaterThanOrEqual(name.bottom);
 		expect(slider.left).toBe(name.left);
-		// Under the gain box and the remove button.
-		expect(slider.right).toBeGreaterThan(remove.left);
+		expect(slider.width).toBeGreaterThan(0);
+		expect(slider.right).toBeLessThan(field.left);
+		expect(field.top).toBeLessThan(slider.bottom);
+		expect(field.bottom).toBeGreaterThan(slider.top);
 	});
 
 	it('gives every slider the same width, whatever the name’s length', () => {
@@ -83,7 +93,7 @@ describe('EqFilterList site filter rows', () => {
 			.elements()
 			.map((el) => box(el));
 
-		expect(sliders).toHaveLength(2);
+		expect(sliders).toHaveLength(filters.length);
 		expect(sliders[1].left).toBe(sliders[0].left);
 		expect(sliders[1].right).toBe(sliders[0].right);
 	});

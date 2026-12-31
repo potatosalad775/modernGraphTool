@@ -29,8 +29,7 @@
 	 * change; its type, frequency and Q are the admin's. A tilt is one row too, in dB/oct, though it
 	 * is two shelves in the list.
 	 *
-	 * The name can wrap beside the fixed controls. The gain slider runs from under the name
-	 * to the end of the row, so its width stays the same for every filter.
+	 * The name takes up to two lines. The slider and gain field share the row below it.
 	 */
 	let {
 		def,
@@ -157,7 +156,7 @@
 </script>
 
 <div
-	class="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2 py-0.5 {inactive
+	class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 py-0.5 {inactive
 		? 'opacity-70'
 		: ''}"
 	title={inactive
@@ -179,14 +178,17 @@
 
 	<span class="flex min-w-0 items-center gap-0.5">
 		<!--
-			Keep the name readable on touchscreens without relying on the tooltip.
+			Allow two lines for the name and keep the full text in the tooltip.
 			The empty `title` keeps the row's native one from showing over the tooltip.
 		-->
 		<Tooltip text={def.name} hint={summaries.join(' + ') || undefined}>
 			{#snippet trigger({ props })}
 				<span
 					{...mergeTooltipProps(
-						{ class: 'min-w-0 text-sm font-medium wrap-break-word text-base-content', title: '' },
+						{
+							class: 'line-clamp-2 min-w-0 text-sm font-medium wrap-break-word text-base-content',
+							title: ''
+						},
 						props
 					)}
 				>
@@ -220,35 +222,6 @@
 		</InfoPopover>
 	</span>
 
-	<label class="inline-flex items-baseline gap-1">
-		<NumberField
-			size="xs"
-			spinner={false}
-			value={shown(gain)}
-			min={range.min}
-			max={range.max}
-			step={range.step}
-			onfocus={() =>
-				(focus = { gain, bands: indices.map((index) => eqStore.filters[index]?.gain ?? null) })}
-			onblur={() => (focus = null)}
-			onchange={handleChange}
-			onkeydown={handleKeydown}
-			class="w-14 text-right"
-			aria-label={gainLabel}
-			aria-invalid={gainViolation ? 'true' : undefined}
-			aria-describedby={gainViolation ? gainNoteId : undefined}
-		/>
-		<span class="text-2xs text-muted select-none" aria-hidden="true">{unit}</span>
-	</label>
-	{#if gainViolation}
-		<span id={gainNoteId} class="sr-only">
-			{m.eq_constraint_field_violation({
-				label: constraintLabel,
-				allowed: domainHint(slot.gain, 'dB')
-			})}
-		</span>
-	{/if}
-
 	<span class="-ml-0.75 flex items-center pr-1">
 		<Button
 			title={m.equalizer_site_filter_remove({ name: def.name })}
@@ -261,7 +234,7 @@
 		</Button>
 	</span>
 
-	<span class="col-[2/-1] flex min-w-0 items-center pr-2.5">
+	<span class="col-[2/-1] flex min-w-0 items-center gap-2 pr-2.5">
 		<Slider
 			roomy
 			min={range.min}
@@ -274,5 +247,33 @@
 			aria-valuetext="{shown(gain)} {unit}"
 			class="flex-1 {enabled ? '' : 'opacity-70'}"
 		/>
+		<label class="inline-flex items-baseline gap-1">
+			<NumberField
+				size="xs"
+				spinner={false}
+				value={shown(gain)}
+				min={range.min}
+				max={range.max}
+				step={range.step}
+				onfocus={() =>
+					(focus = { gain, bands: indices.map((index) => eqStore.filters[index]?.gain ?? null) })}
+				onblur={() => (focus = null)}
+				onchange={handleChange}
+				onkeydown={handleKeydown}
+				class="w-14 text-right"
+				aria-label={gainLabel}
+				aria-invalid={gainViolation ? 'true' : undefined}
+				aria-describedby={gainViolation ? gainNoteId : undefined}
+			/>
+			<span class="text-2xs text-muted select-none" aria-hidden="true">{unit}</span>
+		</label>
+		{#if gainViolation}
+			<span id={gainNoteId} class="sr-only">
+				{m.eq_constraint_field_violation({
+					label: constraintLabel,
+					allowed: domainHint(slot.gain, 'dB')
+				})}
+			</span>
+		{/if}
 	</span>
 </div>

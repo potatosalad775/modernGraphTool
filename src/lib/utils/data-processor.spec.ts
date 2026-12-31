@@ -137,6 +137,18 @@ describe('anchorAndNormalizeSamples', () => {
 		out[1].R!.data.forEach(([, db], i) => expect(db).toBeCloseTo(main.R!.data[i][1] + 1, 1));
 	});
 
+	it('keeps the runs on the main curves where the set mean is below the dB floor', () => {
+		// Far below the midrange above 10 kHz, but L is still inside the range there.
+		const run = (db: number, top: number) => channel((hz) => (hz > 10000 ? top : db));
+		const [L, R] = [run(80, 45), run(80, 25)];
+		const main = normalizeChannels({ L, R }, 'Avg', 1000);
+
+		const [out] = anchorAndNormalizeSamples([{ L, R }], 'Avg', 1000);
+
+		expect(out.L!.data).toEqual(main.L!.data);
+		expect(out.R!.data).toEqual(main.R!.data);
+	});
+
 	it('returns an empty list for empty input', () => {
 		expect(anchorAndNormalizeSamples([], 'Avg', 500)).toEqual([]);
 	});

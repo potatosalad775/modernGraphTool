@@ -1,6 +1,6 @@
 import type { ChannelData, ParsedFRData, FRDataPoint, SampleData } from '#lib/types/data-types.js';
 import FRSmoother from './fr-smoother.js';
-import { normalizeChannels, normalize, clampDB } from './fr-normalizer.js';
+import { normalizeAgainst, normalizeChannels } from './fr-normalizer.js';
 
 interface ProcessingParams {
 	smoothValue: string;
@@ -47,31 +47,8 @@ function meanChannel(channels: ChannelData[]): ChannelData {
 }
 
 /**
- * Normalize `mean` and return the function that places a run on it: the normalized mean plus
- * the run's own delta from the raw mean.
- */
-function placeOnMean(
-	mean: ChannelData,
-	normType: string,
-	normHz: number
-): (src: ChannelData) => ChannelData {
-	const n = mean.data.length;
-	const meanNorm = normalize(mean, normType, normHz);
-
-	return (src) => {
-		const out = new Array<FRDataPoint>(n);
-		for (let k = 0; k < n; k++) {
-			const v = meanNorm.data[k][1] + (src.data[k][1] - mean.data[k][1]);
-			out[k] = [src.data[k][0], clampDB(v)];
-		}
-		return { data: out, metadata: { ...src.metadata } };
-	};
-}
-
-/**
- * Anchor a sample set to a single shared mean at each frequency, then normalize
- * that mean using the user's normType/normHz. Every run value — L and R alike — is
- * placed by adding its raw delta from the mean onto the normalized mean.
+ * Normalize a sample set by one shared offset: the one that normalizes the set's
+ * mean using the user's normType/normHz. Every run, L and R alike, is shifted by it.
  *
  * The mean is that of the L runs' mean and the R runs' mean, as the main AVG is. Over
  * all runs at once, the side with more of them would weigh more, and every run would
@@ -97,7 +74,8 @@ export function anchorAndNormalizeSamples(
 		.map(meanChannel);
 
 	if (sides.length === 0) return result;
-	const place = placeOnMean(meanChannel(sides), normType, normHz);
+	const reference = meanChannel(sides);
+	const place = (run: ChannelData) => normalizeAgainst(run, reference, normType, normHz);
 	for (let i = 0; i < samples.length; i++) {
 		const s = samples[i];
 		if (s.L) result[i].L = place(s.L);

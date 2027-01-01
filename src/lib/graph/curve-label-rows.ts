@@ -296,8 +296,8 @@ export function formatFrequency(hz: number): string {
 /**
  * The legend: one pill per curve item, targets first. A phone's key line has a
  * sample and a word per curve: `Left` / `Right` for channels, `With EQ` /
- * `Before EQ` for the EQ pair (whose channel then follows the name, as a set's
- * caption does). A sample set that draws runs is keyed run by run (`setKeys`).
+ * `Before EQ` for the EQ pair, each with its channel when they span several.
+ * A sample set that draws runs is keyed run by run (`setKeys`).
  * A target is neutral: its sample follows its name, or its adjustment summary
  * on the key line.
  */
@@ -346,12 +346,6 @@ function child(key: string, sample: RowSample, name: string): LegendRow {
 		child: true,
 		value: null
 	};
-}
-
-/** The main trace that stands for an EQ pair's curve: the first channel as the caption lists them. */
-function firstMain(traces: readonly CurveTrace[]): MainTrace | undefined {
-	const mains = traces.filter((t): t is MainTrace => t.kind === 'main');
-	return mains.sort((a, b) => CHANNELS.indexOf(a.channel) - CHANNELS.indexOf(b.channel))[0];
 }
 
 /**
@@ -427,16 +421,28 @@ function setKeys(
 	return { keys: [], groups, channels: [] };
 }
 
-/** `With EQ`, then `Before EQ`, for an EQ source drawn with its EQ curve; else nothing. */
-function eqPairKeys(e: Entry, style: TraceStyle): LegendKey[] {
-	if (!e.withEq) return [];
-	const pair: LegendKey[] = [];
-	const eqd = firstMain(listedTraces(e.withEq.traces));
-	const before = firstMain(beforeTraces(e));
-	if (eqd) pair.push({ key: 'with-eq', sample: lineSample(e.withEq, eqd, style), word: 'With EQ' });
-	if (before)
-		pair.push({ key: 'before-eq', sample: lineSample(e, before, style), word: 'Before EQ' });
-	return pair;
+/** Keep a shared channel in the caption, otherwise name it beside each EQ line sample. */
+function eqPairKeys(e: Entry, style: TraceStyle) {
+	if (!e.withEq) return null;
+	const eqd = listedTraces(e.withEq.traces).filter((t) => t.kind === 'main');
+	const before = beforeTraces(e);
+	const channels = new Set([...eqd, ...before].map((t) => t.channel));
+	if (!channels.size) return null;
+	const keys = (owner: Entry, traces: MainTrace[], key: string, word: string): LegendKey[] =>
+		traces
+			.sort((a, b) => CHANNELS.indexOf(a.channel) - CHANNELS.indexOf(b.channel))
+			.map((t) => ({
+				key: `${key}-${t.channel}`,
+				sample: lineSample(owner, t, style),
+				word: channels.size === 1 ? word : `${word} · ${CHANNEL_WORD[t.channel]}`
+			}));
+	return {
+		keys: [
+			...keys(e.withEq, eqd, 'with-eq', 'With EQ'),
+			...keys(e, before, 'before-eq', 'Before EQ')
+		],
+		channels
+	};
 }
 
 function phonePill(e: Entry, style: TraceStyle): LegendPill {
@@ -457,20 +463,18 @@ function phonePill(e: Entry, style: TraceStyle): LegendPill {
 		groups
 	});
 
-	// The pair's key line says which curve is which, so its channel and the run
-	// the EQ is applied to follow the name. With its EQ curve, an item's own main
-	// traces are the "before" curves the pair lists; a run is keyed once, by its label.
+	// The pair lists the main traces. A run is keyed once, by its label.
 	const pair = eqPairKeys(e, style);
-	if (pair.length > 0) {
+	if (pair) {
 		const runs = runsByIndex(lines).map((t) => ({
 			key: `run${t.index}`,
 			sample: lineSample(e, t, style),
 			word: t.label
 		}));
-		const channels = lines.length > 0 ? lines.map((t) => t.channel) : e.obj.dispChannel;
-		return pill({ keys: [...pair, ...runs], groups: [] }, [
+		const channels = [...pair.channels, ...lines.map((t) => t.channel)];
+		return pill({ keys: [...pair.keys, ...runs], groups: [] }, [
 			beforeTraces(e).find((t) => t.fromRun)?.runLabel,
-			...channelWords(channels)
+			...(pair.channels.size === 1 || runs.length > 0 ? channelWords(channels) : [])
 		]);
 	}
 

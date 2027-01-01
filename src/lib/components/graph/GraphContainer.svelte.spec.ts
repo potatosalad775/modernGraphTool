@@ -548,6 +548,35 @@ describe('GraphContainer legend for the EQ', () => {
 		await expect.poll(pillTexts).toEqual([['Alpha', 'AVG', 'Center']]);
 	});
 
+	it('shows a line sample for each channel with and before EQ', async () => {
+		const channel = phone('x', 'x').channels.AVG!;
+		const stereo = (uuid: string, L: string, R: string): FRDataObject => ({
+			...phone(uuid, 'Alpha'),
+			channels: { L: channel, R: channel },
+			dispChannel: ['L', 'R'],
+			colors: { L, R, AVG: '#00ff00' }
+		});
+		frStore.set('p', stereo('p', '#ff0000', '#0000ff'));
+		frStore.set('eq', { ...stereo('eq', '#aa0000', '#0000aa'), type: 'eq' });
+		eqStore.isEnabled = true;
+		eqStore.sourcePhoneUUID = 'p';
+		eqStore.eqCurveUUID = 'eq';
+		await tick();
+
+		await expect
+			.poll(pillTexts)
+			.toEqual([
+				['Alpha', 'With EQ · Left', 'With EQ · Right', 'Before EQ · Left', 'Before EQ · Right']
+			]);
+		const samples = [...document.querySelectorAll('.fr-graph-label-sample')];
+		expect(samples.map((s) => [s.getAttribute('stroke'), s.getAttribute('opacity')])).toEqual([
+			['#aa0000', null],
+			['#0000aa', null],
+			['#ff0000', '0.35'],
+			['#0000ff', '0.35']
+		]);
+	});
+
 	it('pairs the EQ curve with its source: the channel after the name, With EQ, then Before EQ', async () => {
 		frStore.set('p', phone('p', 'Alpha'));
 		frStore.set('eq', { ...phone('eq', 'Alpha'), type: 'eq', dispSuffix: '(EQ)' });

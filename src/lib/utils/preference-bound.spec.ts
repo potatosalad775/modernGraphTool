@@ -118,6 +118,11 @@ describe('resolvePreferenceBoundEntries', () => {
 		};
 		expect(resolvePreferenceBoundEntries(config, 'ko')[0].name).toBe('넓게');
 		expect(resolvePreferenceBoundEntries(config, 'cs')[0].name).toBe('Wide');
+		for (const ko of [null, ' ', 42]) {
+			const name = { default: 'Wide', i18n: { ko } };
+			const bounds = { BOUND_LIST: [{ name, target: 'KEMAR DF' }] };
+			expect(resolvePreferenceBoundEntries(bounds, 'ko')[0].name).toBe('Wide');
+		}
 	});
 
 	it('drops entries without a target and repeated names', () => {

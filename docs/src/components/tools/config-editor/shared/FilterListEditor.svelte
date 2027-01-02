@@ -5,7 +5,8 @@
 	import {
 		FILTER_TYPES,
 		filterRangeProblem,
-		filterSkipReason
+		filterSkipReason,
+		filterTitle
 	} from '../../../../utils/filterRange';
 
 	interface Props {
@@ -29,9 +30,9 @@
 		}
 	}
 
-	/** Whether the description fits the field: a text, or none yet. */
-	function isText(description: FilterForm['description']): description is string | undefined {
-		return description == null || typeof description === 'string';
+	/** Whether a name or description fits its field: a text, or none yet. */
+	function isText(text: FilterForm['name' | 'description']): text is string | undefined {
+		return text == null || typeof text === 'string';
 	}
 
 	/** `min` / `max` / `step` are optional too: blank means "the type's default", so drop the key. */
@@ -46,7 +47,10 @@
 
 {#each filters as f, i (i)}
 	<div class="ceCard">
-		<CardHeader title={f.name || `Filter #${i + 1}`} onRemove={() => filters.splice(i, 1)} />
+		<CardHeader
+			title={filterTitle(f) || `Filter #${i + 1}`}
+			onRemove={() => filters.splice(i, 1)}
+		/>
 		<div class="ceCardGrid">
 			<div class="ceFieldGroup">
 				<label class="ceLabel" for="{id}-f{i}-id">ID</label>
@@ -64,8 +68,10 @@
 					id="{id}-f{i}-name"
 					type="text"
 					class="ceInput ceInputSmall"
-					bind:value={f.name}
-					placeholder="Bass"
+					value={isText(f.name) ? f.name : ''}
+					oninput={(e) => (f.name = e.currentTarget.value)}
+					placeholder={isText(f.name) ? 'Bass' : 'Translated: edit it in config.js'}
+					disabled={!isText(f.name)}
 				/>
 			</div>
 			<div class="ceFieldGroup">

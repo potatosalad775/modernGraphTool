@@ -264,7 +264,8 @@ const CONFIG = {
 	// the menu beside Add; only their gain changes, within min/max. Remove FILTERS to
 	// offer none. Entries are shaped like TARGET_CUSTOMIZER.FILTERS. A TILT is a low and
 	// a high shelf moved together by one slider. A description takes inline HTML, \n for
-	// a new paragraph, and { default, i18n } for translations.
+	// a new paragraph. A name and a description take { default, i18n } for translations;
+	// the graph always shows a name's default.
 	// To use one list in both, declare it above `const CONFIG` (const SITE_FILTERS = [...];) and set FILTERS: SITE_FILTERS in each.
 	// → docs: EQUALIZER
 	EQUALIZER: {

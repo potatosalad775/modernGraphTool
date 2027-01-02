@@ -3,7 +3,7 @@ import type { GraphEngine } from './GraphEngine.svelte.js';
 import { eqStore } from '#lib/stores/eq-store.svelte.js';
 import { linkStore } from '#lib/stores/link-store.svelte.js';
 import { eqCommands, type SiteTilt } from '#lib/services/eq-commands.js';
-import { filterGainRange, formatFilterGain } from '#lib/utils/filter-range.js';
+import { filterGainRange, filterGraphName, formatFilterGain } from '#lib/utils/filter-range.js';
 
 /** Which end of the lever: -1 the bass grip, 1 the treble grip. */
 type Side = -1 | 1;
@@ -241,7 +241,7 @@ export class GraphTiltLevers {
 			.select('.eq-tilt-name')
 			.style('display', (g) => (g.side === 1 && !active && scale === 1 ? 'inline' : 'none'))
 			.attr('y', nameY - trebleY)
-			.text(d.def.name);
+			.text(filterGraphName(d.def));
 		grips
 			.select('.eq-tilt-readout')
 			.style('display', (g) => (active && g.side === this.side ? 'inline' : 'none'))

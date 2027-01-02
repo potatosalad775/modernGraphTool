@@ -2,6 +2,7 @@ import { browser } from '$app/env';
 import { getLocale } from '#lib/paraglide/runtime.js';
 // Decides the locale, so it has to run before the first config value is read.
 import './site-locale.js';
+import { isRecord } from './type-guards.js';
 
 type I18nValue<T> = T | { default: T; i18n: Record<string, T> };
 
@@ -12,6 +13,18 @@ type I18nValue<T> = T | { default: T; i18n: Record<string, T> };
  */
 const mergedLists = new WeakMap<object, WeakMap<object, unknown[]>>();
 
+/**
+ * The translation for `lang` in an `{ default, i18n }` value, or `undefined` where the default
+ * stands in: there is none, it is null or blank, or it is another kind of value than `fallback`.
+ */
+export function translationFor<T>(i18n: unknown, lang: string, fallback: T): T | undefined {
+	const text = isRecord(i18n) ? i18n[lang] : undefined;
+	if (text == null || (typeof text === 'string' && !text.trim())) return undefined;
+	const sameKind =
+		typeof text === typeof fallback && Array.isArray(text) === Array.isArray(fallback);
+	return fallback == null || sameKind ? (text as T) : undefined;
+}
+
 /** Resolves an operator config value that may be plain or i18n-wrapped.
  *  When both default and i18n values are arrays of objects, each entry is
  *  merged by index so omitted fields (e.g. `files` in TARGET_MANIFEST) fall
@@ -19,7 +32,7 @@ const mergedLists = new WeakMap<object, WeakMap<object, unknown[]>>();
  */
 export function resolveI18nValue<T>(value: I18nValue<T>, lang: string): T {
 	if (typeof value === 'object' && value !== null && 'default' in value && 'i18n' in value) {
-		const localized = value.i18n[lang];
+		const localized = translationFor(value.i18n, lang, value.default);
 		if (localized === undefined) return value.default;
 		if (Array.isArray(value.default) && Array.isArray(localized)) {
 			let byDefault = mergedLists.get(localized);

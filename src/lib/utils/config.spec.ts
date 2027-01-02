@@ -79,6 +79,20 @@ describe('resolveI18nValue', () => {
 		expect(resolveI18nValue(value, 'ko')).toBe('한국어');
 	});
 
+	it('returns default when the translation is null, blank or another kind of value', () => {
+		const text = { default: 'English', i18n: { ko: null, ja: ' ', ru: 42 } } as never;
+		for (const lang of ['ko', 'ja', 'ru']) expect(resolveI18nValue(text, lang)).toBe('English');
+		const list = { default: [{ name: 'A' }], i18n: { ko: null, ja: 'A', ru: {} } } as never;
+		for (const lang of ['ko', 'ja', 'ru']) {
+			expect(resolveI18nValue(list, lang)).toEqual([{ name: 'A' }]);
+		}
+		expect(resolveI18nValue({ default: 'English', i18n: null } as never, 'ko')).toBe('English');
+	});
+
+	it('keeps an empty translated list', () => {
+		expect(resolveI18nValue({ default: [1], i18n: { ko: [] } }, 'ko')).toEqual([]);
+	});
+
 	it('merges array items by index when both default and localized are arrays of objects', () => {
 		const value = {
 			default: [

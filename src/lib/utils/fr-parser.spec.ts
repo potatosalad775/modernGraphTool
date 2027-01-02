@@ -167,6 +167,36 @@ describe('FRParser', () => {
 			expect(result[exact][1]).toBeCloseTo(powerMean(rawDb, rawDb + 2), 10);
 		});
 
+		it('extends a single repeated frequency at its power mean on both sides', async () => {
+			const forward = await FRParser.parseFRData('1000 60\n1000 80');
+			const reversed = await FRParser.parseFRData('1000 80\n1000 60');
+			expect(forward.data).toEqual(reversed.data);
+			for (const [, db] of forward.data) expect(db).toBeCloseTo(powerMean(60, 80), 10);
+		});
+
+		it('interpolates between the power means of repeated frequencies', () => {
+			const raw: FRDataPoint[] = [
+				[100, 60],
+				[100, 80],
+				[1000, 85],
+				[1000, 75]
+			];
+			const [freq, db] = FRParser._resampleToStandard(raw)[240];
+			const left = powerMean(60, 80);
+			const right = powerMean(85, 75);
+			expect(db).toBeCloseTo(left + ((right - left) * (freq - 100)) / 900, 10);
+		});
+
+		it('still counts every duplicate when a dense cell holds another frequency', () => {
+			const freq = grid[240];
+			const raw: FRDataPoint[] = [
+				[freq, 60],
+				[freq, 80],
+				[freq * 1.001, 70]
+			];
+			expect(FRParser._resampleToStandard(raw)[240][1]).toBeCloseTo(powerMean(60, 80, 70), 10);
+		});
+
 		it('counts a raw point on a cell boundary in one cell only', () => {
 			const k = 240;
 			const edge = grid[k] * Math.pow(2, 1 / 96); // upper edge of cell k, lower of k+1

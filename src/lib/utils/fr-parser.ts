@@ -266,12 +266,28 @@ const FRParser = {
 	 *
 	 * Where the source is denser than the grid — REW exports and FFT data usually are —
 	 * each grid point takes the power mean of the raw points in its 1/48oct cell, so no
-	 * sample is skipped. Sparser stretches are linearly interpolated.
+	 * sample is skipped. Sparser stretches are linearly interpolated between distinct frequencies.
 	 */
 	_resampleToStandard(rawData: FRDataPoint[]): FRDataPoint[] {
 		const halfStep = Math.pow(2, 1 / 96);
 		let cellStart = 0;
 		let cursor = 0;
+
+		// Interpolate from one level per frequency, including at the two ends. Keep the
+		// original rows intact so a dense cell still weights every measurement equally.
+		const nextAnchor = (): FRDataPoint => {
+			const start = cursor;
+			const point = rawData[cursor++];
+			if (cursor === rawData.length || rawData[cursor][0] !== point[0]) return point;
+			let power = Math.pow(10, point[1] / 10);
+			while (cursor < rawData.length && rawData[cursor][0] === point[0]) {
+				power += Math.pow(10, rawData[cursor++][1] / 10);
+			}
+			return [point[0], 10 * Math.log10(power / (cursor - start))];
+		};
+		let right = nextAnchor();
+		let left = right;
+
 		return this.standardFrequencies.map((targetFreq) => {
 			// The cell is half-open, so a raw point on a boundary counts in one cell only
 			const lower = targetFreq / halfStep;
@@ -285,23 +301,14 @@ const FRParser = {
 			}
 			if (members > 1) return [targetFreq, 10 * Math.log10(power / members)] as FRDataPoint;
 
-			// First raw point above the target, or rawData.length if there is none
-			while (cursor < rawData.length && rawData[cursor][0] <= targetFreq) cursor++;
-			const index = cursor === rawData.length ? -1 : cursor;
-
-			if (index === -1) {
-				const lastPoint = rawData[rawData.length - 1];
-				return [targetFreq, lastPoint[1]] as FRDataPoint;
-			} else if (index === 0) {
-				const firstPoint = rawData[0];
-				return [targetFreq, firstPoint[1]] as FRDataPoint;
-			} else {
-				const [freq1, db1] = rawData[index - 1];
-				const [freq2, db2] = rawData[index];
-				const ratio = (targetFreq - freq1) / (freq2 - freq1);
-				const interpolatedDb = db1 + (db2 - db1) * ratio;
-				return [targetFreq, interpolatedDb] as FRDataPoint;
+			while (right[0] <= targetFreq && cursor < rawData.length) {
+				left = right;
+				right = nextAnchor();
 			}
+			if (targetFreq <= left[0]) return [targetFreq, left[1]] as FRDataPoint;
+			if (targetFreq >= right[0]) return [targetFreq, right[1]] as FRDataPoint;
+			const ratio = (targetFreq - left[0]) / (right[0] - left[0]);
+			return [targetFreq, left[1] + (right[1] - left[1]) * ratio] as FRDataPoint;
 		});
 	},
 

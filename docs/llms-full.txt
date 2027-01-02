@@ -2394,7 +2394,7 @@ Setting `FILTERS` discards the four built-in filters entirely. If you are adding
 
   * `id` — Unique identifier for the filter.
 
-  * `name` — Display name.
+  * `name` — Display name. It can be translated: see [Filter names](#filter-names).
 
   * `type` — Filter type: `TILT`, `LSQ` (Low Shelf), `HSQ` (High Shelf), or `PK` (Peaking).
 
@@ -2498,7 +2498,7 @@ A site filter is added at 0 dB as a band for both ears, at its `type`, `freq` an
 Each entry has the same fields as a target customizer filter:
 
 * `id` — Unique identifier. Share links carry it, so a link to a filter whose `id`, `type`, `freq` or `q` has since changed opens with an ordinary band in its place.
-* `name` — The name visitors see, shown as written.
+* `name` — The name visitors see. It can be translated: see [Filter names](#filter-names).
 * `type` — `LSQ` (Low Shelf), `HSQ` (High Shelf), `PK` (Peaking) or `TILT`, described below.
 * `freq` — Center or corner frequency in Hz, above 0. A `TILT` has none: write `0` or leave it out.
 * `q` — Q factor, above 0. A `TILT` has none either.
@@ -2540,6 +2540,16 @@ The three dots in `...SITE_FILTERS` are part of the code, not an omission: they 
 
 Both `FILTERS` and `SITE_FILTERS` list the filters a visitor can add, not the sliders on screen. A target starts with a slider only for the filters named in `INITIAL_TARGET_FILTERS`; with none, as in this example, it starts with no slider and Tilt, Bass and Ear gain wait in its add-filter list.
 
+#### Filter names
+
+```javascript
+{ id: "bass", name: { default: "Bass", i18n: { ko: "저음" } }, type: "LSQ", freq: 105, q: 0.707 },
+```
+
+The `name` of a filter, in `TARGET_CUSTOMIZER.FILTERS` and in `EQUALIZER.FILTERS` alike, is one text for everyone or `{ default: "…", i18n: { ko: "…" } }` with one per language. A visitor reads the name in their language, or `default` when it has none. The keys of `i18n` are the language codes of `LANGUAGE.LANGUAGE_LIST`.
+
+The graph is not translated. Its curve labels and tilt handles always show `default`, and so does the line under a customized target in the selection list, so write the English name there. A translated name without a `default` counts as no name, and the filter is skipped.
+
 #### Filter descriptions
 
 ```javascript
@@ -2555,8 +2565,6 @@ The `description` of a filter, in `TARGET_CUSTOMIZER.FILTERS` and in `EQUALIZER.
 * **Formatting and links**: the same inline HTML as a device’s description in `phone_book.json`, such as `<b>`, `<i>`, `<code>` and `<a>` for a link. Other markup is removed and links open in a new tab. The text is read as HTML, so write `&lt;` for a `<` that is not a tag. See [Rich Descriptions](/modernGraphTool/docs/guide-for-admins/manage-data/#rich-descriptions) for the tags and the rules.
 * **Paragraphs**: each line break (`\n`) starts a new paragraph. Use `<br>` for a line break inside one.
 * **Languages**: write `{ default: "…", i18n: { ko: "…" } }` in place of the text. A visitor reads the text of their language, or `default` when it has none. The keys of `i18n` are the language codes of `LANGUAGE.LANGUAGE_LIST`.
-
-A filter’s `name` stays one text in every language: the target customizer writes it into the curve’s label on the graph.
 
 ### `UNIPEQ_LINK`
 
@@ -2639,7 +2647,7 @@ Some items in `config.js` can be written in languages other than English.
   * `TOPBAR` → `LINK_LIST`
   * `TOPBAR` → `TITLE` → `ALT` (a single text, written as `{ default: "…", i18n: { ko: "…" } }`)
   * `DESCRIPTION`
-  * `TARGET_CUSTOMIZER` → `FILTERS` and `EQUALIZER` → `FILTERS` → `description` (a single text, see [Filter descriptions](#filter-descriptions))
+  * `TARGET_CUSTOMIZER` → `FILTERS` and `EQUALIZER` → `FILTERS` → `name` and `description` (a single text each, see [Filter names](#filter-names) and [Filter descriptions](#filter-descriptions))
 
 ```javascript
 // Example: TOPBAR.LINK_LIST with multilingual support
@@ -2662,6 +2670,7 @@ TOPBAR: {
 For multilingual support items, objects written in the default language (English) should be in the `default` field, and objects written in other languages should be in the `i18n` field.
 
 * The `i18n` field must have an object that matches the language code registered in the `LANGUAGE_LIST` item within the `LANGUAGE` item.
+* A language that is missing from `i18n`, or whose value is `null`, blank or not the same kind of value as `default`, shows `default`.
 * If you don’t need multilingual support, you can use the simpler flat array format (without `default` and `i18n` wrappers).
 
 # CDN Deployment
@@ -4723,7 +4732,7 @@ Theme is purely a visual choice — dark mode doesn’t affect graph data, color
 
 If the site has enabled internationalization, a **language selector** appears next to the theme toggle. modernGraphTool currently ships in **English**, **Čeština (Czech)**, **한국어 (Korean)**, **Русский (Russian)** and **Українська (Ukrainian)**. Some translations are partial; anything not yet translated shows in English.
 
-Pick one and the UI strings switch immediately. Device names, target names, and any operator-supplied description text are *not* translated — they’re whatever the site operator entered into the database. Only UI strings (button labels, panel names, help text) are affected.
+Pick one and the UI strings switch immediately. Device names and target names are *not* translated — they’re whatever the site operator entered into the database. Other text the operator wrote, such as filter names and descriptions, changes only where they supplied a translation. Filter names on the graph stay the same in every language.
 
 If the site hasn’t enabled i18n, the selector is hidden and the UI uses whatever the operator picked as the default language.
 

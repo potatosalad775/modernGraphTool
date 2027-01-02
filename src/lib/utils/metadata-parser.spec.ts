@@ -476,7 +476,8 @@ describe('MetadataParser', () => {
 			const variants = [
 				{ suffix: 'A', file: 'X A', samples: { count: 2, align: 'none' } },
 				{ suffix: 'B', file: 'X B', samples: { count: 2, align: 1000 } },
-				{ suffix: 'C', file: 'X C', samples: { count: 2, align: 5 } }
+				{ suffix: 'C', file: 'X C', samples: { count: 2, align: 5 } },
+				{ suffix: 'D', file: 'X D', samples: { count: 2, align: '500' } }
 			];
 			const phones = [
 				{ name: ['X'], variants },
@@ -487,8 +488,8 @@ describe('MetadataParser', () => {
 				const [brand] = await parse([{ name: 'Demo', defaultSamples, phones }]);
 				return brand.phones.flatMap((phone) => phone.files.map((file) => file.sampleAlign));
 			};
-			expect(await aligns({ align: 'mid' })).toEqual(['none', 1000, 'mid', 'mid', 'mid']);
-			expect(await aligns()).toEqual(['none', 1000, 'none', 'none', 'none']);
+			expect(await aligns({ align: 'mid' })).toEqual(['none', 1000, 'mid', 500, 'mid', 'mid']);
+			expect(await aligns()).toEqual(['none', 1000, 'none', 500, 'none', 'none']);
 		});
 
 		it('lets a variant override the brand default', async () => {

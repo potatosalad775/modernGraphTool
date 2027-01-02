@@ -572,7 +572,8 @@ describe('SAMPLES.ALIGN', () => {
 		const align = (ALIGN: unknown) => configToFormState({ SAMPLES: { ALIGN } }).SAMPLES.ALIGN;
 		expect(align('mid')).toBe('mid');
 		expect(align(1000)).toBe(1000);
-		expect(align('1000')).toBe('none');
+		expect(align('1000')).toBe(1000);
+		expect(align('')).toBe('none');
 		expect(align(5)).toBe('none');
 	});
 });

@@ -477,13 +477,16 @@ runs to one level first:
 ```
 
 - Start with `"mid"`. Use a frequency when the runs differ inside the midrange, and pick one
-  where they should agree, away from peaks and dips.
+  where they should agree, away from peaks and dips. Every run's file has to reach that frequency: past the end of a
+  file, its last value is used.
 - Keep `"none"` when the level is part of what the set shows, such as the positions of a
   tuning switch.
 - A run's left and right curves move together, so its channel balance stays as measured.
   Where the balance differs between runs, the fill keeps some width.
 - The averaged curve keeps its shape, and the visitor's normalization does not move the
   alignment point.
+- When a run is missing its left or right file, the averaged left and right curves can move
+  relative to each other. The run is placed by the left-right gap of the complete runs.
 
 ##### The terse form: phone-level `samples: N`
 

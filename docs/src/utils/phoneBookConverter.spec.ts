@@ -295,6 +295,7 @@ describe('sample display', () => {
 		for (const align of ['none', 'mid', 1000]) {
 			expect(exported({ count: 5, align })).toEqual({ count: 5, align });
 		}
+		expect(exported({ count: 5, align: '1000' })).toEqual({ count: 5, align: 1000 });
 		expect(exported({ count: 5, align: 5 })).toBe(5);
 	});
 

@@ -64,10 +64,14 @@ export function defaultFillRange(): SampleFillRange {
 	return normalizeFillRange(getConfigValue('SAMPLES.FILL_RANGE')) ?? 'minmax';
 }
 
-/** A usable alignment, or `null` so the caller's `??` chain moves on to the next fallback. */
+/**
+ * A usable alignment, or `null` so the caller's `??` chain moves on to the next fallback. The
+ * frequency may be quoted (`"1000"`), as the two named values are.
+ */
 export function normalizeAlign(input: unknown): SampleAlign | null {
 	if (input === 'none' || input === 'mid') return input;
-	return typeof input === 'number' && input >= 20 && input <= 20000 ? input : null;
+	const hz = typeof input === 'string' ? Number(input) : input;
+	return typeof hz === 'number' && hz >= 20 && hz <= 20000 ? hz : null;
 }
 
 /** Site-wide default for where a sample set's runs are brought to one level. */

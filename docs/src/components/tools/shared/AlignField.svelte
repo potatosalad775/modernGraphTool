@@ -17,10 +17,11 @@
 		value = next === 'hz' ? 1000 : next === 'none' || next === 'mid' ? next : undefined;
 	}
 
-	/** On `change`, not `input`: clamping each keystroke would turn the "1" of "1000" into 20. */
+	/** On `change`, not `input`: clamping each keystroke would turn the "1" of "1000" into 20.
+	 *  A cleared field goes back to the value it had. */
 	function setFrequency(input: HTMLInputElement) {
 		const typed = input.valueAsNumber;
-		value = Number.isFinite(typed) ? Math.min(20000, Math.max(20, typed)) : 1000;
+		if (Number.isFinite(typed)) value = Math.min(20000, Math.max(20, typed));
 		input.value = String(value);
 	}
 </script>

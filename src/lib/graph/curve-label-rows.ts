@@ -17,7 +17,6 @@ import {
 	type FillTrace,
 	type LineTrace,
 	type MainTrace,
-	type RunTrace,
 	type TraceStyle
 } from './curve-traces.js';
 
@@ -192,16 +191,6 @@ function lineSample(e: Entry, trace: LineTrace, style: TraceStyle): LineSample {
 function bandSample(e: Entry, fill: FillTrace, style: TraceStyle): BandSample {
 	const stroke = traceStroke(e.obj, fill, e, style);
 	return { kind: 'band', color: fill.color, opacity: style.fillOpacity * stroke.opacity };
-}
-
-/**
- * The runs listed, one per run of the set (the first channel shown stands for
- * it), in the set's order, whatever was picked first.
- */
-function runsByIndex(lines: LineTrace[]): RunTrace[] {
-	const runs = new Map<number, RunTrace>();
-	for (const t of lines) if (t.kind === 'run' && !runs.has(t.index)) runs.set(t.index, t);
-	return [...runs.values()].sort((a, b) => a.index - b.index);
 }
 
 /** A channel as the key line and the readout name it. */
@@ -421,27 +410,40 @@ function setKeys(
 	return { keys: [], groups, channels: [] };
 }
 
-/** Keep a shared channel in the caption, otherwise name it beside each EQ line sample. */
-function eqPairKeys(e: Entry, style: TraceStyle) {
+/**
+ * The keys of an EQ pair, then of the set's runs, by label. A channel they all
+ * share goes in the caption, otherwise every key names its own.
+ */
+function eqPairKeys(e: Entry, lines: LineTrace[], style: TraceStyle) {
 	if (!e.withEq) return null;
 	const eqd = listedTraces(e.withEq.traces).filter((t) => t.kind === 'main');
 	const before = beforeTraces(e);
-	const channels = new Set([...eqd, ...before].map((t) => t.channel));
-	if (!channels.size) return null;
+	if (eqd.length + before.length === 0) return null;
+	const byChannel = (a: LineTrace, b: LineTrace) =>
+		CHANNELS.indexOf(a.channel) - CHANNELS.indexOf(b.channel);
+	const runs = lines
+		.filter((t) => t.kind === 'run')
+		.sort((a, b) => a.index - b.index || byChannel(a, b));
+	const channels = new Set([...eqd, ...before, ...runs].map((t) => t.channel));
+	const worded = (t: LineTrace, word: string) =>
+		channels.size === 1 ? word : `${word} · ${CHANNEL_WORD[t.channel]}`;
 	const keys = (owner: Entry, traces: MainTrace[], key: string, word: string): LegendKey[] =>
-		traces
-			.sort((a, b) => CHANNELS.indexOf(a.channel) - CHANNELS.indexOf(b.channel))
-			.map((t) => ({
-				key: `${key}-${t.channel}`,
-				sample: lineSample(owner, t, style),
-				word: channels.size === 1 ? word : `${word} · ${CHANNEL_WORD[t.channel]}`
-			}));
+		traces.sort(byChannel).map((t) => ({
+			key: `${key}-${t.channel}`,
+			sample: lineSample(owner, t, style),
+			word: worded(t, word)
+		}));
 	return {
 		keys: [
 			...keys(e.withEq, eqd, 'with-eq', 'With EQ'),
-			...keys(e, before, 'before-eq', 'Before EQ')
+			...keys(e, before, 'before-eq', 'Before EQ'),
+			...runs.map((t) => ({
+				key: t.key,
+				sample: lineSample(e, t, style),
+				word: worded(t, t.label)
+			}))
 		],
-		channels
+		channels: channels.size === 1 ? channelWords([...channels]) : []
 	};
 }
 
@@ -463,18 +465,11 @@ function phonePill(e: Entry, style: TraceStyle): LegendPill {
 		groups
 	});
 
-	// The pair lists the main traces. A run is keyed once, by its label.
-	const pair = eqPairKeys(e, style);
+	const pair = eqPairKeys(e, lines, style);
 	if (pair) {
-		const runs = runsByIndex(lines).map((t) => ({
-			key: `run${t.index}`,
-			sample: lineSample(e, t, style),
-			word: t.label
-		}));
-		const channels = [...pair.channels, ...lines.map((t) => t.channel)];
-		return pill({ keys: [...pair.keys, ...runs], groups: [] }, [
+		return pill({ keys: pair.keys, groups: [] }, [
 			beforeTraces(e).find((t) => t.fromRun)?.runLabel,
-			...(pair.channels.size === 1 || runs.length > 0 ? channelWords(channels) : [])
+			...pair.channels
 		]);
 	}
 

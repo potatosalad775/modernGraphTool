@@ -38,6 +38,7 @@ describe('filterTitle', () => {
 		expect(filterTitle(pk)).toBe('Ear');
 		expect(filterTitle({ ...pk, name: { default: 'Ear', i18n: { ko: '이어' } } })).toBe('Ear');
 		expect(filterTitle({ ...pk, name: { i18n: { ko: '이어' } } })).toBe('ear');
+		expect(filterTitle({ ...pk, name: { default: ' ', i18n: { ko: '이어' } } })).toBe('ear');
 		expect(filterTitle({ ...pk, name: '' })).toBe('ear');
 	});
 });

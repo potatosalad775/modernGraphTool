@@ -50,7 +50,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** What the editor calls the filter: its name, the default text of a translated one, else its id. */
 export function filterTitle(f: FilterForm): string {
 	const name: unknown = isRecord(f.name) ? f.name.default : f.name;
-	return typeof name === 'string' && name ? name : f.id;
+	return typeof name === 'string' && name.trim() ? name : f.id;
 }
 
 /** A finite number above 0, as the app's own `isPositive` has it: an imported config can hold anything. */

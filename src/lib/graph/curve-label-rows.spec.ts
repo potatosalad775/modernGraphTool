@@ -431,9 +431,11 @@ describe('legendPills', () => {
 			const set = sampleSet({ dispChannel: ['L', 'R'], dispSamples: ['sample0_R', 'sample0_L'] });
 			const [pill] = legendPills(input([set, eqCurve], eq));
 			expect(reads(pill)).toEqual([
-				'Phone A  Left · Right',
-				'With EQ · Left | With EQ · Right | Before EQ · Left | Before EQ · Right | Center'
+				'Phone A',
+				'With EQ · Left | With EQ · Right | Before EQ · Left | Before EQ · Right | Center · Left | Center · Right'
 			]);
+			expect(new Set(pill.keys.map((k) => k.key)).size).toBe(6);
+			expect(new Set(pill.keys.map((k) => k.sample.color)).size).toBe(6);
 		});
 
 		it('names the run the EQ source draws in place of the average', () => {
@@ -476,14 +478,14 @@ describe('legendPills', () => {
 			expect(reads(pill)[1]).toBe('With EQ | Before EQ | Center | Front');
 		});
 
-		it('keeps its one key line when the runs are drawn for two channels', () => {
+		it('names the channel of every key when the runs are drawn for others than the pair', () => {
 			const set = sampleSet({ showAvg: false, dispSamples: ['sample0_L', 'sample0_R'] });
 			const eqSet = { ...eqCurve, dispChannel: ['AVG'] } as FRDataObject;
 			const run: LiveEq = { sourceUuid: 'a', sample: { index: 1, variant: '' }, curveUuid: 'eq' };
 			const [pill] = legendPills(input([set, eqSet], run));
 			expect(reads(pill)).toEqual([
-				'Phone A  Front · Left · Right · AVG',
-				'With EQ | Before EQ | Center'
+				'Phone A  Front',
+				'With EQ · AVG | Before EQ · AVG | Center · Left | Center · Right'
 			]);
 			expect(pill.groups).toEqual([]);
 		});

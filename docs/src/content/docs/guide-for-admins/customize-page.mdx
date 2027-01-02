@@ -1171,4 +1171,5 @@ TOPBAR: {
 For multilingual support items, objects written in the default language (English) should be in the `default` field, and objects written in other languages should be in the `i18n` field.
 
 - The `i18n` field must have an object that matches the language code registered in the `LANGUAGE_LIST` item within the `LANGUAGE` item.
+- A language that is missing from `i18n`, or whose value is `null`, blank or not the same kind of value as `default`, shows `default`.
 - If you don't need multilingual support, you can use the simpler flat array format (without `default` and `i18n` wrappers).

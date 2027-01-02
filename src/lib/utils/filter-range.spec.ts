@@ -150,25 +150,24 @@ describe('parseFilterDefs', () => {
 
 		it('comes back in the visitor’s language, with the default kept for the graph', () => {
 			const warn = warnings();
-			const name = { default: 'Ear', i18n: { ko: '이어', ru: ' ' } };
+			const name = { default: 'Ear', i18n: { ko: '이어', ru: ' ', cs: null, uk: 42 } };
 			expect(parse(name, 'ko')).toEqual({ ...pk, name: '이어', graphName: 'Ear' });
 			expect(filterGraphName(parse(name, 'ko')!)).toBe('Ear');
-			// No text for the language, a blank one, and no translations at all.
+			// No text for the language, one that is blank or no text, and no translations at all.
 			expect(parse(name, 'en')).toEqual(pk);
-			expect(parse(name, 'ru')).toEqual(pk);
+			for (const lang of ['ru', 'cs', 'uk']) expect(parse(name, lang)).toEqual(pk);
 			expect(parse({ default: 'Ear' }, 'ko')).toEqual(pk);
 			expect(filterGraphName(parse(name, 'en')!)).toBe('Ear');
 			expect(warn).not.toHaveBeenCalled();
 		});
 
-		it('skips the filter without a default or with something other than texts, as the docs say', () => {
+		it('skips the filter without a default text, as the docs say', () => {
 			const warn = warnings();
 			const malformed = [
 				{ i18n: { ko: '이어' } },
 				{ default: ' ', i18n: { ko: '이어' } },
 				{ en: 'Ear', ko: '이어' },
-				{ default: 'Ear', i18n: { ko: 42 } },
-				{ default: 'Ear', i18n: '이어' },
+				{ default: 42, i18n: { ko: '이어' } },
 				['Ear'],
 				42
 			];
@@ -195,7 +194,9 @@ describe('parseFilterDefs', () => {
 			expect(parse(texts, 'ko')).toBe('3 kHz 부근.');
 			expect(parse(texts, 'ru')).toBe('Around 3 kHz.');
 			expect(parse({ default: 'Around 3 kHz.' }, 'ko')).toBe('Around 3 kHz.');
-			expect(parse({ default: 'Around 3 kHz.', i18n: { ko: ' ' } }, 'ko')).toBe('Around 3 kHz.');
+			for (const ko of [' ', null, 42]) {
+				expect(parse({ default: 'Around 3 kHz.', i18n: { ko } }, 'ko')).toBe('Around 3 kHz.');
+			}
 			expect(warn).not.toHaveBeenCalled();
 		});
 
@@ -217,8 +218,7 @@ describe('parseFilterDefs', () => {
 			const malformed = [
 				{ default: ['Around 3 kHz.'] },
 				{ en: 'Around 3 kHz.', ko: '3 kHz 부근.' },
-				{ i18n: '3 kHz 부근.' },
-				{ default: 'Around 3 kHz.', i18n: { ko: 42 } }
+				{ i18n: '3 kHz 부근.' }
 			];
 			for (const description of malformed) expect(parse(description, 'en')).toBeUndefined();
 			expect(warn).toHaveBeenCalledTimes(1 + malformed.length);

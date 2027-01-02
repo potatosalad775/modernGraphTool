@@ -1,5 +1,5 @@
 import { getLocale } from '#lib/paraglide/runtime.js';
-import { uniqueBy } from '#lib/utils/config.js';
+import { translationFor, uniqueBy } from '#lib/utils/config.js';
 import { sanitizeParagraphs } from '#lib/utils/html-sanitizer.js';
 import { isRecord } from '#lib/utils/type-guards.js';
 
@@ -152,7 +152,7 @@ function oneOf(types: readonly string[]): string {
 /** What keeps `entry` from being a filter of `types`, or null when nothing does. */
 function faultOf(entry: Record<string, unknown>, types: readonly FilterType[]): string | null {
 	if (typeof entry.name !== 'string' || !entry.name) {
-		return 'name has to be a non-empty text or { default, i18n } with texts and a default';
+		return 'name has to be a non-empty text or { default, i18n } with a default text';
 	}
 	if (!(types as readonly unknown[]).includes(entry.type)) return `type has to be ${oneOf(types)}`;
 	if (entry.type === 'TILT') return null;
@@ -198,7 +198,7 @@ function resolveDescription(raw: unknown, lang: string, report: RangeReport): st
 	if (raw == null) return undefined;
 	const text = isRecord(raw) ? localizedText(raw, lang) : raw;
 	if (typeof text !== 'string') {
-		report('description has to be a text or { default, i18n } with texts, leaving it out');
+		report('description has to be a text or { default, i18n } with a default text, leaving it out');
 		return undefined;
 	}
 	// Markup with nothing to read in it would open an empty popover.
@@ -207,12 +207,9 @@ function resolveDescription(raw: unknown, lang: string, report: RangeReport): st
 
 /** The text for `lang` out of `{ default, i18n }`, or null when `texts` is not of that form. */
 function localizedText(texts: Record<string, unknown>, lang: string): string | null {
-	const { default: fallback = '', i18n = {} } = texts;
-	if (!('default' in texts) && !('i18n' in texts)) return null;
-	if (typeof fallback !== 'string' || !isRecord(i18n)) return null;
-	if (!Object.values(i18n).every((text) => typeof text === 'string')) return null;
-	const localized = i18n[lang] as string | undefined;
-	return localized?.trim() ? localized : fallback;
+	const { default: fallback = isRecord(texts.i18n) ? '' : null, i18n } = texts;
+	if (typeof fallback !== 'string') return null;
+	return translationFor(i18n, lang, fallback) ?? fallback;
 }
 
 /**

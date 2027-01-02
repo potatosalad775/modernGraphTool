@@ -1,3 +1,4 @@
+import { translationFor } from './config.js';
 import type { ChannelData, FRDataPoint } from '#lib/types/data-types.js';
 import { lookupFRValueAtFreq } from './fr-lookup.js';
 import { normalizeAgainst } from './fr-normalizer.js';
@@ -59,7 +60,10 @@ interface RawBoundEntry {
 
 function resolveName(name: I18nName | undefined, lang: string): string {
 	if (typeof name === 'string') return name.trim();
-	if (name && typeof name === 'object') return (name.i18n?.[lang] ?? name.default ?? '').trim();
+	if (name && typeof name === 'object') {
+		const fallback = nonEmpty(name.default) ?? '';
+		return translationFor(name.i18n, lang, fallback)?.trim() ?? fallback;
+	}
 	return '';
 }
 

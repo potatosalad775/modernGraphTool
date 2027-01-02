@@ -17,7 +17,7 @@ export function filterSkipReason(f: FilterForm, types: readonly string[]): strin
 	if (typeof f.id !== 'string' || !f.id) return 'The app skips a filter without an ID.';
 	if (!hasName(f.name)) {
 		return isRecord(f.name)
-			? 'The app skips a filter whose translated name has no default, or has a translation that is not text.'
+			? 'The app skips a filter whose translated name has no default text.'
 			: 'The app skips a filter without a name.';
 	}
 	if (!types.includes(f.type)) {
@@ -30,17 +30,10 @@ export function filterSkipReason(f: FilterForm, types: readonly string[]): strin
 	return null;
 }
 
-/** Whether the app finds a name in `name`: a text, or `{ default, i18n }` with texts and a default. */
+/** Whether the app finds a name in `name`: a text, or `{ default, i18n }` with a default one. */
 function hasName(name: unknown): boolean {
 	if (typeof name === 'string') return name !== '';
-	if (!isRecord(name)) return false;
-	const { default: fallback, i18n = {} } = name;
-	return (
-		typeof fallback === 'string' &&
-		fallback.trim() !== '' &&
-		isRecord(i18n) &&
-		Object.values(i18n).every((text) => typeof text === 'string')
-	);
+	return isRecord(name) && typeof name.default === 'string' && name.default.trim() !== '';
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

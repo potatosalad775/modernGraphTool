@@ -23,6 +23,7 @@ import {
 	type PreferenceBoundForm,
 	type OmittedSetting
 } from './configDefaults';
+import { parseAlign } from './sampleAlign';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -751,7 +752,8 @@ export function configToFormState(raw: Record<string, any>): ConfigFormState {
 			FILL_RANGE:
 				raw.SAMPLES?.FILL_RANGE === 'minmax' || raw.SAMPLES?.FILL_RANGE === 'percentile'
 					? raw.SAMPLES.FILL_RANGE
-					: defaults.SAMPLES.FILL_RANGE
+					: defaults.SAMPLES.FILL_RANGE,
+			ALIGN: parseAlign(raw.SAMPLES?.ALIGN) ?? defaults.SAMPLES.ALIGN
 		},
 		...(raw.MULTI_SAMPLE ? { MULTI_SAMPLE: raw.MULTI_SAMPLE } : {}),
 		...(raw.HPTF ? { HPTF: raw.HPTF } : {}),

@@ -291,6 +291,14 @@ describe('sample display', () => {
 		expect(exported({ count: 5 })).toBe(5);
 	});
 
+	it('keeps an alignment the site knows', () => {
+		for (const align of ['none', 'mid', 1000]) {
+			expect(exported({ count: 5, align })).toEqual({ count: 5, align });
+		}
+		expect(exported({ count: 5, align: '1000' })).toEqual({ count: 5, align: 1000 });
+		expect(exported({ count: 5, align: 5 })).toBe(5);
+	});
+
 	it('writes no display where none was declared', () => {
 		expect(exported(5)).toBe(5);
 		expect(exported({ files: ['A', 'B'] })).toEqual({ files: ['A', 'B'] });

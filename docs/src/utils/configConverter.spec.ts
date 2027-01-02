@@ -567,6 +567,17 @@ describe('SAMPLES.FILL_RANGE', () => {
 	});
 });
 
+describe('SAMPLES.ALIGN', () => {
+	it('keeps an alignment the app knows, and reads any other as the default', () => {
+		const align = (ALIGN: unknown) => configToFormState({ SAMPLES: { ALIGN } }).SAMPLES.ALIGN;
+		expect(align('mid')).toBe('mid');
+		expect(align(1000)).toBe(1000);
+		expect(align('1000')).toBe(1000);
+		expect(align('')).toBe('none');
+		expect(align(5)).toBe('none');
+	});
+});
+
 describe('keys the imported config does not set', () => {
 	it('stay absent', () => {
 		const raws: Record<string, unknown>[] = [

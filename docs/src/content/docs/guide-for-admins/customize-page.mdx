@@ -720,6 +720,7 @@ SAMPLES: {
   DEFAULT_DISPLAY: ["avg"],
   FILL_OPACITY: 0.3,
   FILL_RANGE: "minmax",
+  ALIGN: "none",
 },
 ```
 
@@ -743,6 +744,9 @@ runs, seating positions, one measurement per ear pad). See
   - `"percentile"` — from the 5th to the 95th percentile, so one odd run widens the band
     less. It suits sets of about 10 runs or more; with 3 it looks nearly the same as
     `"minmax"`. A run's own curve can sit slightly outside the band.
+- `ALIGN`: Levels the runs of a set with each other: `"none"` (default), `"mid"`, or a
+  frequency in Hz. A set can override it with `align` in `phone_book.json`; see
+  [Aligning the runs of a set](./manage-data.mdx#sample-align).
 
 :::note[Deprecated: `MULTI_SAMPLE` and `HPTF`]
 `SAMPLES` replaces both, and the old sections **will be removed in a future release**.

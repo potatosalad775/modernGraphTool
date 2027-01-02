@@ -71,6 +71,12 @@ export type SampleDisplayMode = 'avg' | 'curves' | 'fill';
  */
 export type SampleFillRange = 'minmax' | 'percentile';
 
+/**
+ * Where a set's runs are brought to one level as they load: nowhere (`none`), their
+ * 300 Hz to 3 kHz average (`mid`), or one frequency in Hz.
+ */
+export type SampleAlign = 'none' | 'mid' | number;
+
 /** Display key for one run's curve, e.g. "sample0_AVG", "sample1_L".
  *  Zero-based to match the keys already present in legacy `?state=` URLs. */
 export type SampleDisplayKey = `sample${number}_${Channel}`;
@@ -166,6 +172,8 @@ export interface PhoneFileVariant {
 	sampleDisplay?: SampleDisplayMode[];
 	/** How much of the set the fill covers. */
 	sampleFillRange?: SampleFillRange;
+	/** Where the runs are brought to one level. */
+	sampleAlign?: SampleAlign;
 	/** Curator caption shown with the set (e.g. "(Positional Variance)"). */
 	sampleDescription?: string;
 	/** Plain-text note about the variant itself, shown in the variant picker. */
@@ -187,6 +195,8 @@ export interface RawSampleSet {
 	display?: SampleDisplayMode[];
 	/** How much of the set the fill covers. Defaults resolve through the config chain. */
 	fillRange?: SampleFillRange;
+	/** Where the runs are brought to one level. Defaults resolve through the config chain. */
+	align?: SampleAlign;
 	/** Curator caption shown under the device name (e.g. "(Positional Variance)"). */
 	description?: string;
 }
@@ -282,11 +292,11 @@ export interface RawBrandData {
 	/**
 	 * Per-brand defaults for variants that declare no sample set of their own.
 	 *
-	 * A bare number is shorthand for `{ count: n }`. Only `count`, `display` and
-	 * `fillRange` are honored (`_resolveSampleDefaults`) — `files`, `labels` and `description`
+	 * A bare number is shorthand for `{ count: n }`. Only `count`, `display`,
+	 * `fillRange` and `align` are honored (`_resolveSampleDefaults`) — `files`, `labels` and `description`
 	 * describe one specific set and are ignored at brand level.
 	 */
-	defaultSamples?: number | Pick<RawSampleSet, 'count' | 'display' | 'fillRange'>;
+	defaultSamples?: number | Pick<RawSampleSet, 'count' | 'display' | 'fillRange' | 'align'>;
 	phones: Unchecked<string | RawPhoneData>[];
 }
 

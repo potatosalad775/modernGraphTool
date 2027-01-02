@@ -472,6 +472,26 @@ describe('MetadataParser', () => {
 			expect(await ranges()).toEqual(['minmax', 'minmax', 'minmax', 'minmax']);
 		});
 
+		it('takes the alignment from the variant, else the brand, else none', async () => {
+			const variants = [
+				{ suffix: 'A', file: 'X A', samples: { count: 2, align: 'none' } },
+				{ suffix: 'B', file: 'X B', samples: { count: 2, align: 1000 } },
+				{ suffix: 'C', file: 'X C', samples: { count: 2, align: 5 } },
+				{ suffix: 'D', file: 'X D', samples: { count: 2, align: '500' } }
+			];
+			const phones = [
+				{ name: ['X'], variants },
+				{ name: ['Y'], samples: 2 },
+				{ name: ['Z'], hptfs: [{ files: ['Z 1', 'Z 2'] }] }
+			];
+			const aligns = async (defaultSamples?: object) => {
+				const [brand] = await parse([{ name: 'Demo', defaultSamples, phones }]);
+				return brand.phones.flatMap((phone) => phone.files.map((file) => file.sampleAlign));
+			};
+			expect(await aligns({ align: 'mid' })).toEqual(['none', 1000, 'mid', 500, 'mid', 'mid']);
+			expect(await aligns()).toEqual(['none', 1000, 'none', 500, 'none', 'none']);
+		});
+
 		it('lets a variant override the brand default', async () => {
 			const result = await parse([
 				{

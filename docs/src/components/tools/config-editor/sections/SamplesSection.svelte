@@ -2,6 +2,7 @@
 	import { configEditor } from '../config-store.svelte';
 	import AccordionSection from '../shared/AccordionSection.svelte';
 	import Checkbox from '../../shared/Checkbox.svelte';
+	import AlignField from '../../shared/AlignField.svelte';
 
 	type DisplayMode = 'avg' | 'curves' | 'fill';
 
@@ -108,4 +109,6 @@
 			<option value="percentile">5th to 95th percentile</option>
 		</select>
 	</div>
+
+	<AlignField bind:value={config.SAMPLES.ALIGN} />
 </AccordionSection>

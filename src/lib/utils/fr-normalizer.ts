@@ -16,7 +16,7 @@ export function normalize(channelData: ChannelData, type: string, hzValue: numbe
 	if (!channelData.data.length) {
 		throw new Error('Cannot normalize - invalid data structure');
 	}
-	return _shiftChannel(channelData, _computeDelta(channelData, type, hzValue));
+	return _shiftChannel(channelData, normalizationOffset(channelData, type, hzValue));
 }
 
 /**
@@ -32,7 +32,7 @@ export function normalizeAgainst(
 	if (!channelData.data.length || !reference.data.length) {
 		throw new Error('Cannot normalize - invalid data structure');
 	}
-	return _shiftChannel(channelData, _computeDelta(reference, type, hzValue));
+	return _shiftChannel(channelData, normalizationOffset(reference, type, hzValue));
 }
 
 /**
@@ -55,7 +55,7 @@ export function normalizeChannels(
 	const reference = _offsetReference(rawData);
 	if (!reference) return result;
 
-	const delta = _computeDelta(reference, type, hzValue);
+	const delta = normalizationOffset(reference, type, hzValue);
 	for (const channel of CHANNELS) {
 		const ch = rawData[channel];
 		if (ch?.data.length) {
@@ -65,8 +65,8 @@ export function normalizeChannels(
 	return result;
 }
 
-/** Compute the dB offset that normalization would apply, without mutating. */
-function _computeDelta(data: ChannelData, type: string, hzValue: number): number {
+/** The dB offset that normalizing `data` would shift it by. */
+export function normalizationOffset(data: ChannelData, type: string, hzValue: number): number {
 	return type === 'Hz' ? _hzDelta(data, hzValue) : _avgDelta(data);
 }
 

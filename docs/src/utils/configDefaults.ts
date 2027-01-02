@@ -202,7 +202,8 @@ export interface TopbarLinkForm {
 
 export interface FilterForm {
 	id: string;
-	name: string;
+	/** One text, or one per language, which the editor keeps but has no field for. */
+	name: string | { default?: string; i18n?: Record<string, string> };
 	type: string;
 	freq: number;
 	q: number;

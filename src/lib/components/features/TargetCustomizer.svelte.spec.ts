@@ -36,7 +36,16 @@ window.GRAPHTOOL_CONFIG = {
 				description: 'Low shelf at 105 Hz'
 			},
 			{ id: 'treble', name: 'Treble (dB)', type: 'HSQ', freq: 2500, q: 0.42 },
-			{ id: 'hrtf', name: 'HRTF (dB)', type: 'PK', freq: 8000, q: 2, min: -3, max: 3, step: 0.1 },
+			{
+				id: 'hrtf',
+				name: { default: 'HRTF (dB)', i18n: { en: 'HRTF translated' } },
+				type: 'PK',
+				freq: 8000,
+				q: 2,
+				min: -3,
+				max: 3,
+				step: 0.1
+			},
 			// No frequency or Q: the curve could not take it, so it is skipped with a warning.
 			{ id: 'broken', name: 'Broken (dB)', type: 'PK' }
 		],
@@ -103,6 +112,15 @@ describe('TargetCustomizer', () => {
 		vi.restoreAllMocks();
 		frStore.delete(UUID);
 		targetAdjustmentStore.delete(UUID);
+	});
+
+	it('shows a filter’s translated name, and its default in the label the graph draws', async () => {
+		targetAdjustmentStore.addFilter(UUID, 'hrtf');
+		targetAdjustmentStore.setValue(UUID, 'hrtf', 1);
+		await open();
+		await expect.element(slider('HRTF translated').first()).toBeVisible();
+		expect(targetAdjustmentStore.label(UUID)).toContain('HRTF +1.0 dB');
+		expect(targetAdjustmentStore.label(UUID)).not.toContain('translated');
 	});
 
 	// ── Gating ───────────────────────────────────────────────────────────────

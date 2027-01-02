@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
 	FILTER_TYPES,
 	filterGainRange,
+	filterGraphName,
 	formatFilterGain,
 	parseFilterDefs,
 	type FilterDef
@@ -141,6 +142,47 @@ describe('parseFilterDefs', () => {
 			ranged
 		]);
 		expect(warn).not.toHaveBeenCalled();
+	});
+
+	describe('a translated name', () => {
+		const parse = (name: unknown, lang: string) =>
+			parseFilterDefs([{ ...pk, name }], KEY, FILTER_TYPES, lang)?.[0];
+
+		it('comes back in the visitor’s language, with the default kept for the graph', () => {
+			const warn = warnings();
+			const name = { default: 'Ear', i18n: { ko: '이어', ru: ' ' } };
+			expect(parse(name, 'ko')).toEqual({ ...pk, name: '이어', graphName: 'Ear' });
+			expect(filterGraphName(parse(name, 'ko')!)).toBe('Ear');
+			// No text for the language, a blank one, and no translations at all.
+			expect(parse(name, 'en')).toEqual(pk);
+			expect(parse(name, 'ru')).toEqual(pk);
+			expect(parse({ default: 'Ear' }, 'ko')).toEqual(pk);
+			expect(filterGraphName(parse(name, 'en')!)).toBe('Ear');
+			expect(warn).not.toHaveBeenCalled();
+		});
+
+		it('skips the filter without a default or with something other than texts, as the docs say', () => {
+			const warn = warnings();
+			const malformed = [
+				{ i18n: { ko: '이어' } },
+				{ default: ' ', i18n: { ko: '이어' } },
+				{ en: 'Ear', ko: '이어' },
+				{ default: 'Ear', i18n: { ko: 42 } },
+				{ default: 'Ear', i18n: '이어' },
+				['Ear'],
+				42
+			];
+			for (const name of malformed) {
+				expect(parse(name, 'ko')).toBeUndefined();
+				expect(filterSkipReason({ ...pk, name } as never, FILTER_TYPES)).not.toBeNull();
+			}
+			const translated = { ...pk, name: { default: 'Ear', i18n: { ko: '이어' } } };
+			expect(filterSkipReason(translated, FILTER_TYPES)).toBeNull();
+			expect(warn).toHaveBeenCalledTimes(malformed.length);
+			for (const [line] of warn.mock.calls) {
+				expect(line).toMatch(/FILTERS "ear": name has to be .*skipping it/);
+			}
+		});
 	});
 
 	describe('a description', () => {

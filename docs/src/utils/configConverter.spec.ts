@@ -88,7 +88,8 @@ describe('v2 round trip', () => {
 			const SITE_FILTERS = [
 				{ id: "bass", name: "Bass", type: "LSQ", freq: 105, q: 0.707,
 					description: "Low shelf at 105 Hz.", min: -6, max: 12 },
-				{ id: "ear", name: "Ear gain", type: "PK", freq: 2750, q: 1, min: -6, max: 6, step: 0.1 },
+				{ id: "ear", name: { default: "Ear gain", i18n: { ko: "이어 게인" } },
+					type: "PK", freq: 2750, q: 1, min: -6, max: 6, step: 0.1 },
 			];
 			const CONFIG = {
 				TARGET_CUSTOMIZER: {

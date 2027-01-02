@@ -15,7 +15,11 @@ export const FILTER_TYPES = ['TILT', 'LSQ', 'HSQ', 'PK'];
  */
 export function filterSkipReason(f: FilterForm, types: readonly string[]): string | null {
 	if (typeof f.id !== 'string' || !f.id) return 'The app skips a filter without an ID.';
-	if (typeof f.name !== 'string' || !f.name) return 'The app skips a filter without a name.';
+	if (!hasName(f.name)) {
+		return isRecord(f.name)
+			? 'The app skips a filter whose translated name has no default, or has a translation that is not text.'
+			: 'The app skips a filter without a name.';
+	}
 	if (!types.includes(f.type)) {
 		return `The app skips a filter of type ${f.type} here. Pick one of ${types.join(', ')}.`;
 	}
@@ -24,6 +28,29 @@ export function filterSkipReason(f: FilterForm, types: readonly string[]): strin
 	if (!isPositive(f.freq)) return `The app skips a ${f.type} filter whose Freq is not above 0.`;
 	if (!isPositive(f.q)) return `The app skips a ${f.type} filter whose Q is not above 0.`;
 	return null;
+}
+
+/** Whether the app finds a name in `name`: a text, or `{ default, i18n }` with texts and a default. */
+function hasName(name: unknown): boolean {
+	if (typeof name === 'string') return name !== '';
+	if (!isRecord(name)) return false;
+	const { default: fallback, i18n = {} } = name;
+	return (
+		typeof fallback === 'string' &&
+		fallback.trim() !== '' &&
+		isRecord(i18n) &&
+		Object.values(i18n).every((text) => typeof text === 'string')
+	);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** What the editor calls the filter: its name, the default text of a translated one, else its id. */
+export function filterTitle(f: FilterForm): string {
+	const name: unknown = isRecord(f.name) ? f.name.default : f.name;
+	return typeof name === 'string' && name ? name : f.id;
 }
 
 /** A finite number above 0, as the app's own `isPositive` has it: an imported config can hold anything. */

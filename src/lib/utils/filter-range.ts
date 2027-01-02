@@ -10,7 +10,13 @@ import { isRecord } from '#lib/utils/type-guards.js';
  */
 export interface FilterDef {
 	id: string;
+	/**
+	 * In the visitor's language, as `parseFilterDefs` leaves it: config.js may hold one text or
+	 * `{ default, i18n }`. What is drawn on the graph takes `filterGraphName` instead.
+	 */
 	name: string;
+	/** The name's `default` text, set by `parseFilterDefs` where `name` is a translation of it. */
+	graphName?: string;
 	type: FilterType;
 	/** Above 0 for a shelf or a peak. A `TILT` has neither, so `parseFilterDefs` ignores both. */
 	freq: number;
@@ -35,6 +41,11 @@ export type FilterType = (typeof FILTER_TYPES)[number];
 
 /** A filter of a list that takes only `T`, as `parseFilterDefs` hands it back. */
 export type FilterDefOf<T extends FilterType> = FilterDef & { type: T };
+
+/** The filter's name on the graph, whose texts are not translated: the `default` one. */
+export function filterGraphName(def: FilterDef): string {
+	return def.graphName ?? def.name;
+}
 
 export interface GainRange {
 	min: number;
@@ -140,7 +151,9 @@ function oneOf(types: readonly string[]): string {
 
 /** What keeps `entry` from being a filter of `types`, or null when nothing does. */
 function faultOf(entry: Record<string, unknown>, types: readonly FilterType[]): string | null {
-	if (typeof entry.name !== 'string' || !entry.name) return 'name has to be a non-empty string';
+	if (typeof entry.name !== 'string' || !entry.name) {
+		return 'name has to be a non-empty text or { default, i18n } with texts and a default';
+	}
 	if (!(types as readonly unknown[]).includes(entry.type)) return `type has to be ${oneOf(types)}`;
 	if (entry.type === 'TILT') return null;
 	if (!isPositive(entry.freq)) return 'freq has to be a number above 0';
@@ -163,6 +176,18 @@ function withNumbers(entry: unknown): unknown {
 		if (typeof value === 'string' && value.trim() !== '') numbers[key] = Number(value);
 	}
 	return Object.keys(numbers).length > 0 ? { ...entry, ...numbers } : entry;
+}
+
+/**
+ * `entry` with a `{ default, i18n }` name made the text for `lang`, and its default kept as
+ * `graphName`. A name of neither form, or without a default, is left for `faultOf` to report.
+ */
+function withName(entry: unknown, lang: string): unknown {
+	if (!isRecord(entry) || !isRecord(entry.name)) return entry;
+	const name = localizedText(entry.name, lang);
+	const graphName = entry.name.default;
+	if (name === null || typeof graphName !== 'string' || !graphName.trim()) return entry;
+	return name === graphName ? { ...entry, name } : { ...entry, name, graphName };
 }
 
 /**
@@ -195,7 +220,7 @@ function localizedText(texts: Record<string, unknown>, lang: string): string | n
  * use is skipped: no id or name, another type, a shelf or peak without a `freq` and `q` above 0,
  * an id already taken. Each skip and each range key `filterGainRange` drops is said once in the
  * console, here, since the range is read again on every render. `undefined` when there is no
- * list, so the caller picks its own default. A description comes back in `lang`.
+ * list, so the caller picks its own default. A name and a description come back in `lang`.
  */
 export function parseFilterDefs<T extends FilterType>(
 	raw: unknown,
@@ -209,7 +234,8 @@ export function parseFilterDefs<T extends FilterType>(
 		warn('has to be an array, ignoring it');
 		return undefined;
 	}
-	const usable = raw.map(withNumbers).filter((entry: unknown, i): entry is FilterDefOf<T> => {
+	const entries = raw.map((entry: unknown) => withName(withNumbers(entry), lang));
+	const usable = entries.filter((entry, i): entry is FilterDefOf<T> => {
 		if (!isRecord(entry) || typeof entry.id !== 'string' || !entry.id) {
 			warn(`entry ${i + 1}: id has to be a non-empty string, skipping it`);
 			return false;

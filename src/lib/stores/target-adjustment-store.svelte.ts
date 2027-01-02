@@ -5,6 +5,7 @@ import { getConfigValue, uniqueBy } from '#lib/utils/config.js';
 import {
 	FILTER_TYPES,
 	formatFilterGain,
+	filterGraphName,
 	parseFilterDefs,
 	type FilterDef
 } from '#lib/utils/filter-range.js';
@@ -274,7 +275,7 @@ class TargetAdjustmentStore {
 	/**
 	 * `Tilt −0.5 dB/oct · Bass +3.0 dB`, or null with nothing applied. Written to be read
 	 * on a line of its own, under the target's name: the graph legend's second line, the
-	 * selection list's muted line. A real minus sign, as the graph's values print.
+	 * selection list's muted line. Both take the filters' untranslated names. A real minus sign, as the graph's values print.
 	 */
 	label(uuid: string): string | null {
 		this.#loadConfig();
@@ -286,8 +287,9 @@ class TargetAdjustmentStore {
 			if (!adj.activeIds.includes(def.id)) continue;
 			const v = adj.values[def.id] ?? 0;
 			if (v === 0) continue;
-			const paren = def.name.indexOf(' (');
-			const shortName = paren >= 0 ? def.name.slice(0, paren) : def.name;
+			const name = filterGraphName(def);
+			const paren = name.indexOf(' (');
+			const shortName = paren >= 0 ? name.slice(0, paren) : name;
 			const unit = def.type === 'TILT' ? 'dB/oct' : 'dB';
 			const sign = v > 0 ? '+' : '−';
 			parts.push(`${shortName} ${sign}${formatFilterGain(def, Math.abs(v))} ${unit}`);

@@ -5,7 +5,11 @@
 	import AccordionSection from '../shared/AccordionSection.svelte';
 	import FilterListEditor from '../shared/FilterListEditor.svelte';
 	import StringArrayEditor from '../shared/StringArrayEditor.svelte';
-	import { isGainOutsideRange, resolveFilterRange } from '../../../../utils/filterRange';
+	import {
+		filterTitle,
+		isGainOutsideRange,
+		resolveFilterRange
+	} from '../../../../utils/filterRange';
 
 	let config = $derived(configEditor.config);
 	let tc = $derived(config.TARGET_CUSTOMIZER);
@@ -29,7 +33,7 @@
 			{const limits = $derived(resolveFilterRange(f).range)}
 			<div style="display: flex; align-items: center; gap: 0.375rem;">
 				<label style="font-size: 0.75rem; min-width: 40px;" for="{scope}-gain-{i}">
-					{f.name || f.id}
+					{filterTitle(f)}
 				</label>
 				<input
 					id="{scope}-gain-{i}"
@@ -50,7 +54,7 @@
 		{#if isGainOutsideRange(f, filterObj[f.id])}
 			{const limits = $derived(resolveFilterRange(f).range)}
 			<p class="ceWarnings">
-				{f.name || f.id}: {filterObj[f.id]} is outside this filter's slider ({limits.min} to {limits.max}).
+				{filterTitle(f)}: {filterObj[f.id]} is outside this filter's slider ({limits.min} to {limits.max}).
 				The curve still gets it, but the slider cannot show it.
 			</p>
 		{/if}

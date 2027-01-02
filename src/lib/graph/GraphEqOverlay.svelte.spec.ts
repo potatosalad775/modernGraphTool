@@ -715,6 +715,13 @@ describe('GraphEqOverlay', () => {
 			expect(nodes().data()).toMatchObject([{ index: 2 }]);
 		});
 
+		it('is named by the default text of a translated name', () => {
+			setSiteFilters([{ ...TILT_FILTER, name: { default: 'Tilt', i18n: { en: 'Translated' } } }]);
+			overlay.render();
+			const names = [...svgEl.querySelectorAll('.eq-tilt-name')].map((el) => el.textContent);
+			expect(new Set(names)).toEqual(new Set(['Tilt']));
+		});
+
 		it('draws two shelves that hold no one slope as ordinary nodes', () => {
 			eqStore.filters = tilt(1).map((f, i) => (i ? { ...f, gain: 2 } : f));
 			overlay.render();

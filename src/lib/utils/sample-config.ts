@@ -6,7 +6,7 @@
  * written before the two concepts were unified keeps behaving identically —
  * operators host these files themselves and are never forced to migrate.
  */
-import type { SampleDisplayMode, SampleFillRange } from '#lib/types/data-types.js';
+import type { SampleAlign, SampleDisplayMode, SampleFillRange } from '#lib/types/data-types.js';
 import { getConfigValue } from './config.js';
 
 const VALID_MODES: SampleDisplayMode[] = ['avg', 'curves', 'fill'];
@@ -62,6 +62,17 @@ export function normalizeFillRange(input: unknown): SampleFillRange | null {
 /** Site-wide default for how much of a sample set the deviation fill covers. */
 export function defaultFillRange(): SampleFillRange {
 	return normalizeFillRange(getConfigValue('SAMPLES.FILL_RANGE')) ?? 'minmax';
+}
+
+/** A usable alignment, or `null` so the caller's `??` chain moves on to the next fallback. */
+export function normalizeAlign(input: unknown): SampleAlign | null {
+	if (input === 'none' || input === 'mid') return input;
+	return typeof input === 'number' && input >= 20 && input <= 20000 ? input : null;
+}
+
+/** Site-wide default for where a sample set's runs are brought to one level. */
+export function defaultAlign(): SampleAlign {
+	return normalizeAlign(getConfigValue('SAMPLES.ALIGN')) ?? 'none';
 }
 
 /** Opacity of the deviation fill area. `HPTF.FILL_OPACITY` is the legacy source. */

@@ -210,6 +210,7 @@ const CONFIG = {
 	//   DEFAULT_DISPLAY: ['avg'],       // Any of 'avg', 'curves' (per-run), 'fill' (shaded band)
 	//   FILL_OPACITY: 0.3,
 	//   FILL_RANGE: 'minmax',           // Band covers every run; 'percentile' = 5th to 95th
+	//   ALIGN: 'none',                  // 'mid' or a frequency in Hz levels the runs with each other
 	// },
 
 	// Search other measurement databases from the device search box. On by

@@ -11,8 +11,10 @@ import type {
 	TargetMetadata,
 	SampleData,
 	SampleDisplayMode,
+	SampleAlign,
 	SampleFillRange
 } from '#lib/types/data-types.js';
+import { alignSamples } from './sample-align.js';
 
 /** Return type for getFRDataFromMetadata, carrying an optional sample set */
 export interface FRParseResult extends ParsedFRData {
@@ -89,7 +91,8 @@ const FRParser = {
 		if (variant.sampleFiles?.length) {
 			const { samples, averaged } = await FRParser.getFRSampleData(
 				variant.sampleFiles,
-				variant.sampleLabels
+				variant.sampleLabels,
+				variant.sampleAlign
 			);
 			// A run that 404s is tolerated — the average is taken over whatever
 			// loaded. Every run failing is not: `addFRData` relies on the throw to
@@ -129,9 +132,10 @@ const FRParser = {
 	 */
 	async getFRSampleData(
 		sampleFiles: PhoneFileReference[],
-		labels?: string[]
+		labels?: string[],
+		align: SampleAlign = 'none'
 	): Promise<{ samples: SampleData[]; averaged: ParsedFRData }> {
-		const samples: SampleData[] = await Promise.all(
+		const loaded: SampleData[] = await Promise.all(
 			sampleFiles.map(async (fileRef, index) => {
 				const sample: SampleData = {};
 				if (labels?.[index]) sample.label = labels[index];
@@ -151,6 +155,7 @@ const FRParser = {
 			})
 		);
 
+		const samples = alignSamples(loaded, align);
 		const averaged: ParsedFRData = {};
 
 		const lSamples = samples.flatMap((s) => (s.L ? [s.L] : []));

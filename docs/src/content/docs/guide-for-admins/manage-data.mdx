@@ -343,6 +343,9 @@ And `samples`, in object form:
   for every run, or `"percentile"` for the 5th to 95th percentile, which one odd run
   widens less. Defaults to the brand's `defaultSamples`, then to `SAMPLES.FILL_RANGE` in
   `config.js`.
+- `align` (String or Number, Optional): Levels the runs with each other: `"none"`, `"mid"`
+  or a frequency in Hz. See [Aligning the runs of a set](#sample-align). Defaults to the
+  brand's `defaultSamples`, then to `SAMPLES.ALIGN` in `config.js`.
 - `description` (String, Optional): A short caption for the set, describing what varies,
   e.g. `"(Fit Position)"`, `"(Rig Variance)"`, `"(Insertion Depth)"`. It is shown beside
   the device name and added to the graph label while the deviation fill is on, so keep it
@@ -445,10 +448,42 @@ still loads without error.
 `SAMPLES.DEFAULT_COUNT` and `SAMPLES.DEFAULT_DISPLAY` in `config.js` apply to every
 variant that declares no set of its own, so a database where every device is measured
 five times needs no per-entry `samples` at all. A brand can also set `defaultSamples`
-next to its `name` (a number, or an object with `count`, `display` and `fillRange`) to
+next to its `name` (a number, or an object with `count`, `display`, `fillRange` and `align`) to
 override the site default for its own devices. See the
 [`SAMPLES`](./customize-page.mdx#samples) config section.
 :::
+
+##### Aligning the runs of a set \{#sample-align\}
+
+Runs are drawn at the levels in their files. When those levels differ for a reason the
+graph should not show, such as units of unequal sensitivity or a change of insertion depth,
+the deviation fill is wide even where the curves have the same shape. `align` moves the
+runs to one level first:
+
+| Value    | What it does                                                         |
+| -------- | -------------------------------------------------------------------- |
+| `"none"` | Keeps the levels in the files. The default.                          |
+| `"mid"`  | Matches the runs' average level from 300 Hz to 3 kHz.                |
+| `1000`   | Matches the runs at that frequency. Any number from 20 to 20000 works. |
+
+```json
+{
+	"suffix": "Insertion Depth",
+	"samples": {
+		"files": ["Soloist Starline 7k", "Soloist Starline 8k", "Soloist Starline 9k"],
+		"align": "mid"
+	}
+}
+```
+
+- Start with `"mid"`. Use a frequency when the runs differ inside the midrange, and pick one
+  where they should agree, away from peaks and dips.
+- Keep `"none"` when the level is part of what the set shows, such as the positions of a
+  tuning switch.
+- A run's left and right curves move together, so its channel balance stays as measured.
+  Where the balance differs between runs, the fill keeps some width.
+- The averaged curve keeps its shape, and the visitor's normalization does not move the
+  alignment point.
 
 ##### The terse form: phone-level `samples: N`
 

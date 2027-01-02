@@ -14,6 +14,8 @@
  * read only `file`.
  */
 
+import { parseAlign, type SampleAlign } from './sampleAlign';
+
 // ── Types ───────────────────────────────────────────────────────────────────
 
 export type PhoneKind = 'simple' | 'detailed' | 'variations' | 'prefix' | 'sampleSet';
@@ -73,6 +75,8 @@ export interface VariantEntry {
 	display?: SampleDisplayMode[];
 	/** Absent means the brand's or the site's default. */
 	fillRange?: SampleFillRange;
+	/** Absent means the brand's or the site's default. */
+	align?: SampleAlign;
 	/** Short set caption (`samples.description`) — also lands on the graph label. */
 	sampleDescription?: string;
 	/** Plain-text note about the variant itself (`variants[].description`). */
@@ -706,6 +710,7 @@ function parseVariant(v: Record<string, unknown>): VariantEntry {
 		display,
 		fillRange:
 			set.fillRange === 'minmax' || set.fillRange === 'percentile' ? set.fillRange : undefined,
+		align: parseAlign(set.align),
 		sampleDescription: typeof set.description === 'string' ? set.description : undefined,
 		description: typeof v.description === 'string' ? v.description : undefined
 	};
@@ -715,7 +720,7 @@ function parseVariant(v: Record<string, unknown>): VariantEntry {
  * Emit one `variants[]` entry. A variant that says nothing about its runs writes
  * no `samples` key, and one that only needs a count writes the number shorthand —
  * the object form appears only when labels, an explicit file list, a declared
- * display, a fill range or a description actually need saying. Without a count or runs, those
+ * display, a fill range, an alignment or a description actually need saying. Without a count or runs, those
  * apply to the set a brand's or the site's default count makes.
  */
 function serializeVariant(entry: VariantEntry): Record<string, unknown> {
@@ -730,7 +735,7 @@ function serializeVariant(entry: VariantEntry): Record<string, unknown> {
 	const rowsLabelled = rows.some((r) => r.label && r.label !== r.file);
 	const countLabelled = entry.labels.some((l) => l);
 
-	const plain = !entry.display && !entry.fillRange && !entry.sampleDescription;
+	const plain = !entry.display && !entry.fillRange && !entry.align && !entry.sampleDescription;
 	if (hasCount && plain && !countLabelled) {
 		out.samples = entry.count;
 		return out;
@@ -746,6 +751,7 @@ function serializeVariant(entry: VariantEntry): Record<string, unknown> {
 	}
 	if (entry.display) set.display = entry.display;
 	if (entry.fillRange) set.fillRange = entry.fillRange;
+	if (entry.align) set.align = entry.align;
 	if (entry.sampleDescription) set.description = entry.sampleDescription;
 	if (Object.keys(set).length > 0) out.samples = set;
 	return out;

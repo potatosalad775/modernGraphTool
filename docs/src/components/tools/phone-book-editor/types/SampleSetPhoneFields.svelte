@@ -7,6 +7,7 @@
 	} from '../../../../utils/phoneBookConverter';
 	import RowsEditor from '../shared/RowsEditor.svelte';
 	import Checkbox from '../../shared/Checkbox.svelte';
+	import AlignField from '../../shared/AlignField.svelte';
 	import Icon from '../../shared/Icon.svelte';
 
 	interface Props {
@@ -213,6 +214,8 @@
 					<option value="percentile">5th to 95th percentile</option>
 				</select>
 			</div>
+
+			<AlignField bind:value={variant.align} inheritable />
 
 			<div class="ceFieldGroup">
 				<label class="ceLabel" for="{id}-{index}-caption">

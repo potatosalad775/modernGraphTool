@@ -9,6 +9,7 @@ import type {
 	RawPhoneData,
 	RawSampleSet,
 	RawVariant,
+	SampleAlign,
 	Unchecked,
 	PhoneFileReference,
 	PhoneFileVariant,
@@ -20,10 +21,12 @@ import { foldTargetManifest, getConfigValue, withTargetSuffix } from './config.j
 import { variantName, variantNote, wrapNote } from './curve-name.js';
 import { sanitizeUrl, stripHtml } from './html-sanitizer.js';
 import {
+	defaultAlign,
 	defaultFillRange,
 	defaultSampleCount,
 	defaultSampleDisplay,
 	legacyHptfDisplay,
+	normalizeAlign,
 	normalizeDisplayModes,
 	normalizeFillRange
 } from './sample-config.js';
@@ -395,26 +398,31 @@ const MetadataParser = {
 	},
 
 	/**
-	 * Resolve a variant's run count, display set and fill range.
+	 * Resolve a variant's run count, display set, fill range and alignment.
 	 *
 	 * Count:   `variant.samples.count` → `brand.defaultSamples` → `SAMPLES.DEFAULT_COUNT` → 1
 	 * Display: `variant.samples.display` → `brand.defaultSamples.display` → `SAMPLES.DEFAULT_DISPLAY`
 	 * Fill:    `variant.samples.fillRange` → `brand.defaultSamples.fillRange` → `SAMPLES.FILL_RANGE`
+	 * Align:   `variant.samples.align` → `brand.defaultSamples.align` → `SAMPLES.ALIGN`
 	 */
 	_resolveSampleDefaults(
 		raw: RawSampleSet | null,
 		brandDefaults: RawSampleSet | null
-	): { count: number; display: SampleDisplayMode[]; fillRange: SampleFillRange } {
-		const count = raw?.count ?? brandDefaults?.count ?? defaultSampleCount();
+	): {
+		count: number;
+		display: SampleDisplayMode[];
+		fillRange: SampleFillRange;
+		align: SampleAlign;
+	} {
+		/** What the set itself declares, else its brand. */
+		const declared = <T>(read: (set: RawSampleSet | null) => T | null | undefined) =>
+			read(raw) ?? read(brandDefaults);
+		const count = declared((set) => set?.count) ?? defaultSampleCount();
 		const display =
-			normalizeDisplayModes(raw?.display) ??
-			normalizeDisplayModes(brandDefaults?.display) ??
-			defaultSampleDisplay();
-		const fillRange =
-			normalizeFillRange(raw?.fillRange) ??
-			normalizeFillRange(brandDefaults?.fillRange) ??
-			defaultFillRange();
-		return { count, display, fillRange };
+			declared((set) => normalizeDisplayModes(set?.display)) ?? defaultSampleDisplay();
+		const fillRange = declared((set) => normalizeFillRange(set?.fillRange)) ?? defaultFillRange();
+		const align = declared((set) => normalizeAlign(set?.align)) ?? defaultAlign();
+		return { count, display, fillRange, align };
 	},
 
 	/**
@@ -478,7 +486,7 @@ const MetadataParser = {
 		explicitFiles: string[] | null,
 		brandDefaults: RawSampleSet | null
 	): void {
-		const { count, display, fillRange } = this._resolveSampleDefaults(raw, brandDefaults);
+		const { count, display, fillRange, align } = this._resolveSampleDefaults(raw, brandDefaults);
 
 		if (explicitFiles) {
 			variant.sampleFiles = this._generateExplicitSampleFiles(explicitFiles);
@@ -493,6 +501,7 @@ const MetadataParser = {
 		if (variant.sampleFiles) {
 			variant.sampleDisplay = display;
 			variant.sampleFillRange = fillRange;
+			variant.sampleAlign = align;
 			if (raw?.description) variant.sampleDescription = raw.description;
 		}
 	},
@@ -620,7 +629,7 @@ const MetadataParser = {
 		allowNameFallback: boolean
 	): PhoneFileVariant[] {
 		const sampleCount = phone.samples;
-		const { display, fillRange } = this._resolveSampleDefaults(null, brandDefaults);
+		const { display, fillRange, align } = this._resolveSampleDefaults(null, brandDefaults);
 
 		const buildFileVariant = (file: string, index: number): PhoneFileVariant => {
 			const suffix = this._getSuffix(phone, index);
@@ -634,6 +643,7 @@ const MetadataParser = {
 				variant.sampleFiles = this._generateSampleFiles(file, sampleCount);
 				variant.sampleDisplay = display;
 				variant.sampleFillRange = fillRange;
+				variant.sampleAlign = align;
 			}
 			return variant;
 		};
@@ -674,6 +684,7 @@ const MetadataParser = {
 					sampleLabels: entry.labels ?? files,
 					sampleDisplay: legacyHptfDisplay(entry.fillOnly ?? true),
 					sampleFillRange: fillRange,
+					sampleAlign: align,
 					...(entry.description && { sampleDescription: entry.description })
 				};
 			});

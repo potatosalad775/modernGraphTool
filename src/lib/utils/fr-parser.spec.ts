@@ -299,6 +299,24 @@ describe('FRParser', () => {
 			expect(result.averaged.AVG!.data[0][1]).toBeCloseTo(84, 5);
 		});
 
+		it('levels the runs before averaging them when the set asks for it', async () => {
+			serve({ 'A L.txt': 100, 'A R.txt': 100, 'B L.txt': 104, 'B R.txt': 102 });
+			const { samples, averaged } = await FRParser.getFRSampleData(
+				[
+					{ L: 'A L.txt', R: 'A R.txt' },
+					{ L: 'B L.txt', R: 'B R.txt' }
+				],
+				undefined,
+				'mid'
+			);
+			expect(samples.map((s) => [s.L!.data[0][1], s.R!.data[0][1]])).toEqual([
+				[101.5, 101.5],
+				[102.5, 100.5]
+			]);
+			expect(averaged.L!.data[0][1]).toBeCloseTo(102, 5);
+			expect(averaged.R!.data[0][1]).toBeCloseTo(101, 5);
+		});
+
 		it('leaves labels off when none are supplied', async () => {
 			serve({ 'A L.txt': 80, 'A R.txt': 80 });
 			const result = await FRParser.getFRSampleData([{ L: 'A L.txt', R: 'A R.txt' }]);

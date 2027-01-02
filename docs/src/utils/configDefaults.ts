@@ -1,5 +1,7 @@
 /** The values the Config Editor starts from and fills gaps with. Not a copy of defaults/config.js. */
 
+import type { SampleAlign } from './sampleAlign';
+
 export interface ConfigFormState {
 	INITIAL_PHONES: string[];
 	INITIAL_TARGETS: string[];
@@ -62,6 +64,7 @@ export interface ConfigFormState {
 		DEFAULT_DISPLAY: string[];
 		FILL_OPACITY: number;
 		FILL_RANGE: 'minmax' | 'percentile';
+		ALIGN: SampleAlign;
 	};
 	/**
 	 * The sections `SAMPLES` replaced. The editor has no fields for them and keeps imported ones:
@@ -350,7 +353,8 @@ export function createDefaultConfig(): ConfigFormState {
 			DEFAULT_COUNT: 1,
 			DEFAULT_DISPLAY: ['avg'],
 			FILL_OPACITY: 0.3,
-			FILL_RANGE: 'minmax'
+			FILL_RANGE: 'minmax',
+			ALIGN: 'none'
 		},
 		TRACE_STYLING: {
 			PHONE_TRACE_THICKNESS: 2,

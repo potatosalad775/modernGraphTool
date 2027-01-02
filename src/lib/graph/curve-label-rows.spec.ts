@@ -394,13 +394,46 @@ describe('legendPills', () => {
 		});
 		const eq: LiveEq = { sourceUuid: 'a', sample: null, curveUuid: 'eq' };
 
-		it('reads as one pill: its channels after the name, With EQ, then Before EQ faded', () => {
-			const pills = legendPills(input([phone(), eqCurve], eq));
-			expect(pills.map(reads)).toEqual([['Phone A  Left · Right', 'With EQ | Before EQ']]);
-			const [withEq, before] = pills[0].keys;
-			expect(withEq.sample).toMatchObject({ color: '#aa0000', opacity: 1 });
-			expect(before.sample).toMatchObject({ color: '#ff0000', opacity: 0.35 });
-			expect(pills[0].tint).toBe('#aa0000');
+		it('keys both channels of the EQ curve and of its faded source, left first', () => {
+			const [pill] = legendPills(input([phone({ dispChannel: ['R', 'L'] }), eqCurve], eq));
+			expect(reads(pill)).toEqual([
+				'Phone A',
+				'With EQ · Left | With EQ · Right | Before EQ · Left | Before EQ · Right'
+			]);
+			const keys = pill.keys;
+			expect(keys.map((k) => [k.sample.color, k.sample.opacity])).toEqual([
+				['#aa0000', 1],
+				['#0000aa', 1],
+				['#ff0000', 0.35],
+				['#0000ff', 0.35]
+			]);
+			expect(new Set(keys.map((k) => k.key)).size).toBe(4);
+			expect(pill.tint).toBe('#aa0000');
+		});
+
+		it('keys only the channels drawn for each side of the pair', () => {
+			const [pill] = legendPills(input([phone({ dispChannel: ['R'] }), eqCurve], eq));
+			expect(reads(pill)).toEqual([
+				'Phone A',
+				'With EQ · Left | With EQ · Right | Before EQ · Right'
+			]);
+		});
+
+		it('names the channel of a lone EQ trace when the source has no line', () => {
+			const source = phone({ dispChannel: [] });
+			const curve = phone({ ...eqCurve, dispChannel: ['R'] });
+			expect(legendPills(input([source, curve], eq)).map(reads)).toEqual([
+				['Phone A  Right', 'With EQ']
+			]);
+		});
+
+		it('keeps the runs after a stereo EQ pair', () => {
+			const set = sampleSet({ dispChannel: ['L', 'R'], dispSamples: ['sample0_R', 'sample0_L'] });
+			const [pill] = legendPills(input([set, eqCurve], eq));
+			expect(reads(pill)).toEqual([
+				'Phone A  Left · Right',
+				'With EQ · Left | With EQ · Right | Before EQ · Left | Before EQ · Right | Center'
+			]);
 		});
 
 		it('names the run the EQ source draws in place of the average', () => {
